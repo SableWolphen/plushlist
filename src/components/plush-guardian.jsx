@@ -32,11 +32,10 @@ class GuardianBoundary extends React.Component {
 }
 const Core = React.lazy(() => import("./plush-guardian-core.jsx"));
 export function useGuardianState(userId) {
-  const [state, setState] = React.useState(() =>
-    readGuardian(guardianStorage(), userId),
-  );
+  const [snapshot, setSnapshot] = React.useState(() => ({ userId, state: readGuardian(guardianStorage(), userId) }));
+  const state = snapshot.userId === userId ? snapshot.state : readGuardian(guardianStorage(), userId);
   React.useEffect(() => {
-    const refresh = () => setState(readGuardian(guardianStorage(), userId));
+    const refresh = () => setSnapshot({ userId, state: readGuardian(guardianStorage(), userId) });
     refresh();
     window.addEventListener?.(STATE_EVENT, refresh);
     window.addEventListener?.("storage", refresh);
@@ -55,6 +54,7 @@ export function PlushGuardianHost(props) {
     const open = (e) => {
       if (!props.guardianLinksReady || props.humanGuardianConnected) return;
       setRequest({
+        userId: props.user?.id,
         page: e.detail?.page || "guardian",
         taskKey: e.detail?.taskKey || null,
         id: Date.now(),
@@ -75,7 +75,7 @@ export function PlushGuardianHost(props) {
     };
   }, [props.user?.id, state.prefs.motion, state.prefs.textSize]);
   // A newly accepted person immediately closes the automatic Guardian panel.
-  if (!props.user || !request || !props.guardianLinksReady || props.humanGuardianConnected) return null;
+  if (!props.user || !request || request.userId !== props.user.id || !props.guardianLinksReady || props.humanGuardianConnected) return null;
   return (
     <GuardianBoundary key={props.user.id} onClose={() => setRequest(null)}>
       <React.Suspense
