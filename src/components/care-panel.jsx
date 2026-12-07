@@ -45,7 +45,10 @@ function SituationButton({ option, selected, onClick }) {
 }
 
 export function CarePanel(props) {
-  if (!props.open) return null;
+  return props.open ? <OpenCarePanel key={props.user?.id || "local"} {...props} /> : null;
+}
+
+function OpenCarePanel(props) {
   const { COMFORT_TOOLS, PLUSH_PATHS, SLEEP_TOOLS } = window.PlushLifeContent;
   const userId = props.user?.id || "local";
   const goldPathsUnlocked = hasGoldFeature("guided_gold_paths");

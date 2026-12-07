@@ -21,3 +21,66 @@
 #main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next .pl3-next-done{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:0!important}
 #main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next .pl3-next-smaller-button{background:transparent!important;color:var(--pl-theme-on-accent,#fff)!important;border:1.5px solid color-mix(in srgb,var(--pl-theme-on-accent,#fff) 60%,transparent)!important}
 #main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next button:focus-visible{outline:3px solid var(--pl-theme-on-accent,#fff)!important;outline-offset:3px}
+
+/* Shared layout contract: use available phone/tablet space without changing destinations. */
+#main-content#main-content.pl-calm-shell .plushlife-app-column {
+  width:100%!important;max-width:560px!important;
+  padding-inline:clamp(12px,4vw,24px)!important;
+}
+#main-content#main-content.pl-calm-shell :is(.pl-home-shell,.pl-unified-page-shell,.pl-progress-page,.pl-care-shell,.pl-guardian-content,.pl-calendar-cozy,.pl-inline-tool) {
+  width:100%!important;max-width:100%!important;min-width:0;
+}
+#main-content#main-content.pl-calm-shell :is(.pl3-home,.pl3-plan,.pl-care-shell,.pl-guardian-content,.pl-growth-shell) {
+  min-width:0;max-width:100%;color:var(--pl-theme-ink);
+}
+#main-content#main-content.pl-calm-shell :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-growth-card) {
+  border-radius:18px!important;
+  border:1px solid var(--pl-theme-line)!important;
+  background:var(--pl-theme-surface)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#main-content#main-content.pl-calm-shell :is(.pl3-care-head,.pl3-plan,.pl3-week-summary,.pl-storybook-greeting) h1 {
+  line-height:1.22!important;overflow-wrap:anywhere;
+}
+#main-content#main-content.pl-calm-shell .pl3-home .pl-storybook-mascot .pl-theme-scene {
+  width:64px!important;height:64px!important;transform:none;
+}
+#main-content#main-content.pl-calm-shell .pl3-home .pl-storybook-mascot .pl-theme-scene:not(.pl-mascot-focus) {
+  animation:none;
+}
+#main-content#main-content.pl-calm-shell .pl3-list-tools button {
+  width:44px;height:44px;min-height:44px!important;
+}
+#main-content#main-content.pl-calm-shell .pl3-energy-options button {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;
+}
+#main-content#main-content.pl-calm-shell .pl-app-nav-btn {
+  min-width:0;color:var(--pl-theme-muted)!important;
+}
+#main-content#main-content.pl-calm-shell .pl-app-nav-btn[aria-current="page"] {
+  color:var(--pl-theme-ink)!important;
+  background:var(--pl-theme-surface-2)!important;
+}
+#main-content#main-content.pl-calm-shell :is(button,a,input,textarea,select,summary):focus-visible {
+  outline:2px solid var(--pl-theme-accent)!important;outline-offset:2px;
+}
+#main-content#main-content.pl-calm-shell .pl3-next button:focus-visible {
+  outline-color:currentColor!important;
+}
+@media(max-width:360px) {
+  #main-content#main-content.pl-calm-shell .pl3-home .pl-storybook-banner {
+    grid-template-columns:52px minmax(0,1fr) 44px;gap:8px;
+  }
+  #main-content#main-content.pl-calm-shell .pl3-home .pl-storybook-mascot,
+  #main-content#main-content.pl-calm-shell .pl3-home .pl-storybook-mascot .pl-theme-scene {
+    width:52px!important;height:52px!important;
+  }
+  #main-content#main-content.pl-calm-shell .pl3-energy-options {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #main-content#main-content.pl-calm-shell .pl-storybook-mascot .pl-theme-scene {animation:none!important;}
+}
