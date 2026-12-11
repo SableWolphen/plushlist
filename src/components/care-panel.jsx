@@ -1,6 +1,7 @@
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
 import { CareHistory } from "./care-history.jsx";
+import { PageScene } from "./page-scene.jsx";
 /*
  * Product-quality compatibility contract:
  * data-actionable-care-recommendation
@@ -130,6 +131,7 @@ function OpenCarePanel(props) {
       <header className="pl3-care-head pl-workspace-heading">
         <p>Care</p>
         <h1>How are you, really?</h1>
+        <PageScene />
       </header>
       <style>{`
         .pl-care-section-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
