@@ -83,4 +83,12 @@ const quiet = renderToStaticMarkup(React.createElement(StorybookHome, { ...props
 assert.ok(!quiet.includes("pl3-week-today"), "while the Monday card is up, the story is not a second card on Today");
 assert.ok(quiet.includes("pl-storybook-lookahead") && quiet.includes("Our little week"), "the story is still in Looking ahead");
 
+// Small notes from an earlier tick step aside when a bigger moment arrives.
+assert.match(app, /autoPopupToShow && autoPopupToShow !== "busy"\) \{\s*document\.getElementById\("plushlife-growth-toast"\)\?\.remove\(\);\s*document\.getElementById\("plushlife-mascot-reaction"\)\?\.remove\(\);/, "earlier small notes step aside for the celebration");
+// A reward note under the checklist scrolls into view, so it never holds the queue unseen.
+const reward = fs.readFileSync("src/components/reward-moment.jsx", "utf8");
+assert.ok(reward.includes("scrollIntoView"), "the reward note is brought into view");
+// The first step of the day is not called "another one".
+assert.ok(/if \(count === 1\) return \["First step done/.test(growth), "the first step of the day has its own words");
+
 console.log("Pop-up queue checks passed: one at a time, in order, no repeats.");
