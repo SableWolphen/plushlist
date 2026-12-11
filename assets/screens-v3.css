@@ -47,7 +47,8 @@
 #main-content .pl3-week button[aria-current="date"]{background:var(--pl-theme-accent,#6E4FA3);border-color:var(--pl-theme-accent,#6E4FA3);color:var(--pl-theme-on-accent,#fff)}
 #main-content .pl3-week button[aria-current="date"].is-today::after{background:var(--pl-theme-on-accent,#fff)}
 #main-content .pl3-week button:focus-visible{outline:3px solid var(--pl-theme-accent,#6E4FA3);outline-offset:2px}
-#main-content .pl3-time-group{margin:14px 2px 6px;font:900 12px/1.2 Nunito,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--pl-theme-muted,#6E5A7E)}
+#main-content .pl3-time-group{display:flex;align-items:center;gap:7px;margin:16px 2px 7px;font:800 16px/1.2 Quicksand,Nunito,system-ui,sans-serif;color:var(--pl-theme-ink,#4E3A60)}
+#main-content .pl3-time-icon{font-size:17px;line-height:1}
 #main-content .pl3-time-group:first-of-type{margin-top:8px}
 
 /* ---------- Progress ---------- */
