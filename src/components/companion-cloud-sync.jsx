@@ -44,7 +44,7 @@ function userIdFromToken(token) {
   } catch (_error) { return ""; }
 }
 function isoDateOffset(days) {
-  const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() + days); return date.toISOString().slice(0, 10);
+  const now = new Date(); const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days, 12)); return date.toISOString().slice(0, 10);
 }
 
 function localCompanionState(userId) {

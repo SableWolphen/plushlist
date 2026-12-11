@@ -92,7 +92,7 @@ export function useSmartNextStep({ accountId, rows = [], viewDone = {}, period, 
     const profiles = engine.habitProfiles || {};
     const smartProfiles = engine.smartTaskProfiles || {};
     const dayModel = engine.dayModel || {};
-    const date = String(period?.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const date = String(period?.date || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})()).slice(0, 10);
     const focusHabitId = String(state.meta?.focus_habit_id || "");
     const anchorId = focusHabitId || String(state.anchors?.[date] || "");
     const recent = new Set(recentlyCompletedKeys || []);

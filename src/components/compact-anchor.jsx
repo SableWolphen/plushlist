@@ -45,13 +45,12 @@ function isHabitRow(row) {
 }
 
 function dateKey(value) {
-  return String(value || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  return String(value || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})()).slice(0, 10);
 }
 
 function pruneHistory(history = {}) {
-  const cutoff = new Date();
-  cutoff.setHours(12, 0, 0, 0);
-  cutoff.setDate(cutoff.getDate() - MAX_HISTORY_DAYS);
+  const cutoff = new Date(`${dateKey()}T12:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - MAX_HISTORY_DAYS);
   const cutoffKey = cutoff.toISOString().slice(0, 10);
   return Object.fromEntries(Object.entries(history).filter(([date]) => date >= cutoffKey));
 }

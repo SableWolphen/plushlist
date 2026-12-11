@@ -43,7 +43,7 @@ function sectionButton(label, icon, open, onClick) {
 }
 
 export function DailyCompanion({ open, accountId, period, rows = [], viewDone = {}, dailyCheckIn = {}, pct = 0, returnGapDays = 0, nextStepTask, selectDayType, toggleRestToday, openTaskManager, openJournalForSelectedDate, setCareSection, goToDashboard }) {
-  const dateKey = period?.date || new Date().toISOString().slice(0, 10);
+  const dateKey = period?.date || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})();
   const privateKey = key => companionAccountKey(key, accountId);
   const [openSection, setOpenSection] = useState("");
   const [gentleDone, setGentleDone] = useState(() => safeRead(privateKey(`plushlife:gentle-day:${dateKey}`), {}));
