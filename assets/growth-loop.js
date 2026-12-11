@@ -262,6 +262,7 @@
     if (count === 1 && mode === "tiny") return ["Tiny win, still a win 🌱", "You picked a smaller day and still showed up. That is exactly what Tiny is for."];
     if (count === 1 && mode === "soft") return ["Soft day success 🌤️", "Gentler did not mean giving up. You made something doable and did it."];
     if (count === 1 && mode === "full") return ["You’re moving ☀️", "One useful thing is done. You do not have to finish the whole day at once."];
+    if (count === 1) return ["First step done 🌱", "One thing is done. You can keep going or let this be enough."];
     const messages = [
       ["Another one tucked in 💜", "A little more care is done. You can keep going or let this be enough."],
       ["That helped today ✨", "You turned one more intention into something real."],

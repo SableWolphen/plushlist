@@ -194,11 +194,20 @@ async function main() {
   const report = [];
   const problems = [];
 
-  async function scenario(name, { at, data, play }) {
+  async function scenario(name, { at, data, play, warmUp = true }) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", timezoneId: TIME_ZONE, locale: "en-US" });
     await context.clock.install({ time: new Date(at) });
     await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
+    if (warmUp) {
+      // A first visit on this device earns every badge and outfit the history
+      // already deserves. Open the app once and close it, so the moment below
+      // plays like a day with the app already in use.
+      const warm = await context.newPage();
+      await warm.goto(base + "?view=today", { waitUntil: "load", timeout: 45000 }).catch(() => {});
+      await warm.waitForTimeout(7000);
+      await warm.close();
+    }
     const tab = await context.newPage();
     const errors = [];
     tab.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
@@ -210,6 +219,8 @@ async function main() {
     });
     const timeline = [];
     let endText = "";
+    const stuck = new Set();
+    let unseenRun = 0;
     let shot = 0;
     let last = "";
     let started = Date.now();
@@ -218,8 +229,12 @@ async function main() {
     const look = async (step) => {
       const items = await tab.evaluate(readScreen, [POPUPS, CHROME, FRAMES]).catch(() => []);
       const popups = items.filter((item) => item.popup || item.fixed);
-      const signature = popups.map((item) => item.what).sort().join(" | ");
       const counted = items.filter((item) => item.popup);
+      const queueNow = await tab.evaluate(() => document.documentElement.dataset.plushlifePopup || "").catch(() => "");
+      const signature = popups.map((item) => item.what).sort().join(" | ") + " @" + queueNow;
+      // Allow a moment for a pop-up to slide in before calling it stuck.
+      unseenRun = queueNow && queueNow !== "busy" && !counted.length ? unseenRun + 1 : 0;
+      if (unseenRun >= 5) stuck.add(`${queueNow} during "${step}"`);
       maxAtOnce = Math.max(maxAtOnce, counted.length);
       for (const item of popups) if (!seen.has(item.what)) seen.set(item.what, item);
       if (signature !== last) {
@@ -272,6 +287,8 @@ async function main() {
       errors.push(`could not finish: ${error.message.split("\n")[0]}`);
       await tab.screenshot({ path: path.join(OUT, `${name}-failed.png`) }).catch(() => {});
     }
+    // A pop-up the app says is showing, but that nobody can see, holds up the rest.
+    for (const item of stuck) errors.push(`queue held by a pop-up that is not on screen: ${item}`);
     for (const error of errors) problems.push(`${name}: ${error}`);
     report.push({ scenario: name, at, endText, unanswered: [...new Set(data.__misses || [])].slice(0, 12), maxPopupsAtOnce: maxAtOnce, problems: errors, timeline, everythingSeen: [...seen.values()] });
     await context.close();
@@ -343,6 +360,7 @@ async function main() {
   await scenario("first-ever-visit", {
     at: `${friday}T11:00:00-06:00`, data: fixtures(friday, { onboarded: false, doneToday: 0 }),
     play: async ({ watch }) => { await watch("open the app", 9000); },
+    warmUp: false,
   });
 
   await browser.close();
