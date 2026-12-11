@@ -37,7 +37,7 @@ const PAGES = [
   { name: "plan", url: "?view=week" },
   { name: "care", url: "?view=care" },
   { name: "progress", url: "?view=progress" },
-  { name: "settings", url: "?view=today", click: "Settings" },
+  { name: "settings", url: "?view=today", click: ["Open settings", "Settings"] },
 ];
 
 function localDate(offset = 0) {
@@ -151,7 +151,11 @@ async function main() {
       try {
         await tab.goto(base + page.url, { waitUntil: "load", timeout: 45000 });
         await tab.waitForSelector('nav[aria-label="Main navigation"]', { timeout: 30000 });
-        if (page.click) await tab.locator(`button[aria-label="${page.click}"]:visible, button:visible:text-is("${page.click}")`).first().click({ timeout: 10000 });
+        if (page.click) {
+          const labels = [].concat(page.click);
+          const selector = labels.flatMap((label) => [`button[aria-label="${label}"]:visible`, `button:visible:text-is("${label}")`]).join(", ");
+          await tab.locator(selector).first().click({ timeout: 10000 });
+        }
         await tab.waitForTimeout(2500);
         const crashed = await tab.getByText("Something went a little sideways").count();
         if (crashed) errors.push("crash screen shown");
