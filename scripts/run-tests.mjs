@@ -77,6 +77,7 @@ const TESTS = [
   "test-plush-helpers.js",
   "test-plush-schedule.js",
   "test-phone-time-notifications.js",
+  "test-daily-return.mjs",
   "test-plush-memory.js",
   "test-plush-billing.js",
   "test-plush-runtime.js",
