@@ -26,8 +26,8 @@ function writeRetention(nextRetention) {
 }
 function habitId(row) { return String(row?.sourceTask?.id || row?.task_id || row?.id || row?.key || ""); }
 function habitLabel(row) { return String(row?.label || row?.sourceTask?.label || row?.sourceTask?.name || "Habit"); }
-function dateKey(value) { return String(value || new Date().toISOString().slice(0, 10)).slice(0, 10); }
-function addDays(value, count) { const d = new Date(`${dateKey(value)}T12:00:00`); d.setDate(d.getDate() + count); return d.toISOString().slice(0, 10); }
+function dateKey(value) { return String(value || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})()).slice(0, 10); }
+function addDays(value, count) { const d = new Date(`${dateKey(value)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + count); return d.toISOString().slice(0, 10); }
 function cardButton(active = false) { return { padding:"8px 10px", borderRadius:10, border:active?"2px solid #A65DC1":"1px solid #DCC9E8", background:active?"#FAF0FD":"white", color:"#6B5A7D", fontWeight:850, fontSize:11.5, cursor:"pointer" }; }
 function historyFor(state, id) {
   return Object.entries(state.history || {}).sort(([a],[b])=>a.localeCompare(b)).flatMap(([date, day]) => day?.[id] ? [{ date, ...day[id] }] : []);

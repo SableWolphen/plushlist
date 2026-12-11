@@ -31,13 +31,13 @@ function readReminderEvents() {
   try { return JSON.parse(localStorage.getItem("plushlife:notification-events:v1") || "[]") || []; }
   catch (_error) { return []; }
 }
-function dateKey(value) { return String(value || new Date().toISOString().slice(0, 10)).slice(0, 10); }
+function dateKey(value) { return String(value || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})()).slice(0, 10); }
 function validDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")); }
 function daysBetween(a, b) { return Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000); }
 function weekKey(value) {
-  const d = new Date(`${dateKey(value)}T12:00:00`);
-  const offset = d.getDay() === 0 ? -6 : 1 - d.getDay();
-  d.setDate(d.getDate() + offset);
+  const d = new Date(`${dateKey(value)}T12:00:00Z`);
+  const offset = d.getUTCDay() === 0 ? -6 : 1 - d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 }
 function periodLabel(hour) { return hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night"; }
@@ -155,7 +155,7 @@ function experimentResults(state, profiles, today) {
     if (!experiment?.id || !experiment?.habitId || !validDate(experiment.started)) continue;
     const id = String(experiment.habitId);
     const during = historyFor(state,id).filter((item)=>item.date >= experiment.started && (!experiment.ends || item.date <= experiment.ends));
-    const beforeStart = new Date(`${experiment.started}T12:00:00`); beforeStart.setDate(beforeStart.getDate()-7);
+    const beforeStart = new Date(`${experiment.started}T12:00:00Z`); beforeStart.setUTCDate(beforeStart.getUTCDate()-7);
     const beforeKey = beforeStart.toISOString().slice(0,10);
     const before = historyFor(state,id).filter((item)=>item.date >= beforeKey && item.date < experiment.started);
     const rate = (arr)=>arr.length ? arr.filter((item)=>item.done).length/arr.length : null;

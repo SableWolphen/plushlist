@@ -1,6 +1,6 @@
 # PlushLife Google Play listing
 
-This is the ready-to-paste default English store listing for `com.PlushLife`.
+This is the ready-to-paste default English store listing for `com.PlushLife`. The full description stays under Google Play’s 4,000-character limit; check the count after any edit.
 
 ## App title
 
@@ -14,13 +14,9 @@ This is the ready-to-paste default English store listing for `com.PlushLife`.
 
 PlushLife is a gentle, adaptive habit tracker for people whose energy, focus, and capacity do not look the same every day.
 
-Instead of asking you to force the same routine no matter how you feel, PlushLife helps you choose the kind of day you are actually having and gives you one manageable Next Step.
-
-Some days are Full. Some are Soft. Some need to be Tiny. Recovery and Rest count too.
+Instead of forcing the same routine no matter how you feel, PlushLife lets you choose the kind of day you are actually having and gives you one manageable Next Step.
 
 START WITH THE DAY YOU ACTUALLY HAVE
-
-Choose Full, Soft, or Tiny when you open PlushLife. The app can make the plan gentler immediately and point you toward one useful next step instead of a wall of tasks.
 
 • Full Day keeps your whole routine available.
 • Soft Day uses gentler versions and narrows the next step.
@@ -30,74 +26,53 @@ Choose Full, Soft, or Tiny when you open PlushLife. The app can make the plan ge
 
 ONE NEXT STEP INSTEAD OF A WALL OF TASKS
 
-When a long list feels like too much, PlushLife can surface one useful Next Step. Suggestions can consider your day type, energy, timing, task length, low-capacity essentials, and patterns learned through normal use.
+PlushLife can surface one useful Next Step based on your day type, energy, timing and patterns it learns as you go, and it explains why. Make it easier, pick another task, use Focus mode, or switch to a gentler day at any time.
 
-PlushLife also explains why a step was suggested, so the adaptive behavior feels understandable instead of random.
+ROUTINES THAT BEND INSTEAD OF BREAKING
 
-You stay in control. Make a suggestion easier, pick another task, hide it for the day, use Focus mode, or switch to a gentler day at any time.
-
-BUILD ROUTINES THAT BEND INSTEAD OF BREAKING
-
-• Create daily habits, recurring routines, one-time tasks, and personal care steps.
-• Organize tasks into the parts of your day that make sense to you.
-• Add softer and tiny versions of important habits for lower-energy days.
-• Mark essential tasks so PlushLife can keep the most useful things visible when capacity is low.
-• Use natural-language scheduling for entries such as “weekdays at 8 PM” or “Tuesday and Friday.”
-• Start quickly with editable routine starter packs or import an existing task list.
+• Daily habits, recurring routines, one-time tasks and personal care steps.
+• Softer and tiny versions of important habits for low-energy days.
+• Essentials that stay visible when capacity is low.
+• Natural scheduling such as “weekdays at 8 PM” or “Tuesday and Friday.”
+• Editable starter packs, or import an existing list.
 
 PROGRESS WITHOUT PUNISHMENT
 
-PlushLife is designed around consistency that can bend instead of breaking.
+Missing a day does not create a backlog. Rest does not erase progress. Returning counts. Rewards for your plush count any caring days, never days in a row.
 
-Missing a day does not create a backlog. Rest does not erase progress. Returning counts.
+SEE HOW YOUR CARE ADDS UP
 
-After a completed step, PlushLife can ask whether it felt manageable. If it was too much, the next step can become smaller without taking away the progress you already made.
+Progress opens with rings for the days you cared for yourself this week, month and year, a month calendar with your check-in moods, and each routine's next badge. After you finish something, Today shows a See you tomorrow card with your plush's next outfit and tomorrow's first small step, and on Sundays and Mondays your weekly story sits right on Today.
 
 MOOD, ENERGY, AND CAPACITY CHECK-INS
 
-Use optional check-ins to record how the day feels and how much capacity you have. PlushLife can use those signals to make the current day gentler and to surface useful patterns over time.
+Optional check-ins record how the day feels and how much capacity you have. PlushLife uses them to make today gentler and to show patterns over time. Check-ins are context, not grades.
 
-Your check-ins are not grades. They are context.
+MAKE IT YOUR WORLD
 
-WEEKLY REFLECTIONS THAT REWARD ADAPTING
+Pick a world and the whole app follows it, from the scenery behind your plush to the buttons, cards and home-screen widget. Choose from Lavender, Pink, Mint, Peach, Night, Strawberry, Cloud, Garden, Dino, Ocean, Autumn, Snow Day, Galaxy and Lemonade, in light or dark. A gentle Baby Mode is there too.
 
-PlushGrowth focuses on what helped rather than grading your week.
+HELP FOR OVERWHELMED DAYS
 
-• Notice when you adapted the plan instead of abandoning it.
-• Review weekly patterns and personal takeaways.
-• See when certain times, routines, or gentler versions work better.
-• Set one weekly intention without creating another checklist.
-• Share a privacy-safe weekly win without including task names or private check-in details.
-
-TOOLS FOR OVERWHELMED DAYS
-
-PlushLife includes quick support for moments when the normal plan is too much. Reduce the day, choose essentials only, open Care tools, or ask PlushLife what to do next.
-
-A simpler Home option can reduce visual decisions and optional extras while keeping your tasks and progress intact.
+Reduce the day, keep essentials only, open Care tools, or ask PlushLife what to do next. A simpler Home option cuts visual decisions while keeping your tasks and progress.
 
 REMINDERS THAT RESPECT YOUR ATTENTION
 
-Choose the reminders that actually help. Set quiet hours, use discreet wording, and keep notification load under control rather than being nudged all day.
+Choose the reminders that help, set quiet hours, and use discreet wording. Once today's essentials are done, the extra reminders go quiet.
 
 WORKS ACROSS YOUR DAY
 
-On supported Android devices, PlushLife includes a home-screen widget for quick progress and task access. Amazfit watch support can bring a compact version of your day, Next Step, tasks, check-in, Rescue, and Focus tools to your wrist.
+A home-screen widget on supported Android devices, and Amazfit watch support for your day, Next Step, check-in and Focus tools.
 
 PRIVATE BY DESIGN
 
-PlushLife includes tools for exporting your data, on-device recovery backups, and deleting selected categories of personal data. Private reflections stay private, and the app clearly separates optional support-sharing features from your personal routine.
+Export your data, keep on-device recovery backups, and delete selected categories of personal data. Private reflections stay private, and optional support sharing is clearly separate.
 
-ACCESSIBILITY AND COMFORT OPTIONS
+ACCESSIBILITY AND COMFORT
 
-Choose larger text, reduced motion, higher contrast, simpler layouts, colorblind-friendly cues, Focus mode, and different visual themes. PlushLife is meant to adapt to the person using it, not force everyone into one interface.
+Larger text, reduced motion, higher contrast, simpler layouts, colorblind-friendly cues and Focus mode.
 
-START SMALL
-
-You do not need to configure everything before PlushLife becomes useful. Pick the kind of day you are having, do one manageable step, and let the app unfold gradually as you use it.
-
-PlushLife combines a habit tracker, routine tracker, self-care tracker, task manager, gentle reminders, mood and energy check-ins, and adaptive daily planning in one calmer place.
-
-**Work with the energy you have today, not against it.**
+Work with the energy you have today, not against it.
 
 ## Screenshot sequence
 
@@ -110,7 +85,9 @@ The first three screenshots should tell a problem → adaptation → success sto
 5. **“See how you adapted this week.”** — show the weekly reflection with a line such as “You adapted 4 days instead of giving up.”
 6. **“Share the win, keep the private stuff private.”** — show the privacy-safe weekly share card with only Full / Soft / Tiny totals.
 7. **“Help when the normal plan is too much.”** — show Care/Rescue.
-8. **“Your habits on your wrist and home screen.”** — Android widget and Amazfit companion if the current release includes them.
+8. **“Make it your world.”** — the same Today page in three different worlds (for example Ocean, Autumn and Galaxy).
+9. **“See how your care adds up.”** — Progress at a glance with the rings and the mood calendar.
+10. **“Your habits on your wrist and home screen.”** — Android widget and Amazfit companion if the current release includes them.
 
 Keep each screenshot overlay to one short benefit-led sentence. Do not put task names, private journal text, email addresses, or health-sensitive check-in details in marketing artwork.
 
