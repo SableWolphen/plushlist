@@ -414,6 +414,39 @@ export function TodayPanel({
         </button>),
   };
 
+  // One drawer for every extra tool. On Today it sits with the other folded rows,
+  // just after the everyday actions, so the screen ends in one calm group.
+  const moreForToday = (
+        <details className="pl-home-extras" style={{...card,padding:'10px 14px'}}>
+          <summary style={{minHeight:44,display:'list-item',alignContent:'center',fontWeight:800,fontSize:14,cursor:'pointer'}}>More for today · Explore tools</summary>
+          <div className="pl-home-extras-content">
+            <p className="pl-home-extras-intro">Adjust your day or look back at what you finished.</p>
+
+            {!isHistoricalView && !isFutureView && <section className="pl-storybook-planning">
+              <h3>Make today easier</h3>
+              <CozyDayHome userId={userId} rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyCheckIn} onComfort={()=>setCalmQuickOpen?.(true)} period={period} pct={pct} mode={dailyCheckIn?.day_type || "full"} babyMode={babyMode} />
+              <DayRescue currentMode={dailyCheckIn?.day_type || "full"} onSelect={selectDayType} openTaskManager={()=>openTaskManager?.(period?.date)} />
+            </section>}
+            <section className="pl-home-advanced">
+              <h3>Today’s schedule & completed tasks</h3>
+        {!isHistoricalView && !isFutureView && <SmartCareSchedule rows={rows} viewDone={viewDone} entries={scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries)} dailyCheckIn={dailyCheckIn} restDay={selectedTaskViewIsRest || restDatesSet?.has(period?.date) || dailyCheckIn?.day_type === "rest"} date={selectedProgressDate || period?.date} timezone={preferences?.timezone} babyMode={babyMode} />}
+              <div className="pl-home-advanced-content">
+                {!isHistoricalView && !isFutureView && <details className="pl-storybook-plush-drawer"><summary>🧸 Visit your Plush · Say hi</summary><Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /></details>}
+                {/* The Home list and the “Today’s schedule” section above already show tasks and schedule, so no second agenda here. */}
+                {homeSections.habits}
+                {/* The one-next-step card now sits at the top of Home (“Next up”), so it is not repeated here. */}
+                <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
+                {cozyDaily}
+                {homeLayout.order.filter(id => !homeLayout.hidden.includes(id) && ['shortcuts','noticed'].includes(id)).map(id => <React.Fragment key={id}>{homeSections[id]}</React.Fragment>)}
+                {optionalTools}
+                <button type="button" className="pl-home-extra-link" onClick={()=>window.dispatchEvent(new Event('plushlife:weekly-reflection-request'))}>Reflect on my week · optional</button>
+                <TomorrowNote tomorrowTasksCount={tomorrowTasksCount} />
+              </div>
+            </section>
+          </div>
+        </details>
+  );
+
   return (
     <>
       <style>{`
@@ -570,37 +603,10 @@ export function TodayPanel({
 
       <div data-plushlife-home-stack className="pl-home-shell">
         {(isHistoricalView || isFutureView) ? <Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /> : null}
-        {!isHistoricalView && !isFutureView && <StorybookHome world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} dayType={dailyCheckIn?.day_type || "full"} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyCheckIn} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} schedulePreview={homeSections.schedule} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} scheduleNext={upcomingSchedule(scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries), selectedProgressDate || period?.date, new Date(), preferences?.timezone)} displayName={displayName} lingerKeys={lingerKeys} weeklyKickoffShowing={weeklyKickoffShowing} />}
+        {!isHistoricalView && !isFutureView && <StorybookHome world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} dayType={dailyCheckIn?.day_type || "full"} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyCheckIn} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} schedulePreview={homeSections.schedule} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} scheduleNext={upcomingSchedule(scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries), selectedProgressDate || period?.date, new Date(), preferences?.timezone)} displayName={displayName} lingerKeys={lingerKeys} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.day_type)} moreForToday={moreForToday} />}
 
         {!isHistoricalView && !isFutureView && <RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/> }
-        <details className="pl-home-extras" style={{...card,padding:'10px 14px'}}>
-          <summary style={{minHeight:44,display:'list-item',alignContent:'center',fontWeight:800,fontSize:14,cursor:'pointer'}}>More for today · Explore tools</summary>
-          <div className="pl-home-extras-content">
-            <p className="pl-home-extras-intro">Adjust your day or look back at what you finished.</p>
-
-            {!isHistoricalView && !isFutureView && <section className="pl-storybook-planning">
-              <h3>Make today easier</h3>
-              <CozyDayHome userId={userId} rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyCheckIn} onComfort={()=>setCalmQuickOpen?.(true)} period={period} pct={pct} mode={dailyCheckIn?.day_type || "full"} babyMode={babyMode} />
-              <DayRescue currentMode={dailyCheckIn?.day_type || "full"} onSelect={selectDayType} openTaskManager={()=>openTaskManager?.(period?.date)} />
-            </section>}
-            <section className="pl-home-advanced">
-              <h3>Today’s schedule & completed tasks</h3>
-        {!isHistoricalView && !isFutureView && <SmartCareSchedule rows={rows} viewDone={viewDone} entries={scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries)} dailyCheckIn={dailyCheckIn} restDay={selectedTaskViewIsRest || restDatesSet?.has(period?.date) || dailyCheckIn?.day_type === "rest"} date={selectedProgressDate || period?.date} timezone={preferences?.timezone} babyMode={babyMode} />}
-              <div className="pl-home-advanced-content">
-                {!isHistoricalView && !isFutureView && <details className="pl-storybook-plush-drawer"><summary>🧸 Visit your Plush · Say hi</summary><Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /></details>}
-                {/* The Home list and the “Today’s schedule” section above already show tasks and schedule, so no second agenda here. */}
-                {homeSections.habits}
-                {/* The one-next-step card now sits at the top of Home (“Next up”), so it is not repeated here. */}
-                <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
-                {cozyDaily}
-                {homeLayout.order.filter(id => !homeLayout.hidden.includes(id) && ['shortcuts','noticed'].includes(id)).map(id => <React.Fragment key={id}>{homeSections[id]}</React.Fragment>)}
-                {optionalTools}
-                <button type="button" className="pl-home-extra-link" onClick={()=>window.dispatchEvent(new Event('plushlife:weekly-reflection-request'))}>Reflect on my week · optional</button>
-                <TomorrowNote tomorrowTasksCount={tomorrowTasksCount} />
-              </div>
-            </section>
-          </div>
-        </details>
+        {(isHistoricalView || isFutureView) && moreForToday}
 
       </div>
 

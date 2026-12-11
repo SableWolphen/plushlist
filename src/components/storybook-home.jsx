@@ -63,7 +63,7 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
   const greeting = hour < 12 ? "Good morning, Cozy!" : hour < 18 ? "Good afternoon, Cozy!" : "Good evening, Cozy!";
   return greeting.replace("Cozy!", () => `${who}!`);
 }
-export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false}) {
+export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null}) {
   const companion=useGuardianState(userId);
   // Ignore a second tap that lands within a moment of the first, so one
   // double-tap can't finish two tasks or finish and undo the same one.
@@ -98,8 +98,9 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   };
   const [dayBusy, setDayBusy] = React.useState(false);
   const [dayMessage, setDayMessage] = React.useState("");
-  const captureRef = React.useRef(null);
-  React.useEffect(() => { setExpanded(false); setDayMessage(""); }, [userId, period?.date, dayType]);
+  // Once today's energy is picked, the picker folds into one quiet line.
+  const [dayPickerOpen, setDayPickerOpen] = React.useState(false);
+  React.useEffect(() => { setExpanded(false); setDayMessage(""); setDayPickerOpen(false); }, [userId, period?.date, dayType]);
   const cardStyle=id=>({order:(companion.home.order.indexOf(id)+1)*10,display:companion.home.hidden.includes(id)?"none":undefined});
   const context=React.useContext(ThemeWorldContext);
   const nursery=world === "baby" || world === "baby-night";
@@ -108,7 +109,15 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const atmosphere=nursery ? {...themeAtmosphere(world),heading:`${caregiver}’s little plan`,hint:`We can do your little jobs together, ${caregiver === "Mommy" ? "sweetheart" : "kiddo"}.`} : themeAtmosphere(world);
   const now=new Date();
   const previewSize = dayType === "rest" ? 0 : simpleToday && !expanded ? 1 : dayType === "tiny" ? 1 : ["soft","recovery"].includes(dayType) ? 2 : 3;
-  const visible=storybookRows(rows,viewDone,dayType === "rest" ? 0 : expanded ? rows.length : previewSize,now.getHours()*60+now.getMinutes(),expanded && dayType !== "rest",lingerKeys);
+  // "Next up" is the smart next step when it is still open, else the top unfinished task.
+  const pendingRows=storybookRows(rows,viewDone,1,now.getHours()*60+now.getMinutes());
+  const smartNext=nextStepTask && nextStepTask.key && !viewDone[nextStepTask.key] ? {key:nextStepTask.key,label:String(nextStepTask.label || "")} : null;
+  const next=dayType === "rest" ? null : smartNext || (pendingRows[0] && !pendingRows[0].done ? pendingRows[0] : null);
+  // The Next up card already counts as one of today's suggestions, so the short
+  // list underneath never shows that same task a second time.
+  const listSize = next && !expanded ? Math.max(0, previewSize - 1) : previewSize;
+  const visible=storybookRows(rows,viewDone,dayType === "rest" ? 0 : expanded ? rows.length : listSize + (next ? 1 : 0),now.getHours()*60+now.getMinutes(),expanded && dayType !== "rest",lingerKeys)
+    .filter(row=>expanded || !next || row.key !== next.key).slice(0, expanded ? rows.length : listSize);
   const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
   const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
   // On Mondays the "A new week begins" card already sits above Today, so the
@@ -128,10 +137,6 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const longDate=period?.date && /^\d{4}-\d{2}-\d{2}$/.test(period.date)
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})
     : "Today";
-  // "Next up" is the smart next step when it is still open, else the top unfinished task.
-  const pendingRows=storybookRows(rows,viewDone,1,now.getHours()*60+now.getMinutes());
-  const smartNext=nextStepTask && nextStepTask.key && !viewDone[nextStepTask.key] ? {key:nextStepTask.key,label:String(nextStepTask.label || "")} : null;
-  const next=dayType === "rest" ? null : smartNext || (pendingRows[0] && !pendingRows[0].done ? pendingRows[0] : null);
   const smallerText=next && nextStepHint && nextStepHint.key === next.key ? nextStepHint.text : "";
   const chooseDay=async(value)=>{
     if (dayBusy || typeof selectDayType !== "function" || value === dayType) return;
@@ -140,17 +145,24 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
     catch(_error){ setDayMessage("Couldn’t save that. Your day is unchanged."); }
     finally { setDayBusy(false); }
   };
-  const openCapture=()=>{ const node=captureRef.current; if(!node) return; node.open=true; node.querySelector("input,textarea")?.focus?.(); };
+  const dayNames={tiny:"Tiny",soft:"Soft",recovery:"Soft",full:"Full",rest:"Rest"};
+  const showDayPicker=!dayChosen || dayPickerOpen || !!dayMessage;
+  const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
+  const kindnessHidden=companion.home.hidden.includes("kindness");
   return <div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world}>
 
     <header className="pl-storybook-banner">
       {atmosphere.scene && <div className="pl-storybook-sky" aria-hidden="true"><img src={`./assets/worlds/${atmosphere.scene}.svg`} alt="" width="640" height="240" /></div>}
       <div className="pl-storybook-mascot" role="img" aria-label="Your PlushLife plush"><ThemeScene decorative focus outfit={selectedOutfit} /></div>
-      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : longDate}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : storybookGreeting(undefined, displayName)}</h1></div>
+      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : storybookGreeting(undefined, displayName)}</h1></div>
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}>⚙</button>
       {(online===false || syncStatus==="error" || syncStatus==="syncing") && <span className="pl-companion-sync" role="status">{online===false?"Offline · changes will sync later":syncStatus==="error"?"Sync needs attention":"Saving…"}</span>}
     </header>
-    {typeof selectDayType === "function" && <section className="pl3-energy" aria-label="How much do you have today?">
+    {typeof selectDayType === "function" && !showDayPicker && <section className="pl3-energy pl3-energy-chosen" aria-label="Today's energy">
+      <p>Today feels <strong>{dayNames[dayType] || "Full"}</strong></p>
+      <button type="button" className="pl3-energy-change" aria-expanded="false" onClick={()=>setDayPickerOpen(true)}>Change</button>
+    </section>}
+    {typeof selectDayType === "function" && showDayPicker && <section className="pl3-energy" aria-label="How much do you have today?">
       <p>How much do you have today?</p>
       <div className="pl3-energy-options">{[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]].map(([value,label])=><button key={value} type="button" aria-pressed={(dayType === "recovery" ? "soft" : dayType) === value} disabled={dayBusy} onClick={()=>chooseDay(value)}>{label}</button>)}</div>
       {dayMessage && <p className="pl3-energy-message" role="status">{dayMessage}</p>}
@@ -169,21 +181,18 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       <div className="pl3-list-head">
         <h2>{dayType === "rest" ? "Today is for rest" : completed === total && total ? "Your little wins" : "Today"}</h2>
         <div className="pl3-list-tools">
-          {dayType !== "rest" && total > 0 && <span className="pl3-count">{completed} of {total}</span>}
-          <button type="button" className="pl3-date-button" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></button>
-          <button type="button" className="pl3-add-button" aria-label="Add a task" onClick={openCapture}>＋</button>
+          {dayType !== "rest" && total > 0 && <span className="pl3-count">{completed} of {total} done</span>}
         </div>
       </div>
       {dayType === "rest" ? <p className="pl3-list-note">Your tasks are safe. You can come back when you are ready.</p> : dayType === "tiny" ? <p className="pl3-list-note">One small step is enough for today.</p> : ["soft","recovery"].includes(dayType) ? <p className="pl3-list-note">{previewSize === 1 ? "One gentle step at a time." : "Just two gentle steps to focus on."}</p> : null}
       {total > 0 && completed === total && <div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate || "Your little wins are worth celebrating."}</div>}
       {dayType !== "rest" && total > 0 && <div className="pl-storybook-progress" role="progressbar" aria-label="Today's tasks completed" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{width:progress+"%"}} /></div>}
-      {dayType !== "rest" && habitCount>0 && !expanded && <button type="button" className="pl-storybook-habits-link" aria-label={`Show today’s tasks including ${habitCount} ${habitCount === 1 ? "habit" : "habits"}`} onClick={()=>setExpanded(true)}><span aria-hidden="true">🌱</span> {habitCount} {habitCount===1 ? "habit" : "habits"} in today’s list <span aria-hidden="true">›</span></button>}
-      {visible.length ? <ul className="pl-storybook-list">{visible.map(row=><li key={row.key} data-habit-kind={row.habitType}><button className="pl-storybook-check" type="button" aria-label={"Done: "+row.label} aria-pressed={row.done} onClick={()=>tapToggle(row)}><span aria-hidden="true">{row.done?"✓":""}</span></button><span className="pl-storybook-task-copy"><HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/><span className={row.done?"pl-storybook-complete":""}>{row.label}</span>{row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}{row.habitType!=="regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}</span><button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={()=>row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button></li>)}</ul> : dayType === "rest" ? <div className="pl-storybook-empty"><p>💜 Your little jobs can wait. Rest counts.</p></div> : <div className="pl-storybook-empty"><p>A fresh page, just for you. 🌷</p><p>Tap ＋ to add your first little thing.</p></div>}
-      {dayType !== "rest" && (expanded || total>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${total} tasks here`}</button>}
-      <details ref={captureRef} className="pl-storybook-capture" key={`${userId}:${period?.date}`}><summary>＋ Add a task</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
+      {visible.length ? <ul className="pl-storybook-list">{visible.map(row=><li key={row.key} data-habit-kind={row.habitType}><button className="pl-storybook-check" type="button" aria-label={"Done: "+row.label} aria-pressed={row.done} onClick={()=>tapToggle(row)}><span aria-hidden="true">{row.done?"✓":""}</span></button><span className="pl-storybook-task-copy"><HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/><span className={row.done?"pl-storybook-complete":""}>{row.label}</span>{row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}{row.habitType!=="regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}</span><button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={()=>row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button></li>)}</ul> : dayType === "rest" ? <div className="pl-storybook-empty"><p>💜 Your little jobs can wait. Rest counts.</p></div> : total > 0 ? null : <div className="pl-storybook-empty"><p>A fresh page, just for you. 🌷</p><p>Tap Add a task to add your first little thing.</p></div>}
+      {dayType !== "rest" && (expanded || total>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${total} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
+      <details className="pl-storybook-capture" key={`${userId}:${period?.date}`}><summary>＋ Add a task</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
     </section>
     {returnHook && dayType !== "rest" && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} reward={returnHook.reward} tomorrowFirst={tomorrowPreviewRows[0]?.label || ""} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
-    {schedulePreview && <details className="pl-storybook-schedule" style={{order:cardStyle("tasks").order + 1}}><summary>Today’s schedule{scheduleNext && <span className="pl-storybook-schedule-next"> · Next {window.PlushLifeSchedule?.formatTime12?.(scheduleNext.time) || scheduleNext.time} {scheduleNext.text}</span>}</summary>{schedulePreview}</details>}
+    {schedulePreview && <details className="pl-storybook-schedule pl-storybook-fold" style={{order:actionsOrder + 1}}><summary>Today’s schedule{scheduleNext && <span className="pl-storybook-schedule-next"> · Next {window.PlushLifeSchedule?.formatTime12?.(scheduleNext.time) || scheduleNext.time} {scheduleNext.text}</span>}</summary>{schedulePreview}</details>}
     <nav style={cardStyle("shortcuts")} className="pl-storybook-doors" aria-label="Your everyday actions">
       <button type="button" className="pl-storybook-door pl-door-checkin" onClick={()=>openDailyCheckIn?.()}><span className="pl-storybook-door-emoji" aria-hidden="true">💗</span><strong>Check in</strong></button>
       <button type="button" className="pl-storybook-door pl-door-journal" onClick={()=>openTodayJournal?.()}><span className="pl-storybook-door-emoji" aria-hidden="true">📝</span><strong>Journal</strong></button>
@@ -199,7 +208,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
           <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress & little wins ›</button>
         </div>
       </section>}
-    {(tomorrowPreviewRows.length > 0 || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:(companion.home.order.length + 1)*10}}>
+    {(tomorrowPreviewRows.length > 0 || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead pl-storybook-fold" style={{order:actionsOrder + 2}}>
       <summary>📅 Looking ahead <span>Tomorrow & my week</span></summary>
       {tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
         <h3>Tomorrow's little plan</h3>
@@ -217,7 +226,10 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
     </details>}
 
 
-    <div className="pl-storybook-simplicity" style={{order:(companion.home.order.length + 3)*10}}><span>One little step at a time</span><button type="button" aria-pressed={simpleToday} onClick={toggleSimpleToday}>{simpleToday ? "Show a little more" : "Keep it simple"}</button></div>
-    <p style={cardStyle("kindness")} className="pl-storybook-kind-note">{copy.ending} ♡</p>
+    {moreForToday && <div className="pl-storybook-more-for-today" style={{order:actionsOrder + 3}}>{moreForToday}</div>}
+    <footer className="pl-storybook-simplicity pl-storybook-footer" style={{order:(companion.home.order.length + 3)*10}}>
+      {!kindnessHidden && <p className="pl-storybook-kind-note">{copy.ending} ♡</p>}
+      <button type="button" aria-pressed={simpleToday} onClick={toggleSimpleToday}>{simpleToday ? "Show a little more on Today" : "Keep Today simple"}</button>
+    </footer>
   </div>;
 }
