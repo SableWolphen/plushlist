@@ -28,6 +28,8 @@ const TIME_ZONE = "America/Chicago";
 
 // Things that are always on screen and are not pop-ups.
 const CHROME = 'nav[aria-label="Main navigation"], .pl-calm-mobile-top, .celebration-confetti, [data-popup-tour-ignore]';
+// Page frames that are fixed in place but hold the whole app, not pop-ups.
+const FRAMES = "#main-content, #root, #app, body > div:only-child";
 // Things that count as a pop-up when they show. Fixed-position elements are
 // also collected, so a pop-up missing from this list still shows in the report.
 const POPUPS = [
@@ -131,7 +133,7 @@ function answerSupabase(route, data) {
 }
 
 // Reads what is showing right now. Runs inside the page.
-function readScreen([popupSelectors, chromeSelector]) {
+function readScreen([popupSelectors, chromeSelector, frameSelector]) {
   const W = window.innerWidth, H = window.innerHeight;
   const shown = (el) => {
     const s = getComputedStyle(el);
@@ -142,7 +144,7 @@ function readScreen([popupSelectors, chromeSelector]) {
   const candidates = new Set();
   for (const selector of popupSelectors) document.querySelectorAll(selector).forEach((el) => candidates.add(el));
   for (const el of document.body.querySelectorAll("*")) if (getComputedStyle(el).position === "fixed") candidates.add(el);
-  let list = [...candidates].filter((el) => shown(el) && !el.closest(chromeSelector));
+  let list = [...candidates].filter((el) => shown(el) && !el.closest(chromeSelector) && !el.matches(frameSelector));
   list = list.filter((el) => !list.some((other) => other !== el && other.contains(el)));
   const describe = (el) => {
     const cls = typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/)[0] : "";
@@ -186,13 +188,14 @@ async function main() {
       errors.push(`console: ${text.slice(0, 300)}`);
     });
     const timeline = [];
+    let endText = "";
     let shot = 0;
     let last = "";
     let started = Date.now();
     let maxAtOnce = 0;
     const seen = new Map();
     const look = async (step) => {
-      const items = await tab.evaluate(readScreen, [POPUPS, CHROME]).catch(() => []);
+      const items = await tab.evaluate(readScreen, [POPUPS, CHROME, FRAMES]).catch(() => []);
       const popups = items.filter((item) => item.popup || item.fixed);
       const signature = popups.map((item) => item.what).sort().join(" | ");
       const counted = items.filter((item) => item.popup);
@@ -202,7 +205,8 @@ async function main() {
         last = signature;
         const file = `${name}-${String(++shot).padStart(2, "0")}.png`;
         await tab.screenshot({ path: path.join(OUT, file) }).catch(() => {});
-        timeline.push({ ms: Date.now() - started, step, showing: popups.map((item) => item.what), popupCount: counted.length, screenshot: file });
+        const queue = await tab.evaluate(() => document.documentElement.dataset.plushlifePopup || "").catch(() => "");
+        timeline.push({ ms: Date.now() - started, step, queue, showing: popups.map((item) => item.what), texts: popups.map((item) => `${item.what}: ${item.text}`), popupCount: counted.length, screenshot: file });
         if (counted.length > 1) problems.push(`${name}: ${counted.length} pop-ups at once during "${step}": ${counted.map((item) => item.what).join(" + ")}`);
       }
     };
@@ -220,7 +224,7 @@ async function main() {
       },
       // Closes whatever pop-up is on top, the way a person would.
       async closeTop(step) {
-        const items = await tab.evaluate(readScreen, [POPUPS, CHROME]);
+        const items = await tab.evaluate(readScreen, [POPUPS, CHROME, FRAMES]);
         const top = items.filter((item) => item.popup).pop();
         if (!top) return false;
         const closer = tab.locator([
@@ -242,12 +246,13 @@ async function main() {
       await tab.waitForSelector('nav[aria-label="Main navigation"], [role="dialog"], .pl-calm-inline-page', { timeout: 30000 });
       await play(helpers);
       if (await tab.getByText("Something went a little sideways").count()) errors.push("crash screen shown");
+      endText = await tab.evaluate(() => (document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 900)).catch(() => "");
     } catch (error) {
       errors.push(`could not finish: ${error.message.split("\n")[0]}`);
       await tab.screenshot({ path: path.join(OUT, `${name}-failed.png`) }).catch(() => {});
     }
     for (const error of errors) problems.push(`${name}: ${error}`);
-    report.push({ scenario: name, at, maxPopupsAtOnce: maxAtOnce, problems: errors, timeline, everythingSeen: [...seen.values()] });
+    report.push({ scenario: name, at, endText, maxPopupsAtOnce: maxAtOnce, problems: errors, timeline, everythingSeen: [...seen.values()] });
     await context.close();
   }
 
@@ -325,7 +330,11 @@ async function main() {
   const lines = [`# Pop-up tour`, "", `${report.length} moments, ${problems.length} problem(s).`, ""];
   for (const r of report) {
     lines.push(`## ${r.problems.length ? "❌" : "✅"} ${r.scenario} (most pop-ups at once: ${r.maxPopupsAtOnce})`);
-    for (const t of r.timeline) lines.push(t.note ? `- ${(t.ms / 1000).toFixed(1)}s ${t.step}: ${t.note}` : `- ${(t.ms / 1000).toFixed(1)}s ${t.step}: ${t.showing.length ? t.showing.join(" + ") : "nothing"} (${t.screenshot})`);
+    for (const t of r.timeline) {
+      lines.push(t.note ? `- ${(t.ms / 1000).toFixed(1)}s ${t.step}: ${t.note}` : `- ${(t.ms / 1000).toFixed(1)}s ${t.step}: ${t.showing.length ? t.showing.join(" + ") : "nothing"}${t.queue ? ` [queue: ${t.queue}]` : ""} (${t.screenshot})`);
+      for (const text of t.texts || []) lines.push(`  - ${text}`);
+    }
+    if (r.endText) lines.push(`- Screen at the end: ${r.endText}`);
     for (const p of r.problems) lines.push(`- ⚠️ ${p}`);
     lines.push("");
   }
