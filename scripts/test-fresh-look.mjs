@@ -87,6 +87,8 @@ const checkPairs = (palette, onAccent, dark, label) => {
     "first feeling tile": [palette.ink, mix(palette.accent, 0.12, palette.surface)],
     "second feeling tile": [palette.ink, mix(palette.accent2, 0.2, palette.surface)],
     "tab labels": [palette.muted, mix(palette.surface2, 0.85, palette.surface)],
+    "Next step label on its white card": [palette.muted, palette.surface],
+    "Next step task on its white card": [palette.ink, palette.surface],
   };
   // The Next up glow fades out from the corner; text that reaches the glow's edge still reads.
   if (!dark) pairs["Next up text at the glow's edge"] = [onAccent, mix(palette.accent2, 0.12, palette.accent)];
