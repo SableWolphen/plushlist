@@ -127,6 +127,7 @@ const TESTS = [
   "test-synthetic-cozy-guardian.mjs",
   "test-business-analytics.mjs",
   "test-android-release-contract.mjs",
+  "test-progress-glance.mjs",
 ];
 
 const args = process.argv.slice(2);
