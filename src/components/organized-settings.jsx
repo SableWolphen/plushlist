@@ -33,7 +33,7 @@ const primaryButton = {
   borderRadius: 13,
   border: 0,
   background: "var(--pl-theme-accent)",
-  color: "white",
+  color: "var(--pl-theme-on-accent,#fff)",
   fontWeight: 900,
   cursor: "pointer",
 };
@@ -49,6 +49,14 @@ const secondaryButton = {
 };
 
 function SectionTitle({ icon, title, description }) {
+  const nested = React.useContext(NestedSettings);
+  // Each Settings page opens with the same heading card as Care, Progress and My Plush; folded sub-pages keep a small title.
+  if (!nested) return (
+    <header className="pl-workspace-heading pl-settings-heading">
+      <h1><span aria-hidden="true">{icon}</span> {title}</h1>
+      {description && <p>{description}</p>}
+    </header>
+  );
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 18, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>
@@ -60,7 +68,8 @@ function SectionTitle({ icon, title, description }) {
 }
 
 function Card({ children, style }) {
-  return <div style={{ ...cardStyle, padding: 15, marginBottom: 12, ...style }}>{children}</div>;
+  // Settings cards use the same card look as every other screen (pl-design-card); only spacing stays here.
+  return <div className="pl-design-card pl-settings-card" style={{ ...cardStyle, padding: 15, marginBottom: 12, ...style }}>{children}</div>;
 }
 
 function SettingsHomeRow({ icon, title, description, onClick, badge }) {
@@ -90,7 +99,7 @@ function ToggleRow({ checked, onChange, title, description }) {
         <span style={{ display: "block", fontSize: 13.5, fontWeight: 850, color: "var(--pl-theme-ink,#5B4B6B)" }}>{title}</span>
         {description && <span style={{ display: "block", marginTop: 3, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>{description}</span>}
       </span>
-      <input type="checkbox" checked={!!checked} onChange={onChange} style={{ width: 22, height: 22, accentColor: "#9660AF" }} />
+      <input type="checkbox" checked={!!checked} onChange={onChange} style={{ width: 22, height: 22, accentColor: "var(--pl-theme-accent)" }} />
     </label>
   );
 }
@@ -219,7 +228,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search settings" aria-label="Search settings" style={{ ...inputStyle, paddingLeft: 35, background: "var(--pl-theme-surface,#FFFCFE)" }} />
         </div>
       </div>
-      <div style={cardStyle}>
+      <div className="pl-design-card pl-settings-card" style={cardStyle}>
         {(query ? visibleCategories : primaryCategories).map(([id, icon, title, description]) => (
           <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={() => setSection(id)} badge={id === "account" && (!online || syncStatus === "offline") ? "Offline" : null} />
         ))}
