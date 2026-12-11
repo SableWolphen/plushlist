@@ -37,7 +37,6 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
       <header className="pl2-rewards-intro pl-workspace-heading"><p>Your collection</p><h1>Your Plush</h1><p>Little things worth keeping. Everything you earn stays yours.</p></header>
       <CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Keep going! Each completed task helps your plush feel happier."} outfit={selectedOutfit} focus />
       <section className="pl-design-card pl-closet-summary">
-        <h2>Your collection</h2>
         {saveMessage && <p role="status">{saveMessage}</p>}
         <p>{activityDaysTotal} caring {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
         <div role="tablist" aria-label="Your collection" className="pl-collection-tabs pl-workspace-tabs">
@@ -47,7 +46,7 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
       <div role="tabpanel" aria-label={collectionTab === "mascot" ? "Outfits" : collectionTab === "badges" ? "Badges" : "Kindness jar"}>
         {collectionTab === "mascot" && <>
           <section className="pl-design-card">
-            <h2>Choose a look · {available.length}</h2><p className="pl-closet-help">Tap a plush to wear that look. One look at a time; every earned reward stays yours.</p>
+            <h2>Choose a look · {available.length}</h2>
             <div className="pl-collection-grid">{(showAllOutfits ? available : [selectedOutfit, ...available.filter(item => item.id !== selectedOutfit.id)].slice(0, 4)).map(item => outfitCard(item, true))}</div>
             {available.length > 4 && <button type="button" className="pl-collection-more" aria-expanded={showAllOutfits} onClick={() => setShowAllOutfits(value => !value)}>{showAllOutfits ? "Show fewer outfits" : `See all ${available.length} outfits`}</button>}
           </section>

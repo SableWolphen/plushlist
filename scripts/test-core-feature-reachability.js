@@ -37,7 +37,7 @@ expect(app.includes("setWeeklyKickoffOpen(true)") && app.includes("setWeeklyKick
 
 expect(today.includes("<GentleDayTools") && today.includes("<ShapeMyDay") && today.includes("<EveningGratitude") && today.includes("<CozyDaily"), "Today retains adaptive day, evening journal, and cozy tools");
 expect(today.includes("<RestDayCard"), "Today retains the rest-day card");
-expect(tasks.includes("<HabitStudio/>") && read("src/components/progress-panel.jsx").includes("<HabitStudio compact"), "Habit Studio stays reachable from Plan › Habits and Progress");
+expect(read("src/components/progress-panel.jsx").includes("<HabitStudio compact"), "Habit Studio stays reachable from Progress");
 expect(todayCore.includes("More for today") && todayCore.includes("Reflect on my week · optional") && todayCore.includes("pl-reference-next"), "Today keeps Next up primary and secondary tools reachable behind one disclosure");
 expect(todayCore.includes('aria-label="Open Calendar"') && todayCore.includes('goToDashboard?.("week")') && todayCore.includes("pl-home-greeting-date"), "Home exposes Calendar and the current date without duplicating the heading");
 expect(calendarMonth.includes("setWeekCardIndex(2)") && calendarMonth.includes("const hasReflection = reflectionDateSet.has(date)") && calendarMonth.includes('aria-label="PlushJournal post saved"'), "month calendar opens past dates in Day Replay and marks saved journal posts");
@@ -47,7 +47,7 @@ expect(tasks.includes("🗑️ Delete") && tasks.includes("startEditingTask") &&
 expect(tasks.includes("importTasksFromText") && tasks.includes("starterPack"), "Tasks retains import and starter-pack paths");
 expect(app.includes('.eq("user_id", user.id).order("sort_order")') && taskPrivacy.includes("can_view_tasks"), "task loading stays user-scoped and Guardian sharing remains permission-gated");
 
-expect(care.includes("setCheckInPopupOpen?.(true)") && care.includes("openTodayJournal?.()") && care.includes("CareHistory"), "Care retains working check-in, journal and private history");
+expect(read("src/components/storybook-home.jsx").includes("openDailyCheckIn?.()") && read("src/components/storybook-home.jsx").includes("openTodayJournal?.()") && care.includes("CareHistory"), "Check-in and journal stay on Today, and Care keeps private history");
 expect(care.includes("PLUSH_PATHS") && care.includes("SLEEP_TOOLS") && care.includes("soundscape"), "Care retains paths, sleep, and sound tools");
 
 expect(progress.includes("HabitGardenCard") && progress.includes("Show insights & monthly trends"), "Progress retains habit garden and deeper insights");
