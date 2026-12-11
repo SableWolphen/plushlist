@@ -178,6 +178,10 @@ function CompactGrowthOverview(props) {
         );
       })()}
 
+      {/* What PlushLife noticed and the week's direction share one tap-to-open row, so Progress opens on your numbers. */}
+      <details className="pl-growth-card pl-growth-fold" style={{ padding: 0, overflow: "hidden" }}>
+        <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5C4067)" }}>🧸 Patterns & this week's direction</summary>
+        <div className="pl-growth-fold-body" style={{ display: "grid", gap: 10, padding: "0 10px 10px" }}>
       <section className="pl-growth-card">
         <div className="pl-growth-kicker">🧸 WHAT PLUSHLIFE NOTICED</div>
         <div className="pl-growth-copy">Little patterns, not grades.</div>
@@ -211,6 +215,8 @@ function CompactGrowthOverview(props) {
           </div>
         )}
       </section>
+        </div>
+      </details>
 
       <details onToggle={(event) => setMonthlyOpen(event.currentTarget.open)} className="pl-growth-card" style={{ padding: 0, overflow: "hidden" }}>
         <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", listStyle: "none", color: "var(--pl-theme-ink,#7E568A)", fontSize: 11.2, fontWeight: 900 }}>
