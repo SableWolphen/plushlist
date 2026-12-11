@@ -233,6 +233,37 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-card{border:0!important;border-radius:22px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-squares-grid i{border-radius:4px!important}
 
+/* Version 4 of the design: all light, and every colour comes from the chosen theme (the classic look is lavender, white and deep purple). */
+/* Page: a soft wash of the theme colour at the top that fades into the page. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"]{background:linear-gradient(180deg,var(--pl-theme-surface-2) 0,var(--pl-theme-bg) 300px) no-repeat,var(--pl-theme-bg)!important}
+/* Cards: white, very round, with a thin theme-coloured edge and a soft shadow. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-care-memory,.pl-growth-card,.pl-design-card,.pl-task-composer,.pl-glance-card,.pl-care-tonight,.pl3-next){border:0!important;border-radius:26px!important;background:var(--pl-theme-surface)!important;box-shadow:0 0 0 1px var(--pl-theme-line),0 8px 22px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
+/* Headings: larger and friendlier. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading :is(h1,h2){font-family:Quicksand,Nunito,system-ui,sans-serif!important;font-size:clamp(24px,7vw,30px)!important;line-height:1.12!important;font-weight:700!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-greeting h1{font-family:Quicksand,Nunito,system-ui,sans-serif!important;font-size:clamp(22px,6.4vw,28px)!important;line-height:1.12!important}
+/* Buttons, one family: main actions are solid theme-colour pills, quieter ones soft tinted pills, all with a gentle press. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done){min-height:50px;padding-inline:20px!important;border:0!important;border-radius:999px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;font-weight:900!important;box-shadow:0 6px 14px color-mix(in srgb,var(--pl-theme-accent) 30%,transparent)!important;transition:transform .12s ease,box-shadow .12s ease}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change){min-height:46px;padding-inline:16px!important;border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;box-shadow:none!important;transition:transform .12s ease}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):active{transform:scale(.97)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):focus-visible{outline:3px solid color-mix(in srgb,var(--pl-theme-accent) 45%,transparent)!important;outline-offset:2px}
+/* Today: a bigger progress ring on a white card. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-card{padding:12px 16px!important;border-radius:22px!important;background:var(--pl-theme-surface)!important;box-shadow:0 0 0 1px var(--pl-theme-line),0 8px 22px color-mix(in srgb,var(--pl-theme-ink) 8%,transparent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring{flex-basis:64px!important;width:64px!important;height:64px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring svg{width:64px!important;height:64px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring circle{stroke-width:7!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring b{font-family:Quicksand,Nunito,system-ui,sans-serif;font-size:17px!important;font-weight:700!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy strong{font-family:Quicksand,Nunito,system-ui,sans-serif;font-size:18px!important;font-weight:700!important}
+/* Care: feelings as three columns of white tiles; the chosen one fills with the theme colour. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feelings{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl-care-feeling{min-height:84px!important;border-radius:22px!important;background:var(--pl-theme-surface)!important;box-shadow:0 0 0 1px var(--pl-theme-line)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:10px 6px!important;text-align:center!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feeling[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 30%,transparent)!important}
+/* Progress: softer, rounder month squares. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-squares-grid i{border-radius:8px!important}
+/* Bottom bar: the + button is a little bigger and lifts off the bar. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-quick-add{width:50px!important;height:50px!important;border-radius:18px!important;box-shadow:0 6px 14px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
+
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change){transition:none!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):active{transform:none!important}
 }
