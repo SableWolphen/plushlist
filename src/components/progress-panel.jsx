@@ -6,6 +6,7 @@ import { hasGoldFeature } from "../plush-gold.js";
 const LazyExistingProgressPanel = React.lazy(() => import("./progress-panel-existing.jsx").then((module) => ({ default: module.ProgressPanel })));
 const LazyGoldStoryView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldStoryExperience })));
 const LazyGoldSpacesView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldSpacesExperience })));
+const LazyProgressGlance = React.lazy(() => import("./progress-glance.jsx").then((module) => ({ default: module.ProgressGlance })));
 const LazyGrowthMoments = React.lazy(() => import("./growth-moments.jsx").then((module) => ({ default: module.GrowthMoments })));
 
 function GrowthFallback() {
@@ -73,6 +74,7 @@ export function ProgressPanel(props) {
     <header className="pl-workspace-heading"><p>Your story</p><h1>A little progress</h1><p>Every return counts. Rest belongs here, too.</p></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} />}
+    {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>
     {props.progressView === "overview" && <details className="pl-progress-extras">
