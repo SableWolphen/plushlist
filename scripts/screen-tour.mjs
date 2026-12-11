@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+// Signed-in screen tour for pull requests.
+//
+// Opens the built web app (www/) in a phone-sized Chromium, signed in as a
+// fake account whose data never leaves this machine: every request to the
+// PlushLife Supabase project is answered locally from the fixtures below.
+// It visits Today, Plan, Care, Progress and Settings in a handful of worlds,
+// light and dark, saves a screenshot of each, and fails when a page crashes,
+// throws, or scrolls sideways on a phone.
+//
+// Usage (CI installs Playwright without saving it to package.json):
+//   node scripts/screen-tour.mjs www screen-tour
+
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const WWW = path.resolve(process.argv[2] || "www");
+const OUT = path.resolve(process.argv[3] || "screen-tour");
+const SUPABASE_HOST = "pvitdhixycegmcovapyh.supabase.co";
+const STORAGE_KEY = "sb-pvitdhixycegmcovapyh-auth-token";
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+const VIEWPORT = { width: 390, height: 844 };
+
+const TOURS = [
+  { name: "default-light", prefs: { appearance_theme: null, dark_mode: false } },
+  { name: "default-dark", prefs: { appearance_theme: null, dark_mode: true } },
+  { name: "ocean-light", prefs: { appearance_theme: "ocean", dark_mode: false } },
+  { name: "autumn-dark", prefs: { appearance_theme: "autumn", dark_mode: true } },
+  { name: "galaxy", prefs: { appearance_theme: "galaxy", dark_mode: true } },
+  { name: "dino-light", prefs: { appearance_theme: null, dino_theme: true, dark_mode: false } },
+];
+
+const PAGES = [
+  { name: "today", url: "?view=today" },
+  { name: "plan", url: "?view=week" },
+  { name: "care", url: "?view=care" },
+  { name: "progress", url: "?view=progress" },
+  { name: "settings", url: "?view=today", click: "Settings" },
+];
+
+function localDate(offset = 0) {
+  const now = new Date();
+  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12));
+  return d.toISOString().slice(0, 10);
+}
+
+function fixtures(prefs) {
+  const changelog = fs.readFileSync(path.join(WWW, "..", "src", "release-notes.mjs"), "utf8").match(/CURRENT_CHANGELOG_VERSION = "([^"]+)"/)?.[1] || "";
+  const tasks = [
+    ["water", "Morning", "Drink a glass of water"],
+    ["teeth", "Morning", "Brush my teeth"],
+    ["walk", "Afternoon", "Short walk outside"],
+    ["stretch", "Evening", "Five minutes of stretching"],
+    ["read", "Evening", "Read a few pages"],
+  ].map(([key, section, task], index) => ({
+    user_id: USER_ID, task_key: `tour-${key}`, day_id: "daily", section, task, detail: "", sort_order: index,
+    is_bonus: false, schedule_type: "weekly", start_date: null, end_date: null, one_time_date: null, why_note: null,
+    soft_label: null, tiny_label: null, estimated_minutes: 5, essential_on_low_capacity: index < 2, archived_at: null,
+    archive_reason: null, schedule_days: null, reminder_time: null, paused_since: null, paused_until: null, pause_reason: null,
+    created_at: `${localDate(-40)}T12:00:00Z`,
+  }));
+  const progress = Array.from({ length: 21 }, (_, i) => i + 1)
+    .filter((i) => i % 4 !== 0)
+    .map((i) => ({ user_id: USER_ID, progress_date: localDate(-i), completed_keys: tasks.slice(0, 1 + (i % tasks.length)).map((t) => t.task_key), updated_at: `${localDate(-i)}T20:00:00Z` }));
+  progress.push({ user_id: USER_ID, progress_date: localDate(0), completed_keys: [tasks[0].task_key], updated_at: new Date().toISOString() });
+  const moods = ["happy", "calm", "okay", "tired", "calm"];
+  const checkIns = Array.from({ length: 10 }, (_, i) => ({ user_id: USER_ID, check_date: localDate(-i - 1), mood: moods[i % moods.length], energy: "medium", capacity: "medium", day_type: "soft", support_preference: null, soft_day: false, created_at: `${localDate(-i - 1)}T09:00:00Z` }));
+  return {
+    app_preferences: [{ user_id: USER_ID, onboarding_complete: true, weekly_intention_intro_seen: true, last_seen_changelog: changelog, notifications_enabled: false, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...prefs }],
+    tracker_profiles: [{ user_id: USER_ID, display_name: "Robin", show_personal_schedule: false, account_type: "little", comfort_item_name: "", guardian_read_only: true }],
+    tracker_tasks: tasks,
+    daily_progress: progress,
+    daily_check_ins: checkIns,
+  };
+}
+
+function session() {
+  const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24;
+  const user = { id: USER_ID, aud: "authenticated", role: "authenticated", email: "tour@example.invalid", app_metadata: { provider: "email" }, user_metadata: {}, created_at: `${localDate(-40)}T12:00:00Z` };
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: USER_ID, role: "authenticated", aud: "authenticated", email: user.email, exp: expires })).toString("base64url");
+  return { access_token: `${header}.${payload}.tour`, refresh_token: "tour-refresh", token_type: "bearer", expires_in: 86400, expires_at: expires, user };
+}
+
+function serveWww() {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    let file = path.join(WWW, pathname === "/" ? "index.html" : pathname);
+    if (!file.startsWith(WWW) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(WWW, "index.html");
+    res.writeHead(200, { "content-type": types[path.extname(file)] || "application/octet-stream" });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+
+async function answerSupabase(route, data) {
+  const request = route.request();
+  const url = new URL(request.url());
+  const method = request.method();
+  const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+  if (method === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+  if (url.pathname.startsWith("/auth/v1/user")) return json(session().user);
+  if (url.pathname.startsWith("/auth/v1/token")) return json(session());
+  if (url.pathname.startsWith("/auth/v1/")) return json({});
+  if (url.pathname.startsWith("/functions/v1/")) return json({});
+  if (url.pathname.startsWith("/rest/v1/rpc/")) return json([]);
+  if (url.pathname.startsWith("/rest/v1/")) {
+    const table = url.pathname.split("/")[3];
+    const single = (request.headers().accept || "").includes("vnd.pgrst.object");
+    if (method === "GET" || method === "HEAD") {
+      const rows = data[table] || [];
+      return single ? (rows[0] ? json(rows[0]) : json({ message: "no rows" }, 406)) : json(rows);
+    }
+    let body = [];
+    try { body = JSON.parse(request.postData() || "[]"); } catch (_error) {}
+    const rows = Array.isArray(body) ? body : [body];
+    return single ? json(rows[0] || {}, 201) : json(rows, 201);
+  }
+  return json({}, 404);
+}
+
+async function main() {
+  if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await serveWww();
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const problems = [];
+  const report = [];
+  for (const tour of TOURS) {
+    const data = fixtures(tour.prefs);
+    for (const page of PAGES) {
+      const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+      await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+      await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
+      const tab = await context.newPage();
+      const errors = [];
+      tab.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
+      tab.on("console", (message) => {
+        if (message.type() !== "error") return;
+        const text = message.text();
+        if (/websocket|realtime|Failed to load resource|net::ERR|ERR_NAME_NOT_RESOLVED/i.test(text)) return;
+        errors.push(`console: ${text.slice(0, 300)}`);
+      });
+      const label = `${tour.name}/${page.name}`;
+      try {
+        await tab.goto(base + page.url, { waitUntil: "load", timeout: 45000 });
+        await tab.waitForSelector('nav[aria-label="Main navigation"]', { timeout: 30000 });
+        if (page.click) await tab.getByRole("button", { name: page.click, exact: true }).first().click({ timeout: 10000 });
+        await tab.waitForTimeout(2500);
+        const crashed = await tab.getByText("Something went a little sideways").count();
+        if (crashed) errors.push("crash screen shown");
+        const overflow = await tab.evaluate(() => {
+          const width = document.documentElement.clientWidth;
+          const scroll = document.scrollingElement?.scrollWidth || 0;
+          return scroll > width + 1 ? scroll - width : 0;
+        });
+        if (overflow) errors.push(`page scrolls sideways by ${overflow}px`);
+      } catch (error) {
+        errors.push(`could not open: ${error.message.split("\n")[0]}`);
+      }
+      const file = `${tour.name}-${page.name}.png`;
+      await tab.screenshot({ path: path.join(OUT, file), fullPage: false }).catch(() => {});
+      report.push({ screen: label, screenshot: file, problems: errors });
+      for (const error of errors) problems.push(`${label}: ${error}`);
+      await context.close();
+    }
+  }
+  await browser.close();
+  server.close();
+  fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+  const summary = [`# Screen tour`, "", `${report.length} screens, ${problems.length} problem(s).`, "", ...report.map((r) => `- ${r.problems.length ? "❌" : "✅"} ${r.screen}${r.problems.length ? `: ${r.problems.join("; ")}` : ""}`)].join("\n");
+  fs.writeFileSync(path.join(OUT, "summary.md"), summary + "\n");
+  console.log(summary);
+  if (problems.length) process.exitCode = 1;
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });
