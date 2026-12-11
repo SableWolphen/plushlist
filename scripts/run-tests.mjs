@@ -131,6 +131,7 @@ const TESTS = [
   "test-business-analytics.mjs",
   "test-android-release-contract.mjs",
   "test-progress-glance.mjs",
+  "test-fresh-look.mjs",
 ];
 
 const args = process.argv.slice(2);
