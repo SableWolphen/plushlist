@@ -32,6 +32,8 @@ export function EveningGratitude() {
   const hour = new Date().getHours();
   const [text, setText] = React.useState("");
   const [saved, setSaved] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
   const [hidden, setHidden] = React.useState(true);
   const [shareOpen, setShareOpen] = React.useState(false);
 
@@ -50,10 +52,24 @@ export function EveningGratitude() {
     setHidden(true);
   };
 
-  const save = () => {
+  // Only say "Tucked away" once the app confirms the note was written to the
+  // journal. No answer within 10 seconds counts as a failed save.
+  const save = async () => {
     const clean = text.trim();
-    if (!clean) return;
-    window.dispatchEvent(new CustomEvent("plushlife:gratitude", { detail: { text: clean } }));
+    if (!clean || saving) return;
+    setSaving(true);
+    setSaveError("");
+    const ok = await new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(!!value); } };
+      window.setTimeout(() => finish(false), 10000);
+      window.dispatchEvent(new CustomEvent("plushlife:gratitude", { detail: { text: clean, respond: finish } }));
+    });
+    setSaving(false);
+    if (!ok) {
+      setSaveError("That didn't save. Your words are still here, so you can try again.");
+      return;
+    }
     writeGratitudeState({ savedDate: today });
     setSaved(true);
   };
@@ -81,10 +97,11 @@ export function EveningGratitude() {
               aria-label="One good thing from today"
               style={{ flex: 1, minWidth: 0, padding: "10px 12px", borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 13.5 }}
             />
-            <button type="button" onClick={save} disabled={!text.trim()} aria-label={text.trim() ? "Save your good thing" : "Type something first"} style={{ padding: "0 16px", minHeight: 44, borderRadius: 12, border: 0, background: !text.trim() ? "#D9CBE2" : "linear-gradient(135deg,#B95DCA,#DB78BF)", color: "white", fontWeight: 900, fontSize: 13, cursor: !text.trim() ? "not-allowed" : "pointer", whiteSpace: "nowrap" }}>
-              Save ✨
+            <button type="button" onClick={save} disabled={!text.trim() || saving} aria-busy={saving} aria-label={saving ? "Saving your good thing" : text.trim() ? "Save your good thing" : "Type something first"} style={{ padding: "0 16px", minHeight: 44, borderRadius: 12, border: 0, background: !text.trim() ? "#D9CBE2" : "linear-gradient(135deg,#B95DCA,#DB78BF)", color: "white", fontWeight: 900, fontSize: 13, cursor: !text.trim() ? "not-allowed" : "pointer", whiteSpace: "nowrap" }}>
+              {saving ? "Saving…" : "Save ✨"}
             </button>
           </div>
+          {saveError && <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, lineHeight: 1.45, color: "var(--pl-theme-ink,#8A3D5C)" }}>{saveError}</p>}
         </>
       ) : (
         <div role="status" aria-live="polite">
