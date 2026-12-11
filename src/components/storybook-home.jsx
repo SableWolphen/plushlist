@@ -100,6 +100,8 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const [dayMessage, setDayMessage] = React.useState("");
   // Once today's energy is picked, the picker folds into one quiet line.
   const [dayPickerOpen, setDayPickerOpen] = React.useState(false);
+  const [dayPicked, setDayPicked] = React.useState(false);
+  React.useEffect(() => { setDayPicked(false); }, [userId, period?.date]);
   React.useEffect(() => { setExpanded(false); setDayMessage(""); setDayPickerOpen(false); }, [userId, period?.date, dayType]);
   const cardStyle=id=>({order:(companion.home.order.indexOf(id)+1)*10,display:companion.home.hidden.includes(id)?"none":undefined});
   const context=React.useContext(ThemeWorldContext);
@@ -139,14 +141,16 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
     : "Today";
   const smallerText=next && nextStepHint && nextStepHint.key === next.key ? nextStepHint.text : "";
   const chooseDay=async(value)=>{
-    if (dayBusy || typeof selectDayType !== "function" || value === dayType) return;
+    if (dayBusy || typeof selectDayType !== "function") return;
+    // Tapping the day that is already set just confirms it and folds the picker.
+    if (value === dayType || (value === "soft" && dayType === "recovery")) { setDayPicked(true); setDayPickerOpen(false); setDayMessage(""); return; }
     setDayBusy(true); setDayMessage("");
-    try { const saved=await selectDayType(value); if (saved === false) setDayMessage("Couldn’t save that. Your day is unchanged."); }
+    try { const saved=await selectDayType(value); if (saved === false) setDayMessage("Couldn’t save that. Your day is unchanged."); else setDayPicked(true); }
     catch(_error){ setDayMessage("Couldn’t save that. Your day is unchanged."); }
     finally { setDayBusy(false); }
   };
   const dayNames={tiny:"Tiny",soft:"Soft",recovery:"Soft",full:"Full",rest:"Rest"};
-  const showDayPicker=!dayChosen || dayPickerOpen || !!dayMessage;
+  const showDayPicker=!(dayChosen || dayPicked) || dayPickerOpen || !!dayMessage;
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
   return <div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world}>
