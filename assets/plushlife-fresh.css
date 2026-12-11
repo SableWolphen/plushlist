@@ -62,10 +62,6 @@
 /* Day-size picker: separate pills with a small icon; the chosen one is filled with the theme colour. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:8px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button{border:0!important;border-radius:999px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important;font-weight:800!important;min-height:44px}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(1)::before{content:"\1F331";margin-right:5px;font-size:.95em}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(2)::before{content:"\2601\FE0F";margin-right:5px;font-size:.95em}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(3)::before{content:"\2600\FE0F";margin-right:5px;font-size:.95em}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(4)::before{content:"\1F319";margin-right:5px;font-size:.95em}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
 
 /* Next up: accent card with a soft second-colour glow and sparkles. */
@@ -85,6 +81,19 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl3-date-button,.pl3-add-button,.pl3-count){border-radius:999px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-add-button{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;border:0!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-door{border:0!important;border-radius:20px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+
+/* Today, calmer: the folded rows (schedule, looking ahead, more for today) share one look,
+   the chosen energy is one soft pill, and the closing line is quiet text. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras){border:0!important;border-radius:20px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary{color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary span{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-chosen{border:0!important;border-radius:999px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-chosen>p{color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-change{border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-footer{border:0!important;background:transparent!important;box-shadow:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-footer .pl-storybook-kind-note{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-footer button{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--pl-theme-accent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-date-link{color:var(--pl-theme-ink)!important;background:transparent!important;border:0!important;box-shadow:none!important}
 
 /* Tabs on every page: one soft track, the chosen tab lifted onto it. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs){background:color-mix(in srgb,var(--pl-theme-surface-2) 85%,var(--pl-theme-surface))!important;border:0!important;border-radius:999px!important;padding:4px!important;gap:4px!important;box-shadow:inset 0 1px 2px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}

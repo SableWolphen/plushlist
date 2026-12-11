@@ -75,3 +75,36 @@
 #main-content .pl3-week-today{padding:12px 14px}
 #main-content .pl3-week-today>h3{margin:0 0 8px;font:850 13px Nunito,system-ui;color:var(--sb-ink)}
 #main-content .pl3-week-today .pl-storybook-week-body{padding-bottom:2px}
+
+/* Calmer Today (layout). Colours for these pieces live in plushlife-fresh.css. */
+/* The date in the greeting opens the calendar, so the checklist needs no extra calendar icon. */
+#main-content .pl3-home .pl-storybook-date-link{appearance:none;border:0;background:transparent;padding:0;margin:0;min-height:32px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+#main-content .pl3-home .pl-storybook-date-link:focus-visible{outline:3px solid var(--sb-accent);outline-offset:2px;border-radius:8px}
+/* Energy already picked today: one line with a way to change it. */
+#main-content .pl3-home .pl3-energy-chosen{display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--sb-card);border:1px solid var(--sb-border)}
+#main-content .pl3-home .pl3-energy-chosen>p{margin:0;font:700 14px/1.3 Nunito,system-ui,sans-serif;color:var(--sb-ink)}
+#main-content .pl3-home .pl3-energy-change{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--sb-soft);color:var(--sb-ink);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
+#main-content .pl3-home .pl3-energy-change:focus-visible{outline:3px solid var(--sb-accent);outline-offset:2px}
+/* Everyday actions: one short row of four, not a tall two-by-two block. */
+#main-content:not(.pl-simple-view) .pl3-home.pl2-storybook .pl-storybook-doors{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#main-content:not(.pl-simple-view) .pl3-home.pl2-storybook .pl-storybook-door{min-height:68px!important;padding:8px 4px!important;flex-direction:column!important;gap:4px!important}
+#main-content:not(.pl-simple-view) .pl3-home.pl2-storybook .pl-storybook-door-emoji{font-size:20px!important;height:24px!important}
+#main-content:not(.pl-simple-view) .pl3-home.pl2-storybook .pl-storybook-door strong{font-size:12px!important;margin:0!important;white-space:nowrap!important}
+@media(max-width:340px){#main-content:not(.pl-simple-view) .pl3-home.pl2-storybook .pl-storybook-door strong{font-size:11px!important}}
+/* Folded rows share one height and type size. */
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras){margin:0!important}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead){padding:0 14px!important}
+/* More for today keeps its own inner spacing; only its older arrow gives way to the shared one. */
+#main-content#main-content .pl3-home .pl-home-extras>summary::before{content:none}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary{min-height:52px!important;display:flex!important;align-items:center;gap:8px;font:800 15px/1.3 Nunito,system-ui,sans-serif!important;cursor:pointer;list-style:none}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary::-webkit-details-marker{display:none}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary::after{content:"\203A";margin-left:auto;font-size:20px;line-height:1;opacity:.6;transition:transform .2s ease}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)[open]>summary::after{transform:rotate(90deg)}
+#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary span{margin-left:0!important;font-weight:700;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main-content .pl3-home .pl-storybook-more-for-today{min-width:0}
+#main-content .pl3-home .pl-home-extras[open]{padding-bottom:12px!important}
+/* Closing line: the theme's kind words and the simple-view switch, as quiet text. */
+#main-content .pl3-home .pl-storybook-footer{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:4px 0 0!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:center}
+#main-content .pl3-home .pl-storybook-footer .pl-storybook-kind-note{margin:0;font:700 13px/1.4 Nunito,system-ui,sans-serif;color:var(--sb-muted)}
+#main-content .pl3-home .pl-storybook-footer button{min-height:44px!important;padding:6px 12px!important;border:0!important;background:transparent!important;color:var(--sb-accent);font:800 13px Nunito,system-ui,sans-serif!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#main-content .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary::after{transition:none}}
