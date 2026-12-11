@@ -194,8 +194,6 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li .pl-storybook-check{border-radius:50%!important;background:transparent!important;border:2px solid color-mix(in srgb,var(--pl-theme-accent) 45%,var(--pl-theme-surface))!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li .pl-storybook-check[aria-pressed="true"]{background:var(--pl-theme-accent)!important;border-color:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
 
-/* Main buttons: one shape everywhere, solid theme colour, at least 48px tall. */
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-shell .pl-care-primary){min-height:48px;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font-weight:800!important}
 
 /* Version 2 of the design. */
 /* Bottom bar: floats inside the nav lane (80px plus the system button bar), with a + button to add a task from any tab. */
@@ -233,6 +231,19 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-card{border:0!important;border-radius:22px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-squares-grid i{border-radius:4px!important}
 
+/* White page in light mode. Cards keep a hairline edge and a soft shadow so they still stand apart. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"]{background:#fff!important}
+html:not([data-plushlife-color-mode="dark"]):has(#main-content[data-pl-dark="false"]),html:not([data-plushlife-color-mode="dark"]) body:has(#main-content[data-pl-dark="false"]){background:#fff!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-care-memory,.pl-growth-card,.pl-design-card,.pl-task-composer,.pl-glance-card,.pl-care-tonight,.pl3-next){outline:1px solid var(--pl-theme-line);outline-offset:-1px}
+
+/* Buttons, one family: main actions are solid theme colour, quieter ones a soft tint, all rounded pills with a gentle press. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done){min-height:48px;padding-inline:20px!important;border:0!important;border-radius:999px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;font-weight:800!important;box-shadow:0 4px 12px color-mix(in srgb,var(--pl-theme-accent) 28%,transparent)!important;transition:transform .12s ease,box-shadow .12s ease}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change){min-height:44px;padding-inline:16px!important;border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;box-shadow:none!important;transition:transform .12s ease}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):active{transform:scale(.97)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):focus-visible{outline:3px solid color-mix(in srgb,var(--pl-theme-accent) 45%,transparent)!important;outline-offset:2px}
+
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change){transition:none!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):active{transform:none!important}
 }
