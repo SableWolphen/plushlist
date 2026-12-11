@@ -205,8 +205,8 @@
 
 /* Baby Mode keeps the same product architecture but softens the ask. */
 #main-content.baby-mode{
-  --pl-theme-accent:#E66CB6;--pl-theme-accent-2:#C67AE4;--pl-theme-ink:#61306F;
-  --pl-theme-muted:#8F6D98;--pl-theme-line:#F0D5E9;--pl-theme-surface:#FFFDFE;--pl-theme-surface-2:#FFF2F8;
+  --pl-theme-accent:#94497C;--pl-theme-accent-2:#8FC3E8;--pl-theme-ink:#5A3A5C;
+  --pl-theme-muted:#6E5270;--pl-theme-line:#F3DCE6;--pl-theme-surface:#FFFFFF;--pl-theme-surface-2:#FBE6EE;
 }
 #main-content.baby-mode .pl-home-hero{
   background:
@@ -531,7 +531,7 @@
 }
 #main-content.baby-mode .pl-home-tagline:after{
   content:" · Baby Mode";
-  color:#E66CB6;
+  color:#94497C;
 }
 #main-content.baby-mode .pl-home-copy h1{
   font-size:25px!important;
