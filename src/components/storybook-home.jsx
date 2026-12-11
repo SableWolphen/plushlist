@@ -23,7 +23,12 @@ const THEME_COPY = {
   pink:{tag:"Pink petals",greeting:"A little kindness blooms",detail:"Grow gently and celebrate the little things.",ending:"You deserve kindness, too.",symbol:"🌸"},
   peach:{tag:"Peach",greeting:"A warm little moment",detail:"Take things in your own sweet time.",ending:"Little moments add up.",symbol:"🍑"},
   "soft-light":{tag:"Cloud",greeting:"A little breathing room",detail:"Your cozy corner is waiting.",ending:"Gentle progress is still progress.",symbol:"☁️"},
-  garden:{tag:"Garden",greeting:"Give yourself room to grow",detail:"One little seed of progress today.",ending:"You're growing at your own pace.",symbol:"🌱"}
+  garden:{tag:"Garden",greeting:"Give yourself room to grow",detail:"One little seed of progress today.",ending:"You're growing at your own pace.",symbol:"🌱"},
+  ocean:{tag:"Ocean",greeting:"A breezy, easy day",detail:"One gentle wave at a time.",ending:"Little waves add up.",symbol:"🐚"},
+  autumn:{tag:"Autumn",greeting:"A cozy, golden day",detail:"Warm socks, one small thing at a time.",ending:"Cozy little steps count.",symbol:"🍁"},
+  snow:{tag:"Snow day",greeting:"A snug little day",detail:"Bundle up. Just one small thing at a time.",ending:"Every snug step counts.",symbol:"❄️"},
+  galaxy:{tag:"Galaxy",greeting:"Your sky is full of stars",detail:"Every small step is a new star.",ending:"Look how bright your sky is.",symbol:"🪐"},
+  lemonade:{tag:"Lemonade",greeting:"A bright, sunny day",detail:"Squeeze in one bright little thing.",ending:"Sunny little steps add up.",symbol:"🍋"}
 };
 export const storybookTheme = world => THEME_COPY[world] || THEME_COPY.none;
 export function homeTaskPriority(row, nowMinutes = 12*60) {

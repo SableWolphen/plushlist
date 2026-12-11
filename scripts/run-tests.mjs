@@ -124,6 +124,8 @@ const TESTS = [
   "test-kid-simple-navigation.mjs",
   "test-simple-view.mjs",
   "test-world-backgrounds.mjs",
+  "test-new-worlds.mjs",
+  "test-baby-mode-refresh.mjs",
   "test-synthetic-cozy-guardian.mjs",
   "test-business-analytics.mjs",
   "test-android-release-contract.mjs",
