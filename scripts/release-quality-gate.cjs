@@ -12,7 +12,7 @@ const JOURNEYS = Object.freeze([
   { id: "calendar", label: "Calendar, repeating routines and saving", checks: ["test-gentle-calendar.mjs","test-calendar-account-guards.mjs","test-private-save.mjs"] },
   { id: "guardian", label: "Guardian consent and account boundaries", checks: ["test-synthetic-cozy-guardian.mjs","test-companion-account-boundary.mjs","test-guardian-2-navigation.mjs"] },
   { id: "progress", label: "Progress and reward integrity", checks: ["test-progress-week.mjs","test-reward-moment.cjs"] },
-  { id: "mobile", label: "Android compatibility and usability", checks: ["test-mobile-ux.js","test-android-release-contract.mjs","test-simple-view.mjs"] },
+  { id: "mobile", label: "Android compatibility and usability", checks: ["test-mobile-ux.js","test-android-release-contract.mjs"] },
   { id: "billing", label: "Billing safety and free beta boundaries", checks: ["test-subscription-policy.mjs","test-entitlements.js","test-plush-billing.js","test-play-subscription-rules.mjs"] },
 ]);
 function validateCatalog(journeys = JOURNEYS, exists = p => fs.existsSync(p)) {

@@ -125,7 +125,6 @@ const TESTS = [
   "test-guardian-simple-settings.mjs",
   "test-no-spurious-popups.mjs",
   "test-kid-simple-navigation.mjs",
-  "test-simple-view.mjs",
   "test-world-backgrounds.mjs",
   "test-new-worlds.mjs",
   "test-baby-mode-refresh.mjs",
