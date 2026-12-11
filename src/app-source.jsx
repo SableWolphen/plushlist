@@ -2785,14 +2785,16 @@ function GlowUpTracker() {
   React.useEffect(() => {
     const onGratitude = async (event) => {
       const text = String(event.detail?.text || "").trim();
-      if (!user || !text || !supabase) return;
+      // The card waits for this answer before it says the note is saved.
+      const respond = typeof event.detail?.respond === "function" ? event.detail.respond : () => {};
+      if (!user || !text || !supabase) { respond(false); return; }
       const date = period.date;
       try {
         const { data: existing } = await supabase.from("private_notes")
           .select("body, prompt").eq("user_id", user.id).eq("note_date", date).maybeSingle();
         const prior = String(existing?.body || "").trim();
         const line = `🌟 One good thing: ${text}`;
-        if (prior.includes(line)) return;
+        if (prior.includes(line)) { respond(true); return; }
         const body = prior ? `${prior}\n\n${line}` : line;
         const { error } = await supabase.from("private_notes").upsert({
           user_id: user.id,
@@ -2800,7 +2802,8 @@ function GlowUpTracker() {
           body,
           updated_at: new Date().toISOString(),
         }, { onConflict: "user_id,note_date" });
-        if (error) return;
+        if (error) { respond(false); return; }
+        respond(true);
         setReflectionDates((dates) => Array.from(new Set([...(dates || []), date])));
         setReflectionHistory((entries) => {
           const nextEntry = { note_date: date, body, prompt: existing?.prompt || "", updated_at: new Date().toISOString() };
@@ -2808,7 +2811,7 @@ function GlowUpTracker() {
             .sort((a, b) => String(b.note_date).localeCompare(String(a.note_date)));
         });
         if (journalQuickOpenDate === date && !privateNoteEditing) setPrivateNote(body);
-      } catch (_error) {}
+      } catch (_error) { respond(false); }
     };
     window.addEventListener("plushlife:gratitude", onGratitude);
     return () => window.removeEventListener("plushlife:gratitude", onGratitude);
