@@ -6,6 +6,7 @@ import { HomeLayoutEditor } from "./home-layout-editor.jsx";
 import { ToolPanel } from "./shared.jsx";
 import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
+import { buildInviteText, shareText } from "./share-card.js";
 
 const LazyAppearanceThemePicker = React.lazy(() => import("./appearance-theme-picker.jsx").then((module) => ({ default: module.AppearanceThemePicker })));
 
@@ -121,6 +122,24 @@ function formatSyncStatus(online, syncStatus, lastSyncedAt) {
   if (syncStatus === "error") return "Sync needs attention";
   if (!lastSyncedAt) return "Ready to sync";
   try { return `Synced ${new Date(lastSyncedAt).toLocaleString()}`; } catch (_error) { return "Synced"; }
+}
+
+// A quiet, optional way to tell a friend about PlushLife. It shares only a
+// short line and the Play Store link: no name, tasks or progress.
+function InviteFriendCard() {
+  const [status, setStatus] = React.useState("");
+  const invite = async () => {
+    const result = await shareText({ text: buildInviteText(), title: "PlushLife" });
+    setStatus(result === "copied" ? "Link copied. Paste it wherever you like 💜" : result === "failed" ? "Couldn't open sharing on this device just now." : "");
+  };
+  return (
+    <Card>
+      <div style={{ fontWeight: 900, color: "var(--pl-theme-ink,#5F4A6B)", fontSize: 13 }}>💜 Know someone who'd like PlushLife?</div>
+      <div style={{ marginTop: 4, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>Send them the link. Nothing about your tasks or progress is shared.</div>
+      <button type="button" onClick={invite} style={{ ...secondaryButton, marginTop: 9 }}>Tell a friend</button>
+      {status && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{status}</div>}
+    </Card>
+  );
 }
 
 export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, exportMyData, restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage }) {
@@ -481,6 +500,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         <button type="button" onClick={submitFeedback} style={{ ...primaryButton, marginTop: 9 }}>💌 Send feedback</button>
         {feedbackMessage && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{feedbackMessage}</div>}
       </Card>
+      <InviteFriendCard />
     </>
   );
 
