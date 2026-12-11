@@ -174,6 +174,36 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-heading{min-height:0!important;padding:14px 16px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-heading h1{font-size:24px!important;margin:0 0 4px!important}
 
+/* PlushLife design canvas (Dec 11): calmer cards, a white Next step card with one clear button,
+ * round checkboxes, steadier buttons, and a bottom bar docked to the screen edge on phones.
+ * Colours still come from the chosen theme. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world]{--plf-shadow:0 2px 10px color-mix(in srgb,var(--pl-theme-accent) 9%,transparent),0 1px 2px color-mix(in srgb,var(--pl-theme-ink) 5%,transparent)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-design-card,.pl-growth-card,.pl-glance-card,.pl-care-card)>:is(h2,h3),#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-next h2{font-family:var(--pl-heading-font,Quicksand,Nunito,system-ui,sans-serif)!important}
+
+/* Next step: a white card, a quiet label, the task in large type and one full-width button. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:0!important;border-radius:22px!important;box-shadow:var(--plf-shadow)!important;padding:16px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next::after{content:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-label{color:var(--pl-theme-muted)!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;margin:0 0 6px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next :is(h2,h3,strong,p:not(.pl3-next-label)){color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-smaller{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-done{flex:1 1 100%;min-height:48px;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font-size:16px!important;font-weight:800!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-smaller-button{flex:1 1 100%;min-height:44px;border:0!important;border-radius:16px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
+
+/* Checkboxes: round, an outlined circle until done. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li .pl-storybook-check{border-radius:50%!important;background:transparent!important;border:2px solid color-mix(in srgb,var(--pl-theme-accent) 45%,var(--pl-theme-surface))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li .pl-storybook-check[aria-pressed="true"]{background:var(--pl-theme-accent)!important;border-color:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+
+/* Main buttons: one shape everywhere, solid theme colour, at least 48px tall. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-shell .pl-care-primary){min-height:48px;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font-weight:800!important}
+
+/* Bottom bar on phones: docked to the bottom edge, the current page in a soft tint of the theme colour. */
+@media(max-width:600px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{bottom:0!important;width:100%!important;border-radius:22px 22px 0 0!important;padding:6px 8px calc(8px + var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;box-shadow:0 -1px 0 var(--pl-theme-line),0 -6px 18px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;border-radius:18px!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-ink)!important}
+}
+
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
