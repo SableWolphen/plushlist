@@ -1,6 +1,7 @@
 import { PLUSH_GOLD_BILLING_ENABLED, PLUSH_GOLD_FEATURES } from '../plush-gold.js';
 import { ThemeScene } from './theme-world.jsx';
-import { PlusPurchasePanel } from './plus-purchase-panel.jsx';
+// Loaded only when buying is switched on, so the Settings chunk stays small.
+const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
   {id:'together',icon:'🤝',title:'Do It Together',text:'Plan little things with your Guardian and do them side by side.',steps:['Create a shared activity or task','Join it from either side','Track your own completion together']},
@@ -42,7 +43,9 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
           </div>
         </section>
         {PLUSH_GOLD_BILLING_ENABLED ? (
-          <PlusPurchasePanel user={user} supabaseClient={supabaseClient} />
+          <React.Suspense fallback={<div className="pl-plus-availability"><p role="status">Loading plans…</p></div>}>
+            <PlusPurchasePanel user={user} supabaseClient={supabaseClient} />
+          </React.Suspense>
         ) : (
           <div className="pl-plus-availability">
             <button type="button" className="pl-plus-purchase" disabled>Purchases aren’t open yet</button>
