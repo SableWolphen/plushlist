@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { evaluatePlaySubscription, isPlausiblePurchaseToken, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
+import { planFromEntitlementRows } from "../src/subscription-policy.mjs";
+
+const now = Date.parse("2026-12-11T12:00:00Z");
+const hash = createHash("sha256").update("user-123").digest("hex");
+const base = {
+  subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+  acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING",
+  startTime: "2026-12-01T00:00:00Z",
+  latestOrderId: "GPA.1234",
+  externalAccountIdentifiers: { obfuscatedExternalAccountId: hash },
+  lineItems: [{ productId: PLUS_PRODUCT_ID, expiryTime: "2027-01-01T00:00:00Z", autoRenewingPlan: { autoRenewEnabled: true }, offerDetails: { basePlanId: "plus-monthly" } }],
+};
+const check = (patch) => evaluatePlaySubscription({ ...base, ...patch }, { expectedAccountHash: hash, now });
+
+assert.equal(PLAY_PACKAGE_NAME, "com.PlushLife");
+
+let r = check({});
+assert.equal(r.ok, true);
+assert.equal(r.grantsAccess, true);
+assert.equal(r.needsAcknowledge, true);
+assert.equal(r.row.status, "active");
+assert.equal(r.row.product_id, "plushlife_plus:plus-monthly");
+assert.equal(r.row.auto_renewing, true);
+assert.equal(r.row.provider, "google_play");
+
+assert.equal(check({ acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED" }).needsAcknowledge, false);
+
+// Cancelled but paid through the expiry: keeps access, not renewing.
+r = check({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [{ ...base.lineItems[0], autoRenewingPlan: { autoRenewEnabled: false } }] });
+assert.equal(r.row.status, "active");
+assert.equal(r.grantsAccess, true);
+assert.equal(r.row.auto_renewing, false);
+
+// Cancelled and past expiry: no access.
+r = check({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [{ ...base.lineItems[0], expiryTime: "2026-12-10T00:00:00Z" }] });
+assert.equal(r.grantsAccess, false);
+assert.equal(r.row.status, "cancelled");
+
+// Grace period keeps access; on hold, paused and expired do not.
+assert.equal(check({ subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" }).grantsAccess, true);
+for (const state of ["SUBSCRIPTION_STATE_ON_HOLD", "SUBSCRIPTION_STATE_PAUSED", "SUBSCRIPTION_STATE_EXPIRED"]) {
+  r = check({ subscriptionState: state });
+  assert.equal(r.ok, true);
+  assert.equal(r.grantsAccess, false, state);
+  assert.equal(r.needsAcknowledge, false, state);
+}
+// Active but the expiry already passed: treated as expired.
+assert.equal(check({ lineItems: [{ ...base.lineItems[0], expiryTime: "2026-12-01T00:00:00Z" }] }).grantsAccess, false);
+
+// Never grant for: pending payment, unknown states, other products, another account, missing data.
+assert.equal(check({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }).ok, false);
+assert.equal(check({ subscriptionState: "SOMETHING_NEW" }).ok, false);
+assert.equal(check({ lineItems: [{ ...base.lineItems[0], productId: "other_app_sub" }] }).reason, "wrong_product");
+assert.equal(check({ externalAccountIdentifiers: { obfuscatedExternalAccountId: createHash("sha256").update("someone-else").digest("hex") } }).reason, "account_mismatch");
+assert.equal(check({ externalAccountIdentifiers: {} }).reason, "account_mismatch");
+assert.equal(evaluatePlaySubscription(base, { expectedAccountHash: "not-a-hash", now }).ok, false);
+assert.equal(evaluatePlaySubscription(null, { expectedAccountHash: hash, now }).ok, false);
+
+assert.equal(isPlausiblePurchaseToken("abc"), false);
+assert.equal(isPlausiblePurchaseToken("a".repeat(30) + "/../x"), false);
+assert.equal(isPlausiblePurchaseToken("opaque.token-value_" + "x".repeat(40)), true);
+
+// App side: rows the server wrote -> plan.
+const row = { provider: "google_play", product_id: "plushlife_plus:plus-yearly", status: "active", expires_at: "2027-01-01T00:00:00Z", last_verified_at: "2026-12-11T00:00:00Z" };
+assert.equal(planFromEntitlementRows([row], now), "plushplus");
+assert.equal(planFromEntitlementRows([{ ...row, status: "in_grace_period" }], now), "plushplus");
+assert.equal(planFromEntitlementRows([{ ...row, status: "on_hold" }], now), "free");
+assert.equal(planFromEntitlementRows([{ ...row, expires_at: "2026-12-01T00:00:00Z" }], now), "free");
+assert.equal(planFromEntitlementRows([{ ...row, last_verified_at: null }], now), "free");
+assert.equal(planFromEntitlementRows([{ ...row, product_id: "unknown" }], now), "free");
+assert.equal(planFromEntitlementRows([{ ...row, provider: "made_up" }], now), "free");
+assert.equal(planFromEntitlementRows([{ ...row, status: "expired" }, row], now), "plushplus");
+assert.equal(planFromEntitlementRows(null, now), "free");
+
+console.log("play subscription rules tests passed");

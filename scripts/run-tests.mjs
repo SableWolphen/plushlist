@@ -81,6 +81,7 @@ const TESTS = [
   "test-daily-return.mjs",
   "test-plush-memory.js",
   "test-plush-billing.js",
+  "test-play-subscription-rules.mjs",
   "test-plush-runtime.js",
   "test-experience-polish.js",
   "test-weekly-reflection-window.js",
