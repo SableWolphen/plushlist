@@ -322,13 +322,37 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
         var coveredTasks = new Set();
         var duplicateWindowMinutes = 45;
 
+        // Once today's essentials are done, today's general check-in
+        // reminders have nothing left to ask for, so they stay quiet.
+        // Tomorrow's reminders and task-specific ones are unaffected. The
+        // date is checked here so a reused recipe never silences a new day.
+        var todayIsComplete = !!options.todayCompleteDate && options.todayCompleteDate === window.PlushLifeCare.localDateString(new Date());
+        // After a finished day, the last evening slot (6 PM or later) becomes
+        // one gentle note naming tomorrow's first step, unless the Guardian
+        // already sends its own tomorrow nudge.
+        var tomorrowFirstStep = typeof options.tomorrowFirstStep === "string" ? options.tomorrowFirstStep.trim().slice(0, 80) : "";
+        var eveningPreviewIndex = -1;
+        if (todayIsComplete && tomorrowFirstStep && !options.tomorrowNudges && !restDates.has(window.PlushLifeCare.localDateString(new Date()))) {
+          var latestEveningMinutes = -1;
+          for (var previewIndex = 0; previewIndex < times.length; previewIndex += 1) {
+            var previewParts = String(times[previewIndex]).split(":").map(Number);
+            if (previewParts.length !== 2 || previewParts.some(function (part) { return !Number.isFinite(part); })) continue;
+            var previewAt = new Date();
+            previewAt.setHours(previewParts[0], previewParts[1], 0, 0);
+            var previewMinutes = previewParts[0] * 60 + previewParts[1];
+            if (previewMinutes < 18 * 60 || previewAt.getTime() <= Date.now() || isQuietAt(previewAt)) continue;
+            if (previewMinutes > latestEveningMinutes) {
+              latestEveningMinutes = previewMinutes;
+              eveningPreviewIndex = previewIndex;
+            }
+          }
+        }
+
         for (var dayOffset = 0; dayOffset < 7; dayOffset += 1) {
-          // Once today's essentials are done, today's general check-in
-          // reminders have nothing left to ask for, so they stay quiet.
-          // Tomorrow's reminders and task-specific ones are unaffected. The
-          // date is checked here so a reused recipe never silences a new day.
-          var skipGeneralToday = dayOffset === 0 && !!options.todayCompleteDate && options.todayCompleteDate === window.PlushLifeCare.localDateString(new Date());
-          for (var timeIndex = 0; timeIndex < times.length && !skipGeneralToday; timeIndex += 1) {
+          var skipGeneralToday = dayOffset === 0 && todayIsComplete;
+          for (var timeIndex = 0; timeIndex < times.length; timeIndex += 1) {
+            var isEveningPreview = dayOffset === 0 && timeIndex === eveningPreviewIndex;
+            if (skipGeneralToday && !isEveningPreview) continue;
             var parts = String(times[timeIndex]).split(":").map(Number);
             if (parts.length !== 2 || parts.some(function (part) { return !Number.isFinite(part); })) continue;
             var at = new Date();
@@ -338,6 +362,20 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             if (isQuietAt(at)) continue;
             var dateKey = window.PlushLifeCare.localDateString(at);
             if (restDates.has(dateKey)) continue;
+            if (isEveningPreview) {
+              notifications.push({
+                id: window.PlushLifeCare.notificationId("daily-" + dateKey + "-" + timeIndex),
+                title: options.discreet ? "A gentle PlushLife reminder" : "Tomorrow starts with one small thing",
+                body: options.discreet
+                  ? "A little plan for tomorrow is waiting in PlushLife."
+                  : "First up tomorrow: " + tomorrowFirstStep + ". Today's done, so rest well 💜",
+                schedule: { at: at, allowWhileIdle: true },
+                channelId: reminderChannelId,
+                autoCancel: true,
+                extra: { plushlifeKind: "daily-reminder", reminderTime: times[timeIndex], eveningPreview: true },
+              });
+              continue;
+            }
             var suggestedTask = pickTaskForReminder(taskReminders, at);
             if (suggestedTask && suggestedTask.taskKey) {
               var suggestedMinutes = taskMinutes(suggestedTask);

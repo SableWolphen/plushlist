@@ -95,3 +95,12 @@ export function formatReminderTime(value) {
   const suffix = hour >= 12 ? "PM" : "AM";
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
+
+// The weekly story steps out of the "Looking ahead" drawer on Sundays and
+// Mondays, the days people look back on their week or start a new one.
+export function isWeeklyStoryDay(dateString) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString || "")) return false;
+  const day = new Date(dateString + "T12:00:00Z").getUTCDay();
+  return day === 0 || day === 1;
+}
+

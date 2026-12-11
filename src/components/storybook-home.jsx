@@ -2,6 +2,7 @@ import { QuickCapture } from "./quick-capture.jsx";
 import { useGuardianState } from "./plush-guardian.jsx";
 import { ThemeScene, ThemeWorldContext } from "./theme-world.jsx";
 import { buildCozyDayPlan, weeklyCozyStory } from "../cozy-day-plan.mjs";
+import { isWeeklyStoryDay } from "../daily-return.mjs";
 import { themeAtmosphere } from "../theme-atmosphere.js";
 import { HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
 import { HabitGoalCaption } from "./habit-studio.jsx";
@@ -98,6 +99,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const visible=storybookRows(rows,viewDone,dayType === "rest" ? 0 : expanded ? rows.length : previewSize,now.getHours()*60+now.getMinutes(),expanded && dayType !== "rest");
   const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
   const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
+  const weekStoryOnToday=hasWeeklyStory && isWeeklyStoryDay(period?.date || "");
   const completed=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at && viewDone[row.key]).length;
   const total=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at).length;
   const progress=total?Math.round(completed/total*100):0;
@@ -175,14 +177,22 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       <button type="button" className="pl-storybook-door pl-door-focus" onClick={focus}><span className="pl-storybook-door-emoji" aria-hidden="true">⏱</span><strong>Focus</strong></button>
     </nav>
     {world === "baby-night" && <button type="button" className="pl-storybook-bedtime" onClick={()=>goToDashboard?.("guardian")}>🌙 Ready for my bedtime routine? <span aria-hidden="true">›</span></button>}
-    {(tomorrowPreviewRows.length > 0 || hasWeeklyStory) && <details className="pl-storybook-lookahead" style={{order:(companion.home.order.length + 1)*10}}>
+    {weekStoryOnToday && <section className="pl-storybook-week pl3-week-today" style={{order:cardStyle("tasks").order + 3}} aria-label="Your week">
+        <h3>📖 Our little week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
+        <div className="pl-storybook-week-body">
+          <strong>{weekStory.heading}</strong>
+          <p>{weekStory.line}</p>
+          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress & little wins ›</button>
+        </div>
+      </section>}
+    {(tomorrowPreviewRows.length > 0 || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:(companion.home.order.length + 1)*10}}>
       <summary>📅 Looking ahead <span>Tomorrow & my week</span></summary>
       {tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
         <h3>Tomorrow's little plan</h3>
         <ul>{tomorrowPreviewRows.map(row=><li key={row.key}>{row.label}</li>)}</ul>
         <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
       </section>}
-      {hasWeeklyStory && <section className="pl-storybook-week">
+      {hasWeeklyStory && !weekStoryOnToday && <section className="pl-storybook-week">
         <h3>📖 Our little week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
         <div className="pl-storybook-week-body">
           <strong>{weekStory.heading}</strong>
