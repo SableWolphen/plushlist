@@ -199,7 +199,8 @@
 
 /* Bottom bar on phones: docked to the bottom edge, the current page in a soft tint of the theme colour. */
 @media(max-width:600px){
-  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{bottom:0!important;width:100%!important;border-radius:22px 22px 0 0!important;padding:6px 8px calc(8px + var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;box-shadow:0 -1px 0 var(--pl-theme-line),0 -6px 18px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
+  /* Fill the whole nav lane (80px plus the phone's own button bar) so the buttons sit above the system buttons and no empty band shows. */
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{bottom:0!important;width:100%!important;height:var(--pl-nav-space,calc(80px + var(--pl-safe-bottom,0px)))!important;min-height:var(--pl-nav-space,calc(80px + var(--pl-safe-bottom,0px)))!important;max-height:none!important;box-sizing:border-box!important;align-items:start!important;border-radius:22px 22px 0 0!important;padding:12px 8px calc(16px + var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;box-shadow:0 -1px 0 var(--pl-theme-line),0 -6px 18px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;border-radius:18px!important}
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-ink)!important}
 }
