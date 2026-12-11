@@ -275,7 +275,8 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         </label>
       </Card>
       </details>
-      <details style={{marginBottom:12}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Customize Today</summary><Card><HomeLayoutEditor value={preferences.home_layout} onSave={home_layout => updatePreference({ home_layout })} /></Card></details>
+      <details className="pl-settings-related"><summary>Customize Today</summary><Card><HomeLayoutEditor value={preferences.home_layout} onSave={home_layout => updatePreference({ home_layout })} /></Card></details>
+      <details className="pl-settings-related"><summary>Theme</summary>
       <Card>
         <React.Suspense fallback={<div style={{ minHeight: 120, display: "grid", placeItems: "center", color: "var(--pl-theme-muted,#8A7895)", fontSize: 12.5 }}>Loading themes…</div>}>
           <LazyAppearanceThemePicker
@@ -287,6 +288,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
           />
         </React.Suspense>
       </Card>
+      </details>
     </>
   );
 
@@ -326,6 +328,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
           </div>
         )}
       </Card>
+      <details className="pl-settings-related"><summary>Quiet hours & wording</summary>
       <Card>
         <div style={{ fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>QUIET HOURS</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
@@ -336,6 +339,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         <ToggleRow checked={preferences.nurturing_checkins} onChange={(event) => updatePreference({ nurturing_checkins: event.target.checked })} title="Nurturing check-ins" description="Allow PlushLife to use the warmer check-in style." />
         <ToggleRow checked={!!cozy?.profile.return_reminders && !comebackOptOut} onChange={async (event) => { const enabled=event.target.checked; if (await cozy?.save({...cozy.profile,return_reminders:enabled})) { try { window.PlushLifeComebackReminder?.setOptOut?.(!enabled); } catch (_error) {} setComebackOptOut(!enabled); } }} title="Gentle comeback nudges" description="One kind note if you've been away a couple of days. Turn off anytime — no guilt either way." />
       </Card>
+      </details>
     </>
   );
 
@@ -411,6 +415,16 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
     <>
       <DetailHeader title="Privacy & Data" onBack={() => setSection("home")} />
       <SectionTitle icon="🔐" title="Your data stays yours" description="Backup, restore, or remove specific categories." />
+      <p style={{ margin: "-4px 0 12px", fontSize: 12, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}><strong style={{ color: "var(--pl-theme-ink,#5B4B6B)" }}>🔒 We will never sell your data. Ever.</strong> No data brokers and no sale of your habits, moods, or reflections.</p>
+      <Card>
+        <div style={{ display: "grid", gap: 8 }}>
+          <button type="button" onClick={exportMyData} style={{ ...secondaryButton, textAlign: "left" }}>⬇️ Download my data</button>
+          <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
+          <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
+        </div>
+        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Backups include your own tasks, schedules, progress, and reflections. Guardian connections are not included.</div>
+      </Card>
+      <details className="pl-settings-related"><summary>On-device backup</summary>
       <Card style={{ background: "var(--pl-theme-surface,#F5FBF9)", borderColor: "var(--pl-theme-line,#CFE7DF)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
           <div style={{ minWidth: 0 }}>
@@ -428,18 +442,8 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         </div>
         <div style={{ marginTop: 9, padding: "8px 9px", borderRadius: 10, background: "rgba(255,255,255,.7)", color: "var(--pl-theme-muted,#71857F)", fontSize: 10.8, lineHeight: 1.45 }}>PlushLife keeps up to 3 recent recovery snapshots on this device. Nothing is deleted from the cloud automatically. Relationship, payment, push-token, and device-pairing records are deliberately not copied into the restorable device backup.</div>
       </Card>
-      <Card style={{ background: "var(--pl-theme-surface,#F8FBFF)", borderColor: "var(--pl-theme-line,#D9E9F6)" }}>
-        <div style={{ fontSize: 13.5, fontWeight: 900, color: "var(--pl-theme-muted,#3F78B8)" }}>🔒 We will never sell your data. Ever.</div>
-        <div style={{ marginTop: 4, color: "var(--pl-theme-muted,#6985A3)", fontSize: 11.5, lineHeight: 1.45 }}>No data brokers and no sale of your habits, moods, or reflections.</div>
-      </Card>
-      <Card>
-        <div style={{ display: "grid", gap: 8 }}>
-          <button type="button" onClick={exportMyData} style={{ ...secondaryButton, textAlign: "left" }}>⬇️ Download my data</button>
-          <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
-          <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
-        </div>
-        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Backups include your own tasks, schedules, progress, and reflections. Guardian connections are not included.</div>
-      </Card>
+      </details>
+      <details className="pl-settings-related"><summary>Delete some of my data</summary>
       <Card>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#A65F70)" }}>DELETE SOME OF MY DATA</div>
         <div style={{ marginTop: 4, fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>These leave your account, tasks, and routines in place.</div>
@@ -448,6 +452,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
           <button type="button" onClick={deleteAllReflections} style={{ ...secondaryButton, color: "var(--pl-theme-muted,#A65F70)" }}>Delete all reflections</button>
         </div>
       </Card>
+      </details>
     </>
   );
 
@@ -480,6 +485,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         <div style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: online && syncStatus !== "offline" ? "#F0FAF6" : "#FFF7F2", color: online && syncStatus !== "offline" ? "#347865" : "#9A6B4F", fontSize: 11.5, fontWeight: 750 }}>{formatSyncStatus(online, syncStatus, lastSyncedAt)}</div>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
       </Card>
+      <details className="pl-settings-related"><summary>Change email</summary>
       <Card>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>CHANGE EMAIL</div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, marginTop: 8 }}>
@@ -488,17 +494,20 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         </div>
         <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: "var(--pl-theme-muted,#8A7895)" }}>For security, confirmation links are sent before the address changes.</div>
       </Card>
+      </details>
       <Card>
         <div style={{ display: "grid", gap: 8 }}>
           <button type="button" disabled={signingOut} onClick={() => { void handleSignOut(); }} style={{ ...secondaryButton, textAlign: "left", opacity: signingOut ? .6 : 1 }}>🚪 {signingOut ? "Signing out…" : "Sign out"}</button>
           <button type="button" onClick={signOutOtherDevices} style={{ ...secondaryButton, textAlign: "left", color: "var(--pl-theme-muted,#A65F70)" }}>Sign out other devices</button>
         </div>
       </Card>
+      <details className="pl-settings-related"><summary>Delete my account</summary>
       <Card style={{ borderColor: "var(--pl-theme-line,#EACFD6)" }}>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#A65F70)" }}>DANGER ZONE</div>
         <div style={{ marginTop: 4, fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>Deleting your account requires confirmation and cannot be undone.</div>
         <button type="button" onClick={openDeleteDialog} style={{ ...secondaryButton, marginTop: 9, color: "var(--pl-theme-muted,#A65F70)", borderColor: "var(--pl-theme-line,#E6C2CB)" }}>Delete account</button>
       </Card>
+      </details>
       {settingsMessage && <div role="status" style={{ marginTop: 10, color: "var(--pl-theme-ink,#347865)", fontSize: 12, fontWeight: 800 }}>{settingsMessage}</div>}
     </>
   );

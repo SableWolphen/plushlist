@@ -69,6 +69,8 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   if (!open) return null;
   const { DAYS, TEMPLATE_PACKS } = window.PlushLifeContent;
   const { WEEKDAY_PRESET_IDS, WEEKEND_PRESET_IDS, scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
+  // A row only gets a second line when it has something to say (a time, a length, or when it is due).
+  const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Not due today · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "";
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
           <div className="pl-task-page">
@@ -105,13 +107,13 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 const displayRows = todayDefault && !showAllToday ? todayPool.slice(0, 5) : todayPool;
                 const hiddenCount = todayDefault ? Math.max(0, todayPool.length - displayRows.length) : 0;
                 const doneToggle = finishedToday.length > 0 && (
-                  <button type="button" aria-pressed={showDoneToday} onClick={() => setShowDoneToday(value => !value)} style={{ width: "100%", marginTop: 8, minHeight: 44, borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#F8F3FA)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, cursor: "pointer" }}>
+                  <button type="button" className="pl-task-list-link" aria-pressed={showDoneToday} onClick={() => setShowDoneToday(value => !value)}>
                     {showDoneToday ? "Hide done" : `Show done (${finishedToday.length})`}
                   </button>
                 );
                 if (!displayRows.length) return <>
                   <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "Your list has room to breathe. Add your first little task below." : "Nothing here yet. A small start is enough."}</p>
-                  {doneToggle}
+                  {doneToggle && <div className="pl-task-list-more">{doneToggle}</div>}
                 </>;
                 const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows) : [{ id: "all", label: "", rows: displayRows }];
                 const showGroupLabels = grouped.length > 1 || (grouped[0] && grouped[0].id !== "anytime" && grouped[0].id !== "all");
@@ -121,11 +123,11 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
                       <span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
-                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/><small>{row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Not due today · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "One little step"}</small></span>
+                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>{taskCaption(row) && <small>{taskCaption(row)}</small>}</span>
                     </button>
                     {row.sourceTask && (
                       <div className="pl-task-row-actions">
-                        <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} onClick={() => startEditingTask(row.sourceTask)}>✏️ Edit</button>
+                        <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><span aria-hidden="true">✎</span></button>
                         <details style={{ position: "relative", flex: "0 0 auto" }}>
                         <summary className="pl-task-edit" aria-label={`More options for ${row.label || "Untitled task"}`} style={{ listStyle: "none", cursor: "pointer", display: "grid", placeItems: "center" }}>⋯</summary>
                         <div style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, minWidth: 132, padding: 6, borderRadius: 11, background: "var(--pl-theme-surface,#FFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 10px 26px rgba(74,45,94,.16)" }}>
@@ -137,12 +139,15 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                     )}
                   </div>)}
                   </React.Fragment>)}
-                  {todayDefault && todayPool.length > 5 && (
-                    <button type="button" onClick={() => setShowAllToday(value => !value)} style={{ width: "100%", marginTop: 8, minHeight: 40, borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#F8F3FA)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, cursor: "pointer" }}>
-                      {showAllToday ? "Show just 5" : `See the rest (${hiddenCount})`}
-                    </button>
-                  )}
-                  {doneToggle}
+                  {/* "See the rest" and "Show done" sit together as one quiet line under the list. */}
+                  {((todayDefault && todayPool.length > 5) || doneToggle) && <div className="pl-task-list-more">
+                    {todayDefault && todayPool.length > 5 && (
+                      <button type="button" className="pl-task-list-link" onClick={() => setShowAllToday(value => !value)}>
+                        {showAllToday ? "Show just 5" : `See the rest (${hiddenCount})`}
+                      </button>
+                    )}
+                    {doneToggle}
+                  </div>}
                 </>;
               })()}
             </section>
@@ -236,7 +241,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 }, new Map());
               return (
                 <div data-plushlife-task-drag-scope style={{ display: "grid", gap: 10, marginTop: 11 }}>
-                  {!isSearching && <div style={{ padding: "8px 10px", borderRadius: 10, background: "var(--pl-theme-surface-2,#F8F2FB)", border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#76558A)", fontSize: 11.5, lineHeight: 1.45, userSelect: "none", WebkitUserSelect: "none" }}>↕️ <strong>Drag the ⋮⋮ handle</strong> to move a task to another group or position{moveTrackerTask ? ", or use the ↑ ↓ buttons" : ""}. Changes save automatically.</div>}
+                  {!isSearching && <div style={{ padding: "8px 10px", borderRadius: 10, background: "var(--pl-theme-surface-2,#F8F2FB)", border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#76558A)", fontSize: 11.5, lineHeight: 1.45, userSelect: "none", WebkitUserSelect: "none" }}>↕️ <strong>Drag the ⋮⋮ handle</strong> to move a task{moveTrackerTask ? ", or tap ⋯ to move it up, down or to another group" : ""}. Changes save automatically.</div>}
                   {[...groupedTasks.entries()].map(([section, sectionTasks]) => (
                     <section
                       key={section}
@@ -279,37 +284,41 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                               onSelect={(event) => event.preventDefault()}
                               style={{ flex: "0 0 auto", width: 30, height: 34, minHeight: 34, padding: 0, borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FBF7FD)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 900, fontSize: 15, lineHeight: 1, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
                             >⋮⋮</button>}
-                            {!isSearching && moveTrackerTask && <div style={{ display: "flex", gap: 4, flex: "0 0 auto" }}>
-                              {[[-1, "↑", "Move up"], [1, "↓", "Move down"]].map(([direction, arrow, verb]) => {
-                                const blocked = taskIndex + direction < 0 || taskIndex + direction >= sectionTasks.length;
-                                return <button key={direction} type="button" disabled={blocked} aria-label={`${verb} ${task.task}`} title={verb} onClick={() => moveTrackerTask(task.task_key, direction)} style={{ width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FBF7FD)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 900, fontSize: 16, lineHeight: 1, cursor: blocked ? "default" : "pointer", opacity: blocked ? 0.4 : 1 }}>{arrow}</button>;
-                              })}
-                            </div>}
                             <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                               <div style={{ fontSize: 12.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}><HabitTypeIcon task={task} />{task.task}{isTaskPausedOnDate(task, period.date) && <span style={{ marginLeft: 6, padding: "2px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFFBF2)", color: "var(--pl-theme-ink,#A56D14)", fontSize: 10, fontWeight: 900 }}>{pausedLabel(task)}</span>}</div>
                               <div style={{ marginTop: 2, fontSize: 10.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{scheduleLabelForTask(task)} · {task.section || "My tasks"}</div>
                             </div>
-                            {!isSearching && taskSectionsForDay(task.day_id).length > 1 && <select
-                              defaultValue=""
-                              aria-label={`Move ${task.task} to another group`}
-                              onChange={(event) => {
-                                const targetSection = event.target.value;
-                                event.target.value = "";
-                                if (targetSection) moveTaskToSection(task.task_key, targetSection);
-                              }}
-                              style={{ maxWidth: 120, padding: "6px 7px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-ink,#76558A)", fontWeight: 800, fontSize: 10.5 }}
-                            >
-                              <option value="">Move to…</option>
-                              {taskSectionsForDay(task.day_id).filter((name) => name !== task.section).map((name) => <option key={name} value={name}>{name}</option>)}
-                            </select>}
-                            <button type="button" onClick={() => startEditingTask(task)} aria-label={`Edit ${task.task}`} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#F7FBFF)", color: "var(--pl-theme-muted,#4C8FE8)", fontWeight: 900, cursor: "pointer" }}>✏️ Edit</button>
-                            {isTaskPausedOnDate(task, period.date) ? (
-                              <button type="button" onClick={() => resumeTrackerTask(task.task_key)} aria-label={`Resume ${task.task}`} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#F4FBF8)", color: "var(--pl-theme-ink,#318C79)", fontWeight: 900, cursor: "pointer" }}>▶️ Resume</button>
-                            ) : (
-                              <button type="button" onClick={() => pauseTrackerTask(task.task_key)} aria-label={`Pause ${task.task}`} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#FFFBF2)", color: "var(--pl-theme-ink,#9A6918)", fontWeight: 900, cursor: "pointer" }}>⏸ Pause</button>
-                            )}
-                            <button type="button" onClick={() => archiveTrackerTask(task.task_key)} aria-label={`Archive ${task.task}`} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#FFFBF2)", color: "var(--pl-theme-ink,#9A6918)", fontWeight: 900, cursor: "pointer" }}>📦 Archive</button>
-                            <button type="button" onClick={() => setPendingTaskDelete({ key: task.task_key, label: task.task, section: task.section })} aria-label={`Delete ${task.task}`} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF7F9)", color: "var(--pl-theme-muted,#C45D74)", fontWeight: 900, cursor: "pointer" }}>🗑️ Delete</button>
+                            {/* One quiet ⋯ per saved task; Edit, move, pause, archive and delete wait inside it. */}
+                            <details className="pl-manage-task-menu" style={{ position: "relative", flex: "0 0 auto" }}>
+                              <summary className="pl-task-edit" aria-label={`Options for ${task.task}`} style={{ listStyle: "none", cursor: "pointer", display: "grid", placeItems: "center" }}>⋯</summary>
+                              <div className="pl-manage-task-menu-list" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, display: "grid", gap: 4, minWidth: 176, padding: 6, borderRadius: 12, background: "var(--pl-theme-surface,#FFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 10px 26px rgba(74,45,94,.16)" }}>
+                                <button type="button" onClick={() => startEditingTask(task)} aria-label={`Edit ${task.task}`}>✏️ Edit</button>
+                                {!isSearching && moveTrackerTask && [[-1, "↑", "Move up"], [1, "↓", "Move down"]].map(([direction, arrow, verb]) => {
+                                  const blocked = taskIndex + direction < 0 || taskIndex + direction >= sectionTasks.length;
+                                  return <button key={direction} type="button" disabled={blocked} aria-label={`${verb} ${task.task}`} onClick={() => moveTrackerTask(task.task_key, direction)} style={{ opacity: blocked ? 0.45 : 1 }}>{arrow} {verb}</button>;
+                                })}
+                                {!isSearching && taskSectionsForDay(task.day_id).length > 1 && <select
+                                  defaultValue=""
+                                  aria-label={`Move ${task.task} to another group`}
+                                  onChange={(event) => {
+                                    const targetSection = event.target.value;
+                                    event.target.value = "";
+                                    if (targetSection) moveTaskToSection(task.task_key, targetSection);
+                                  }}
+                                  style={{ width: "100%", minHeight: 44, padding: "6px 8px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 800, fontSize: 13 }}
+                                >
+                                  <option value="">Move to group…</option>
+                                  {taskSectionsForDay(task.day_id).filter((name) => name !== task.section).map((name) => <option key={name} value={name}>{name}</option>)}
+                                </select>}
+                                {isTaskPausedOnDate(task, period.date) ? (
+                                  <button type="button" onClick={() => resumeTrackerTask(task.task_key)} aria-label={`Resume ${task.task}`}>▶️ Resume</button>
+                                ) : (
+                                  <button type="button" onClick={() => pauseTrackerTask(task.task_key)} aria-label={`Pause ${task.task}`}>⏸ Pause</button>
+                                )}
+                                <button type="button" onClick={() => archiveTrackerTask(task.task_key)} aria-label={`Archive ${task.task}`}>📦 Archive</button>
+                                <button type="button" className="is-danger" onClick={() => setPendingTaskDelete({ key: task.task_key, label: task.task, section: task.section })} aria-label={`Delete ${task.task}`}>🗑️ Delete</button>
+                              </div>
+                            </details>
                           </div>
                         ))}
                       </div>

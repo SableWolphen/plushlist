@@ -146,6 +146,24 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-mobile-top>span{color:var(--pl-theme-accent)!important;font-weight:900!important;letter-spacing:-.01em}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-mobile-top button{border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
 
+/* Plan, Care, Progress and Settings tidy: one look for every tap-to-open row, quiet list links, one-line Care tabs. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-settings-related,.pl-glance-more,.pl-task-templates,.pl-task-management,.pl-habit-tools){border:1px solid var(--pl-theme-line)!important;border-radius:18px!important;padding:0 14px!important;margin:12px 0!important;background:var(--pl-theme-surface)!important;box-shadow:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-settings-related,.pl-glance-more,.pl-task-templates,.pl-task-management,.pl-habit-tools)>summary{min-height:50px;display:flex;align-items:center;cursor:pointer;font-weight:800;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-settings-related,.pl-glance-more,.pl-task-templates,.pl-task-management,.pl-habit-tools)[open]{padding-bottom:12px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-related>div{border:0!important;box-shadow:none!important;background:transparent!important;padding:0 0 4px!important;margin:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-more{display:grid;gap:12px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-more>.pl-glance-card{border:0!important;padding:0!important;background:transparent!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-task-list-more{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:6px 0 2px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-task-list-link{min-height:44px;padding:6px 10px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--pl-theme-accent)!important;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-task-list-link[aria-pressed="true"]{text-decoration:underline;text-underline-offset:3px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-manage-task-menu>summary{list-style:none}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-manage-task-menu-list{padding:6px!important;border:1px solid var(--pl-theme-line)!important;border-radius:14px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-manage-task-menu-list :is(button,select){width:100%;min-height:44px;padding:8px 10px;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--pl-theme-ink)!important;font:inherit;font-size:14px;font-weight:700;text-align:left}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-manage-task-menu-list button:disabled{opacity:.45}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-manage-task-menu-list .is-danger{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav button{flex:1 1 0!important;min-width:0!important;padding:8px 6px!important;font-size:13px!important;white-space:nowrap}
+
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }

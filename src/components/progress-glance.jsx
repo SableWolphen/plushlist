@@ -120,12 +120,16 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
       {rings.map((ring) => <Ring key={ring.id} ring={ring} />)}
       <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>Days you cared for yourself: a finished task or a mood check-in both count.</p>
     </section>
-    <MonthCalendar lookups={lookups} tasks={tasks} today={today} />
     <section className="pl-glance-routines" aria-label="Your routines">
       <header className="pl-glance-section-head"><h3>Your routines</h3>{totalRoutines > 4 && <button type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${totalRoutines}`}</button>}</header>
       {cards.length ? <div className="pl-glance-routine-list">{cards.map((card) => <RoutineCard key={card.key} card={card} />)}</div>
         : <div className="pl-glance-card pl-glance-empty"><p>Add a little routine and it will show up here with its own color and badges.</p>{onAddRoutine && <button type="button" onClick={onAddRoutine}>Add a routine</button>}</div>}
     </section>
-    <CareSquares lookups={lookups} />
+    {/* The month calendar and the care squares sit behind one row, so the page opens on this week and your routines. */}
+    <details className="pl-glance-more">
+      <summary>Month calendar & care history</summary>
+      <MonthCalendar lookups={lookups} tasks={tasks} today={today} />
+      <CareSquares lookups={lookups} />
+    </details>
   </div>;
 }
