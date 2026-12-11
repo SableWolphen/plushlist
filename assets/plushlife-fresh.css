@@ -84,9 +84,9 @@
 
 /* Today, calmer: the folded rows (schedule, looking ahead, more for today) share one look,
    the chosen energy is one soft pill, and the closing line is quiet text. */
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-fold,.pl-home-extras){border:0!important;border-radius:20px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important;color:var(--pl-theme-ink)!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-fold,.pl-home-extras)>summary{color:var(--pl-theme-ink)!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-fold,.pl-home-extras)>summary span{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras){border:0!important;border-radius:20px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary{color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl-storybook-schedule,.pl-storybook-lookahead,.pl-home-extras)>summary span{color:var(--pl-theme-muted)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-chosen{border:0!important;border-radius:999px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important;color:var(--pl-theme-ink)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-chosen>p{color:var(--pl-theme-ink)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-change{border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
