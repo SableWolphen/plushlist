@@ -6603,6 +6603,12 @@ function GlowUpTracker() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.plushlifePopup = autoPopupToShow || "";
+    // A small note from an earlier tick ("how did that feel?", the mascot pill)
+    // steps aside when a bigger moment such as the day's celebration arrives.
+    if (autoPopupToShow && autoPopupToShow !== "busy") {
+      document.getElementById("plushlife-growth-toast")?.remove();
+      document.getElementById("plushlife-mascot-reaction")?.remove();
+    }
     if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast", "guardian_surprise"].includes(autoPopupToShow)) {
       window.__plushlifeAutoPopupShownThisVisit = true;
     }
