@@ -98,7 +98,8 @@ export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0
     </div>
     {notice&&<p role="status" style={{fontSize:12,margin:0}}>{notice}</p>}
     <style>{'@media(prefers-reduced-motion:no-preference){.pl-day-companion-hop{animation:pl-day-hop .55s ease-in-out}}@keyframes pl-day-hop{50%{transform:translateY(-8px) rotate(5deg)}}'}</style>
-    {focus&&<div id="plushlife-one-step-dialog" role="dialog" aria-modal="true" aria-label="One-step focus" tabIndex={-1} style={{position:"fixed",inset:0,zIndex:210,background:"rgba(27,17,37,.77)",backdropFilter:"blur(10px)",display:"grid",placeItems:"center",padding:18,boxSizing:"border-box"}}>
+    {/* Rendered on the page itself so a closed or blurred drawer around Home can't hide or clip it. */}
+    {focus&&ReactDOM.createPortal(<div id="plushlife-one-step-dialog" role="dialog" aria-modal="true" aria-label="One-step focus" tabIndex={-1} style={{position:"fixed",inset:0,zIndex:210,background:"rgba(27,17,37,.77)",backdropFilter:"blur(10px)",display:"grid",placeItems:"center",padding:18,boxSizing:"border-box"}}>
       <div style={{...card,width:"min(100%,430px)",boxSizing:"border-box",padding:22,maxHeight:"calc(100dvh - 36px)",overflowY:"auto",textAlign:"center",boxShadow:"0 24px 70px rgba(0,0,0,.28)"}}>
         <div style={{display:"flex",justifyContent:"flex-end"}}><button type="button" style={btn} onClick={()=>setFocus(null)} aria-label="Close focus mode">✕ Close</button></div>
         <div aria-hidden="true" style={{maxWidth:90,margin:"0 auto"}}><ThemeScene focus decorative /></div>
@@ -112,7 +113,7 @@ export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0
           <button type="button" onClick={()=>{setFocus(null);openTaskManager?.(period?.date);}} style={btn}>Move / edit later</button>
         </div>
       </div>
-    </div>}
+    </div>,document.body)}
   </section>;
 }
 

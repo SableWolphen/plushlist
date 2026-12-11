@@ -5,8 +5,15 @@ export function shiftDate(date, days) {
   value.setDate(value.getDate()+days);
   return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
 }
+// Raw tracker tasks keep their habit type inside `detail`; the schedule helper reads it.
+function habitTypeOf(task = {}) {
+  const reader = typeof window !== 'undefined' ? window.PlushLifeSchedule?.habitTypeForTask : undefined;
+  const fromDetail = typeof reader === 'function' ? reader(task) : '';
+  return fromDetail && fromDetail !== 'regular' ? fromDetail : task.habit_type;
+}
 export function defaultGoal(task = {}) {
-  return {minimum:task.habit_type==='reduce'?2:1,stretch:task.habit_type==='reduce'?1:5,unit:'times',direction:task.habit_type==='reduce'?'at_most':'at_least',cue:'',afterTask:'',reason:''};
+  const reduce = habitTypeOf(task || {}) === 'reduce';
+  return {minimum:reduce?2:1,stretch:reduce?1:5,unit:'times',direction:reduce?'at_most':'at_least',cue:'',afterTask:'',reason:''};
 }
 export function validateGoal(goal, taskKey, goals = {}) {
   const min=Number(goal.minimum), stretch=Number(goal.stretch);

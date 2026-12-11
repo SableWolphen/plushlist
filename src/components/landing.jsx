@@ -77,6 +77,39 @@ function LandingDemo({ colors }) {
 export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, setShowSignIn, sendSignInLink, verifySignInCode, signInMessage, codeCooldown, password, setPassword, showPasswordField, setShowPasswordField, signInWithPassword }) {
   const colors = { bg: "#FFF8FC", plum: "#4A3A5C", soft: "#8574A0", orchid: "#B95FCE", mint: "#3FC7A6", amber: "#F2A93B", line: "#F0D9EE" };
   const [codeStep, setCodeStep] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
+  // sendSignInLink starts a cooldown only once a code email was accepted (or the
+  // server says one was sent moments ago), so the code step waits for that.
+  const awaitingCodeRef = React.useRef(false);
+  const previousCooldownRef = React.useRef(codeCooldown || 0);
+  React.useEffect(() => {
+    const cooldown = codeCooldown || 0;
+    if (awaitingCodeRef.current && cooldown > 0 && !(previousCooldownRef.current > 0)) {
+      awaitingCodeRef.current = false;
+      setCodeStep(true);
+    }
+    previousCooldownRef.current = cooldown;
+  }, [codeCooldown]);
+  const requestCode = async () => {
+    if (sendingCode || codeCooldown > 0) return;
+    setSendingCode(true);
+    awaitingCodeRef.current = true;
+    try {
+      const result = await sendSignInLink();
+      if (result === true || result === "rate-limited") { awaitingCodeRef.current = false; setCodeStep(true); }
+      else if (result === false) awaitingCodeRef.current = false;
+    } catch (_error) {
+      awaitingCodeRef.current = false;
+    } finally {
+      setSendingCode(false);
+    }
+  };
+  const submitAuth = (event) => {
+    event.preventDefault();
+    if (showPasswordField) signInWithPassword();
+    else if (codeStep) verifySignInCode();
+    else requestCode();
+  };
   return (
     <div className="plushlife-landing-root" style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
       <link rel="stylesheet" href="./assets/login-redesign.css" />
@@ -152,26 +185,28 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
             <p>{showPasswordField ? "Welcome back. Your space is right where you left it." : codeStep ? "Check your inbox for your one-time code." : "New here? Your first sign-in creates your account."}</p>
             <a className="pl-google-action" href="./login.html?provider=google">Continue with Google</a>
             <div className="pl-auth-divider">or use your email</div>
+            <form onSubmit={submitAuth} noValidate>
             <label htmlFor="landing-email">Email address</label>
             <input id="landing-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
             {showPasswordField ? (
               <>
                 <label htmlFor="landing-password">Password</label>
                 <input id="landing-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
-                <button className="auth-action" type="button" onClick={signInWithPassword}>Sign in to PlushLife</button>
+                <button className="auth-action" type="submit">Sign in to PlushLife</button>
               </>
             ) : codeStep ? (
               <>
                 <label htmlFor="landing-code">Email code</label>
                 <input id="landing-code" inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Enter your code" style={{ letterSpacing: ".14em" }} />
-                <button className="auth-action" type="button" onClick={verifySignInCode}>Open my space</button>
-                <button className="auth-back" type="button" disabled={codeCooldown > 0} onClick={sendSignInLink}>{codeCooldown > 0 ? `Send another code in ${codeCooldown}s` : "Send another code"}</button>
+                <button className="auth-action" type="submit">Open my space</button>
+                <button className="auth-back" type="button" disabled={codeCooldown > 0 || sendingCode} onClick={requestCode}>{codeCooldown > 0 ? `Send another code in ${codeCooldown}s` : sendingCode ? "Sending…" : "Send another code"}</button>
               </>
             ) : (
-              <button className="auth-action" type="button" disabled={codeCooldown > 0} onClick={() => { if (email.trim().includes("@")) setCodeStep(true); sendSignInLink(); }}>Email me a code</button>
+              <button className="auth-action" type="submit" disabled={codeCooldown > 0 || sendingCode} aria-busy={sendingCode}>{sendingCode ? "Sending…" : "Email me a code"}</button>
             )}
+            </form>
             {signInMessage && <div className="auth-status" role="status" aria-live="polite">{signInMessage}</div>}
-            <div><button className="auth-back" type="button" onClick={() => { setShowPasswordField((shown) => !shown); setCodeStep(false); }}>{showPasswordField ? "Use an email code instead" : "Have a password instead?"}</button></div>
+            <div><button className="auth-back" type="button" onClick={() => { setShowPasswordField((shown) => !shown); setCodeStep(false); awaitingCodeRef.current = false; }}>{showPasswordField ? "Use an email code instead" : "Have a password instead?"}</button></div>
             <div className="pl-auth-privacy">Your routines and reflections stay private.</div>
           </div>
         )}

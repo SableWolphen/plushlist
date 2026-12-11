@@ -63,6 +63,7 @@ export function ShapeMyDay({ rows, viewDone, toggle, dailyCheckIn, period }) {
   };
 
   const timeLabel = plan.minutes > 0 ? `about ${plan.minutes} minutes` : "a few gentle minutes";
+  const waitingCount = Math.max(0, plan.total - plan.items.length);
 
   return (
     <section aria-label="A kinder version of today" style={{ borderRadius: 22, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", boxShadow: "0 8px 26px rgba(101,63,115,.06)", padding: "15px 17px 14px", marginBottom: 12 }}>
@@ -70,7 +71,7 @@ export function ShapeMyDay({ rows, viewDone, toggle, dailyCheckIn, period }) {
       <div style={{ marginTop: 6, fontSize: 17, fontWeight: 950, color: "var(--pl-theme-ink,#3E2458)", letterSpacing: "-.25px" }}>A kinder version of today</div>
       <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, color: "var(--pl-theme-ink,#6B5A7D)" }}>
         Your energy is low, so here&rsquo;s a {plan.items.length}-item plan — {timeLabel}.
-        The other {Math.max(0, plan.total - plan.items.length)} can wait. Nothing is erased.
+        {waitingCount > 0 && <>{" "}The other {waitingCount === 1 ? "one" : waitingCount} can wait.</>} Nothing is erased.
       </p>
       <div style={{ display: "grid", gap: 7, marginTop: 11 }}>
         {plan.items.map((row) => {

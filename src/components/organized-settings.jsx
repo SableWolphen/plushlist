@@ -125,14 +125,20 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
     setPreferredNameDraft(String(cozy?.profile?.fields?.nickname || ""));
     setPlushNameDraft(String(cozy?.profile?.pet_name || ""));
   }, [open, cozy?.status, cozy?.profile?.fields?.nickname, cozy?.profile?.pet_name]);
-  const savePreferredName = async () => {
+  const [nameSaveStatus, setNameSaveStatus] = React.useState({ field: "", text: "" });
+  const showNameSaveStatus = (field, text) => setNameSaveStatus({ field, text });
+  const saveCozyName = async (field, next) => {
     if (!cozy || cozy.status !== "ready") return;
-    await cozy.save({...cozy.profile, fields:{...cozy.profile.fields, nickname:preferredNameDraft.trim()}});
+    showNameSaveStatus(field, "");
+    try {
+      const saved = await cozy.save(next);
+      showNameSaveStatus(field, saved === false ? "Couldn't save. Please try again." : "Saved");
+    } catch (_error) {
+      showNameSaveStatus(field, "Couldn't save. Please try again.");
+    }
   };
-  const savePlushName = async () => {
-    if (!cozy || cozy.status !== "ready") return;
-    await cozy.save({...cozy.profile, pet_name:plushNameDraft.trim()});
-  };
+  const savePreferredName = () => saveCozyName("preferred", {...cozy?.profile, fields:{...cozy?.profile?.fields, nickname:preferredNameDraft.trim()}});
+  const savePlushName = () => saveCozyName("plush", {...cozy?.profile, pet_name:plushNameDraft.trim()});
   const [comebackOptOut, setComebackOptOut] = React.useState(() => {
     try { return !!window.PlushLifeComebackReminder?.isOptedOut?.(); } catch (_error) { return false; }
   });
@@ -146,6 +152,34 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = React.useState("");
   const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const deleteOpenerRef = React.useRef(null);
+  const deleteInputRef = React.useRef(null);
+  const openDeleteDialog = (event) => {
+    deleteOpenerRef.current = event?.currentTarget || (typeof document !== "undefined" ? document.activeElement : null);
+    setDeleteConfirmation("");
+    setDeleteDialogOpen(true);
+  };
+  React.useEffect(() => {
+    if (!deleteDialogOpen) return undefined;
+    try { deleteInputRef.current?.focus?.(); } catch (_error) {}
+    return () => {
+      const opener = deleteOpenerRef.current;
+      deleteOpenerRef.current = null;
+      if (opener && opener.isConnected && typeof opener.focus === "function") {
+        try { opener.focus({ preventScroll: true }); } catch (_error) {}
+      }
+    };
+  }, [deleteDialogOpen]);
+  React.useEffect(() => {
+    if (!deleteDialogOpen || deletingAccount) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault?.();
+      setDeleteDialogOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [deleteDialogOpen, deletingAccount]);
 
   React.useEffect(() => {
     if (!open) {
@@ -209,17 +243,19 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         <label style={{ display: "grid", gap: 6, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
           PREFERRED NAME
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8 }}>
-            <input type="text" value={preferredNameDraft} onChange={(event) => setPreferredNameDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") savePreferredName(); }} maxLength={40} placeholder="What your Plush should call you" style={inputStyle} />
+            <input type="text" value={preferredNameDraft} onChange={(event) => { setPreferredNameDraft(event.target.value); if (nameSaveStatus.field === "preferred") showNameSaveStatus("", ""); }} onKeyDown={(event) => { if (event.key === "Enter") savePreferredName(); }} maxLength={40} placeholder="What your Plush should call you" style={inputStyle} />
             <button type="button" onClick={savePreferredName} disabled={cozy?.status !== "ready"} style={primaryButton}>Save</button>
           </div>
         </label>
+        <div role="status" style={{ minHeight: 16, marginTop: 4, fontSize: 11.5, fontWeight: 800, color: "var(--pl-theme-ink,#347865)" }}>{nameSaveStatus.field === "preferred" ? nameSaveStatus.text : ""}</div>
         <label style={{ display: "grid", gap: 6, marginTop: 15, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
           PLUSH NAME · OPTIONAL
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8 }}>
-            <input type="text" value={plushNameDraft} onChange={(event) => setPlushNameDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") savePlushName(); }} maxLength={40} placeholder="Name your companion" style={inputStyle} />
+            <input type="text" value={plushNameDraft} onChange={(event) => { setPlushNameDraft(event.target.value); if (nameSaveStatus.field === "plush") showNameSaveStatus("", ""); }} onKeyDown={(event) => { if (event.key === "Enter") savePlushName(); }} maxLength={40} placeholder="Name your companion" style={inputStyle} />
             <button type="button" onClick={savePlushName} disabled={cozy?.status !== "ready"} style={primaryButton}>Save</button>
           </div>
         </label>
+        <div role="status" style={{ minHeight: 16, marginTop: 4, fontSize: 11.5, fontWeight: 800, color: "var(--pl-theme-ink,#347865)" }}>{nameSaveStatus.field === "plush" ? nameSaveStatus.text : ""}</div>
       </Card>
       <Card>
         <label style={{ display: "grid", gap: 6, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
@@ -259,15 +295,20 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
       <DetailHeader title="Notifications & Reminders" onBack={() => setSection("home")} />
       <SectionTitle icon="🔔" title="PlushReminders" description="Choose when PlushLife can gently check in with you." />
       <Card>
-        <button type="button" onClick={enableNotifications} style={{ ...primaryButton, background: "var(--pl-theme-accent,#388C79)" }}>🔔 Enable push notifications</button>
-        <div style={{ marginTop: 7, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>Push notifications can arrive while PlushLife is closed.</div>
+        <div role="status" style={{ marginBottom: 9, fontSize: 12.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{preferences.notifications_enabled ? "Reminders are on" : "Reminders are off"}</div>
+        {preferences.notifications_enabled ? (
+          <button type="button" onClick={() => updatePreference({ notifications_enabled: false })} style={secondaryButton}>Turn off reminders</button>
+        ) : (
+          <button type="button" onClick={enableNotifications} style={{ ...primaryButton, background: "var(--pl-theme-accent,#388C79)" }}>🔔 Enable push notifications</button>
+        )}
+        <div style={{ marginTop: 7, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>{preferences.notifications_enabled ? "Turning reminders off stops daily reminders. To stop every PlushLife alert, also turn off notifications in this device's settings." : "Push notifications can arrive while PlushLife is closed."}</div>
       </Card>
       <Card>
         <div style={{ fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>REMINDER TIMES</div>
         <div style={{ marginTop: 5, fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>Tap a time to change it. Remove reminders you don't need.</div>
         <div style={{ marginTop: 8 }}>
           {(preferences.reminder_times || []).map((time, index) => (
-            <div key={`${time}-${index}`} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+            <div key={index} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
               <input aria-label={`Reminder ${index + 1}`} type="time" value={time} onChange={(event) => updatePreference({ reminder_times: preferences.reminder_times.map((item, itemIndex) => itemIndex === index ? event.target.value : item) })} style={{ ...inputStyle, padding: "9px 11px" }} />
               {preferences.reminder_times.length > 1 && <button type="button" onClick={() => updatePreference({ reminder_times: preferences.reminder_times.filter((_, itemIndex) => itemIndex !== index) })} style={{ ...secondaryButton, color: "var(--pl-theme-muted,#A65F70)" }}>Remove</button>}
             </div>
@@ -298,9 +339,10 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
     </>
   );
 
+  // Experience section: shown in the menu as "Text & accessibility".
   const experience = (
     <>
-      <DetailHeader title="Experience" onBack={() => setSection("home")} />
+      <DetailHeader title="Text & accessibility" onBack={() => setSection("home")} />
       <SectionTitle icon="✨" title="How PlushLife feels" description="These options save automatically." />
       <Card>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", paddingBottom: 12, marginBottom: 4, borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
@@ -326,7 +368,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
 
   const devices = (
     <>
-      <DetailHeader title="Devices" onBack={() => setSection("home")} />
+      <DetailHeader title="Phone widget" onBack={() => setSection("home")} />
       <SectionTitle icon="📱" title="Home-screen widget" description="Your phone widget settings live here." />
       <WidgetSettings rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} pct={pct} weeklyOverallPct={weeklyOverallPct} />
     </>
@@ -350,7 +392,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
             <div style={{ fontSize: 13.5, fontWeight: 900, color: "var(--pl-theme-ink,#4F756A)" }}>Rest today</div>
             <div style={{ marginTop: 3, fontSize: 11.5, color: "var(--pl-theme-muted,#81928D)" }}>Nothing is required today.</div>
           </div>
-          <button type="button" onClick={toggleRestToday} style={{ ...secondaryButton, border: restDatesSet.has(period.date) ? "2px solid #388C79" : secondaryButton.border, color: "var(--pl-theme-ink,#388C79)" }}>{restDatesSet.has(period.date) ? "✓ Resting" : "Turn on"}</button>
+          <button type="button" aria-pressed={restDatesSet.has(period.date)} onClick={toggleRestToday} style={{ ...secondaryButton, border: restDatesSet.has(period.date) ? "2px solid #388C79" : secondaryButton.border, color: "var(--pl-theme-ink,#388C79)" }}>{restDatesSet.has(period.date) ? "✓ Resting" : "Turn on"}</button>
         </div>
       </Card>
       <Card>
@@ -455,7 +497,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
       <Card style={{ borderColor: "var(--pl-theme-line,#EACFD6)" }}>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#A65F70)" }}>DANGER ZONE</div>
         <div style={{ marginTop: 4, fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>Deleting your account requires confirmation and cannot be undone.</div>
-        <button type="button" onClick={() => { setDeleteConfirmation(""); setDeleteDialogOpen(true); }} style={{ ...secondaryButton, marginTop: 9, color: "var(--pl-theme-muted,#A65F70)", borderColor: "var(--pl-theme-line,#E6C2CB)" }}>Delete account</button>
+        <button type="button" onClick={openDeleteDialog} style={{ ...secondaryButton, marginTop: 9, color: "var(--pl-theme-muted,#A65F70)", borderColor: "var(--pl-theme-line,#E6C2CB)" }}>Delete account</button>
       </Card>
       {settingsMessage && <div role="status" style={{ marginTop: 10, color: "var(--pl-theme-ink,#347865)", fontSize: 12, fontWeight: 800 }}>{settingsMessage}</div>}
     </>
@@ -480,10 +522,10 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
               <div><div id="delete-account-title" style={{ fontSize: 18, fontWeight: 900, color: "var(--pl-theme-ink,#8E4057)" }}>Permanently delete this account?</div><div id="delete-account-description" style={{ marginTop: 7, fontSize: 12, lineHeight: 1.55, color: "var(--pl-theme-ink,#725F68)" }}>This permanently deletes your PlushLife account, tasks, progress, schedules, and private reflections. This cannot be undone.</div></div>
               <button type="button" aria-label="Close account deletion confirmation" disabled={deletingAccount} onClick={() => setDeleteDialogOpen(false)} style={{ minWidth: 44, minHeight: 44, border: 0, borderRadius: 12, background: "var(--pl-theme-surface-2,#F8F1F3)", color: "var(--pl-theme-ink,#8E4057)", fontSize: 20, cursor: deletingAccount ? "default" : "pointer" }}>×</button>
             </div>
-            <label htmlFor="delete-account-confirmation" style={{ display: "grid", gap: 6, marginTop: 16, fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#66515A)" }}>Type DELETE MY ACCOUNT to continue<input id="delete-account-confirmation" autoFocus autoComplete="off" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} disabled={deletingAccount} style={{ ...inputStyle, borderColor: "var(--pl-theme-line,#D8AEB9)" }} /></label>
+            <label htmlFor="delete-account-confirmation" style={{ display: "grid", gap: 6, marginTop: 16, fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#66515A)" }}>Type DELETE MY ACCOUNT to continue<input id="delete-account-confirmation" ref={deleteInputRef} autoFocus autoComplete="off" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} disabled={deletingAccount} style={{ ...inputStyle, borderColor: "var(--pl-theme-line,#D8AEB9)" }} /></label>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
               <button type="button" disabled={deletingAccount} onClick={() => setDeleteDialogOpen(false)} style={secondaryButton}>Cancel</button>
-              <button type="button" disabled={deleteConfirmation !== "DELETE MY ACCOUNT" || deletingAccount} onClick={async () => { setDeletingAccount(true); await deleteMyAccount(); setDeletingAccount(false); }} style={{ ...primaryButton, background: "var(--pl-theme-accent,#A65F70)", opacity: deleteConfirmation === "DELETE MY ACCOUNT" && !deletingAccount ? 1 : .5, cursor: deleteConfirmation === "DELETE MY ACCOUNT" && !deletingAccount ? "pointer" : "not-allowed" }}>{deletingAccount ? "Deleting…" : "Delete my account"}</button>
+              <button type="button" disabled={deleteConfirmation !== "DELETE MY ACCOUNT" || deletingAccount} onClick={async () => { setDeletingAccount(true); try { await deleteMyAccount(); } finally { setDeletingAccount(false); } }} style={{ ...primaryButton, background: "var(--pl-theme-accent,#A65F70)", opacity: deleteConfirmation === "DELETE MY ACCOUNT" && !deletingAccount ? 1 : .5, cursor: deleteConfirmation === "DELETE MY ACCOUNT" && !deletingAccount ? "pointer" : "not-allowed" }}>{deletingAccount ? "Deleting…" : "Delete my account"}</button>
             </div>
           </div>
         </div>

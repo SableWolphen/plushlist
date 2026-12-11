@@ -61,11 +61,11 @@ export function SafetyPanel({ open, onClose }) {
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>988 Suicide & Crisis Lifeline</div>
-                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}>Call or text 988 — free, confidential, available 24/7.</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="tel:988" aria-label="Call 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Call</a> or <a href="sms:988" aria-label="Text 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>text 988</a> — free, confidential, available 24/7.</div>
               </div>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>Crisis Text Line</div>
-                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}>Text HOME to 741741 — free, confidential, available 24/7.</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="sms:741741?&body=HOME" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Text HOME to 741741</a> — free, confidential, available 24/7.</div>
               </div>
             </div>
           </div>
@@ -118,7 +118,7 @@ export function HelpPanel({ open, onClose, babyMode, goToFeedback }) {
                 ["Is PlushCare free?", "Yes. PlushCare, PlushPaths, PlushSleep, mood and energy tracking, adaptive habits, accessibility tools, and Guardian support are all free right now. Any future Plus feature should be labeled before you open or invest time in it."],
                 ["What is PlushFocus?", "Instead of your full checklist, PlushFocus shows just your next task, one at a time — good for when a long list feels like too many decisions."],
                 ["Who can see my private reflections?", "Only you, always. They're never shown to a Guardian, never included in any shared summary, and stored separately from anything else."],
-                ["Can I get my data, or delete my account?", "Yes to both, anytime — Settings → Your Data has a full export, and Settings → Account has the Delete account button. Deletion is permanent and requires confirmation."],
+                ["Can I get my data, or delete my account?", "Yes to both, anytime — Settings → Privacy & Data has a full export, and Settings → Account has the Delete account button. Deletion is permanent and requires confirmation."],
                 ["How do badges and the Mascot Closet work?", "Badges and outfits unlock from all kinds of care — showing up, reflecting, building or reducing a habit, connecting a Guardian. Once unlocked, nothing is ever taken away."],
               ].map(([q, a]) => (
                 <details key={q} style={{ padding: "9px 11px", borderRadius: 12, background: "white", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>

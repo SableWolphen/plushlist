@@ -61,7 +61,7 @@
       "name": "Week progress",
       "short_name": "Week",
       "description": "See this week's progress",
-      "url": "./?view=week",
+      "url": "./?view=progress",
       "icons": [{ "src": "./icon.svg?v=2", "sizes": "any", "type": "image/svg+xml" }]
     },
     {

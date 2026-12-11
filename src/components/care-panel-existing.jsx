@@ -87,7 +87,7 @@ export function CarePanel({ open, babyMode, setCheckInPopupOpen, babyCaregiverNa
                     {SOUNDSCAPES.map((sound) => {
                       const active = soundscapePlaying === sound.id;
                       return (
-                        <button key={sound.id} type="button" data-plushlife-soundscape-id={sound.id} onClick={() => toggleSoundscape(sound.id)} style={{ padding: "10px 8px", borderRadius: 12, border: active ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: active ? "#EDDCF6" : "#FFF9FD", color: "var(--pl-theme-ink,#654D73)", textAlign: "center", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>
+                        <button key={sound.id} type="button" data-plushlife-soundscape-id={sound.id} aria-pressed={active} onClick={() => toggleSoundscape(sound.id)} style={{ padding: "10px 8px", borderRadius: 12, border: active ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: active ? "#EDDCF6" : "#FFF9FD", color: "var(--pl-theme-ink,#654D73)", textAlign: "center", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>
                           <div style={{ fontSize: 20 }}>{sound.icon}</div>
                           <div style={{ marginTop: 3 }}>{active ? "⏸ Playing" : sound.label}</div>
                         </button>
@@ -103,9 +103,9 @@ export function CarePanel({ open, babyMode, setCheckInPopupOpen, babyCaregiverNa
                       <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
                         <span style={{ fontSize: 11, color: "var(--pl-theme-muted,#9158A3)", fontWeight: 800 }}>Stop after:</span>
                         {[15, 30, 60].map((minutes) => (
-                          <button key={minutes} type="button" onClick={() => setSoundscapeSleepTimer(minutes)} style={{ padding: "4px 9px", borderRadius: 999, border: soundscapeTimerMinutes === minutes ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: soundscapeTimerMinutes === minutes ? "#93A9F533" : "transparent", color: "var(--pl-theme-ink,#654D73)", fontWeight: 800, fontSize: 11, cursor: "pointer" }}>{minutes}m</button>
+                          <button key={minutes} type="button" aria-pressed={soundscapeTimerMinutes === minutes} onClick={() => setSoundscapeSleepTimer(minutes)} style={{ padding: "4px 9px", borderRadius: 999, border: soundscapeTimerMinutes === minutes ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: soundscapeTimerMinutes === minutes ? "#93A9F533" : "transparent", color: "var(--pl-theme-ink,#654D73)", fontWeight: 800, fontSize: 11, cursor: "pointer" }}>{minutes}m</button>
                         ))}
-                        <button type="button" onClick={() => setSoundscapeSleepTimer(null)} style={{ padding: "4px 9px", borderRadius: 999, border: !soundscapeTimerMinutes ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: !soundscapeTimerMinutes ? "#93A9F533" : "transparent", color: "var(--pl-theme-ink,#654D73)", fontWeight: 800, fontSize: 11, cursor: "pointer" }}>Off</button>
+                        <button type="button" aria-pressed={!soundscapeTimerMinutes} onClick={() => setSoundscapeSleepTimer(null)} style={{ padding: "4px 9px", borderRadius: 999, border: !soundscapeTimerMinutes ? "2px solid #BD77CE" : "1px solid #DDC8EA", background: !soundscapeTimerMinutes ? "#93A9F533" : "transparent", color: "var(--pl-theme-ink,#654D73)", fontWeight: 800, fontSize: 11, cursor: "pointer" }}>Off</button>
                       </div>
                     </div>
                   )}

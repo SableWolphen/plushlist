@@ -54,7 +54,7 @@ import { ProgressPanel } from "./components/progress-panel.jsx";
 import { WeekPanel } from "./components/week-panel.jsx";
 import { TodayPanel } from "./components/today-panel.jsx";
 import { nextPlushReward, shouldOfferReminder, suggestReminderTime } from "./daily-return.mjs";
-import { createDeviceBackup, getDeviceBackupStatus, scheduleAutomaticDeviceBackup, verifyDeviceBackup } from "./device-backup.js";
+import { createDeviceBackup, deleteAllDeviceBackups, getDeviceBackupStatus, scheduleAutomaticDeviceBackup, verifyDeviceBackup } from "./device-backup.js";
 
 const { useState, useEffect } = React;
 window.__plushlifeWidgetDataOwnedByApp = true;
@@ -1313,13 +1313,25 @@ function GlowUpTracker() {
   }, [codeCooldown]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    // Android pauses timers in the background, so also re-check the date the
+    // moment the app comes back. Otherwise a morning tap can land on yesterday.
+    const refreshPeriod = () => {
       const next = trackerPeriod();
       setPeriod((previous) =>
         previous.date === next.date && previous.weekStart === next.weekStart ? previous : next
       );
-    }, 60_000);
-    return () => clearInterval(timer);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") refreshPeriod(); };
+    const timer = setInterval(refreshPeriod, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refreshPeriod);
+    window.addEventListener("pageshow", refreshPeriod);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refreshPeriod);
+      window.removeEventListener("pageshow", refreshPeriod);
+    };
   }, []);
 
   useEffect(() => {
@@ -1337,10 +1349,15 @@ function GlowUpTracker() {
     }).catch(() => {
       if (active) setSyncStatus(status => status === "loading" ? "signed-out" : status);
     }).finally(() => window.clearTimeout(authWait));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (active) {
         window.clearTimeout(authWait);
-        setUser(session?.user ?? null);
+        // Token refreshes fire every hour. Keep the same user object then, so
+        // data effects don't refetch and overwrite taps that are still saving.
+        const nextUser = session?.user ?? null;
+        setUser((previous) =>
+          previous && nextUser && previous.id === nextUser.id && event !== "USER_UPDATED" ? previous : nextUser
+        );
         setSyncStatus(session ? "ready" : "signed-out");
       }
     });
@@ -1809,6 +1826,15 @@ function GlowUpTracker() {
       setSupportMessage("Enter the guardian's email address first.");
       return;
     }
+    // Inviting someone who is already linked would quietly turn a paused
+    // Guardian back on and reset their permissions. Point to the list instead.
+    const existingLink = supportLinks.find((link) => link.owner_user_id === user?.id && String(link.caregiver_email || "").toLowerCase() === address);
+    if (existingLink) {
+      setSupportMessage(existingLink.active
+        ? "That person is already one of your Guardians. You can change what they see from your Guardian list."
+        : "That person is already in your list, paused. You can turn them back on from your Guardian list.");
+      return;
+    }
     setSupportMessage("Adding guardian access…");
     const rolePermissions = GUARDIAN_ROLE_PRESETS.find((role) => role.id === guardianRolePreset)?.permissions || GUARDIAN_ROLE_PRESETS[0].permissions;
     const { error } = await supabase.from("caregiver_links").upsert(
@@ -1826,7 +1852,9 @@ function GlowUpTracker() {
 
   const sendGuardianSupportRequest = async (options = {}) => {
     const activeGuardians = supportLinks.filter((link) => link.owner_user_id === user?.id && link.active && link.accepted_at);
-    const address = supportRequestGuardian || activeGuardians[0]?.caregiver_email || "";
+    // A Guardian picked earlier may have been paused or removed since.
+    const pickedStillActive = activeGuardians.some((link) => link.caregiver_email === supportRequestGuardian);
+    const address = (pickedStillActive ? supportRequestGuardian : "") || activeGuardians[0]?.caregiver_email || "";
     if (!address) { setSupportMessage("Connect with an active Guardian before sending a support request."); return; }
     setSupportMessage("Sending your support request…");
     const { error } = await supabase.from("guardian_support_requests").insert({
@@ -2185,7 +2213,7 @@ function GlowUpTracker() {
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
     if (error) {
-      setWeeklyIntentionMessage(`Couldn't save that: ${error.message}`);
+      setWeeklyIntentionMessage("Couldn't save that just now. Please try again.");
       return;
     }
     setWeeklyIntentionText(text);
@@ -2220,7 +2248,7 @@ function GlowUpTracker() {
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
     if (error) {
-      setIntroIntentionMessage(`Couldn't save that: ${error.message}`);
+      setIntroIntentionMessage("Couldn't save that just now. Please try again.");
       return;
     }
     setWeeklyIntentionText(text);
@@ -2457,7 +2485,9 @@ function GlowUpTracker() {
   };
 
   const saveRestRange = async () => {
-    if (!user || !restRangeDraft.start || !restRangeDraft.end || restRangeDraft.end < restRangeDraft.start) return;
+    if (!user) return;
+    if (!restRangeDraft.start || !restRangeDraft.end) { setSettingsMessage("Pick a first and last rest day."); return; }
+    if (restRangeDraft.end < restRangeDraft.start) { setSettingsMessage("The last rest day needs to be on or after the first one."); return; }
     const rangeDates = [];
     let cursor = restRangeDraft.start;
     let guard = 0;
@@ -2473,6 +2503,10 @@ function GlowUpTracker() {
     }
     setRestDates((dates) => Array.from(new Set([...dates, ...rangeDates])));
     setRestRangeDraft({ start: "", end: "" });
+    const capped = restRangeDraft.end >= cursor;
+    setSettingsMessage(capped
+      ? `Saved ${rangeDates.length} rest days. A range can be up to 60 days, so add the rest as a second range.`
+      : `Saved ${rangeDates.length} rest ${rangeDates.length === 1 ? "day" : "days"}. Be gentle with yourself 💛`);
   };
 
   const moveTaskToTomorrow = async (taskKey, fromDate) => {
@@ -2628,12 +2662,17 @@ function GlowUpTracker() {
 
   const selectCheckInMood = async (value) => {
     const guess = MOOD_DAY_GUESSES[value] || MOOD_DAY_GUESSES.okay;
+    // A day type picked by hand (Soft, Rest...) wins over the mood's guess.
+    const previousGuess = dailyCheckIn?.mood ? (MOOD_DAY_GUESSES[dailyCheckIn.mood] || MOOD_DAY_GUESSES.okay).day_type : "full";
+    const keepChosenDay = Boolean(dailyCheckIn?.day_type) && dailyCheckIn.day_type !== previousGuess;
     await saveDailyCheckIn({
       mood: value,
       capacity: guess.capacity,
       energy: guess.energy,
-      day_type: guess.day_type,
-      soft_day: guess.day_type === "soft" || guess.day_type === "tiny",
+      ...(keepChosenDay ? {} : {
+        day_type: guess.day_type,
+        soft_day: guess.day_type === "soft" || guess.day_type === "tiny",
+      }),
     });
   };
 
@@ -2647,7 +2686,7 @@ function GlowUpTracker() {
       feeling,
     }, { onConflict: "user_id,week_start" });
     if (error) {
-      setWeeklyKickoffMessage(`Couldn't save that: ${error.message}`);
+      setWeeklyKickoffMessage("Couldn't save that just now. Please try again.");
       return;
     }
     markWeeklyKickoffDone(period.weekStart);
@@ -2874,7 +2913,14 @@ function GlowUpTracker() {
     setTaskMessage("Schedule ready. Review it, then save changes.");
   };
 
+  // Ignore a second tap while the first save is still running, so one tap
+  // can't add the same rows twice.
   const importTasksFromText = async () => {
+    if (batchSaveInFlightRef.current.has("import")) return;
+    batchSaveInFlightRef.current.add("import");
+    try { return await importTasksFromTextNow(); } finally { batchSaveInFlightRef.current.delete("import"); }
+  };
+  const importTasksFromTextNow = async () => {
     const lines = importText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 50);
     if (lines.length === 0) {
       setImportMessage("Paste one task per line first.");
@@ -2934,7 +2980,14 @@ function GlowUpTracker() {
     setImportMessage(`✨ Imported ${rows.length} ${rows.length === 1 ? "task" : "tasks"} into ${section}.`);
   };
 
+  // Ignore a second tap while the first save is still running, so one tap
+  // can't add the same rows twice.
   const addStarterPack = async () => {
+    if (batchSaveInFlightRef.current.has("starter-pack")) return;
+    batchSaveInFlightRef.current.add("starter-pack");
+    try { return await addStarterPackNow(); } finally { batchSaveInFlightRef.current.delete("starter-pack"); }
+  };
+  const addStarterPackNow = async () => {
     const pack = TEMPLATE_PACKS.find((item) => item.id === starterPackId) || TEMPLATE_PACKS[0];
     const existingTaskNames = new Set(
       trackerTasks
@@ -2990,6 +3043,11 @@ function GlowUpTracker() {
       window.requestAnimationFrame(() => newTaskNameInputRef.current?.focus());
       return;
     }
+    const newTaskProblem = taskMinutesProblem(newTaskEstimatedMinutes) || (newTaskScheduleType === "range" ? taskDatesProblem("range", newTaskStartDate, newTaskEndDate) : "");
+    if (newTaskProblem) {
+      setTaskMessage(newTaskProblem);
+      return;
+    }
     if (!section) {
       setTaskMessage("Choose a section or name your new section first.");
       return;
@@ -3032,7 +3090,7 @@ function GlowUpTracker() {
       why_note: newTaskWhy.trim(),
       soft_label: newTaskSoftLabel.trim() || null,
       tiny_label: newTaskTinyLabel.trim() || null,
-      estimated_minutes: newTaskEstimatedMinutes ? Number(newTaskEstimatedMinutes) : null,
+      estimated_minutes: cleanTaskMinutes(newTaskEstimatedMinutes),
       essential_on_low_capacity: newTaskEssentialOnLow,
     };
     setTaskMessage("Adding task…");
@@ -3103,10 +3161,30 @@ function GlowUpTracker() {
     setTaskMessage(orderFailed ? `Saved “${task}”. Its group order couldn't be saved yet.` : `Added “${task}” inside ${section} ✨`);
   };
 
+  // Minutes must be a whole number from 1 to 1440 (the database rejects
+  // anything else). Empty means "no estimate".
+  function taskMinutesProblem(value) {
+    if (value === "" || value === null || value === undefined) return "";
+    const minutes = Number(value);
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) return "Minutes can be from 1 to 1440, or left empty.";
+    return "";
+  }
+  function cleanTaskMinutes(value) {
+    if (value === "" || value === null || value === undefined) return null;
+    return Math.round(Number(value));
+  }
+  function taskDatesProblem(scheduleType, startDate, endDate) {
+    if (scheduleType !== "range") return "";
+    if (!startDate || !endDate) return "Pick both a start and an end date.";
+    if (endDate < startDate) return "The end date needs to be on or after the start date.";
+    return "";
+  }
+
   // Quick capture: one-field brain dump from the top of Add & organize.
   // Same insert semantics as addTrackerTask (dedup, supporter cap, order),
   // but with smart defaults so it never asks a question. "someday" creates
   // the task paused indefinitely — resumable from the list anytime.
+  const batchSaveInFlightRef = React.useRef(new Set());
   const quickAddTrackerTask = async (name, when, options = {}) => {
     const quickSchedule = quickTaskSchedule(options);
     if (!user) {
@@ -3580,6 +3658,11 @@ function GlowUpTracker() {
       setTaskMessage("Task name and section are required.");
       return;
     }
+    const editProblem = taskMinutesProblem(editTaskDraft.estimated_minutes) || taskDatesProblem(editTaskDraft.schedule_type, editTaskDraft.start_date, editTaskDraft.end_date);
+    if (editProblem) {
+      setTaskMessage(editProblem);
+      return;
+    }
     const originalTask = trackerTasks.find((item) => item.task_key === editingTaskKey);
     const placementChanged = !!originalTask && (originalTask.day_id !== editTaskDraft.day_id || originalTask.section !== editedSection);
     const targetDayTasks = trackerTasks
@@ -3602,7 +3685,7 @@ function GlowUpTracker() {
       why_note: (editTaskDraft.why_note || "").trim(),
       soft_label: (editTaskDraft.soft_label || "").trim() || null,
       tiny_label: (editTaskDraft.tiny_label || "").trim() || null,
-      estimated_minutes: editTaskDraft.estimated_minutes ? Number(editTaskDraft.estimated_minutes) : null,
+      estimated_minutes: cleanTaskMinutes(editTaskDraft.estimated_minutes),
       essential_on_low_capacity: !!editTaskDraft.essential_on_low_capacity,
       sort_order: placementChanged ? targetInsertionIndex + 1 : (Number(originalTask?.sort_order) || targetInsertionIndex + 1),
     };
@@ -3787,7 +3870,7 @@ function GlowUpTracker() {
         .upsert(rowsToCopy, { onConflict: "user_id,day_id" })
         .select("day_id, entries");
       if (error) {
-        setScheduleMessage(`Couldn't copy the schedule: ${error.message}. Your existing schedules were left as they were.`);
+        setScheduleMessage("Couldn't copy the schedule just now. Your existing schedules were left as they were.");
         return;
       }
       const returned = new Set((data || []).map((item) => item.day_id));
@@ -3837,7 +3920,14 @@ function GlowUpTracker() {
   const removeScheduleExceptionEntry = (id) => {
     setScheduleExceptionDraft((draft) => ({ ...draft, entries: draft.entries.filter((entry) => entry.id !== id) }));
   };
+  // Ignore a second tap while the first save is still running, so one tap
+  // can't add the same rows twice.
   const saveScheduleException = async () => {
+    if (batchSaveInFlightRef.current.has("schedule-extra")) return;
+    batchSaveInFlightRef.current.add("schedule-extra");
+    try { return await saveScheduleExceptionNow(); } finally { batchSaveInFlightRef.current.delete("schedule-extra"); }
+  };
+  const saveScheduleExceptionNow = async () => {
     const startDate = scheduleExceptionDraft.start_date || period.date;
     const endDate = scheduleExceptionDraft.end_date || startDate;
     const entries = scheduleExceptionDraft.entries.filter((entry) => entry.time || (entry.text || "").trim()).map((entry) => ({ time: entry.time || "", text: (entry.text || "").trim() }));
@@ -3846,14 +3936,14 @@ function GlowUpTracker() {
     setScheduleExceptionMessage("Saving temporary extras…");
     const row = { user_id: user.id, start_date: startDate, end_date: endDate, entries, updated_at: new Date().toISOString() };
     const { data, error } = await supabase.from("schedule_exceptions").insert(row).select("id, start_date, end_date, entries").single();
-    if (error) { setScheduleExceptionMessage(`Couldn't save those extras: ${error.message}`); return; }
+    if (error) { setScheduleExceptionMessage("Couldn't save those extras just now. Please try again."); return; }
     setScheduleExceptions((items) => [...items, data]);
     setScheduleExceptionDraft({ start_date: period.date, end_date: period.date, entries: [] });
     setScheduleExceptionMessage("Temporary extras saved — your usual schedule stays underneath. ✨");
   };
   const deleteScheduleException = async (id) => {
     const { error } = await supabase.from("schedule_exceptions").delete().eq("id", id).eq("user_id", user.id);
-    if (error) { setScheduleExceptionMessage(`Couldn't remove that exception: ${error.message}`); return; }
+    if (error) { setScheduleExceptionMessage("Couldn't remove those extras just now. Please try again."); return; }
     setScheduleExceptions((items) => items.filter((item) => item.id !== id));
     setScheduleExceptionMessage("Temporary extras removed.");
   };
@@ -3862,7 +3952,7 @@ function GlowUpTracker() {
     if (!(await askConfirmation({ title: "Clear this day's schedule?", message: "Your checklist tasks will stay.", confirmLabel: "Clear schedule", danger: true }))) return;
     const { error } = await supabase.from("tracker_schedules").delete().eq("user_id", user.id).eq("day_id", scheduleEditingDayId);
     if (error) {
-      setScheduleMessage(`Couldn't clear that schedule: ${error.message}`);
+      setScheduleMessage("Couldn't clear that schedule just now. Please try again.");
       return;
     }
     setPersonalSchedules((items) => items.filter((item) => item.day_id !== scheduleEditingDayId));
@@ -3876,11 +3966,11 @@ function GlowUpTracker() {
     const address = email.trim();
     if (!address) {
       setSignInMessage("Type your email address first.");
-      return;
+      return false;
     }
     if (codeCooldown > 0) {
       setSignInMessage(`Please wait ${codeCooldown} seconds before requesting another code.`);
-      return;
+      return false;
     }
     setSignInMessage("Sending your one-time code…");
     const { error } = await supabase.auth.signInWithOtp({
@@ -3895,13 +3985,15 @@ function GlowUpTracker() {
       if (error.status === 429 || /rate limit/i.test(error.message || "")) {
         setCodeCooldown(waitSeconds);
         setSignInMessage(`Please wait ${waitSeconds} seconds, then use the newest code email.`);
+        return "rate-limited";
       } else {
         setSignInMessage("Couldn't send the code. Please try again.");
       }
-      return;
+      return false;
     }
     setCodeCooldown(30);
     setSignInMessage("Code sent! Enter the newest code from your email below.");
+    return true;
   };
 
   const verifySignInCode = async () => {
@@ -4380,7 +4472,7 @@ function GlowUpTracker() {
         updated_at: new Date().toISOString(),
       }, { onConflict: "endpoint" });
       if (subscriptionError) {
-        setSettingsMessage(`Permission worked, but this device couldn't be registered: ${subscriptionError.message}`);
+        setSettingsMessage("Reminders are allowed, but this device couldn't be set up for them just now. Please try again.");
         return false;
       }
       await registration.showNotification(voice.testNotifTitle, {
@@ -4414,10 +4506,21 @@ function GlowUpTracker() {
         currentEndpoint = subscription?.endpoint || null;
       }
       const currentFcmToken = window.__plushlifeNativePushToken || null;
-      let deleteQuery = supabase.from("push_subscriptions").delete().eq("user_id", user.id);
-      if (currentEndpoint) deleteQuery = deleteQuery.neq("endpoint", currentEndpoint);
-      if (currentFcmToken) deleteQuery = deleteQuery.neq("fcm_token", currentFcmToken);
-      await deleteQuery;
+      // A web row has no fcm_token and a phone row has no endpoint. SQL "<>"
+      // never matches NULL, so filtering with neq() kept every other kind of
+      // device. Read the rows, skip this device, and delete the rest by value.
+      const { data: pushRows, error: readError } = await supabase
+        .from("push_subscriptions").select("endpoint, fcm_token").eq("user_id", user.id);
+      if (!readError) {
+        const others = (pushRows || []).filter((row) =>
+          !(currentEndpoint && row.endpoint === currentEndpoint) &&
+          !(currentFcmToken && row.fcm_token === currentFcmToken)
+        );
+        const endpoints = others.map((row) => row.endpoint).filter(Boolean);
+        const tokens = others.map((row) => row.fcm_token).filter(Boolean);
+        if (endpoints.length) await supabase.from("push_subscriptions").delete().eq("user_id", user.id).in("endpoint", endpoints);
+        if (tokens.length) await supabase.from("push_subscriptions").delete().eq("user_id", user.id).in("fcm_token", tokens);
+      }
     } catch (_error) {}
     const { error } = await supabase.auth.signOut({ scope: "others" });
     setSettingsMessage(error ? "Other devices couldn't be signed out." : "Other sessions have been signed out. This device stays connected.");
@@ -4442,7 +4545,7 @@ function GlowUpTracker() {
       message: trimmed.slice(0, 2000),
     });
     if (error) {
-      setFeedbackMessage(`Couldn't send that: ${error.message}`);
+      setFeedbackMessage("Couldn't send that just now. Please try again.");
       return;
     }
     setFeedbackText("");
@@ -4577,6 +4680,13 @@ function GlowUpTracker() {
         supabase.from("task_suggestions").select("*").or(`owner_user_id.eq.${user.id},caregiver_user_id.eq.${user.id}`),
         supabase.from("mommy_chat_threads").select("*").eq("user_id", user.id),
       ]);
+      const failedPart = [
+        profileRes, prefsRes, tasksRes, schedulesRes, notesRes, dailyRes, checkInsRes, careRes, pathsRes,
+        supportRequestsRes, achievementsRes, restDaysRes, weeklyIntentionRes, weeklyIntentionsRes, taskCompletionRes,
+        caregiverLinksRes, supportNotesRes, supportRewardsRes, taskSuggestionsRes, mommyChatsRes,
+      ].find((result) => result?.error);
+      // Never hand over a copy with silent gaps in it.
+      if (failedPart) throw new Error("Part of your data couldn't be read just now, so nothing was downloaded. Please try again.");
       const payload = {
         exported_at: new Date().toISOString(),
         account_email: user.email,
@@ -4641,7 +4751,7 @@ function GlowUpTracker() {
     const categorySummary = restorePreview.slice(0, 10).map((item) => "• " + item.label + ": " + item.count).join("\n");
     const extraCategories = restorePreview.length > 10 ? "\n• +" + (restorePreview.length - 10) + " more categories" : "";
     const previewText = "Restore preview\n\n" + (categorySummary || "No independently restorable records found") + extraCategories + "\n\n" + totalRecords + " record" + (totalRecords === 1 ? "" : "s") + " would be added or updated. Existing cloud records are not bulk-deleted. A fresh on-device Safety copy will be created before restoring. Guardian connections are not restored.";
-    if (!(await askConfirmation({ title: "Restore from this Safety copy?", message: previewText, confirmLabel: "Restore" }))) return;
+    if (!(await askConfirmation({ title: "Restore from this backup file?", message: previewText, confirmLabel: "Restore" }))) return;
     setSettingsMessage("Creating a Safety copy before restoring…");
     try {
       const safetyStatus = await createDeviceBackup(supabase, user);
@@ -4743,6 +4853,8 @@ function GlowUpTracker() {
       return;
     }
     try { window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); } catch (_) {}
+    // The account is gone, so its encrypted on-device backup copies go too.
+    try { await deleteAllDeviceBackups(user?.id); } catch (_) {}
     await supabase.auth.signOut({ scope: "local" });
     window.localStorage.removeItem(SUPABASE_AUTH_STORAGE_KEY);
     window.Capacitor?.Plugins?.WidgetBridge?.clearWidget().catch(() => {});
@@ -5098,11 +5210,14 @@ function GlowUpTracker() {
   // Normalize an item — either a plain string, or { label, how } for expandable ones
   const norm = (it) => (typeof it === "string" ? { label: it, how: null } : it);
 
+  // Read the habit coach data once per render, not once per task.
+  let habitCoachSnapshot = {};
+  try { habitCoachSnapshot = JSON.parse(localStorage.getItem("plushlife:habit-coach:v1") || "{}") || {}; } catch (_error) {}
   const rowForTask = (task) => {
     let habitMeta = {};
     let measurement = 0;
     try {
-      const coach = JSON.parse(localStorage.getItem("plushlife:habit-coach:v1") || "{}") || {};
+      const coach = habitCoachSnapshot;
       habitMeta = coach.meta?.[task.task_key] || {};
       measurement = Number(coach.measurements?.[selectedProgressDate]?.[task.task_key] || 0);
     } catch (_error) {}
@@ -6486,6 +6601,30 @@ function GlowUpTracker() {
     return () => { cancelled = true; };
   }, [user?.id]);
 
+  // Escape (and the Android Back button, which sends Escape) closes the
+  // topmost of the app's own popups, one at a time.
+  useEffect(() => {
+    const closeTopPopup = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.plushlifeHandled) return;
+      const closers = [
+        [editingTaskKey || editTaskDraft, () => { setEditingTaskKey(null); setEditTaskDraft(null); }],
+        [pendingTaskDelete, () => setPendingTaskDelete(null)],
+        [taskHelpDraft, () => setTaskHelpDraft(null)],
+        [essentialsPickerOpen, () => setEssentialsPickerOpen(false)],
+        [careOutcomeTool, () => setCareOutcomeTool(null)],
+        [comfortToolOpen, () => setComfortToolOpen(null)],
+        [shareCardOpen, () => setShareCardOpen(false)],
+      ];
+      const open = closers.find(([isOpen]) => isOpen);
+      if (!open) return;
+      event.preventDefault();
+      event.plushlifeHandled = true;
+      open[1]();
+    };
+    document.addEventListener("keydown", closeTopPopup);
+    return () => document.removeEventListener("keydown", closeTopPopup);
+  }, [editingTaskKey, editTaskDraft, pendingTaskDelete, taskHelpDraft, essentialsPickerOpen, careOutcomeTool, comfortToolOpen, shareCardOpen]);
+
   useEffect(() => {
     if (!user?.id || !online) return undefined;
     return scheduleAutomaticDeviceBackup({
@@ -7760,7 +7899,7 @@ function GlowUpTracker() {
 
         <JournalReflectionViewer reflectionViewerDate={reflectionViewerDate} onClose={() => setReflectionViewerDate(null)} reflectionViewerPrompt={reflectionViewerPrompt} reflectionViewerLoading={reflectionViewerLoading} reflectionViewerNote={reflectionViewerNote} />
 
-        {(dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => view === "calendar" ? goToDashboard("week") : openTaskManager(period.date, view)} onEditSchedule={() => setManageSchedule(true)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
+        {(dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => view === "calendar" ? goToDashboard("week") : openTaskManager(dashboard === "tasks" ? (selectedProgressDate || period.date) : period.date, view)} onEditSchedule={() => setManageSchedule(true)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
         {(dashboard === "tasks" || dashboard === "week") && (<div className="pl-plan-search">
         <EverydayActions showQuickAdd={false} userId={user.id} client={supabase}
           tasks={trackerTasks} schedules={personalSchedules}
@@ -7773,7 +7912,7 @@ function GlowUpTracker() {
           onOpenProgress={() => goToDashboard("progress")}
           onOpenGuardian={() => goToDashboard("guardian")} />
         </div>)}
-        <TasksPanel initialView={taskManagerView} viewRequest={taskManagerRequest} open={manageTasks || dashboard === "tasks"} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => setManageSchedule(true)} />
+        <TasksPanel initialView={taskManagerView} viewRequest={taskManagerRequest} open={manageTasks || dashboard === "tasks"} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} moveTrackerTask={moveTrackerTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => setManageSchedule(true)} />
 
         <ScheduleEditorPanel client={supabase} user={user} open={manageSchedule} onClose={() => setManageSchedule(false)} scheduleEditingDayId={scheduleEditingDayId} setScheduleEditDayId={setScheduleEditDayId} personalSchedules={personalSchedules} scheduleDraft={scheduleDraft} updateScheduleEntry={updateScheduleEntry} removeScheduleEntry={removeScheduleEntry} addScheduleEntry={addScheduleEntry} savePersonalSchedule={savePersonalSchedule} copyScheduleToAllDays={copyScheduleToAllDays} clearPersonalSchedule={clearPersonalSchedule} copyToDayIds={copyToDayIds} toggleCopyToDay={toggleCopyToDay} copyScheduleToSelectedDays={copyScheduleToSelectedDays} scheduleMessage={scheduleMessage} scheduleExceptionDraft={scheduleExceptionDraft} setScheduleExceptionDraft={setScheduleExceptionDraft} updateScheduleExceptionEntry={updateScheduleExceptionEntry} removeScheduleExceptionEntry={removeScheduleExceptionEntry} addScheduleExceptionEntry={addScheduleExceptionEntry} saveScheduleException={saveScheduleException} scheduleExceptionMessage={scheduleExceptionMessage} scheduleExceptions={scheduleExceptions} deleteScheduleException={deleteScheduleException} onOpenTasks={() => { setManageSchedule(false); openTaskManager(period.date, "today"); }} />
 

@@ -103,10 +103,11 @@ export function EveningGratitude() {
           </button>
         </div>
       )}
-      {shareOpen && (
+      {shareOpen && ReactDOM.createPortal(
         <React.Suspense fallback={null}>
           <ShareWinModalLazy winText={text.trim()} onClose={() => setShareOpen(false)} />
-        </React.Suspense>
+        </React.Suspense>,
+        document.body
       )}
     </section>
   );
