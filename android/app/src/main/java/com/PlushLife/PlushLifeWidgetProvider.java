@@ -183,6 +183,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "strawberry".equals(theme) ? "One sweet little win 🍓"
             : "garden".equals(theme) || "meadow".equals(theme) ? "Keep growing 🌱"
             : "twilight".equals(theme) ? "A quiet little step 🌙"
+            : "pink".equals(theme) ? "One soft little step 🌸"
             : "ocean".equals(theme) ? "One gentle wave 🌊"
             : "autumn".equals(theme) ? "One cozy step 🍂"
             : "snow".equals(theme) ? "One snowy little step ❄️"
