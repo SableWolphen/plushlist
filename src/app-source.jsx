@@ -287,25 +287,6 @@ const MOOD_DAY_GUESSES = {
 
 const CAPACITY_LABELS = { very_low: "Very low", low: "Low", usual: "Usual", high: "High" };
 
-// Minutes must be a whole number from 1 to 1440 (the database rejects
-// anything else). Empty means "no estimate".
-function taskMinutesProblem(value) {
-  if (value === "" || value === null || value === undefined) return "";
-  const minutes = Number(value);
-  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) return "Minutes can be from 1 to 1440, or left empty.";
-  return "";
-}
-function cleanTaskMinutes(value) {
-  if (value === "" || value === null || value === undefined) return null;
-  return Math.round(Number(value));
-}
-function taskDatesProblem(scheduleType, startDate, endDate) {
-  if (scheduleType !== "range") return "";
-  if (!startDate || !endDate) return "Pick both a start and an end date.";
-  if (endDate < startDate) return "The end date needs to be on or after the start date.";
-  return "";
-}
-
 const ENERGY_LEVELS = [
   ["empty", "○", "Empty"], ["low", "🌙", "Low"], ["steady", "🌤️", "Steady"], ["high", "⚡", "High"],
 ];
@@ -3179,6 +3160,25 @@ function GlowUpTracker() {
     setSelectedProgressDate(dateForDayId(newTaskDay, period));
     setTaskMessage(orderFailed ? `Saved “${task}”. Its group order couldn't be saved yet.` : `Added “${task}” inside ${section} ✨`);
   };
+
+  // Minutes must be a whole number from 1 to 1440 (the database rejects
+  // anything else). Empty means "no estimate".
+  function taskMinutesProblem(value) {
+    if (value === "" || value === null || value === undefined) return "";
+    const minutes = Number(value);
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) return "Minutes can be from 1 to 1440, or left empty.";
+    return "";
+  }
+  function cleanTaskMinutes(value) {
+    if (value === "" || value === null || value === undefined) return null;
+    return Math.round(Number(value));
+  }
+  function taskDatesProblem(scheduleType, startDate, endDate) {
+    if (scheduleType !== "range") return "";
+    if (!startDate || !endDate) return "Pick both a start and an end date.";
+    if (endDate < startDate) return "The end date needs to be on or after the start date.";
+    return "";
+  }
 
   // Quick capture: one-field brain dump from the top of Add & organize.
   // Same insert semantics as addTrackerTask (dedup, supporter cap, order),
