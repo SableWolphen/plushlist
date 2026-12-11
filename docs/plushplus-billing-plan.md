@@ -51,9 +51,9 @@ Prices are set only in Play Console; the app shows whatever Play returns.
 
 ## Before turning buying on
 
-- Decide which features need Plus (today every Plus feature is unlocked for
-  everyone through `PLUSH_GOLD_ACCESS_MODE = "free_preview"`), and keep early
-  testers unlocked. Changing what is locked is its own reviewed change.
+- Pass each person's plan and account creation time into `hasGoldFeature`
+  where Plus features are used (today the calls pass nothing, which is fine
+  only while `PLUSH_GOLD_ACCESS_MODE = "free_preview"` unlocks everything).
 - Publish the price, renewal, cancellation and refund terms in `legal.html`
   and the account-deletion page (deleting an account does not cancel a Play
   subscription; people cancel in Google Play).
@@ -63,13 +63,35 @@ Prices are set only in Play Console; the app shows whatever Play returns.
 - Test with a license tester: buy monthly, buy yearly, cancel, restore on a
   second phone, let a test subscription lapse.
 
+## Which features are in Plus
+
+Set by `tier` in `src/plush-gold.js`. Everyday care stays free.
+
+| In Plus | Stays free for everyone |
+| --- | --- |
+| Advanced PlushGrowth insights and longer history | Tasks, routines, habits, Focus Habit, Today |
+| Smarter Next Step and adaptive coaching | Check-ins, basic reminders, basic progress |
+| Smarter reminders | Care tools, Baby Mode, Low Screen Time, accessibility |
+| Habit experiments | Comeback help after a slip (`recovery_intelligence`) |
+| Advanced planning | Do It Together with a Guardian (`guardian_together`) |
+| Guided PlushPaths | Sync and history protection (`priority_history_protection`) |
+
+Reserved for later Plus work: multiple Focus Habits, advanced personalization,
+Plus reports.
+
+Founding members: every account created before Plus launches keeps Plus free.
+`PLUS_FOUNDING_MEMBER_CUTOFF` in `src/plush-gold.js` holds the launch time.
+
 ## Turning buying on
 
-All three, in one reviewed change:
+All of these, in one reviewed change:
 
 1. `PLUS_BILLING_ENABLED = true` in `assets/plush-billing.js`
 2. `PLUSH_GOLD_BILLING_ENABLED = true` in `src/plush-gold.js`
 3. Supabase secret `PLUS_BILLING_ENABLED=true` for `verify-play-subscription`
+4. `PLUS_FOUNDING_MEMBER_CUTOFF` set to the launch time, so everyone who
+   already has an account keeps Plus
+5. `PLUSH_GOLD_ACCESS_MODE` changed from `"free_preview"` to `"paid"`
 
 `test-plush-billing.js` and `test-product-quality.js` check that the first two
 are off, so turning them on also means updating those checks on purpose.

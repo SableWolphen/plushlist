@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { evaluatePlaySubscription, isPlausiblePurchaseToken, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
 import { planFromEntitlementRows } from "../src/subscription-policy.mjs";
+import { PLUSH_GOLD_FEATURES, PLUS_FOUNDING_MEMBER_CUTOFF, goldFeatureTier, hasGoldFeature, isFoundingMember } from "../src/plush-gold.js";
 
 const now = Date.parse("2026-12-11T12:00:00Z");
 const hash = createHash("sha256").update("user-123").digest("hex");
@@ -74,5 +75,27 @@ assert.equal(planFromEntitlementRows([{ ...row, product_id: "unknown" }], now), 
 assert.equal(planFromEntitlementRows([{ ...row, provider: "made_up" }], now), "free");
 assert.equal(planFromEntitlementRows([{ ...row, status: "expired" }, row], now), "plushplus");
 assert.equal(planFromEntitlementRows(null, now), "free");
+
+// Plus feature split: support stays free, smart extras are Plus.
+for (const id of ["guardian_together", "recovery_intelligence", "priority_history_protection"]) {
+  assert.equal(goldFeatureTier(id), "free", id + " stays free");
+}
+for (const id of ["advanced_growth_insights", "expanded_growth_history", "smart_next_step", "adaptive_habit_coaching", "advanced_reminders", "habit_experiments", "advanced_planning", "guided_gold_paths"]) {
+  assert.equal(goldFeatureTier(id), "plus", id + " is in Plus");
+}
+for (const [id, feature] of Object.entries(PLUSH_GOLD_FEATURES)) {
+  assert.ok(feature.tier === "plus" || feature.tier === "free", id + " has a tier");
+}
+// While the preview runs, everything stays unlocked for everyone.
+assert.equal(hasGoldFeature("advanced_growth_insights"), true);
+assert.equal(hasGoldFeature("guardian_together"), true);
+assert.equal(hasGoldFeature("not_a_feature"), false);
+assert.equal(PLUS_FOUNDING_MEMBER_CUTOFF, null);
+// Founding members: accounts created before the launch time.
+assert.equal(isFoundingMember("2026-12-01T00:00:00Z", "2027-01-15T00:00:00Z"), true);
+assert.equal(isFoundingMember("2027-02-01T00:00:00Z", "2027-01-15T00:00:00Z"), false);
+assert.equal(isFoundingMember("2026-12-01T00:00:00Z", null), false);
+assert.equal(isFoundingMember(null, "2027-01-15T00:00:00Z"), false);
+assert.equal(isFoundingMember("not a date", "2027-01-15T00:00:00Z"), false);
 
 console.log("play subscription rules tests passed");

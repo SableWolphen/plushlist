@@ -4,7 +4,7 @@ import { ThemeScene } from './theme-world.jsx';
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
-  {id:'together',icon:'🤝',title:'Do It Together',text:'Plan little things with your Guardian and do them side by side.',steps:['Create a shared activity or task','Join it from either side','Track your own completion together']},
+  {id:'next',icon:'✨',title:'Smarter next step',text:'Get a next step and reminders that fit how your habits are going.',steps:['See one next step picked for today','Get reminders at times that suit you','Change or skip it any time']},
   {id:'try',icon:'🌱',title:'Find what works',text:'Try one change for seven days.',steps:['Choose one small change','Try it for 7 days','Keep it, change it, or drop it']},
   {id:'week',icon:'🌷',title:'Understand your week',text:'See your progress. Pick one adjustment.',steps:['See one simple weekly summary','Notice what helped','Choose one adjustment']},
 ];
@@ -52,7 +52,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">Everything remains unlocked. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday tasks and habits, calendar, reminders, care tools, Guardian support, privacy, backups, themes, and plush rewards.</p></details>
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday tasks and habits, calendar, reminders, care tools, Guardian support and Do It Together, comeback help after a slip, privacy, backups, themes, and plush rewards.</p></details>
       </>
     )}
   </section>;
