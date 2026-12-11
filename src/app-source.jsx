@@ -8007,6 +8007,7 @@ function GlowUpTracker() {
         </div>
         <nav className="pl-app-bottom-nav" aria-label="Main navigation">
           {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={mainDestination(dashboard) === id && !collectionOpen && !inlineUtilityOpen ? "page" : undefined} className="pl-app-nav-btn" onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
+          <button type="button" className="pl-app-nav-quick-add" aria-label="Add a task" onClick={() => { setCollectionOpen(false); openTaskManager(period.date); window.setTimeout(() => window.dispatchEvent(new Event("plushlife:open-quick-add")), 150); }}><span aria-hidden="true">+</span></button>
         </nav>
           </>
         )}

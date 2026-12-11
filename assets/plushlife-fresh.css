@@ -197,13 +197,41 @@
 /* Main buttons: one shape everywhere, solid theme colour, at least 48px tall. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-shell .pl-care-primary){min-height:48px;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font-weight:800!important}
 
-/* Bottom bar on phones: docked to the bottom edge, the current page in a soft tint of the theme colour. */
+/* Version 2 of the design. */
+/* Bottom bar: floats inside the nav lane (80px plus the system button bar), with a + button to add a task from any tab. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr)) 56px!important;align-items:center!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-quick-add{width:48px;height:48px;min-height:48px;justify-self:center;align-self:center;display:grid;place-items:center;padding:0!important;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font:800 26px/1 Nunito,system-ui,sans-serif!important;cursor:pointer}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;border-radius:18px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-ink)!important}
 @media(max-width:600px){
-  /* Fill the whole nav lane (80px plus the phone's own button bar) so the buttons sit above the system buttons and no empty band shows. */
-  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{bottom:0!important;width:100%!important;height:var(--pl-nav-space,calc(80px + var(--pl-safe-bottom,0px)))!important;min-height:var(--pl-nav-space,calc(80px + var(--pl-safe-bottom,0px)))!important;max-height:none!important;box-sizing:border-box!important;align-items:start!important;border-radius:22px 22px 0 0!important;padding:12px 8px calc(16px + var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;box-shadow:0 -1px 0 var(--pl-theme-line),0 -6px 18px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
-  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;border-radius:18px!important}
-  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-ink)!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{left:10px!important;right:10px!important;transform:none!important;width:auto!important;bottom:calc(8px + var(--pl-safe-bottom,0px))!important;height:64px!important;min-height:64px!important;max-height:64px!important;box-sizing:border-box!important;padding:5px 6px!important;border:0!important;border-radius:24px!important;background:var(--pl-theme-surface)!important;box-shadow:0 0 0 1px var(--pl-theme-line),0 8px 24px color-mix(in srgb,var(--pl-theme-ink) 14%,transparent)!important}
 }
+
+/* Today: a taller header with your progress ring on it. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner{min-height:196px!important;align-content:space-between!important;row-gap:12px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-card{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:20px;background:color-mix(in srgb,var(--pl-theme-surface) 95%,transparent);box-shadow:var(--plf-shadow);color:var(--pl-theme-ink)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring{position:relative;flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring svg{position:absolute;inset:0;width:48px;height:48px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring circle{fill:none;stroke-width:6}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring .pl3-ring-track{stroke:var(--plf-soft)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring .pl3-ring-fill{stroke:var(--pl-theme-accent);stroke-linecap:round}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring b{position:relative;font-size:13px;font-weight:800;color:var(--pl-theme-ink)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy{display:flex;flex-direction:column;min-width:0}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy strong{font-size:15px;font-weight:800;color:var(--pl-theme-ink)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy small{font-size:13px;color:var(--pl-theme-muted)}
+
+/* Plan: morning, afternoon and evening as small quiet labels. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-time-group{margin:14px 4px 6px!important;font:800 12px/1.2 Nunito,system-ui,sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--pl-theme-muted)!important}
+
+/* Care: feelings as even soft tiles; the chosen one fills with the theme colour. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feelings{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feeling{min-height:56px!important;border:0!important;border-radius:16px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important;font-weight:800!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feeling[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-reco{border:0!important;border-radius:20px!important;background:var(--plf-soft)!important}
+
+/* Progress: white cards and soft rounded squares. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-card{border:0!important;border-radius:22px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-squares-grid i{border-radius:4px!important}
 
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
