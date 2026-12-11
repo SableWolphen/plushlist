@@ -10,7 +10,7 @@ import { hasGoldFeature } from "../plush-gold.js";
 
 const GrowthNextMove = React.lazy(() => import("./growth-next-move.jsx").then((module) => ({ default: module.GrowthNextMove })));
 const HabitHealth = React.lazy(() => import("./habit-health.jsx").then((module) => ({ default: module.HabitHealth })));
-// The weekly habit review lives in Habit Studio › My week (under "Habits & memories"), so it is not repeated here.
+// The weekly habit review lives in Habit Studio › My week (under "This month, habits & memories"), so it is not repeated here.
 const LazyWhatWorksForMe = React.lazy(() => import("./habit-retention.jsx").then((module) => ({ default: module.WhatWorksForMe })));
 const LazyResilienceProgress = React.lazy(() => import("./habit-resilience.jsx").then((module) => ({ default: module.ResilienceProgress })));
 
@@ -220,7 +220,7 @@ function CompactGrowthOverview(props) {
 
       <details onToggle={(event) => setMonthlyOpen(event.currentTarget.open)} className="pl-growth-card" style={{ padding: 0, overflow: "hidden" }}>
         <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", listStyle: "none", color: "var(--pl-theme-ink,#7E568A)", fontSize: 11.2, fontWeight: 900 }}>
-          <span>🗓️ A peek at this month</span>
+          <span>🗓️ {props.monthExtras ? "This month, habits & memories" : "A peek at this month"}</span>
           <span>{monthlyOpen ? "Hide" : "Open"} ▾</span>
         </summary>
         <div style={{ padding: "0 14px 14px" }}>
@@ -245,6 +245,7 @@ function CompactGrowthOverview(props) {
               </details>
             </div>
           )}
+          {monthlyOpen && props.monthExtras}
         </div>
       </details>
     </div>

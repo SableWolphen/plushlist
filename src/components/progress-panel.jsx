@@ -71,14 +71,16 @@ function WeekSummary({ weekDays, joinedAt }) {
 
 // Product-quality contract lives in progress-panel-existing.jsx and remains active:
 // <GrowthNextMove /> · Why PlushLife thinks this: · insightsOpen
-// LazyWeeklyHabitReview was retired: Habit Studio › My week below is the one weekly review.
+// LazyWeeklyHabitReview was retired: Habit Studio › My week (inside "This month, habits & memories") is the one weekly review.
 export function ProgressPanel(props) {
-  const [extrasOpen, setExtrasOpen] = React.useState(false);
   if (!props.open) return null;
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const content = goldInsights && props.progressView === "story" ? <LazyGoldStoryView {...props} hideNavigation />
     : goldInsights && props.progressView === "areas" ? <LazyGoldSpacesView {...props} hideNavigation />
-    : <LazyExistingProgressPanel {...props} hideNavigation />;
+    : <LazyExistingProgressPanel {...props} hideNavigation monthExtras={<div className="pl-progress-extras-body">
+        <HabitStudio compact initialTab="week"/>
+        <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
+      </div>} />;
   return <div className="pl-progress-page">
     <header className="pl-workspace-heading"><p>Your story</p><h1>A little progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
@@ -86,12 +88,5 @@ export function ProgressPanel(props) {
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>
-    {props.progressView === "overview" && <details className="pl-progress-extras" open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)}>
-      <summary>Habits & memories</summary>
-      {extrasOpen && <div className="pl-progress-extras-body">
-        <HabitStudio compact initialTab="week"/>
-        <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
-      </div>}
-    </details>}
   </div>;
 }
