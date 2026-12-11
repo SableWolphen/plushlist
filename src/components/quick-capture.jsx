@@ -8,23 +8,26 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
   const savingRef = React.useRef(false);
   const [justAdded, setJustAdded] = React.useState("");
   const [error, setError] = React.useState("");
+  // Shown only when the parent gave no reason of its own for a declined save.
+  const [declined, setDeclined] = React.useState("");
   const add = async () => {
     const name = text.trim();
     if (!name || savingRef.current) return;
     savingRef.current = true;
     setBusy(true);
     setError("");
+    setDeclined("");
     try {
       const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat });
       if (ok) { setText(""); setJustAdded(name); }
-      else { setJustAdded(""); setError("Couldn’t save that yet. Your task is still here—please try again."); }
-    } catch (_error) { setJustAdded(""); setError("Couldn't save. Your name is still here; please try again."); }
+      else { setJustAdded(""); setDeclined("Couldn’t save that yet. Your task is still here—please try again."); }
+    } catch (_error) { setJustAdded(""); setError("Couldn't save. Your task is still here; please try again."); }
     finally { savingRef.current = false; setBusy(false); }
   };
   return (
     <div className={compact ? "pl-quick-capture-compact" : "pl-quick-capture"} style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", gap: 7, marginTop: 10 }}>
-        <input value={text} disabled={busy} onChange={event => { setText(event.target.value); setJustAdded(""); setError(""); }}
+        <input value={text} disabled={busy} onChange={event => { setText(event.target.value); setJustAdded(""); setError(""); setDeclined(""); }}
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); add(); } }}
           maxLength={240} placeholder={habit ? "e.g. Drink a glass of water" : "What needs doing?"}
           aria-label={habit ? "Quickly add a habit" : "Quickly add a task"}
@@ -46,7 +49,7 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
         </details>
       </>}
       {(justAdded || quickAddMessage) && <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 13 }}>{justAdded ? `Added “${justAdded}” ✓` : quickAddMessage}</div>}
-      {error && <div role="alert">{error}</div>}
+      {(error || (declined && !quickAddMessage)) && <div role="alert">{error || declined}</div>}
     </div>
   );
 }

@@ -25,6 +25,21 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
   const guardianArea = chosenGuardianArea || (pendingSupportInvites.length > 0 ? "support" : "home");
   React.useEffect(() => { setGuardianArea(null); setCheckInDelay("0"); setSupportAction("note"); }, [user?.id, supportViewMode]);
   const [supportAction, setSupportAction] = React.useState("note");
+  // Each send button stays disabled while its own request is still running.
+  const busySendsRef = React.useRef(new Set());
+  const [busySends, setBusySends] = React.useState([]);
+  const runSend = async (id, handler, ...args) => {
+    if (busySendsRef.current.has(id) || typeof handler !== "function") return;
+    busySendsRef.current.add(id);
+    setBusySends([...busySendsRef.current]);
+    try {
+      await handler(...args);
+    } finally {
+      busySendsRef.current.delete(id);
+      setBusySends([...busySendsRef.current]);
+    }
+  };
+  const sendBusy = (id) => busySends.includes(id);
   const botGuardian = useGuardianState(user?.id);
   const mode = guardianMode(ownedSupportLinks, user?.id, guardianLinksReady ? user?.id : null, botGuardian.prefs.automaticReminders);
   const activePeople = (ownedSupportLinks || []).filter(link => link.active && !!link.accepted_at);
@@ -159,7 +174,6 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                         </div>
                       )}
                       {pending && <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--pl-theme-muted,#8C6B9E)" }}>Sent {formatInviteAge(link.created_at)}. You can cancel this invitation and send a fresh one anytime.</div>}
-                      {!pending && <div style={{ marginTop: 5, fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink,#5B3D70)" }}>👀 Last checked in: {formatRelativeTime(link.last_viewed_at)}</div>}
                       {!pending && onOpenSettings && <button type="button" onClick={onOpenSettings} style={{ marginTop: 4, padding: 0, border: 0, background: "transparent", color: "var(--pl-theme-muted,#4C8FE8)", fontSize: 14, fontWeight: 800, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>Want quieter alerts? Settings → Notifications → Discreet lock-screen wording</button>}
                       <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
                         {!pending && <button onClick={() => setSupportAdultActive(link.id, !link.active)} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#F7FBFF)", color: "var(--pl-theme-muted,#4C8FE8)", fontWeight: 800, cursor: "pointer" }}>{link.active ? "Pause access" : "Resume access"}</button>}
@@ -323,7 +337,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                 {canViewSupportProgress && !supportProgressReady ? <div role="status" style={{ marginTop: 14, padding: 14 }}>{supportProgressLoading ? "Loading progress…" : <>Progress could not be refreshed. <button type="button" onClick={() => loadSupportOwner(supportOwnerId)}>Retry progress</button></>}</div> : canViewSupportProgress ? <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "var(--pl-theme-surface-2,#F4FAFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                   <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
                     {[["daily", "Today"], ["weekly", "This week"]].map(([value, label]) => (
-                      <button key={value} type="button" onClick={() => setSupportProgressView(value)} style={{ padding: "6px 10px", borderRadius: 999, border: supportProgressView === value ? "2px solid #4C8FE8" : "1px solid #B9DCF6", background: supportProgressView === value ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#4C78A8)", fontSize: 14, fontWeight: 900 }}>{label}</button>
+                      <button key={value} type="button" aria-pressed={supportProgressView === value} onClick={() => setSupportProgressView(value)} style={{ padding: "6px 10px", borderRadius: 999, border: supportProgressView === value ? "2px solid #4C8FE8" : "1px solid #B9DCF6", background: supportProgressView === value ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#4C78A8)", fontSize: 14, fontWeight: 900 }}>{label}</button>
                     ))}
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -351,7 +365,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                 {visibleSupportAction === "note" && canSendSupportNotes && <>
                 <div style={{ marginTop: 14, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>SEND AN ENCOURAGING NOTE</div>
                 <textarea value={newNote} onChange={(event) => setNewNote(event.target.value)} maxLength={1000} placeholder="How are you doing? I'm proud of your progress…" style={{ width: "100%", boxSizing: "border-box", minHeight: 74, marginTop: 7, padding: 10, borderRadius: 11, border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#5B4B6B)", resize: "vertical" }} />
-                <button onClick={addSupportNote} style={{ marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Send note 💛</button>
+                <button disabled={sendBusy("note")} aria-busy={sendBusy("note")} onClick={() => runSend("note", addSupportNote)} style={{ opacity: sendBusy("note") ? .6 : 1, marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Send note 💛</button>
                 <details style={{ marginTop: 12 }}>
                 <summary style={{ minHeight: 44, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>Suggest a calming activity</summary>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginTop: 7 }}>
@@ -382,7 +396,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}><input type="checkbox" checked={rewardApprovalRequired} onChange={(event) => setRewardApprovalRequired(event.target.checked)} /> Guardian approval required before claiming</label>
                 </div>
-                <button onClick={addSupportReward} style={{ marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Add reward 🎁</button>
+                <button disabled={sendBusy("reward")} aria-busy={sendBusy("reward")} onClick={() => runSend("reward", addSupportReward)} style={{ opacity: sendBusy("reward") ? .6 : 1, marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Add reward 🎁</button>
                 </>}
                 {visibleSupportAction === "task" && !!activeSupportLink?.can_suggest_tasks && <>
                   <div style={{ marginTop: 16, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>SUGGEST A TASK</div>
@@ -390,7 +404,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                     <input value={suggestedTask} onChange={(event) => setSuggestedTask(event.target.value)} maxLength={240} placeholder="A gentle task suggestion" aria-label="Task suggestion" style={{ minWidth: 0, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
                     <select value={suggestedTaskDay} onChange={(event) => setSuggestedTaskDay(event.target.value)} style={{ padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)" }}><option value="daily">Daily</option>{DAYS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
                   </div>
-                  <button onClick={submitTaskSuggestion} style={{ marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#318C79)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800 }}>Send suggestion</button>
+                  <button disabled={sendBusy("task")} aria-busy={sendBusy("task")} onClick={() => runSend("task", submitTaskSuggestion)} style={{ opacity: sendBusy("task") ? .6 : 1, marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#318C79)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800 }}>Send suggestion</button>
                 </>}
 
                     </div>
@@ -411,7 +425,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                     </div>
                     <details style={{marginTop:8}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Add a note or check-in time</summary><label style={{display:"grid",gap:6,fontSize:14,marginTop:10}}>When would a check-in help?<select value={checkInDelay} onChange={event=>setCheckInDelay(event.target.value)} style={{minHeight:44,padding:9,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface)",color:"var(--pl-theme-ink)"}}><option value="0">Now / whenever they can</option><option value="30">Ask them to check on me in 30 minutes</option><option value="60">Ask them to check on me in an hour</option></select></label><p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>This sends your request now with your preferred time. It doesn’t create an automatic reminder.</p>
                     <textarea value={supportRequestText} onChange={(event) => setSupportRequestText(event.target.value)} maxLength={500} placeholder="Optional note — e.g. I'm safe, but I need quiet company instead of advice." aria-label="Support request note" style={{ width: "100%", boxSizing: "border-box", minHeight: 66, marginTop: 8, padding: 9, borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
-                    </details><button type="button" onClick={() => sendGuardianSupportRequest({delayMinutes:Number(checkInDelay)})} style={{ marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button>
+                    </details><button type="button" disabled={sendBusy("request")} aria-busy={sendBusy("request")} onClick={() => runSend("request", sendGuardianSupportRequest, {delayMinutes:Number(checkInDelay)})} style={{ opacity: sendBusy("request") ? .6 : 1, marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button>
                   </div>
                 )}
                 {taskSuggestions.filter((item) => item.status === "pending").length > 0 && (

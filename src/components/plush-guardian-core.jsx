@@ -65,7 +65,7 @@ export default function PlushGuardianCore(props) {
   };
   React.useEffect(() => {
     document
-      .querySelector('[data-plush-panel="Plush Guardian"] .pl-tool-panel')
+      .querySelector('[data-plush-panel="PlushLife Support"] .pl-tool-panel')
       ?.scrollTo?.({ top: 0 });
   }, [page]);
   const selected =

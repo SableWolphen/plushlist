@@ -42,6 +42,13 @@ export function weekSummary(weekDays = [], startDate = "") {
   return { headline, note, bars };
 }
 
+// Reads a YYYY-MM-DD date at local noon so it never shifts a day.
+function spokenDate(date) {
+  const parsed = new Date(`${date}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return String(date || "");
+  return parsed.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+}
+
 function localDate(value) {
   const parsed = value ? new Date(value) : null;
   if (!parsed || Number.isNaN(parsed.getTime())) return "";
@@ -51,10 +58,10 @@ function localDate(value) {
 function WeekSummary({ weekDays, joinedAt }) {
   const summary = weekSummary(weekDays, localDate(joinedAt));
   if (!summary.bars.length) return null;
-  return <section className="pl3-week-summary" aria-label="This week">
-    <p className="pl3-week-summary-label">This week</p>
+  return <section className="pl3-week-summary" aria-label="Days with a task done this week">
+    <p className="pl3-week-summary-label">Days with a task done this week</p>
     <h2>{summary.headline}</h2>
-    <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${bar.date}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
+    <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
       {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}`}><i style={{ height: bar.height }} /><b>{bar.letter}</b></span>)}
     </div>
     <p className="pl3-week-summary-note">{summary.note}</p>
@@ -65,6 +72,7 @@ function WeekSummary({ weekDays, joinedAt }) {
 // <GrowthNextMove /> · Why PlushLife thinks this: · insightsOpen
 // LazyWeeklyHabitReview was retired: Habit Studio › My week below is the one weekly review.
 export function ProgressPanel(props) {
+  const [extrasOpen, setExtrasOpen] = React.useState(false);
   if (!props.open) return null;
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const content = goldInsights && props.progressView === "story" ? <LazyGoldStoryView {...props} hideNavigation />
@@ -77,12 +85,12 @@ export function ProgressPanel(props) {
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>
-    {props.progressView === "overview" && <details className="pl-progress-extras">
+    {props.progressView === "overview" && <details className="pl-progress-extras" open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)}>
       <summary>Habits & memories</summary>
-      <div className="pl-progress-extras-body">
+      {extrasOpen && <div className="pl-progress-extras-body">
         <HabitStudio compact initialTab="week"/>
         <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
-      </div>
+      </div>}
     </details>}
   </div>;
 }

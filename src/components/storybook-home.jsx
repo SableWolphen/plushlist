@@ -46,9 +46,12 @@ export function homeTaskPriority(row, nowMinutes = 12*60) {
   if (habitTypeForRow(row) !== "regular") score += 3;
   return score;
 }
-export function storybookRows(rows=[],viewDone={},limit=3,nowMinutes = 12*60, includeCompleted = false) {
+export function storybookRows(rows=[],viewDone={},limit=3,nowMinutes = 12*60, includeCompleted = false, lingerKeys = []) {
   const active = rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at);
-  const pending = active.filter(row=>!viewDone[row.key]);
+  // A task ticked a moment ago stays in its spot briefly, so the next task
+  // doesn't slide under the same finger and there is time to undo.
+  const lingering = new Set(lingerKeys || []);
+  const pending = active.filter(row=>!viewDone[row.key] || lingering.has(row.key));
   const pool = includeCompleted ? active : pending.length ? pending : active;
   return pool.map((row,index)=>({row,index,score:homeTaskPriority(row,nowMinutes)}))
     .sort((a,b)=>(includeCompleted ? Number(!!viewDone[a.row.key])-Number(!!viewDone[b.row.key]) : 0) || b.score-a.score || a.index-b.index)
@@ -60,8 +63,17 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
   const greeting = hour < 12 ? "Good morning, Cozy!" : hour < 18 ? "Good afternoon, Cozy!" : "Good evening, Cozy!";
   return greeting.replace("Cozy!", () => `${who}!`);
 }
-export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null}) {
+export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[]}) {
   const companion=useGuardianState(userId);
+  // Ignore a second tap that lands within a moment of the first, so one
+  // double-tap can't finish two tasks or finish and undo the same one.
+  const lastTapRef=React.useRef(0);
+  const tapToggle=(row)=>{
+    const now=Date.now();
+    if (!row?.key || now-lastTapRef.current < 450) return;
+    lastTapRef.current=now;
+    toggle?.(row.key);
+  };
   const [expanded, setExpanded] = React.useState(false);
   const [simpleToday, setSimpleToday] = React.useState(() => {
     try { return window.localStorage.getItem(`plushlife:today-simple:${userId || "guest"}`) !== "false"; }
@@ -96,7 +108,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const atmosphere=nursery ? {...themeAtmosphere(world),heading:`${caregiver}’s little plan`,hint:`We can do your little jobs together, ${caregiver === "Mommy" ? "sweetheart" : "kiddo"}.`} : themeAtmosphere(world);
   const now=new Date();
   const previewSize = dayType === "rest" ? 0 : simpleToday && !expanded ? 1 : dayType === "tiny" ? 1 : ["soft","recovery"].includes(dayType) ? 2 : 3;
-  const visible=storybookRows(rows,viewDone,dayType === "rest" ? 0 : expanded ? rows.length : previewSize,now.getHours()*60+now.getMinutes(),expanded && dayType !== "rest");
+  const visible=storybookRows(rows,viewDone,dayType === "rest" ? 0 : expanded ? rows.length : previewSize,now.getHours()*60+now.getMinutes(),expanded && dayType !== "rest",lingerKeys);
   const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
   const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
   const weekStoryOnToday=hasWeeklyStory && isWeeklyStoryDay(period?.date || "");
@@ -131,7 +143,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
 
     <header className="pl-storybook-banner">
       {atmosphere.scene && <div className="pl-storybook-sky" aria-hidden="true"><img src={`./assets/worlds/${atmosphere.scene}.svg`} alt="" width="640" height="240" /></div>}
-      <div className="pl-storybook-mascot" aria-label="Your original PlushLife teddy bear"><ThemeScene decorative focus outfit={selectedOutfit} /></div>
+      <div className="pl-storybook-mascot" role="img" aria-label="Your PlushLife plush"><ThemeScene decorative focus outfit={selectedOutfit} /></div>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : longDate}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : storybookGreeting(undefined, displayName)}</h1></div>
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}>⚙</button>
       {(online===false || syncStatus==="error" || syncStatus==="syncing") && <span className="pl-companion-sync" role="status">{online===false?"Offline · changes will sync later":syncStatus==="error"?"Sync needs attention":"Saving…"}</span>}
@@ -146,7 +158,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       <h2>{next.label}</h2>
       {smallerText && <p className="pl3-next-smaller"><strong>Smaller step:</strong> {smallerText}</p>}
       <div className="pl3-next-actions">
-        <button type="button" className="pl3-next-done" onClick={()=>toggle?.(next.key)}>✓ Done</button>
+        <button type="button" className="pl3-next-done" onClick={()=>tapToggle(next)}>✓ Done</button>
         {typeof pickEasierSuggestion === "function" && !smallerText && <button type="button" className="pl3-next-smaller-button" onClick={()=>pickEasierSuggestion(next.key)}>Make it smaller</button>}
         {smallerText && <button type="button" className="pl3-next-smaller-button" onClick={()=>startFocusTimer({minutes:2,taskLabel:next.label,step:smallerText})}>Try 2 minutes</button>}
       </div>
@@ -160,11 +172,11 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
           <button type="button" className="pl3-add-button" aria-label="Add a task" onClick={openCapture}>＋</button>
         </div>
       </div>
-      {dayType === "rest" ? <p className="pl3-list-note">Your tasks are safe. You can come back when you are ready.</p> : dayType === "tiny" ? <p className="pl3-list-note">One small step is enough for today.</p> : ["soft","recovery"].includes(dayType) ? <p className="pl3-list-note">Just two gentle steps to focus on.</p> : null}
+      {dayType === "rest" ? <p className="pl3-list-note">Your tasks are safe. You can come back when you are ready.</p> : dayType === "tiny" ? <p className="pl3-list-note">One small step is enough for today.</p> : ["soft","recovery"].includes(dayType) ? <p className="pl3-list-note">{previewSize === 1 ? "One gentle step at a time." : "Just two gentle steps to focus on."}</p> : null}
       {total > 0 && completed === total && <div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate || "Your little wins are worth celebrating."}</div>}
       {dayType !== "rest" && total > 0 && <div className="pl-storybook-progress" role="progressbar" aria-label="Today's tasks completed" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{width:progress+"%"}} /></div>}
       {dayType !== "rest" && habitCount>0 && !expanded && <button type="button" className="pl-storybook-habits-link" aria-label={`Show today’s tasks including ${habitCount} ${habitCount === 1 ? "habit" : "habits"}`} onClick={()=>setExpanded(true)}><span aria-hidden="true">🌱</span> {habitCount} {habitCount===1 ? "habit" : "habits"} in today’s list <span aria-hidden="true">›</span></button>}
-      {visible.length ? <ul className="pl-storybook-list">{visible.map(row=><li key={row.key} data-habit-kind={row.habitType}><button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo ":"Complete ")+row.label} aria-pressed={row.done} onClick={()=>toggle?.(row.key)}><span aria-hidden="true">{row.done?"✓":""}</span></button><span className="pl-storybook-task-copy"><HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/><span className={row.done?"pl-storybook-complete":""}>{row.label}</span>{row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}{row.habitType!=="regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}</span><button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={()=>row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button></li>)}</ul> : dayType === "rest" ? <div className="pl-storybook-empty"><p>💜 Your little jobs can wait. Rest counts.</p></div> : <div className="pl-storybook-empty"><p>A fresh page, just for you. 🌷</p><p>Tap ＋ to add your first little thing.</p></div>}
+      {visible.length ? <ul className="pl-storybook-list">{visible.map(row=><li key={row.key} data-habit-kind={row.habitType}><button className="pl-storybook-check" type="button" aria-label={"Done: "+row.label} aria-pressed={row.done} onClick={()=>tapToggle(row)}><span aria-hidden="true">{row.done?"✓":""}</span></button><span className="pl-storybook-task-copy"><HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/><span className={row.done?"pl-storybook-complete":""}>{row.label}</span>{row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}{row.habitType!=="regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}</span><button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={()=>row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button></li>)}</ul> : dayType === "rest" ? <div className="pl-storybook-empty"><p>💜 Your little jobs can wait. Rest counts.</p></div> : <div className="pl-storybook-empty"><p>A fresh page, just for you. 🌷</p><p>Tap ＋ to add your first little thing.</p></div>}
       {dayType !== "rest" && (expanded || total>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${total} tasks here`}</button>}
       <details ref={captureRef} className="pl-storybook-capture" key={`${userId}:${period?.date}`}><summary>＋ Add a task</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
     </section>

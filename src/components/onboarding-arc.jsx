@@ -14,11 +14,11 @@ const ARC_NUDGES = [
   },
   {
     day: 3, emoji: "🌱", title: "Too much? Make it smaller",
-    body: "On any task you can ask for a tinier version. Smaller still counts — quitting quietly doesn\u2019t have to be the option.",
+    body: "On any task you can ask for a tinier version. Smaller still counts, so it never has to be all or nothing.", destination: "today",
   },
   {
     day: 4, emoji: "📊", title: "Progress isn\u2019t a grade",
-    body: "Peek at the Progress tab sometime. It notices patterns and celebrates care days — it never scolds.",
+    body: "Peek at the Progress tab sometime. It notices patterns and celebrates care days — it never scolds.", destination: "progress",
   },
   {
     day: 5, emoji: "💗", title: "Overwhelmed? There\u2019s a button for that",

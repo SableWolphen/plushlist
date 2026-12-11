@@ -96,8 +96,11 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
       // never dismiss both a modal and the screen underneath it.
       var overlaysBefore = countOverlays();
       if (overlaysBefore > 0) {
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-        if (countOverlays() < overlaysBefore) return;
+        // React closes popups a moment later, so a handler that closed one
+        // marks the event as handled instead of relying on the count alone.
+        var escape = new KeyboardEvent("keydown", { key: "Escape" });
+        document.dispatchEvent(escape);
+        if (escape.plushlifeHandled || countOverlays() < overlaysBefore) return;
       }
       // In-page utilities consume Back before browser navigation or app exit.
       // Existing destructive dialogs retain precedence over the page beneath.

@@ -322,6 +322,37 @@ export async function createDeviceBackup(supabase, user) {
   };
 }
 
+// Removes every on-device backup copy and the encryption key from this
+// device. Used when the account is deleted so no local copy is left behind.
+// Resolves true when both stores were cleared, false when storage was not
+// available. It never touches cloud data.
+// Removes this account's on-device backup copies. The shared encryption key
+// is removed too once no other account on this device still has a backup.
+export async function deleteAllDeviceBackups(userId) {
+  if (!window.indexedDB || !userId) return false;
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_NAME, KEY_STORE_NAME], "readwrite");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not remove on-device backups."));
+      tx.onabort = () => reject(tx.error || new Error("Could not remove on-device backups."));
+      const backups = tx.objectStore(STORE_NAME);
+      backups.delete(String(userId));
+      const remaining = backups.count();
+      remaining.onsuccess = () => {
+        if (!remaining.result) tx.objectStore(KEY_STORE_NAME).clear();
+      };
+    });
+  } finally {
+    db.close();
+  }
+  try {
+    window.dispatchEvent(new CustomEvent("plushlife:device-backup-updated", { detail: { savedAt: null, deleted: true } }));
+  } catch (_error) {}
+  return true;
+}
+
 export function scheduleAutomaticDeviceBackup({ supabase, user, online = true, onStatus }) {
   if (!user?.id || !online) return () => {};
   let cancelled = false;

@@ -28,8 +28,14 @@ function writeResilience(patch) {
 }
 function habitId(row) { return String(row?.sourceTask?.id || row?.task_id || row?.id || row?.key || ""); }
 function habitLabel(row) { return String(row?.label || row?.sourceTask?.label || row?.sourceTask?.name || "Habit"); }
-function dateKey(value) { return String(value || new Date().toISOString().slice(0, 10)).slice(0, 10); }
-function addDays(value, count) { const d = new Date(`${dateKey(value)}T12:00:00`); d.setDate(d.getDate() + count); return d.toISOString().slice(0, 10); }
+// Calendar dates are "YYYY-MM-DD" in the person's own time zone. toISOString() is UTC,
+// so "today" is read from local parts and date math runs at UTC noon.
+function pad2(n) { return String(n).padStart(2, "0"); }
+function localDateKey(d = new Date()) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function utcNoon(dateString) { const [y, m, d] = String(dateString).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); }
+function utcDateKey(d) { return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`; }
+function dateKey(value) { return String(value || localDateKey()).slice(0, 10); }
+function addDays(value, count) { const d = utcNoon(dateKey(value)); d.setUTCDate(d.getUTCDate() + count); return utcDateKey(d); }
 function daysAgo(date, from) { return Math.max(0, Math.round((new Date(`${from}T12:00:00`) - new Date(`${date}T12:00:00`)) / 86400000)); }
 function historyFor(state, id) {
   return Object.entries(state.history || {}).sort(([a],[b]) => a.localeCompare(b)).flatMap(([date, day]) => day?.[id] ? [{ date, ...day[id] }] : []);
@@ -127,7 +133,7 @@ export function ResilienceProgress({ open, openTaskManager }) {
   const ids={}; Object.entries(state.history||{}).forEach(([,day])=>Object.entries(day||{}).forEach(([id,item])=>{ids[id] ||= {id,label:item.label||"Habit"};}));
   const habits=Object.values(ids).map(row=>({row,stats:statsFor(state,row),friction:frictionScore(state,row,resilience)})).filter(x=>x.stats.total>=3).sort((a,b)=>(b.friction.score??0)-(a.friction.score??0));
   const steady=habits.filter(x=>(x.stats.rate||0)>=.75).slice(0,3); const improving=habits.filter(x=>x.stats.recentRate!==null&&x.stats.priorRate!==null&&x.stats.recentRate>x.stats.priorRate+.15).slice(0,3); const fragile=habits.filter(x=>(x.friction.score||0)>=55).slice(0,3);
-  const weekStart=(()=>{const d=new Date();const day=d.getDay();d.setDate(d.getDate()-((day+6)%7));return d.toISOString().slice(0,10);})(); const decisions=resilience.weeklyDecisions?.[weekStart]||{};
+  const weekStart=(()=>{const d=new Date();const day=d.getDay();d.setDate(d.getDate()-((day+6)%7));return localDateKey(d);})(); const decisions=resilience.weeklyDecisions?.[weekStart]||{};
   const saveDecision=(id,value)=>{const next=writeResilience({weeklyDecisions:{...(resilience.weeklyDecisions||{}),[weekStart]:{...decisions,[id]:value}}});setResilience(next);};
   const instruction=[]; if(steady[0])instruction.push(`Keep ${steady[0].row.label || steady[0].row.id} simple; consistency is already strong.`); if(fragile[0])instruction.push(`${fragile[0].row.label || fragile[0].row.id} has the most friction right now—shrink or reschedule before pushing harder.`); const best=habits.map(x=>x.stats.bestDay).filter(Boolean).sort((a,b)=>b.rate-a.rate)[0]; if(best)instruction.push(`${best.day} is one of your strongest observed habit days.`); if(!instruction.length)instruction.push("PlushLife is still learning your instruction manual. Keep checking in honestly; useful patterns need real days, not guesses.");
   const milestone=steady.length>=2?"You have more than one habit that is becoming dependable. That's a routine taking shape.":improving.length?`You improved ${improving.length} habit${improving.length===1?"":"s"} compared with the prior week.`:fragile.length&&Object.keys(decisions).length?"You adjusted the plan instead of treating difficulty like failure. That's behavior change.":"The next milestone is not a perfect streak—it's finding one version of a habit that fits your life.";

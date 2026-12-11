@@ -71,6 +71,8 @@ function OpenCarePanel(props) {
   const [cozyOpen, setCozyOpen] = React.useState(() => window.__plushlifeOpenCozySpace === true);
   React.useEffect(() => { setSelectedSituationId(null); setLibraryOpen(false); setHistoryOpen(false); }, [userId]);
   const [pathFeedbackVersion, setPathFeedbackVersion] = React.useState(0);
+  const [pathFeedbackGiven, setPathFeedbackGiven] = React.useState({});
+  React.useEffect(() => { setPathFeedbackGiven({}); }, [userId]);
   const [profileVersion, setProfileVersion] = React.useState(0);
 
   const options = Array.isArray(props.HELP_ME_NOW_OPTIONS) ? props.HELP_ME_NOW_OPTIONS : [];
@@ -111,8 +113,12 @@ function OpenCarePanel(props) {
   const breathTool = COMFORT_TOOLS.find((tool) => /breath/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || COMFORT_TOOLS[0] || null;
   const calmTool = COMFORT_TOOLS.find((tool) => /calm|ground|reset|soothe/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || breathTool;
 
+  const pathFeedbackKey = activePath ? `${activePath.id}:${Number(activeProgress?.current_day) || 1}` : "";
+  const pathFeedbackChoice = pathFeedbackKey ? pathFeedbackGiven[pathFeedbackKey] || "" : "";
   const savePathFit = (feedback) => {
     if (!activePath) return;
+    if (pathFeedbackChoice === feedback) return;
+    setPathFeedbackGiven((current) => ({ ...current, [pathFeedbackKey]: feedback }));
     recordPathFeedback(userId, activePath.id, Number(activeProgress?.current_day) || 1, feedback);
     recordRecommendationOutcome(userId, "path", activePath.id, feedback, context);
     markCare(
@@ -244,10 +250,11 @@ function OpenCarePanel(props) {
             <div style={{ marginTop: 5, fontWeight: 950, color: "var(--pl-theme-ink,#5D4468)" }}>{activePath.icon} {activePath.title}</div>
             <div className="pl-care-copy">{pathCoach?.text}</div>
             <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}>
-              <button type="button" style={pill} onClick={() => savePathFit("helped")}>💜 Helped</button>
-              <button type="button" style={pill} onClick={() => savePathFit("neutral")}>🙂 Not sure</button>
-              <button type="button" style={pill} onClick={() => savePathFit("too_much")}>🪶 Make it gentler</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "helped"} onClick={() => savePathFit("helped")}>💜 Helped</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "neutral"} onClick={() => savePathFit("neutral")}>🙂 Not sure</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "too_much"} onClick={() => savePathFit("too_much")}>🪶 Make it gentler</button>
             </div>
+            <div role="status" style={{ marginTop: 6, minHeight: 16, fontSize: 12, fontWeight: 800, color: "var(--pl-theme-muted,#8A6A95)" }}>{pathFeedbackChoice ? "Thanks, noted" : ""}</div>
           </div>
         )}
 
@@ -278,7 +285,7 @@ function OpenCarePanel(props) {
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
         <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
         <div style={{ paddingTop: 8 }}>
-          <CozySpace comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
+          <CozySpace startOpen comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
         </div>
       </details>
     </div>

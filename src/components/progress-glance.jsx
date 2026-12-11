@@ -10,6 +10,17 @@ function localDate(value) {
   return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
 }
 
+function plural(count, one, many = `${one}s`) {
+  return count === 1 ? one : many;
+}
+
+// Reads a YYYY-MM-DD date at local noon so it never shifts a day.
+function spokenDate(date) {
+  const parsed = new Date(`${date}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return String(date || "");
+  return parsed.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+}
+
 function Ring({ ring }) {
   const radius = 26;
   const length = 2 * Math.PI * radius;
@@ -68,12 +79,12 @@ function RoutineCard({ card }) {
   return <article className="pl-glance-routine" style={{ "--pl-glance-hue": card.hue }}>
     <header>
       <span className="pl-glance-routine-icon" aria-hidden="true">{card.icon}</span>
-      <div><h4>{card.name}</h4><p>{card.thisMonth} this month{card.earned ? ` · ${card.earned.badge} earned` : ""}</p></div>
+      <div><h4>{card.name}</h4><p>{card.thisMonth} {plural(card.thisMonth, "time")} this month{card.earned ? ` · ${card.earned.badge} earned` : ""}</p></div>
     </header>
-    <ol className="pl-glance-routine-week" aria-label={`Last 7 days: done on ${card.weekCount}`}>
+    <ol className="pl-glance-routine-week" aria-label={`Last 7 days: done on ${card.weekCount} ${plural(card.weekCount, "day")}`}>
       {card.week.map((day) => <li key={day.date} className={`${day.done ? "is-done" : ""}${day.isToday ? " is-today" : ""}`}>
-        <span>{day.letter.slice(0, 1)}</span>
-        <b aria-label={`${day.date}${day.done ? " done" : ""}`}>{day.done ? "✓" : day.day}</b>
+        <span aria-hidden="true">{day.letter.slice(0, 1)}</span>
+        <b role="img" aria-label={`${spokenDate(day.date)}${day.done ? ", done" : ""}`}>{day.done ? "✓" : day.day}</b>
       </li>)}
     </ol>
     {card.next ? <div className="pl-glance-badge-progress">
@@ -86,9 +97,11 @@ function RoutineCard({ card }) {
 function CareSquares({ lookups }) {
   const { columns } = careSquares(lookups, 18);
   if (!columns.length) return null;
+  const pastDays = columns.flat().filter((cell) => !cell.future);
+  const caredDays = pastDays.filter((cell) => cell.count > 0).length;
   return <section className="pl-glance-card pl-glance-squares" aria-label="Your care, last few months">
     <h3>Your care, last few months</h3>
-    <div className="pl-glance-squares-grid" role="img" aria-label="One square per day. Darker squares had more care.">
+    <div className="pl-glance-squares-grid" role="img" aria-label={`Cared for yourself on ${caredDays} of the last ${pastDays.length} ${plural(pastDays.length, "day")}. Darker squares had more care.`}>
       {columns.map((column, index) => <div key={index}>{column.map((cell) => <i key={cell.date} className={`lv-${cell.level}${cell.future ? " is-ahead" : ""}${cell.rest ? " is-rest" : ""}`} />)}</div>)}
     </div>
     <p className="pl-glance-legend pl-glance-scale"><span>Less</span>{[0, 1, 2, 3, 4].map((level) => <i key={level} className={`lv-${level}`} />)}<span>More</span></p>
@@ -105,6 +118,7 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
   return <div className="pl-glance" aria-label="At a glance">
     <section className="pl-glance-card pl-glance-rings" aria-label="Days of care">
       {rings.map((ring) => <Ring key={ring.id} ring={ring} />)}
+      <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>Days you cared for yourself: a finished task or a mood check-in both count.</p>
     </section>
     <MonthCalendar lookups={lookups} tasks={tasks} today={today} />
     <section className="pl-glance-routines" aria-label="Your routines">

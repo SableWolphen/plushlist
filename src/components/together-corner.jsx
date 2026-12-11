@@ -133,12 +133,16 @@ export function TogetherCorner({
   React.useEffect(() => { load(); }, [load]);
 
   React.useEffect(() => {
-    const hasTimer = items.some((item) => {
-      const left = remainingSeconds(item, Date.now());
+    const timerRunning = (now) => items.some((item) => {
+      const left = remainingSeconds(item, now);
       return left != null && left > 0;
     });
-    if (!hasTimer) return undefined;
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    if (!timerRunning(Date.now())) return undefined;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (!timerRunning(now)) clearInterval(timer);
+    }, 1000);
     return () => clearInterval(timer);
   }, [items]);
 
@@ -260,7 +264,7 @@ export function TogetherCorner({
             ? <><strong style={{color:"var(--pl-theme-ink,#5B4B6B)"}}>PlushLife Plus · Together</strong><div style={{marginTop:4}}>This shared activity space is a Plus feature and is not enabled here yet. Regular Guardian invitations, sharing controls, and support stay available.</div></>
             : isSupportAdult
               ? "This Cozy hasn’t turned on Together sharing for this relationship."
-              : "Turn on “Together space” in this Guardian’s Sharing & care agreement when you’re ready to use this shared space."}
+              : "Turn on “Do It Together” in this Guardian’s Sharing & care agreement when you’re ready to use this shared space."}
         </div>
       ) : (
         <>

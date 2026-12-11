@@ -84,7 +84,14 @@ export function TodayPanel(props) {
   const [smartNextStepHidden, setSmartNextStepHidden] = React.useState(false);
   const [smartEaseHint, setSmartEaseHint] = React.useState(null);
   const { unifiedToggle, lingerKeys, announcement } = useCompletedTaskFlow(props.toggle, props.viewDone, props.rows || []);
-  const recentlyCompletedKeys = Array.from(new Set([...(props.recentlyCompletedKeys || []), ...lingerKeys]));
+  const completionFlow = React.useMemo(() => ({ lingerKeys }), [lingerKeys]);
+  // Keep the same array between renders so the next-step suggestion is only
+  // worked out again when something it uses actually changes.
+  const recentlyCompletedKeyText = [...(props.recentlyCompletedKeys || []), ...lingerKeys].join("\u0000");
+  const recentlyCompletedKeys = React.useMemo(
+    () => Array.from(new Set(recentlyCompletedKeyText ? recentlyCompletedKeyText.split("\u0000") : [])),
+    [recentlyCompletedKeyText]
+  );
   const smartNextStep = useSmartNextStep({
     accountId: props.userId,
     rows: props.rows || [],
@@ -150,6 +157,7 @@ export function TodayPanel(props) {
       optionalTools={<><div className="pl-home-extra-tools-body">{!props.isHistoricalView&&!props.isFutureView&&<GentleDayTools key={`${props.userId}:${props.period?.date}`} userId={props.userId} date={props.period?.date} rows={props.rows} viewDone={props.viewDone} dailyCheckIn={props.dailyCheckIn} onDayType={props.selectDayType} onReset={props.onCozyReset} onOpenComfort={()=>{window.__plushlifeOpenCozySpace=true;props.goToDashboard?.("care");}} onSupport={()=>props.goToDashboard?.("guardian")}/>}<OnboardingArc onboardingComplete={!!props.preferences?.onboarding_complete} goToDashboard={props.goToDashboard}/>{props.selectedTaskViewIsRest ? <RestDayCard careDaysTotal={props.careDaysTotal} goToDashboard={props.goToDashboard} period={props.period}/> : <ShapeMyDay rows={props.rows} viewDone={props.viewDone} toggle={smartToggle} dailyCheckIn={props.dailyCheckIn} period={props.period}/>}<EveningGratitude/></div></>}
       cozyDaily={!props.isHistoricalView&&!props.isFutureView&&<CozyDaily rows={props.rows} viewDone={props.viewDone} dailyCheckIn={props.dailyCheckIn} returnGapDays={props.returnGapDays} returnBannerDismissed={props.returnBannerDismissed} onDismissReturn={props.setReturnBannerDismissed} onReset={props.onCozyReset} onUsual={()=>props.selectDayType?.('full')} onOpen={()=>{window.__plushlifeOpenCozySpace=true;props.goToDashboard?.('care');}}/>}
       toggle={smartToggle}
+      completionFlow={completionFlow}
       recentlyCompletedKeys={recentlyCompletedKeys}
       nextStepTask={smartNextStepHidden ? null : activeNextStep}
       nextStepReason={smartNextStepHidden ? "" : cozyStep ? "One of your chosen caring steps." : smartNextStep.reason}
