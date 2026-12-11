@@ -8,6 +8,14 @@ function readScope(userId,part,fallback) { if (!userId) return fallback; try { c
 function writeScope(userId,part,value) { if (!userId) throw Error("Sign in before changing calendar data."); localStorage.setItem(keyFor(userId,part),JSON.stringify(value)); }
 const isoDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 function shift(date, days) { const copy = new Date(date+"T12:00:00"); copy.setDate(copy.getDate()+days); return isoDate(copy); }
+const isValidDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value||"")) && !Number.isNaN(new Date(value+"T12:00:00").getTime());
+// "2026-12-10" -> "Dec 10" (year only when it isn't this year).
+function prettyDate(value) {
+  if (!isValidDate(value)) return String(value||"");
+  const day = new Date(value+"T12:00:00");
+  const options = day.getFullYear()===new Date().getFullYear() ? {month:"short",day:"numeric"} : {month:"short",day:"numeric",year:"numeric"};
+  return day.toLocaleDateString(undefined,options);
+}
 
 export function GentleCalendar({ userId, client }) {
   const [items,setItems] = React.useState(() => readScope(userId,"items",[]));
@@ -51,6 +59,9 @@ export function GentleCalendar({ userId, client }) {
     return ()=>{active=false;};
   },[userId,client]);
   const [date,setDate] = React.useState(() => isoDate(new Date()));
+  // Day-of-month the person actually picked, so stepping through short months doesn't lose it.
+  const pickedDayRef = React.useRef(new Date().getDate());
+  const pickDate = value => { if (!isValidDate(value)) return; pickedDayRef.current = new Date(value+"T12:00:00").getDate(); setDate(value); };
   const [title,setTitle] = React.useState("");
   const [editingId,setEditingId] = React.useState(null);
   const [repeat,setRepeat] = React.useState("monthly");
@@ -65,26 +76,38 @@ export function GentleCalendar({ userId, client }) {
   const [focusActive,setFocusActive] = React.useState(false);
   const [now,setNow] = React.useState(() => Date.now());
   const [focusEnd,setFocusEnd] = React.useState(null);
-  React.useEffect(() => { if (!focusActive) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [focusActive]);
+  React.useEffect(() => {
+    if (!focusActive || focusEnd === null) return;
+    const t = setInterval(() => { const current = Date.now(); setNow(current); if (current >= focusEnd) clearInterval(t); }, 1000);
+    return () => clearInterval(t);
+  }, [focusActive, focusEnd]);
   const secondsLeft = focusEnd === null ? 0 : Math.max(0,Math.ceil((focusEnd-now)/1000));
   const selected = new Date(date+"T12:00:00");
-  const first = view === "day" ? date : view === "week" ? shift(date,-selected.getDay()) : isoDate(new Date(selected.getFullYear(),selected.getMonth(),1));
+  const first = view === "day" ? date : view === "week" ? shift(date,-((selected.getDay()+6)%7)) : isoDate(new Date(selected.getFullYear(),selected.getMonth(),1));
   const last = view === "day" ? date : view === "week" ? shift(first,6) : isoDate(new Date(selected.getFullYear(),selected.getMonth()+1,0));
   const events = calendarOccurrences(items,first,last);
   const upcoming = importantUpcoming(items,isoDate(new Date())).filter(item=>!done[occurrenceKey(item)]);
   const briefing=gentleBriefing(items,done,isoDate(new Date()),new Date().getHours()>=18?"evening":"morning");
-  const move = n => setDate(view === "day" ? shift(date,n) : view === "week" ? shift(date,n*7) : isoDate(new Date(selected.getFullYear(),selected.getMonth()+n,Math.min(selected.getDate(),28))));
+  const move = n => {
+    if (view === "day") { pickDate(shift(date,n)); return; }
+    if (view === "week") { pickDate(shift(date,n*7)); return; }
+    const monthLength = new Date(selected.getFullYear(),selected.getMonth()+n+1,0).getDate();
+    setDate(isoDate(new Date(selected.getFullYear(),selected.getMonth()+n,Math.min(pickedDayRef.current,monthLength))));
+  };
   const save = () => {
     if (!title.trim()) { setNotice("Add a name for your reminder."); return; }
+    if (!isValidDate(date)) { setNotice("Pick a date for your reminder."); return; }
     const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date,repeat,time,category,important };
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
     try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setNotice("Saved on this device. No notification has been scheduled."); }
     catch { setNotice("This device could not save the reminder."); }
   };
-  const edit = item => { setEditingId(item.id);setTitle(item.title);setDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
+  const edit = item => { setEditingId(item.id);setTitle(item.title);pickDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
   const toggleDone = (key,checked) => { const next={...done,[key]:checked}; try {writeScope(userId,"done",next);setDone(next);doneRef.current=next;syncState(itemsRef.current,next);} catch {setNotice("Could not save completion on this device.");} };
   const saveBatch = values => { if(!values.length)return;const next=[...items,...values.map((name,i)=>({id:String(Date.now())+"-"+i,title:name,date,repeat:"once",time:"",category:"life",important:false}))];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setDump("");setNotice(`${values.length} gentle reminders added.`);}catch{setNotice("Could not save these reminders.");} };
   const remove = id => {
+    const target=items.find(item=>item.id===id);
+    if (target && !window.confirm(`Remove every “${target.title}” reminder?`)) return;
     const next=items.filter(item=>item.id!==id);
     try { writeScope(userId,"items",next); setItems(next); itemsRef.current=next; syncState(next,doneRef.current); setNotice("Reminder removed from this device."); }
     catch { setNotice("Unable to remove reminder."); }
@@ -99,32 +122,32 @@ export function GentleCalendar({ userId, client }) {
     <div style={{borderRadius:12,padding:12,background:"var(--pl-theme-surface-2,#f7f0fa)",display:"grid",gap:6}} aria-label="Daily gentle briefing">
       <strong>{briefing.title} 🧸</strong>
       <div className="schedule-helper">{briefing.message}</div>
-      {briefing.essential.map(item=><div key={occurrenceKey(item)} style={{fontSize:12}}>📌 {item.occurrence} — {item.title}</div>)}
+      {briefing.essential.map(item=><div key={occurrenceKey(item)} style={{fontSize:12}}>📌 {prettyDate(item.occurrence)} — {item.title}</div>)}
       {briefing.next&&<div style={{fontSize:12}}>🌱 One optional step: {briefing.next.title}</div>}
     </div>
-    {upcoming.length>0 && <details><summary style={{cursor:"pointer",minHeight:44,fontWeight:800}}>📌 Important dates coming up ({upcoming.length})</summary><ul style={{fontSize:12}}>{upcoming.slice(0,8).map(event=><li key={occurrenceKey(event)}>{event.occurrence}: {event.title}</li>)}</ul></details>}
+    {upcoming.length>0 && <details><summary style={{cursor:"pointer",minHeight:44,fontWeight:800}}>📌 Important dates coming up ({upcoming.length})</summary><ul style={{fontSize:12}}>{upcoming.slice(0,8).map(event=><li key={occurrenceKey(event)}>{prettyDate(event.occurrence)}: {event.title}</li>)}</ul></details>}
     <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
       {["day","week","month"].map(mode=><button className="schedule-btn add" type="button" key={mode} aria-pressed={view===mode} style={view===mode?{background:"#EFE0F6",borderColor:"#AE7AC6"}:{}} onClick={()=>setView(mode)}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}
     </div>
     <div style={{display:"flex",alignItems:"center",gap:8}}>
       <button type="button" className="schedule-btn add" onClick={()=>move(-1)} aria-label="Previous period">‹</button>
-      <input type="date" value={date} onChange={event=>setDate(event.target.value)} aria-label="Calendar selected date" style={{flex:1,minWidth:0}} />
+      <input type="date" value={date} onChange={event=>{ if (event.target.value) pickDate(event.target.value); }} aria-label="Calendar selected date" style={{flex:1,minWidth:0}} />
       <button type="button" className="schedule-btn add" onClick={()=>move(1)} aria-label="Next period">›</button>
     </div>
-    <div style={{fontSize:12,fontWeight:800}}>{first} {first!==last?"– "+last:""}</div>
+    <div style={{fontSize:12,fontWeight:800}}>{prettyDate(first)}{first!==last?" – "+prettyDate(last):""}</div>
     {events.length===0?<div className="schedule-helper">Nothing scheduled here. A clear calendar is okay, too. 💜</div>:
       <ul style={{listStyle:"none",margin:0,padding:0,display:"grid",gap:6}}>
         {events.map(event=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10}}>
           <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}>
             <input type="checkbox" checked={Boolean(done[occurrenceKey(event)])} onChange={e=>toggleDone(occurrenceKey(event),e.target.checked)} />
-            <span style={{flex:1}}>{event.occurrence} · {event.title}{event.time?" · "+event.time:""} <small>({event.repeat})</small></span>
+            <span style={{flex:1}}>{prettyDate(event.occurrence)} · {event.title}{event.time?" · "+event.time:""} <small>({event.repeat})</small></span>
           </label>
           <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
           <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series</button>
         </li>)}
       </ul>}
     <div style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
-      <button type="button" className="schedule-btn add" onClick={()=>{const parsed=parseSpokenReminder(title);if(parsed.title){setTitle(parsed.title);setRepeat(parsed.repeat);if(parsed.dayOfMonth&&parsed.dayOfMonth<=31){const d=new Date(date+"T12:00:00");const target=new Date(d.getFullYear(),d.getMonth(),Math.min(parsed.dayOfMonth,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));setDate(isoDate(target));}setNotice("Please review the reminder and date before saving.");}}}>✨ Interpret reminder text</button>
+      <button type="button" className="schedule-btn add" onClick={()=>{const parsed=parseSpokenReminder(title);if(parsed.title){setTitle(parsed.title);setRepeat(parsed.repeat);if(parsed.dayOfMonth&&parsed.dayOfMonth<=31){const d=new Date(date+"T12:00:00");const target=new Date(d.getFullYear(),d.getMonth(),Math.min(parsed.dayOfMonth,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));pickDate(isoDate(target));}setNotice("Please review the reminder and date before saving.");}}}>✨ Interpret reminder text</button>
       <strong style={{fontSize:12}}>{editingId?"Edit recurring reminder":"Add a reminder"}</strong>
       <input aria-label="Reminder name" maxLength={120} placeholder="e.g. Pay rent" value={title} onChange={e=>setTitle(e.target.value)} />
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>

@@ -1,5 +1,11 @@
 import { makeGuardianBackup, parseGuardianBackup, MAX_GUARDIAN_BACKUP_BYTES } from "../guardian-portable-backup.mjs";
 
+function formatSavedAt(value) {
+  if (!value) return "Unknown date";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+}
+
 export function GuardianPortableBackup({ userId, state, update }) {
   const [busy, setBusy] = React.useState(false);
   const [candidate, setCandidate] = React.useState(null);
@@ -45,7 +51,7 @@ export function GuardianPortableBackup({ userId, state, update }) {
     </label>
     {candidate && <div className="pl-companion-review">
       <h4>Review before restoring</h4>
-      <p>Saved on: {candidate.preview.createdAt || "Unknown date"}</p>
+      <p>Saved on: {formatSavedAt(candidate.preview.createdAt)}</p>
       <p>{candidate.preview.memories} memories · {candidate.preview.reflections} reflections · {candidate.preview.routines} custom routines · {candidate.preview.rewards} rewards · {candidate.preview.letters} letters</p>
       <p>{candidate.preview.note}</p>
       <button type="button" disabled={busy} onClick={() => {

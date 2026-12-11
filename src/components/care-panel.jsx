@@ -1,6 +1,7 @@
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
 import { CareHistory } from "./care-history.jsx";
+import { PageScene } from "./page-scene.jsx";
 /*
  * Product-quality compatibility contract:
  * data-actionable-care-recommendation
@@ -45,7 +46,10 @@ function SituationButton({ option, selected, onClick }) {
 }
 
 export function CarePanel(props) {
-  if (!props.open) return null;
+  return props.open ? <OpenCarePanel key={props.user?.id || "local"} {...props} /> : null;
+}
+
+function OpenCarePanel(props) {
   const { COMFORT_TOOLS, PLUSH_PATHS, SLEEP_TOOLS } = window.PlushLifeContent;
   const userId = props.user?.id || "local";
   const goldPathsUnlocked = hasGoldFeature("guided_gold_paths");
@@ -68,6 +72,8 @@ export function CarePanel(props) {
   const [cozyOpen, setCozyOpen] = React.useState(() => window.__plushlifeOpenCozySpace === true);
   React.useEffect(() => { setSelectedSituationId(null); setLibraryOpen(false); setHistoryOpen(false); }, [userId]);
   const [pathFeedbackVersion, setPathFeedbackVersion] = React.useState(0);
+  const [pathFeedbackGiven, setPathFeedbackGiven] = React.useState({});
+  React.useEffect(() => { setPathFeedbackGiven({}); }, [userId]);
   const [profileVersion, setProfileVersion] = React.useState(0);
 
   const options = Array.isArray(props.HELP_ME_NOW_OPTIONS) ? props.HELP_ME_NOW_OPTIONS : [];
@@ -108,8 +114,12 @@ export function CarePanel(props) {
   const breathTool = COMFORT_TOOLS.find((tool) => /breath/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || COMFORT_TOOLS[0] || null;
   const calmTool = COMFORT_TOOLS.find((tool) => /calm|ground|reset|soothe/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || breathTool;
 
+  const pathFeedbackKey = activePath ? `${activePath.id}:${Number(activeProgress?.current_day) || 1}` : "";
+  const pathFeedbackChoice = pathFeedbackKey ? pathFeedbackGiven[pathFeedbackKey] || "" : "";
   const savePathFit = (feedback) => {
     if (!activePath) return;
+    if (pathFeedbackChoice === feedback) return;
+    setPathFeedbackGiven((current) => ({ ...current, [pathFeedbackKey]: feedback }));
     recordPathFeedback(userId, activePath.id, Number(activeProgress?.current_day) || 1, feedback);
     recordRecommendationOutcome(userId, "path", activePath.id, feedback, context);
     markCare(
@@ -127,6 +137,7 @@ export function CarePanel(props) {
       <header className="pl3-care-head pl-workspace-heading">
         <p>Care</p>
         <h1>How are you, really?</h1>
+        <PageScene />
       </header>
       <style>{`
         .pl-care-section-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
@@ -241,10 +252,11 @@ export function CarePanel(props) {
             <div style={{ marginTop: 5, fontWeight: 950, color: "var(--pl-theme-ink,#5D4468)" }}>{activePath.icon} {activePath.title}</div>
             <div className="pl-care-copy">{pathCoach?.text}</div>
             <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}>
-              <button type="button" style={pill} onClick={() => savePathFit("helped")}>💜 Helped</button>
-              <button type="button" style={pill} onClick={() => savePathFit("neutral")}>🙂 Not sure</button>
-              <button type="button" style={pill} onClick={() => savePathFit("too_much")}>🪶 Make it gentler</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "helped"} onClick={() => savePathFit("helped")}>💜 Helped</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "neutral"} onClick={() => savePathFit("neutral")}>🙂 Not sure</button>
+              <button type="button" style={pill} aria-pressed={pathFeedbackChoice === "too_much"} onClick={() => savePathFit("too_much")}>🪶 Make it gentler</button>
             </div>
+            <div role="status" style={{ marginTop: 6, minHeight: 16, fontSize: 12, fontWeight: 800, color: "var(--pl-theme-muted,#8A6A95)" }}>{pathFeedbackChoice ? "Thanks, noted" : ""}</div>
           </div>
         )}
 
@@ -275,7 +287,7 @@ export function CarePanel(props) {
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
         <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
         <div style={{ paddingTop: 8 }}>
-          <CozySpace comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
+          <CozySpace startOpen comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
         </div>
       </details>
     </div>

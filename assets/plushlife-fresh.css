@@ -1,0 +1,142 @@
+/*
+ * PlushLife fresh look. Loaded last, after canvas-look.css and progress-glance.css.
+ * Every colour comes from the chosen theme's --pl-theme-* variables, so each theme
+ * carries its own scene, plush and colours onto Today, Plan, Care and Progress.
+ * Only colours, shapes, shadows and backgrounds change here: no layout or behaviour.
+ */
+
+/* Shared shape and depth. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world]{--plf-radius:22px;--plf-shadow:0 8px 22px color-mix(in srgb,var(--pl-theme-ink) 9%,transparent),0 1px 3px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent);--plf-soft:color-mix(in srgb,var(--pl-theme-accent) 10%,var(--pl-theme-surface))}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"]{--plf-shadow:0 8px 22px #00000038,0 1px 3px #00000026;--plf-soft:color-mix(in srgb,var(--pl-theme-accent) 16%,var(--pl-theme-surface))}
+
+/* Cards: borderless, rounder, softly lifted (all pages). */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-care-memory,.pl-growth-card,.pl-design-card,.pl-task-composer,.pl-glance-card,.pl-care-tonight){border:0!important;border-radius:var(--plf-radius)!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-care-memory,.pl-growth-card,.pl-design-card,.pl-task-composer,.pl-glance-card,.pl-care-tonight){outline:1px solid var(--pl-theme-line);outline-offset:-1px}
+
+/* Page headers on Plan, Care, Progress and the other spaces: a band with the theme's scene on the right. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading{position:relative!important;isolation:isolate;overflow:hidden!important;padding:16px 18px!important;margin-bottom:12px!important;border-radius:26px!important;background:linear-gradient(135deg,var(--pl-theme-surface-2),color-mix(in srgb,var(--pl-theme-accent-2) 22%,var(--pl-theme-surface-2)))!important;box-shadow:var(--plf-shadow)!important;min-height:92px;box-sizing:border-box}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;background-size:cover;background-position:right center;opacity:.75;-webkit-mask-image:linear-gradient(90deg,transparent 18%,#000 62%);mask-image:linear-gradient(90deg,transparent 18%,#000 62%)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl-workspace-heading::before{opacity:.45}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="soft"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="soft"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/lavender.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="dino"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="dino"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/dino.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="baby"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="baby"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/nursery.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="baby-night"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="baby-night"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/nursery-night.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="pink"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="pink"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/blossom.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="meadow"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="meadow"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/mint.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="peach"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="peach"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/peach.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="twilight"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="twilight"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/night.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="strawberry"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="strawberry"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/strawberry.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="soft-light"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="soft-light"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/cloud.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="garden"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="garden"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/garden.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="ocean"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="ocean"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/ocean.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="autumn"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="autumn"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/autumn.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="snow"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="snow"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/snow.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="galaxy"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="galaxy"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/galaxy.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="lemonade"] .pl-workspace-heading::before,#main-content#main-content#main-content.pl-calm-shell[data-pl-world="lemonade"] .pl3-home .pl-storybook-banner::before{background-image:url('./worlds/lemonade.svg')}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading :is(h1,h2,p,span){text-shadow:0 0 2px var(--pl-theme-surface-2),0 0 10px var(--pl-theme-surface-2)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading :is(h1,h2){color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading :is(p,span){color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading button{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:0!important;border-radius:999px!important;box-shadow:var(--plf-shadow)!important}
+/* The plush sits in the header band on Care and Progress. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-page-scene{position:absolute;right:10px;bottom:4px;width:76px;height:76px;z-index:0;pointer-events:none}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-page-scene .pl-theme-scene{width:76px!important;height:76px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){position:relative;z-index:1;margin-right:78px}
+
+/* Today: show the theme scene again behind the plush and greeting. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner{position:relative!important;isolation:isolate;overflow:hidden!important;padding:16px 14px!important;min-height:118px!important;border-radius:26px!important;background:linear-gradient(135deg,var(--pl-theme-surface-2),color-mix(in srgb,var(--pl-theme-accent-2) 24%,var(--pl-theme-surface-2)))!important;box-shadow:var(--plf-shadow)!important;grid-template-columns:84px minmax(0,1fr) 44px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;background-size:cover;background-position:center;opacity:.95}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl3-home .pl-storybook-banner::before{opacity:.4}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-sky{display:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-mascot{background:color-mix(in srgb,var(--pl-theme-surface) 70%,transparent)!important;border-radius:50%!important;box-shadow:var(--plf-shadow)!important;width:84px!important;height:84px!important;display:grid;place-items:center}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-mascot .pl-theme-scene{width:76px!important;height:76px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-greeting{background:color-mix(in srgb,var(--pl-theme-surface) 84%,transparent)!important;border-radius:18px!important;padding:8px 12px!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-settings{border:0!important;border-radius:50%!important;background:color-mix(in srgb,var(--pl-theme-surface) 88%,transparent)!important;box-shadow:var(--plf-shadow)!important}
+@media(max-width:360px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner{grid-template-columns:64px minmax(0,1fr) 44px!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-mascot{width:64px!important;height:64px!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-mascot .pl-theme-scene{width:58px!important;height:58px!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-page-scene,#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-page-scene .pl-theme-scene{width:58px!important;height:58px!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:60px}
+}
+
+/* Day-size picker: separate pills with a small icon; the chosen one is filled with the theme colour. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:8px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button{border:0!important;border-radius:999px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important;font-weight:800!important;min-height:44px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(1)::before{content:"\1F331";margin-right:5px;font-size:.95em}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(2)::before{content:"\2601\FE0F";margin-right:5px;font-size:.95em}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(3)::before{content:"\2600\FE0F";margin-right:5px;font-size:.95em}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button:nth-child(4)::before{content:"\1F319";margin-right:5px;font-size:.95em}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-energy-options button[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+
+/* Next up: accent card with a soft second-colour glow and sparkles. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next{position:relative;overflow:hidden;border-radius:24px!important;background:radial-gradient(circle 84px at 100% 0%,color-mix(in srgb,var(--pl-theme-accent-2) 40%,transparent) 0,transparent 100%),var(--pl-theme-accent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next::after{content:"\2726\00a0\2726";position:absolute;top:12px;right:16px;font-size:13px;letter-spacing:4px;color:var(--pl-theme-on-accent,#fff);opacity:.55;pointer-events:none}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next .pl3-next-done{border-radius:999px!important;box-shadow:0 4px 12px #0000001f!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] .pl3-home .pl3-next .pl3-next-smaller-button{border-radius:999px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl3-home .pl3-next{border-radius:24px!important;box-shadow:var(--plf-shadow)!important}
+
+/* Today's list: rounder checkboxes in soft theme tints, a gradient progress bar and pill tools. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-progress{border-radius:999px!important;background:color-mix(in srgb,var(--pl-theme-accent) 14%,var(--pl-theme-surface))!important;overflow:hidden}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-progress>div{border-radius:999px!important;background:linear-gradient(90deg,var(--pl-theme-accent),color-mix(in srgb,var(--pl-theme-accent-2) 80%,var(--pl-theme-accent)))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-check{border-radius:12px!important;border:2px solid color-mix(in srgb,var(--pl-theme-accent) 70%,var(--pl-theme-surface))!important;background:var(--plf-soft)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li:nth-child(3n+2) .pl-storybook-check{background:color-mix(in srgb,var(--pl-theme-accent-2) 18%,var(--pl-theme-surface))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-list li:nth-child(3n) .pl-storybook-check{background:color-mix(in srgb,var(--pl-theme-accent-2) 10%,var(--plf-soft))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-check[aria-pressed="true"]{background:var(--pl-theme-accent)!important;border-color:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home :is(.pl3-date-button,.pl3-add-button,.pl3-count){border-radius:999px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-add-button{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;border:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-door{border:0!important;border-radius:20px!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+
+/* Tabs on every page: one soft track, the chosen tab lifted onto it. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs){background:color-mix(in srgb,var(--pl-theme-surface-2) 85%,var(--pl-theme-surface))!important;border:0!important;border-radius:999px!important;padding:4px!important;gap:4px!important;box-shadow:inset 0 1px 2px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--pl-theme-muted)!important;box-shadow:none!important;font-weight:800!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button:is([aria-pressed="true"],[aria-selected="true"]){background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important;border-bottom:0!important}
+
+/* Plan: week days as lifted chips; today is filled with the theme colour. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button{border:0!important;border-radius:16px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]) :is(span,strong){color:var(--pl-theme-on-accent,#fff)!important}
+
+/* Care: theme tints in place of the fixed pinks. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-card,.pl-care-memory)::before{background:radial-gradient(circle,color-mix(in srgb,var(--pl-theme-accent-2) 30%,transparent),transparent 70%)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-card,.pl-care-memory)::after{background:color-mix(in srgb,var(--pl-theme-accent) 10%,transparent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-kicker,.pl-care-tonight .moon){color:var(--pl-theme-accent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-title,.pl-care-memory strong){color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-copy{color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling{border:0!important;border-radius:20px!important;color:var(--pl-theme-ink)!important;background:color-mix(in srgb,var(--pl-theme-accent) 12%,var(--pl-theme-surface))!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling:nth-child(2){background:color-mix(in srgb,var(--pl-theme-accent-2) 20%,var(--pl-theme-surface))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling:nth-child(3){background:color-mix(in srgb,var(--pl-theme-accent-2) 10%,color-mix(in srgb,var(--pl-theme-accent) 6%,var(--pl-theme-surface)))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling:nth-child(4){background:color-mix(in srgb,var(--pl-theme-surface-2) 70%,var(--pl-theme-surface))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling.selected{outline:2.5px solid var(--pl-theme-accent)!important;outline-offset:-2.5px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-feeling-icon{background:color-mix(in srgb,var(--pl-theme-surface) 80%,transparent)!important;box-shadow:none!important;border-radius:50%!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-soft-btn,.pl-care-checkin){border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .pl-care-primary{border-radius:999px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-reco,.pl-care-tonight){border:0!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library [role="tablist"]{background:color-mix(in srgb,var(--pl-theme-surface-2) 85%,var(--pl-theme-surface))!important;border:0!important;border-radius:999px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library [role="tab"]{border-radius:999px!important;color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library [role="tab"][aria-selected="true"]{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library .pl-care-library-panel{border:0!important;background:var(--pl-theme-surface)!important;box-shadow:var(--plf-shadow)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library .pl-care-library-panel .pl-care-tool{background:var(--plf-soft)!important;border-color:transparent!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library .pl-care-library-panel :is(h2,h3){color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell .plushcare-library .pl-care-library-panel p{color:var(--pl-theme-muted)!important}
+
+/* Progress: rings and week bars in the theme's own colours. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-ring.is-week{--pl-glance-ring:var(--pl-theme-accent)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-ring.is-month{--pl-glance-ring:color-mix(in srgb,var(--pl-theme-accent-2) 75%,var(--pl-theme-ink))}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-glance-ring.is-year{--pl-glance-ring:color-mix(in srgb,var(--pl-theme-accent) 50%,var(--pl-theme-accent-2))}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week-bar i{border-radius:999px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--pl-theme-accent-2) 70%,var(--pl-theme-accent)),var(--pl-theme-accent))!important}
+
+/* Bottom bar: floats above the page, the current page filled with the theme colour. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{bottom:calc(10px + var(--pl-safe-bottom,0px))!important;width:min(460px,calc(100% - 24px))!important;min-height:66px!important;padding:7px 8px!important;border:0!important;border-radius:26px!important;background:color-mix(in srgb,var(--pl-theme-surface) 94%,transparent)!important;box-shadow:0 12px 32px color-mix(in srgb,var(--pl-theme-ink) 16%,transparent),0 2px 6px color-mix(in srgb,var(--pl-theme-ink) 8%,transparent)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl-app-bottom-nav{box-shadow:0 12px 32px #00000059!important;outline:1px solid var(--pl-theme-line);outline-offset:-1px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn{border-radius:20px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-nav-btn[aria-current="page"]:focus-visible{outline-color:var(--pl-theme-ink)!important;outline-offset:3px}
+
+/* Top bar: the app name in the theme colour, the What changed button as a soft pill. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-mobile-top>span{color:var(--pl-theme-accent)!important;font-weight:900!important;letter-spacing:-.01em}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-mobile-top button{border:0!important;border-radius:999px!important;background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;box-shadow:none!important}
+
+@media(prefers-reduced-motion:reduce){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}

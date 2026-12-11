@@ -78,6 +78,7 @@ const TESTS = [
   "test-plush-helpers.js",
   "test-plush-schedule.js",
   "test-phone-time-notifications.js",
+  "test-daily-return.mjs",
   "test-plush-memory.js",
   "test-plush-billing.js",
   "test-plush-runtime.js",
@@ -124,9 +125,14 @@ const TESTS = [
   "test-kid-simple-navigation.mjs",
   "test-simple-view.mjs",
   "test-world-backgrounds.mjs",
+  "test-new-worlds.mjs",
+  "test-baby-mode-refresh.mjs",
+  "test-theme-readability.mjs",
   "test-synthetic-cozy-guardian.mjs",
   "test-business-analytics.mjs",
   "test-android-release-contract.mjs",
+  "test-progress-glance.mjs",
+  "test-fresh-look.mjs",
 ];
 
 const args = process.argv.slice(2);

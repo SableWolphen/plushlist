@@ -3,16 +3,55 @@ import { SURPRISE_BOX_CHOICES } from "../guardian-smart-care.mjs";
 import { GuardianPortableBackup } from "./guardian-portable-backup.jsx";
 import { activateBotMommy } from "../guardian-bot.mjs";
 import { guardianBotDisplayName } from "../guardian-mode.mjs";
+// Text preferences keep a local draft and save on blur or after a short pause,
+// so typing does not rewrite the whole Guardian state on every keystroke.
+function DraftText({ value, onSave, multiline = false, delay = 600, ...props }) {
+  const stored = value || "";
+  const [draft, setDraft] = React.useState(stored);
+  const draftRef = React.useRef(stored);
+  const storedRef = React.useRef(stored);
+  const saveRef = React.useRef(onSave);
+  const timer = React.useRef(null);
+  storedRef.current = stored;
+  saveRef.current = onSave;
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    timer.current = null;
+    if (draftRef.current !== storedRef.current) saveRef.current(draftRef.current);
+  };
+  React.useEffect(() => {
+    if (timer.current === null && stored !== draftRef.current) {
+      draftRef.current = stored;
+      setDraft(stored);
+    }
+  }, [stored]);
+  React.useEffect(() => () => flush(), []);
+  const change = (event) => {
+    draftRef.current = event.target.value;
+    setDraft(event.target.value);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, delay);
+  };
+  const Field = multiline ? "textarea" : "input";
+  return <Field {...props} value={draft} onChange={change} onBlur={flush} />;
+}
+
 export function GuardianSettings({ userId, state, update, onForget, onDeleteChat }) {
   const [memory, setMemory] = React.useState("");
   const [confirm, setConfirm] = React.useState(false);
   const [area, setArea] = React.useState("home");
   const prefs = state.prefs;
-  const preference = (key, value) =>
-    update({
-      prefs: { ...prefs, [key]: value },
+  // Track the newest prefs so two saves in a row never undo each other.
+  const prefsRef = React.useRef(prefs);
+  prefsRef.current = prefs;
+  const preference = (key, value) => {
+    const nextPrefs = { ...prefsRef.current, [key]: value };
+    prefsRef.current = nextPrefs;
+    return update({
+      prefs: nextPrefs,
       ...(key === "keepChat" && !value ? { chat: [] } : {}),
     });
+  };
   const check = (key, label) => (
     <label className="pl-companion-check">
       <input
@@ -51,7 +90,7 @@ export function GuardianSettings({ userId, state, update, onForget, onDeleteChat
             ["personalize","⚙️","Personalize Guardian","Names, style and preferences"],
           ].map(([id,icon,title,description]) => <button key={id} type="button" onClick={() => setArea(id)}><span aria-hidden="true">{icon}</span><strong>{title}</strong><small>{description}</small></button>)}
         </nav>
-        <p className="pl-guardian-settings-note">Human Guardian sharing permissions are managed separately in My Guardian.</p>
+        <p className="pl-guardian-settings-note">Human Guardian sharing permissions are managed separately in the Guardian tab, under Sharing & permissions.</p>
       </>}
       {area === "personalize" && <>
       <h2>Personalize Guardian</h2>
@@ -72,11 +111,11 @@ export function GuardianSettings({ userId, state, update, onForget, onDeleteChat
       </label>
       <label>
         Guardian's name
-        <input
+        <DraftText
           aria-label="Guardian's name"
           maxLength={36}
           value={prefs.guardianName || ""}
-          onChange={event=>preference("guardianName",event.target.value)}
+          onSave={value=>preference("guardianName",value)}
           placeholder={guardianBotDisplayName({voice:prefs.voice})}
         />
       </label>
@@ -98,8 +137,8 @@ export function GuardianSettings({ userId, state, update, onForget, onDeleteChat
         {check("lowStimulation","Low-stimulation mode (quiet, simple presentation)")}
         <label>Surprise frequency <select value={prefs.surpriseFrequencyDays||3} onChange={e=>preference("surpriseFrequencyDays",Number(e.target.value))}><option value={3}>Every 3 days at most</option><option value={7}>Weekly at most</option><option value={14}>Every 2 weeks at most</option></select></label>
         <h3>💜 Care preferences</h3>
-        <label>Favorite activities <input maxLength={160} value={prefs.favoriteActivities||""} onChange={e=>preference("favoriteActivities",e.target.value)} placeholder="Cartoons, plushies, songs..."/></label>
-        <label>Things to avoid <input maxLength={160} value={prefs.avoidActivities||""} onChange={e=>preference("avoidActivities",e.target.value)} placeholder="Activities I dislike"/></label>
+        <label>Favorite activities <DraftText maxLength={160} value={prefs.favoriteActivities||""} onSave={value=>preference("favoriteActivities",value)} placeholder="Cartoons, plushies, songs..."/></label>
+        <label>Things to avoid <DraftText maxLength={160} value={prefs.avoidActivities||""} onSave={value=>preference("avoidActivities",value)} placeholder="Activities I dislike"/></label>
         <label>Comfort style <select value={prefs.comfortPreference||"gentle"} onChange={e=>preference("comfortPreference",e.target.value)}><option value="gentle">Gentle reassurance</option><option value="quiet">Quiet space</option><option value="practical">One tiny step</option></select></label>
         <label>Celebration style <select value={prefs.celebrationStyle||"gentle"} onChange={e=>preference("celebrationStyle",e.target.value)}><option value="gentle">Gentle</option><option value="quiet">Quiet</option><option value="playful">Playful</option></select></label>
         {check("badDayMode","Bad Day Rescue Mode (simplify suggestions)")}
@@ -131,7 +170,7 @@ export function GuardianSettings({ userId, state, update, onForget, onDeleteChat
             </select>
           </label>
           <label>Guardian can call me
-            <input aria-label="Caretaker pet name" maxLength={40} value={prefs.petName || ""} onChange={event => preference("petName",event.target.value)} placeholder="Little one, pup, baby…" />
+            <DraftText aria-label="Caretaker pet name" maxLength={40} value={prefs.petName || ""} onSave={value => preference("petName",value)} placeholder="Little one, pup, baby…" />
           </label>
           <p>You control every step. Changing, potty and bath checks are suggestions only; skip anything that doesn't fit. No points are deducted for resting.</p>
         </>}
@@ -152,27 +191,29 @@ export function GuardianSettings({ userId, state, update, onForget, onDeleteChat
       </label>
       <label>
         Call me
-        <input
+        <DraftText
           maxLength={60}
           value={prefs.name}
-          onChange={(e) => preference("name", e.target.value)}
+          onSave={(value) => preference("name", value)}
           placeholder="Your chosen name, or leave blank"
         />
       </label>
       <label>
         Words or topics to avoid (personal note)
-        <textarea
+        <DraftText
+          multiline
           maxLength={300}
           value={prefs.avoid}
-          onChange={(e) => preference("avoid", e.target.value)}
+          onSave={(value) => preference("avoid", value)}
         />
       </label>
       <label>
         A phrase I want to see on my Guardian dashboard
-        <textarea
+        <DraftText
+          multiline
           maxLength={300}
           value={prefs.phrases}
-          onChange={(e) => preference("phrases", e.target.value)}
+          onSave={(value) => preference("phrases", value)}
         />
       </label>
       </>}

@@ -3,7 +3,12 @@ import { PLAN_VIEWS } from "../navigation.mjs";
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function isoDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : "";
+  const raw = String(value || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "";
+  const date = new Date(raw + "T12:00:00");
+  if (!Number.isFinite(date.getTime())) return "";
+  const normalized = [String(date.getFullYear()).padStart(4, "0"), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  return normalized === raw ? raw : "";
 }
 
 function shiftDate(date, days) {

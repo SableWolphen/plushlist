@@ -120,7 +120,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.plushlife_widget);
 
         String theme = prefs.getString("theme", "soft");
-        boolean night = "twilight".equals(theme) || "baby-night".equals(theme);
+        boolean night = "twilight".equals(theme) || "baby-night".equals(theme) || "galaxy".equals(theme);
         int background = night ? R.drawable.plushlife_widget_night
             : "dino".equals(theme) ? R.drawable.plushlife_widget_dino
             : "baby".equals(theme) ? R.drawable.plushlife_widget_nursery
@@ -130,9 +130,23 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "peach".equals(theme) ? R.drawable.plushlife_widget_peach
             : "soft-light".equals(theme) ? R.drawable.plushlife_widget_cloud
             : "garden".equals(theme) ? R.drawable.plushlife_widget_garden
+            : "ocean".equals(theme) ? R.drawable.plushlife_widget_ocean
+            : "autumn".equals(theme) ? R.drawable.plushlife_widget_autumn
+            : "snow".equals(theme) ? R.drawable.plushlife_widget_snow
+            : "lemonade".equals(theme) ? R.drawable.plushlife_widget_lemonade
             : R.drawable.plushlife_widget_background;
-        int ink = Color.parseColor(night ? "#F6EEFF" : "#4F405A");
-        int muted = Color.parseColor(night ? "#D5C5EA" : "#7D6588");
+        int ink = Color.parseColor(night ? "#F6EEFF"
+            : "ocean".equals(theme) ? "#24474F"
+            : "autumn".equals(theme) ? "#533526"
+            : "snow".equals(theme) ? "#2E3D55"
+            : "lemonade".equals(theme) ? "#4F4318"
+            : "#4F405A");
+        int muted = Color.parseColor(night ? "#D5C5EA"
+            : "ocean".equals(theme) ? "#3F5F66"
+            : "autumn".equals(theme) ? "#694536"
+            : "snow".equals(theme) ? "#4C5B73"
+            : "lemonade".equals(theme) ? "#5F5226"
+            : "#7D6588");
         int accent = Color.parseColor(
             night ? "#DCA8F2"
             : "dino".equals(theme) ? "#427D43"
@@ -141,6 +155,10 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "peach".equals(theme) ? "#AC6B3E"
             : "soft-light".equals(theme) ? "#4778A1"
             : "garden".equals(theme) ? "#667C36"
+            : "ocean".equals(theme) ? "#24636D"
+            : "autumn".equals(theme) ? "#8A4422"
+            : "snow".equals(theme) ? "#923650"
+            : "lemonade".equals(theme) ? "#6A540C"
             : "#B34BC7"
         );
         int doneInk = Color.parseColor(night ? "#C7E8D7" : "#4B7F68");
@@ -165,6 +183,12 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "strawberry".equals(theme) ? "One sweet little win 🍓"
             : "garden".equals(theme) || "meadow".equals(theme) ? "Keep growing 🌱"
             : "twilight".equals(theme) ? "A quiet little step 🌙"
+            : "pink".equals(theme) ? "One soft little step 🌸"
+            : "ocean".equals(theme) ? "One gentle wave 🌊"
+            : "autumn".equals(theme) ? "One cozy step 🍂"
+            : "snow".equals(theme) ? "One snowy little step ❄️"
+            : "lemonade".equals(theme) ? "One sunny little step 🍋"
+            : "galaxy".equals(theme) ? "One starry little step 🌌"
             : "One little step ✨";
         views.setTextViewText(R.id.widget_title, prefs.getInt("progress", 0) >= 100 ? "You did enough today 💜" : themeTitle);
         views.setTextViewText(R.id.widget_today_label, "Today " + prefs.getInt("progress", 0) + "%");

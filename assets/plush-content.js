@@ -54,7 +54,7 @@
   ];
 
   const APPEARANCE_THEMES = [
-    // These seven appearance themes plus Dino Theme and Baby Mode are the
+    // These appearance themes plus Dino Theme and Baby Mode are the
     // locked PlushLife visual family. Legacy IDs stay stable so existing users
     // keep their saved selection after the visual refresh.
     { id: "soft", label: "Lavender", icon: "💜", background: "#F6F1FB", glowA: "#E7D7FF", glowB: "#FFD9EC", glowC: "#FFF0C9", glowD: "#D9F2E4", wash: "#FBF8FFDD", accent: "#7860A8", accent2: "#7860A8", surface: "#FFFFFF", surface2: "#E9DDF6", ink: "#493556", muted: "#786486", line: "#E9DDF6", nav: "#FFFFFF", art: "lavender" },
@@ -65,6 +65,12 @@
     { id: "strawberry", label: "Strawberry", icon: "🍓", background: "#FFF3F1", glowA: "#FFBDD1", glowB: "#FFDCE8", glowC: "#FFF0BD", glowD: "#DDF2DC", wash: "#FFF7F9DD", accent: "#AF5A6C", accent2: "#AF5A6C", surface: "#FFFDF9", surface2: "#F5DCDD", ink: "#684047", muted: "#947079", line: "#F5DCDD", nav: "#FFFDF9", art: "strawberry" },
     { id: "soft-light", label: "Cloud", icon: "☁️", background: "#EFF6FC", glowA: "#D9E9FF70", glowB: "#E8DBFF70", glowC: "#FFF0BD70", glowD: "#E2F5F070", wash: "#F8FBFFDE", accent: "#5E83AC", accent2: "#5E83AC", surface: "#FCFEFF", surface2: "#DEEBF7", ink: "#3E536B", muted: "#6B8099", line: "#DEEBF7", nav: "#FCFEFF", art: "cloud" },
     { id: "garden", label: "Garden", icon: "🌿", background: "#FCFAF6", glowA: "#D5ECE1", glowB: "#E8DFF5", glowC: "#FFE5D9", glowD: "#FFF0C9", wash: "#FDFBF8DD", accent: "#5E8E7A", accent2: "#8ECB8E", surface: "#FFFFFF", surface2: "#F5F1EC", ink: "#4E3E3C", muted: "#8A7977", line: "#E4DDD6", nav: "#FDFBF8F2", art: "garden" },
+    // December 2026 additions, chosen by the owner from the theme preview.
+    { id: "ocean", label: "Ocean", icon: "🌊", background: "#EBF6F7", glowA: "#BDE7EA", glowB: "#FCE3C8", glowC: "#FFD6CC", glowD: "#D9EEF9", wash: "#F5FBFBDD", accent: "#2A6F7A", accent2: "#E8876F", surface: "#FBFEFE", surface2: "#D3ECEE", ink: "#24474F", muted: "#4A6B72", line: "#CDE7EA", nav: "#FBFEFE", onAccent: "#FFFFFF", art: "ocean" },
+    { id: "autumn", label: "Autumn", icon: "🍁", background: "#FBF2E8", glowA: "#F6CFA6", glowB: "#F2B99A", glowC: "#FFE6B0", glowD: "#E3DCC0", wash: "#FFF8F0DD", accent: "#9C4F2A", accent2: "#C98A2B", surface: "#FFFCF7", surface2: "#F3DEC6", ink: "#533526", muted: "#734F3E", line: "#EED8BF", nav: "#FFFCF7", onAccent: "#FFFFFF", art: "autumn" },
+    { id: "snow", label: "Snow Day", icon: "❄️", background: "#F2F6FB", glowA: "#DCE8F8", glowB: "#F6DDE4", glowC: "#FFF4D6", glowD: "#DDEFE7", wash: "#F9FBFEDD", accent: "#A23E57", accent2: "#3E7A62", surface: "#FFFFFF", surface2: "#E2EBF5", ink: "#2E3D55", muted: "#56667E", line: "#DCE6F2", nav: "#FFFFFF", onAccent: "#FFFFFF", art: "snow" },
+    { id: "galaxy", label: "Galaxy", icon: "🪐", background: "#17142E", glowA: "#3B2F86", glowB: "#6A3C8F", glowC: "#1F6C7899", glowD: "#8B4A7A88", wash: "#1C1840BF", accent: "#7EE3D3", accent2: "#F7A6D6", surface: "#241F45", surface2: "#30295A", ink: "#F3EEFF", muted: "#BDB4E0", line: "#3A3268", nav: "#241F45", onAccent: "#17142E", art: "galaxy" },
+    { id: "lemonade", label: "Lemonade", icon: "🍋", background: "#FFF9E6", glowA: "#FFEB99", glowB: "#FFF4C2", glowC: "#D8F0D2", glowD: "#FFD9C9", wash: "#FFFCF0DD", accent: "#7A6110", accent2: "#E3B23C", surface: "#FFFEF8", surface2: "#FBEDBA", ink: "#4F4318", muted: "#6B5D2E", line: "#F5E6B0", nav: "#FFFEF8", onAccent: "#FFFFFF", art: "lemonade" },
   ];
 
   const MASCOT_GROWTH_STAGES = [

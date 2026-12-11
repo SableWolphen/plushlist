@@ -205,8 +205,8 @@
 
 /* Baby Mode keeps the same product architecture but softens the ask. */
 #main-content.baby-mode{
-  --pl-theme-accent:#E66CB6;--pl-theme-accent-2:#C67AE4;--pl-theme-ink:#61306F;
-  --pl-theme-muted:#8F6D98;--pl-theme-line:#F0D5E9;--pl-theme-surface:#FFFDFE;--pl-theme-surface-2:#FFF2F8;
+  --pl-theme-accent:#94497C;--pl-theme-accent-2:#8FC3E8;--pl-theme-ink:#5A3A5C;
+  --pl-theme-muted:#6E5270;--pl-theme-line:#F3DCE6;--pl-theme-surface:#FFFFFF;--pl-theme-surface-2:#FBE6EE;
 }
 #main-content.baby-mode .pl-home-hero{
   background:
@@ -531,7 +531,7 @@
 }
 #main-content.baby-mode .pl-home-tagline:after{
   content:" · Baby Mode";
-  color:#E66CB6;
+  color:#94497C;
 }
 #main-content.baby-mode .pl-home-copy h1{
   font-size:25px!important;
@@ -991,6 +991,32 @@
 }
 
 
+/* December 2026 worlds: each gets its own Home sky, like the older worlds. */
+#main-content.appearance-ocean:not(.dino-theme):not(.baby-mode) .pl-home-hero{
+  background:
+    radial-gradient(circle at 80% 20%,#FFF4DC 0 7%,transparent 16%),
+    radial-gradient(circle at 18% 24%,rgba(255,255,255,.85),transparent 24%),
+    linear-gradient(150deg,#DDF1F2 0%,#EEF8F8 50%,#FBE6DF 100%)!important;
+}
+#main-content.appearance-autumn:not(.dino-theme):not(.baby-mode) .pl-home-hero{
+  background:
+    radial-gradient(circle at 80% 20%,#FFF1CF 0 7%,transparent 16%),
+    radial-gradient(circle at 18% 24%,rgba(255,255,255,.8),transparent 24%),
+    linear-gradient(150deg,#F7E2CB 0%,#FDF5EC 50%,#F2DABF 100%)!important;
+}
+#main-content.appearance-snow:not(.dino-theme):not(.baby-mode) .pl-home-hero{
+  background:
+    radial-gradient(circle at 80% 20%,#FFFFFF 0 8%,transparent 18%),
+    radial-gradient(circle at 18% 24%,rgba(255,255,255,.95),transparent 26%),
+    linear-gradient(150deg,#E6EEF8 0%,#F8FAFD 50%,#F6E4EA 100%)!important;
+}
+#main-content.appearance-lemonade:not(.dino-theme):not(.baby-mode) .pl-home-hero{
+  background:
+    radial-gradient(circle at 80% 20%,#FFF6C2 0 8%,transparent 18%),
+    radial-gradient(circle at 18% 24%,rgba(255,255,255,.85),transparent 24%),
+    linear-gradient(150deg,#FFF1C4 0%,#FFFBEA 50%,#F4F1D2 100%)!important;
+}
+
 /* 2026-10 classic PlushLife signature theme.
    Brings back the pink/lilac/sky/mint visual identity from the loved reference
    while preserving the newer calm hierarchy, progressive disclosure, and navigation. */
@@ -1232,7 +1258,7 @@
 #main-content.baby-mode .pl-app-bottom-nav,
 #main-content.appearance-soft:not(.dino-theme):not(.baby-mode) .pl-app-bottom-nav{
   display:grid!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
   position:fixed!important;
   left:12px!important;
   right:12px!important;
@@ -1455,7 +1481,7 @@
 #main-content.dino-theme .pl-app-bottom-nav,
 #main-content.baby-mode .pl-app-bottom-nav,
 #main-content.appearance-soft:not(.dino-theme):not(.baby-mode) .pl-app-bottom-nav{
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
 }
 #main-content .pl-app-nav-add-inline{
   color:white!important;
@@ -1525,7 +1551,7 @@
 #main-content.dino-theme .pl-app-bottom-nav,
 #main-content.baby-mode .pl-app-bottom-nav,
 #main-content.appearance-soft:not(.dino-theme):not(.baby-mode) .pl-app-bottom-nav{
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
 }
 #main-content .pl-app-nav-add-inline{display:none!important;}
 #main-content .pl-header-add-button{

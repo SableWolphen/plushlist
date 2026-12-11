@@ -53,16 +53,23 @@ function isEssential(row) {
   return !!(row?.isEssential || row?.essential || row?.sourceTask?.essential || row?.sourceTask?.is_essential);
 }
 
+// Calendar dates are "YYYY-MM-DD" in the person's own time zone. toISOString() is UTC,
+// so "today" is read from local parts and date math runs at UTC noon.
+function pad2(n) { return String(n).padStart(2, "0"); }
+function localDateKey(d = new Date()) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function utcNoon(dateString) { const [y, m, d] = String(dateString).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); }
+function utcDateKey(d) { return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`; }
+
 function dayKey(value) {
-  return String(value || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  return String(value || localDateKey()).slice(0, 10);
 }
 
 function weekStartKey(dateString = dayKey()) {
-  const date = new Date(`${dateString}T12:00:00`);
-  const day = date.getDay();
+  const date = utcNoon(dateString);
+  const day = date.getUTCDay();
   const offset = day === 0 ? -6 : 1 - day;
-  date.setDate(date.getDate() + offset);
-  return date.toISOString().slice(0, 10);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return utcDateKey(date);
 }
 
 function daysBetween(a, b) {
@@ -75,7 +82,7 @@ function pruneHistory(history = {}) {
   const cutoff = new Date();
   cutoff.setHours(12, 0, 0, 0);
   cutoff.setDate(cutoff.getDate() - MAX_HISTORY_DAYS);
-  const cutoffKey = cutoff.toISOString().slice(0, 10);
+  const cutoffKey = localDateKey(cutoff);
   return Object.fromEntries(Object.entries(history).filter(([date]) => date >= cutoffKey));
 }
 
@@ -139,9 +146,7 @@ function insightFor(state, row) {
 
 function experimentSummary(state, experiment) {
   const stats = historyForHabit(state, experiment.habitId).filter((item) => item.date >= experiment.started && item.date <= experiment.ends);
-  const beforeStart = new Date(`${experiment.started}T12:00:00`);
-  beforeStart.setDate(beforeStart.getDate() - 7);
-  const beforeKey = beforeStart.toISOString().slice(0, 10);
+  const beforeKey = addDays(experiment.started, -7);
   const before = historyForHabit(state, experiment.habitId).filter((item) => item.date >= beforeKey && item.date < experiment.started);
   const duringRate = stats.length ? stats.filter((item) => item.done).length / stats.length : null;
   const beforeRate = before.length ? before.filter((item) => item.done).length / before.length : null;
@@ -152,9 +157,9 @@ function experimentSummary(state, experiment) {
 }
 
 function addDays(dateString, count) {
-  const date = new Date(`${dateString}T12:00:00`);
-  date.setDate(date.getDate() + count);
-  return date.toISOString().slice(0, 10);
+  const date = utcNoon(dateString);
+  date.setUTCDate(date.getUTCDate() + count);
+  return utcDateKey(date);
 }
 
 function cardButton(active = false) {

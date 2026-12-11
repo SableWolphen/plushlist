@@ -2,6 +2,10 @@ import { nextCompanionReward } from "../companion-experience.js";
 import { CozyScene, ThemeScene, useThemeCopy } from "./theme-world.jsx";
 import { ToolPanel } from "./shared.jsx";
 
+function plural(count, one, many = `${one}s`) {
+  return Number(count) === 1 ? one : many;
+}
+
 export function RewardsPanel({ saveMessage, open, onClose, inline = false, selectedOutfit, activityDaysTotal, preferences, mascotGrowth, unlockedOutfits, earnedBadgeIdSet, BADGE_DEFS, unlockedIdSet, mascotRequirementProgress, saveMascotCollection, mascotCollection, savedBestStreak, collectionTab, setCollectionTab, winsJarEntries, theme }) {
   const [showAllOutfits, setShowAllOutfits] = React.useState(false);
   const [showAllBadges, setShowAllBadges] = React.useState(false);
@@ -35,7 +39,7 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
       <section className="pl-design-card pl-closet-summary">
         <h2>Your collection</h2>
         {saveMessage && <p role="status">{saveMessage}</p>}
-        <p>{activityDaysTotal} caring days · {unlockedOutfits.length} outfits · {earnedBadgeIdSet.size} badges</p>
+        <p>{activityDaysTotal} caring {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
         <div role="tablist" aria-label="Your collection" className="pl-collection-tabs pl-workspace-tabs">
           {[["mascot", "Outfits"], ["badges", "Badges"], ["wins", "Memories"]].map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={collectionTab === id} onClick={() => setCollectionTab(id)}>{label}</button>)}
         </div>

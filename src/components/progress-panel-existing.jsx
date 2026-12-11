@@ -203,7 +203,7 @@ function CompactGrowthOverview(props) {
         </div>
         {props.weeklyIntentionEditing && (
           <div style={{ marginTop: 9 }}>
-            <textarea value={props.weeklyIntentionDraft} onChange={(event) => props.setWeeklyIntentionDraft(event.target.value)} maxLength={2000} style={{ width: "100%", boxSizing: "border-box", minHeight: 68, padding: 10, borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFFDFE)", color: "var(--pl-theme-ink,#5F4868)", resize: "vertical" }} />
+            <textarea aria-label="Weekly intention" value={props.weeklyIntentionDraft} onChange={(event) => props.setWeeklyIntentionDraft(event.target.value)} maxLength={2000} style={{ width: "100%", boxSizing: "border-box", minHeight: 68, padding: 10, borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFFDFE)", color: "var(--pl-theme-ink,#5F4868)", resize: "vertical" }} />
             <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
               <button type="button" className="pl-growth-primary" onClick={props.saveWeeklyIntentionEdit}>Save</button>
               <button type="button" className="pl-growth-soft-btn" onClick={() => props.setWeeklyIntentionEditing(false)}>Not now</button>

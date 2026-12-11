@@ -14,7 +14,10 @@ export function RatingMoment({ completedCount = 0 }) {
   const [state, setState] = React.useState(readRatingPromptState);
   const now = Date.now();
   const dismissedUntil = Number(state.dismissedUntil || 0);
-  const eligible = completedCount >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
+  // The Play Store link only makes sense inside the Android app.
+  let android = false;
+  try { android = window.Capacitor?.getPlatform?.() === "android"; } catch (_error) {}
+  const eligible = android && completedCount >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
   if (!eligible) return null;
 
   const save = (next) => {

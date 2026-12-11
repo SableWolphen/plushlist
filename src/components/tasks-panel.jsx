@@ -27,9 +27,27 @@ export function groupByTimeOfDay(rows = []) {
   return TIME_GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter(row => timeOfDay(row?.sourceTask) === id) })).filter(group => group.rows.length);
 }
 
-export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule }) {
+// Someday quick-adds are parked as paused until 2099-12-31 (see quickAddTrackerTask).
+const SOMEDAY_PAUSE_DATE = "2099-12-31";
+export function isSomedayTask(task) {
+  return String(task?.paused_until || "") >= SOMEDAY_PAUSE_DATE;
+}
+// "2026-12-31" -> "Dec 31" (adds the year only when it isn't this year), parsed at local noon.
+function friendlyDate(isoDate) {
+  const value = new Date(`${String(isoDate).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(value.getTime())) return String(isoDate);
+  const sameYear = value.getFullYear() === new Date().getFullYear();
+  return value.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+function pausedLabel(task) {
+  if (isSomedayTask(task)) return "Someday";
+  return task?.paused_until ? `⏸ Paused until ${friendlyDate(task.paused_until)}` : "⏸ Paused";
+}
+
+export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask }) {
   const [taskView, setTaskView] = React.useState("today");
   const [showAllToday, setShowAllToday] = React.useState(false);
+  const [showDoneToday, setShowDoneToday] = React.useState(false);
   const [plushHappy, setPlushHappy] = React.useState(false);
   const plushTimer = React.useRef(null);
   const { unifiedToggle } = useCompletedTaskFlow(toggle, viewDone, rows);
@@ -39,7 +57,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
     plushTimer.current = window.setTimeout(() => setPlushHappy(false), 2200);
   };
   React.useEffect(() => () => { if (plushTimer.current) window.clearTimeout(plushTimer.current); }, []);
-  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); } }, [open, inline, initialView, viewRequest]);
+  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); setShowDoneToday(false); } }, [open, inline, initialView, viewRequest]);
   React.useEffect(() => {
     if (!open) return undefined;
     const showCapture = () => {
@@ -55,7 +73,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
           <div className="pl-task-page">
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
-              <button type="button" onClick={() => { setTaskView("today"); setShowAllToday(true); }}>✏️ Show all tasks</button>
+              <button type="button" onClick={() => { setTaskView("today"); setShowAllToday(true); setShowDoneToday(true); }}>✏️ Show all tasks</button>
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
             </div>}
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
@@ -76,15 +94,25 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               {(() => {
                 const query = taskSearchQuery.trim().toLowerCase();
                 const visible = taskView === "later"
-                  ? trackerTasks.filter(task => !task.archived_at && !taskIsScheduledForDate(task, selectedProgressDate || period.date) && (task.one_time_date > (selectedProgressDate || period.date) || Array.from({length:7}, (_, index) => offsetDate(selectedProgressDate || period.date, index + 1)).some(date => taskIsScheduledForDate(task, date)))).map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: true }))
+                  ? trackerTasks.filter(task => !task.archived_at && (isSomedayTask(task) || (!taskIsScheduledForDate(task, selectedProgressDate || period.date) && (task.one_time_date > (selectedProgressDate || period.date) || Array.from({length:7}, (_, index) => offsetDate(selectedProgressDate || period.date, index + 1)).some(date => taskIsScheduledForDate(task, date)))))).map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: true }))
                   : taskView === "habits"
                     ? trackerTasks.filter(task => !task.archived_at && habitTypeForRow(task) !== "regular").map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: !rows.some(row => row.key === task.task_key) }))
                     : rows.filter(Boolean);
                 const matching = visible.filter(row => String(row.label || "").toLowerCase().includes(query));
-                const incompleteToday = taskView === "today" && !query ? matching.filter(row => !viewDone[row.key]) : matching;
-                const displayRows = taskView === "today" && !query && !showAllToday ? incompleteToday.slice(0, 5) : matching;
-                const hiddenCount = taskView === "today" && !query ? Math.max(0, matching.length - displayRows.length) : 0;
-                if (!displayRows.length) return <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "Your list has room to breathe. Add your first little task below." : "Nothing here yet. A small start is enough."}</p>;
+                const todayDefault = taskView === "today" && !query;
+                const finishedToday = todayDefault ? matching.filter(row => viewDone[row.key]) : [];
+                const todayPool = todayDefault && !showDoneToday ? matching.filter(row => !viewDone[row.key]) : matching;
+                const displayRows = todayDefault && !showAllToday ? todayPool.slice(0, 5) : todayPool;
+                const hiddenCount = todayDefault ? Math.max(0, todayPool.length - displayRows.length) : 0;
+                const doneToggle = finishedToday.length > 0 && (
+                  <button type="button" aria-pressed={showDoneToday} onClick={() => setShowDoneToday(value => !value)} style={{ width: "100%", marginTop: 8, minHeight: 44, borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#F8F3FA)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, cursor: "pointer" }}>
+                    {showDoneToday ? "Hide done" : `Show done (${finishedToday.length})`}
+                  </button>
+                );
+                if (!displayRows.length) return <>
+                  <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "Your list has room to breathe. Add your first little task below." : "Nothing here yet. A small start is enough."}</p>
+                  {doneToggle}
+                </>;
                 const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows) : [{ id: "all", label: "", rows: displayRows }];
                 const showGroupLabels = grouped.length > 1 || (grouped[0] && grouped[0].id !== "anytime" && grouped[0].id !== "all");
                 return <>
@@ -93,7 +121,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
                       <span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
-                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/><small>{row.later ? `Not due today · ${scheduleLabelForTask(row.sourceTask)}` : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "One little step"}</small></span>
+                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/><small>{row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Not due today · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "One little step"}</small></span>
                     </button>
                     {row.sourceTask && (
                       <div className="pl-task-row-actions">
@@ -109,11 +137,12 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                     )}
                   </div>)}
                   </React.Fragment>)}
-                  {taskView === "today" && !query && matching.length > 5 && (
+                  {todayDefault && todayPool.length > 5 && (
                     <button type="button" onClick={() => setShowAllToday(value => !value)} style={{ width: "100%", marginTop: 8, minHeight: 40, borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2,#F8F3FA)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, cursor: "pointer" }}>
                       {showAllToday ? "Show just 5" : `See the rest (${hiddenCount})`}
                     </button>
                   )}
+                  {doneToggle}
                 </>;
               })()}
             </section>
@@ -207,7 +236,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 }, new Map());
               return (
                 <div data-plushlife-task-drag-scope style={{ display: "grid", gap: 10, marginTop: 11 }}>
-                  {!isSearching && <div style={{ padding: "8px 10px", borderRadius: 10, background: "var(--pl-theme-surface-2,#F8F2FB)", border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#76558A)", fontSize: 11.5, lineHeight: 1.45, userSelect: "none", WebkitUserSelect: "none" }}>↕️ <strong>Drag the ⋮⋮ handle</strong> to move a task to another group or position. Changes save automatically.</div>}
+                  {!isSearching && <div style={{ padding: "8px 10px", borderRadius: 10, background: "var(--pl-theme-surface-2,#F8F2FB)", border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#76558A)", fontSize: 11.5, lineHeight: 1.45, userSelect: "none", WebkitUserSelect: "none" }}>↕️ <strong>Drag the ⋮⋮ handle</strong> to move a task to another group or position{moveTrackerTask ? ", or use the ↑ ↓ buttons" : ""}. Changes save automatically.</div>}
                   {[...groupedTasks.entries()].map(([section, sectionTasks]) => (
                     <section
                       key={section}
@@ -219,7 +248,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                         <div style={{ fontSize: 10, color: "var(--pl-theme-muted,#9A86A7)" }}>{sectionTasks.length} {sectionTasks.length === 1 ? "task" : "tasks"}</div>
                       </div>
                       <div data-plushlife-task-row-container style={{ display: "grid", gap: 7 }}>
-                        {sectionTasks.map((task) => (
+                        {sectionTasks.map((task, taskIndex) => (
                           <div
                             key={task.task_key}
                             data-plushlife-task-drop-key={task.task_key}
@@ -231,8 +260,17 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                               type="button"
                               draggable={false}
                               aria-label={`Reorder ${task.task}`}
-                              title="Drag to move"
+                              title={moveTrackerTask ? "Drag to move, or use the arrow keys" : "Drag to move"}
                               onClick={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                              onKeyDown={(event) => {
+                                if (!moveTrackerTask || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+                                event.preventDefault();
+                                event.stopPropagation();
+                                const direction = event.key === "ArrowUp" ? -1 : 1;
+                                const nextIndex = taskIndex + direction;
+                                if (nextIndex < 0 || nextIndex >= sectionTasks.length) return;
+                                moveTrackerTask(task.task_key, direction);
+                              }}
                               onPointerDown={(event) => startPointerTaskDrag(event, task.task_key, task.task)}
                               onPointerMove={movePointerTaskDrag}
                               onPointerUp={endPointerTaskDrag}
@@ -241,8 +279,14 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                               onSelect={(event) => event.preventDefault()}
                               style={{ flex: "0 0 auto", width: 30, height: 34, minHeight: 34, padding: 0, borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FBF7FD)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 900, fontSize: 15, lineHeight: 1, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
                             >⋮⋮</button>}
+                            {!isSearching && moveTrackerTask && <div style={{ display: "flex", gap: 4, flex: "0 0 auto" }}>
+                              {[[-1, "↑", "Move up"], [1, "↓", "Move down"]].map(([direction, arrow, verb]) => {
+                                const blocked = taskIndex + direction < 0 || taskIndex + direction >= sectionTasks.length;
+                                return <button key={direction} type="button" disabled={blocked} aria-label={`${verb} ${task.task}`} title={verb} onClick={() => moveTrackerTask(task.task_key, direction)} style={{ width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0, borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FBF7FD)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 900, fontSize: 16, lineHeight: 1, cursor: blocked ? "default" : "pointer", opacity: blocked ? 0.4 : 1 }}>{arrow}</button>;
+                              })}
+                            </div>}
                             <div style={{ flex: "1 1 160px", minWidth: 0 }}>
-                              <div style={{ fontSize: 12.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}><HabitTypeIcon task={task} />{task.task}{isTaskPausedOnDate(task, period.date) && <span style={{ marginLeft: 6, padding: "2px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFFBF2)", color: "var(--pl-theme-ink,#A56D14)", fontSize: 10, fontWeight: 900 }}>⏸ PAUSED{task.paused_until ? ` UNTIL ${task.paused_until}` : ""}</span>}</div>
+                              <div style={{ fontSize: 12.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}><HabitTypeIcon task={task} />{task.task}{isTaskPausedOnDate(task, period.date) && <span style={{ marginLeft: 6, padding: "2px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFFBF2)", color: "var(--pl-theme-ink,#A56D14)", fontSize: 10, fontWeight: 900 }}>{pausedLabel(task)}</span>}</div>
                               <div style={{ marginTop: 2, fontSize: 10.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{scheduleLabelForTask(task)} · {task.section || "My tasks"}</div>
                             </div>
                             {!isSearching && taskSectionsForDay(task.day_id).length > 1 && <select
