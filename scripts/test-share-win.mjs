@@ -13,6 +13,8 @@ import {
   canShareFiles,
   sharePngFile,
   copyText,
+  buildInviteText,
+  PLUSH_INVITE_URL,
 } from "../src/components/share-card.js";
 
 // --- Canvas stub -----------------------------------------------------------
@@ -64,7 +66,12 @@ function makeStubCanvas() {
 // --- Dimensions & share text -----------------------------------------------
 assert.equal(SHARE_CARD_WIDTH, 1080);
 assert.equal(SHARE_CARD_HEIGHT, 1350);
-assert.ok(PLUSH_APP_URL.includes("sablewolphen.github.io/plushlist"));
+assert.ok(PLUSH_APP_URL.startsWith("https://play.google.com/store/apps/details?id=com.PlushLife&"));
+
+const inviteText = buildInviteText();
+assert.ok(inviteText.includes(PLUSH_INVITE_URL), "invite text carries the Play link");
+assert.ok(PLUSH_INVITE_URL.includes("utm_source=plushlife_invite"));
+assert.ok(!/@|user_id|email/i.test(inviteText), "invite text carries nothing personal");
 
 const winText = buildWinShareText("I drank water before coffee");
 assert.ok(winText.includes("I drank water before coffee"));

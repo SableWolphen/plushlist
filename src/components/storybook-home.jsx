@@ -172,12 +172,12 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       {dayMessage && <p className="pl3-energy-message" role="status">{dayMessage}</p>}
     </section>}
     {next && <section className="pl3-next" aria-label="Next up">
-      <p className="pl3-next-label">NEXT UP</p>
+      <p className="pl3-next-label">YOUR NEXT LITTLE STEP</p>
       <h2>{next.label}</h2>
       {smallerText && <p className="pl3-next-smaller"><strong>Smaller step:</strong> {smallerText}</p>}
       <div className="pl3-next-actions">
-        <button type="button" className="pl3-next-done" onClick={()=>tapToggle(next)}>✓ Done</button>
-        {typeof pickEasierSuggestion === "function" && !smallerText && <button type="button" className="pl3-next-smaller-button" onClick={()=>pickEasierSuggestion(next.key)}>Make it smaller</button>}
+        <button type="button" className="pl3-next-done" onClick={()=>tapToggle(next)}>✓ Mark as done</button>
+        {typeof pickEasierSuggestion === "function" && !smallerText && <button type="button" className="pl3-next-smaller-button" onClick={()=>pickEasierSuggestion(next.key)}>Make it easier</button>}
         {smallerText && <button type="button" className="pl3-next-smaller-button" onClick={()=>startFocusTimer({minutes:2,taskLabel:next.label,step:smallerText})}>Try 2 minutes</button>}
       </div>
     </section>}

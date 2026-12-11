@@ -7,6 +7,7 @@ import { ToolPanel } from "./shared.jsx";
 import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
 
+const LazyInviteFriendCard = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.InviteFriendCard })));
 const LazyAppearanceThemePicker = React.lazy(() => import("./appearance-theme-picker.jsx").then((module) => ({ default: module.AppearanceThemePicker })));
 
 const cardStyle = {
@@ -481,6 +482,7 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
         <button type="button" onClick={submitFeedback} style={{ ...primaryButton, marginTop: 9 }}>💌 Send feedback</button>
         {feedbackMessage && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{feedbackMessage}</div>}
       </Card>
+      <React.Suspense fallback={null}><LazyInviteFriendCard /></React.Suspense>
     </>
   );
 

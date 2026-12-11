@@ -109,6 +109,7 @@ dependencies {
     // manifest. Purchases are confirmed on the server
     // (supabase/functions/verify-play-subscription), never by the app alone.
     implementation "com.android.billingclient:billing:$playBillingVersion"
+    implementation "com.google.android.play:review:$playReviewVersion"
 }
 
 apply from: 'capacitor.build.gradle'

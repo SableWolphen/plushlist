@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
         try { registerPlugin(NotificationPermissionPlugin.class); } catch (Throwable ignored) {}
         try { registerPlugin(BuildInfoPlugin.class); } catch (Throwable ignored) {}
         try { registerPlugin(PlushBillingPlugin.class); } catch (Throwable ignored) {}
+        try { registerPlugin(PlayExtrasPlugin.class); } catch (Throwable ignored) {}
 
         super.onCreate(savedInstanceState);
 
