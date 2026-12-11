@@ -1,5 +1,5 @@
 import { openPlushGuardian } from "./plush-guardian.jsx";
-import { HabitStudio, HabitGoalCaption } from "./habit-studio.jsx";
+import { HabitGoalCaption } from "./habit-studio.jsx";
 // The "Change my tasks" ToolPanel — module split phase 7, seventh
 // slice, third of the "big four" (see docs/module-split-plan.md).
 // Task creation (with natural-language schedule parsing, starter
@@ -147,11 +147,9 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 </>;
               })()}
             </section>
-            {taskView === "habits" && <details className="pl-habit-tools"><summary>Goals, weekly review & routines · optional</summary><HabitStudio/></details>}
-          {/* Less on screen: the schedule shortcuts, starter packs and saved-task tools share one "More" row under the list. */}
+          {/* Less on screen: the schedule shortcut, starter packs and saved-task tools share one "More" row under the list. */}
           <details className="pl-design-card pl-collection-details pl-plan-more"><summary>More: schedule, starter packs & saved tasks</summary>
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
-              <button type="button" onClick={() => { setTaskView("today"); setShowAllToday(true); setShowDoneToday(true); }}>✏️ Show all tasks</button>
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
             </div>}
           <details className="pl-task-templates"><summary>Starter packs & import a list</summary>

@@ -275,10 +275,6 @@ function OpenCarePanel(props) {
           {props.careSection === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
       </section>}
-      <section className="pl3-care-tools" aria-label="Care tools">
-        <button type="button" onClick={() => props.setCheckInPopupOpen?.(true)}><span className="pl3-care-tile pl3-tile-checkin" aria-hidden="true"><DesignIcon name="care"/></span><span><strong>Check in</strong><small>How are you feeling?</small></span></button>
-        <button type="button" onClick={() => props.openTodayJournal?.()}><span className="pl3-care-tile pl3-tile-journal" aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal</strong><small>One line is enough</small></span></button>
-      </section>
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
         <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 Your person & My Cozy Space</summary>
         {/* Less on screen: your trusted person and the Cozy Space share one tap-to-open row. */}

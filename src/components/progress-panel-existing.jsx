@@ -1,4 +1,3 @@
-import { DesignIcon } from "./design-icon.jsx";
 import { ThemeScene } from "./theme-world.jsx";
 /*
  * Progress regression markers retained while the visible copy stays friendlier:
@@ -74,16 +73,10 @@ function buildTakeaways(props) {
 function CompactGrowthOverview(props) {
   const [monthlyOpen, setMonthlyOpen] = React.useState(false);
   const [insightsOpen, setInsightsOpen] = React.useState(false);
-  const [selectedMetric, setSelectedMetric] = React.useState(null);
   const [morePatterns, setMorePatterns] = React.useState(false);
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const highlights = props.weeklyHighlights || {};
   const takeaways = buildTakeaways(props);
-  const metricDetails = {
-    essentials: { icon: "💗", title: "Little essentials", value: `${props.weeklyEssentialPct || 0}%`, text: "These are the things you marked most important. Bonus items never count against you." },
-    core: { icon: "🌷", title: "Care steps", value: `${props.weeklyOverallDone || 0}/${props.weeklyOverallPossible || 0}`, text: "These are the everyday and scheduled care steps you had room for this week." },
-    bonus: { icon: "⭐", title: "Extra sparkles", value: `${props.weeklyBonusDone || 0}`, text: "Bonus wins are little extras. Skipping them never lowers anything." },
-  };
 
   return (
     <div data-plushlife-growth-focus="true" className="pl-growth-shell">
@@ -103,10 +96,6 @@ function CompactGrowthOverview(props) {
         .pl-growth-weekbar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:9.8px;font-weight:950;color:var(--pl-theme-ink)}
         .pl-growth-weekbar-track{height:9px;margin-top:8px;border-radius:999px;background:var(--pl-theme-surface-2);overflow:hidden;box-shadow:inset 0 1px 2px rgba(106,74,122,.06)}
         .pl-growth-weekbar-fill{height:100%;border-radius:inherit;background:var(--pl-theme-accent);box-shadow:0 0 10px rgba(211,104,208,.18);transition:width .25s ease}
-        .pl-growth-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-        .pl-growth-stat{min-height:54px;padding:9px 5px;border-radius:19px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);text-align:center;cursor:pointer;box-shadow:0 7px 18px rgba(109,73,132,.05);transition:transform .16s ease}
-        .pl-growth-stat:nth-child(1){background:var(--pl-theme-surface)}
-        .pl-growth-stat .emoji{font-size:21px}.pl-growth-stat .value{margin-top:4px;font-size:16px;font-weight:950;color:var(--pl-theme-ink)}.pl-growth-stat .label{margin-top:3px;font-size:8.7px;font-weight:900;color:var(--pl-theme-ink);line-height:1.15}
         .pl-growth-notice{display:grid;gap:7px;margin-top:9px}
         .pl-growth-note{display:grid;grid-template-columns:31px 1fr;align-items:center;gap:8px;padding:9px 10px;border-radius:17px;background:var(--pl-theme-surface);border:1px solid var(--pl-theme-line);box-shadow:0 4px 12px rgba(111,75,128,.035)}
         .pl-growth-note .icon{display:grid;place-items:center;width:31px;height:31px;border-radius:12px;background:rgba(255,255,255,.72);font-size:18px}
@@ -117,7 +106,7 @@ function CompactGrowthOverview(props) {
         .pl-growth-card summary{background:transparent!important}
         @media(max-width:520px){
           .pl-growth-shell{gap:6px}.pl-growth-card{padding:10px;border-radius:16px}.pl-growth-heading{margin-top:2px;font-size:16px}
-          .pl-growth-tabs button{font-size:9.2px;min-height:44px}.pl-growth-stat{min-height:60px;border-radius:13px;padding:7px 4px}
+          .pl-growth-tabs button{font-size:9.2px;min-height:44px}
           .pl-growth-note{padding:8px 9px;border-radius:16px}.pl-growth-copy{font-size:9.8px}.pl-growth-weekbar-head{font-size:9.5px}
         }
       `}</style>
@@ -148,35 +137,6 @@ function CompactGrowthOverview(props) {
         </div>
       </section>}
 
-      <section className="pl-growth-stats" aria-label="Weekly little wins">
-        {[
-          ["essentials", "💗", `${props.weeklyEssentialPct || 0}%`, "Little essentials"],
-          ["core", "🌷", `${props.weeklyOverallDone || 0}/${props.weeklyOverallPossible || 0}`, "Care steps"],
-          ["bonus", "⭐", `${props.weeklyBonusDone || 0}`, "Extra sparkles"],
-        ].map(([id, icon, value, label]) => (
-          <button key={id} type="button" className="pl-growth-stat" aria-expanded={selectedMetric === id} onClick={() => setSelectedMetric((current) => current === id ? null : id)}>
-            <div className="emoji" aria-hidden="true"><DesignIcon name={({essentials:"care",core:"sprout",bonus:"progress"})[id]}/></div>
-            <div className="value">{value}</div>
-            <div className="label">{label}</div>
-          </button>
-        ))}
-      </section>
-
-      {selectedMetric && (() => {
-        const detail = metricDetails[selectedMetric];
-        return (
-          <section className="pl-growth-card" aria-live="polite">
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-              <div style={{ fontSize: 25 }}>{detail.icon}</div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 950, color: "var(--pl-theme-ink,#5C4067)" }}>{detail.title} · {detail.value}</div>
-                <div className="pl-growth-copy">{detail.text}</div>
-              </div>
-              <button type="button" aria-label="Close" onClick={() => setSelectedMetric(null)} style={{ border: 0, background: "transparent", color: "var(--pl-theme-muted,#A768B5)", fontSize: 20, cursor: "pointer" }}>×</button>
-            </div>
-          </section>
-        );
-      })()}
 
       {/* What PlushLife noticed and the week's direction share one tap-to-open row, so Progress opens on your numbers. */}
       <details className="pl-growth-card pl-growth-fold" style={{ padding: 0, overflow: "hidden" }}>
