@@ -1,8 +1,12 @@
 // Read-only release authorization check. Never sets repository variables or uploads.
 export async function verifyPlayAuthorization(env, api = fetch) {
   const sha = env.GITHUB_SHA || "";
-  if (!/^[a-f0-9]{40}$/.test(sha) || env.GITHUB_REF !== "refs/heads/main" || env.PLAY_PRODUCTION_RELEASE_SHA !== sha) {
-    throw new Error("Production publishing requires explicit authorization for this exact main commit.");
+  if (!/^[a-f0-9]{40}$/.test(sha) || env.GITHUB_REF !== "refs/heads/main") {
+    throw new Error("Production publishing only runs for a main commit.");
+  }
+  // Automatic main publishing needs no per-revision approval; manual publishing still does.
+  if (env.PLAY_RELEASE_MODE !== "automatic" && env.PLAY_PRODUCTION_RELEASE_SHA !== sha) {
+    throw new Error("Manual production publishing requires explicit authorization for this exact main commit.");
   }
   const repository = env.GITHUB_REPOSITORY;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || "")) throw new Error("Invalid repository");
