@@ -115,8 +115,8 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             </div>
           )}
             {supportMessage && <div role="status" style={{ marginTop: 10, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>{supportMessage}</div>}
-          {["home","tasks","checkins","reference","agreement"].includes(guardianArea) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
-            <LazyGuardianAgreements embedded area={({home:"overview",tasks:"tasks",checkins:"moods",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
+          {["home","tasks","checkins","behavior","reference","agreement"].includes(guardianArea) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
+            <LazyGuardianAgreements embedded area={({home:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
           </React.Suspense>}
           {["support","together","overview"].includes(guardianArea) && <button type="button" className="pl-calm-text-button pl-calm-return" onClick={()=>setGuardianArea("home")}>‹ Your shared space</button>}
           {guardianArea === "overview" && <section aria-label="Guardian sharing" className="pl-design-card">

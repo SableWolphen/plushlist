@@ -1,6 +1,6 @@
 import { CozyScene, DesignIcon } from "./theme-world.jsx";
 
-export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["checkins","Check-ins"],["reference","Reference"],["agreement","Agreement"]];
+export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["checkins","Check-ins"],["behavior","Behavior"],["reference","Reference"],["agreement","Agreement"]];
 
 export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards }) {
   return <>
