@@ -101,4 +101,14 @@ for (const [world, palette] of Object.entries(worlds)) {
 }
 for (const [world, palette] of Object.entries(DARK_THEME_PALETTES)) check(palette, palette.onAccent, true, `${world} dark`);
 
+// The docked phone bottom bar must fill the nav lane, or its buttons slip under Android's own buttons
+// (an older rule caps the bar at 64px) and an empty band shows above it.
+{
+  const docked = css.slice(css.indexOf("@media(max-width:600px)")).split("\n").find((line) => line.includes(".pl-app-bottom-nav{bottom:0"));
+  assert.ok(docked, "phone bottom bar rule exists");
+  assert.ok(docked.includes("height:var(--pl-nav-space"), "phone bottom bar is as tall as the nav lane");
+  assert.ok(docked.includes("max-height:none"), "phone bottom bar lifts the old 64px cap");
+  assert.ok(docked.includes("var(--pl-safe-bottom"), "phone bottom bar keeps room for the system buttons");
+}
+
 console.log("fresh look tests passed");
