@@ -89,6 +89,7 @@ const checkPairs = (palette, onAccent, dark, label) => {
     "tab labels": [palette.muted, mix(palette.surface2, 0.85, palette.surface)],
     "Next step label on its white card": [palette.muted, palette.surface],
     "Next step task on its white card": [palette.ink, palette.surface],
+    "Plan time label on the page": [palette.muted, palette.background || palette.surface2],
   };
   // The Next up glow fades out from the corner; text that reaches the glow's edge still reads.
   if (!dark) pairs["Next up text at the glow's edge"] = [onAccent, mix(palette.accent2, 0.12, palette.accent)];
@@ -101,14 +102,15 @@ for (const [world, palette] of Object.entries(worlds)) {
 }
 for (const [world, palette] of Object.entries(DARK_THEME_PALETTES)) check(palette, palette.onAccent, true, `${world} dark`);
 
-// The docked phone bottom bar must fill the nav lane, or its buttons slip under Android's own buttons
-// (an older rule caps the bar at 64px) and an empty band shows above it.
+// The floating phone bottom bar must fit inside the nav lane (80px plus the system button bar),
+// so its tabs stay above Android's own buttons and no empty band shows.
 {
-  const docked = css.slice(css.indexOf("@media(max-width:600px)")).split("\n").find((line) => line.includes(".pl-app-bottom-nav{bottom:0"));
-  assert.ok(docked, "phone bottom bar rule exists");
-  assert.ok(docked.includes("height:var(--pl-nav-space"), "phone bottom bar is as tall as the nav lane");
-  assert.ok(docked.includes("max-height:none"), "phone bottom bar lifts the old 64px cap");
-  assert.ok(docked.includes("var(--pl-safe-bottom"), "phone bottom bar keeps room for the system buttons");
+  const phone = css.slice(css.indexOf("@media(max-width:600px)"));
+  const floating = phone.split("\n").find((line) => line.includes(".pl-app-bottom-nav{left:10px"));
+  assert.ok(floating, "phone bottom bar rule exists");
+  assert.ok(floating.includes("bottom:calc(8px + var(--pl-safe-bottom"), "phone bottom bar sits above the system buttons");
+  assert.ok(floating.includes("max-height:64px"), "phone bottom bar fits inside the 80px nav lane");
+  assert.ok(css.includes("repeat(4,minmax(0,1fr)) 56px"), "bottom bar keeps four tabs plus the add button");
 }
 
 console.log("fresh look tests passed");
