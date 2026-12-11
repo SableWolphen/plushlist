@@ -17,6 +17,7 @@ import { useCompletedTaskFlow } from "./completed-task-flow.jsx";
 
 // Plan groups a day's list by when it happens, using each task's reminder time.
 const TIME_GROUPS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["anytime", "Anytime"]];
+const TIME_GROUP_ICONS = { morning: "☀️", afternoon: "⛅", evening: "🌙", anytime: "✨" };
 export function timeOfDay(task) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(task?.reminder_time || ""));
   if (!match) return "anytime";
@@ -115,7 +116,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 const showGroupLabels = grouped.length > 1 || (grouped[0] && grouped[0].id !== "anytime" && grouped[0].id !== "all");
                 return <>
                   {grouped.map(group => <React.Fragment key={group.id}>
-                  {showGroupLabels && <h4 className="pl3-time-group">{group.label}</h4>}
+                  {showGroupLabels && <h4 className="pl3-time-group">{TIME_GROUP_ICONS[group.id] && <span className="pl3-time-icon" aria-hidden="true">{TIME_GROUP_ICONS[group.id]}</span>}{group.label}</h4>}
                   {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
                       <span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
