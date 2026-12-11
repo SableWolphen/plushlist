@@ -356,17 +356,24 @@ export function SettingsPanel({ open, onClose, openDailyCheckIn, dailyCheckIn, p
           </div>
           <button type="button" onClick={openDailyCheckIn} style={{ ...secondaryButton, flexShrink: 0 }}>Change</button>
         </div>
+        {/* Reading and seeing come first; the switches about how PlushLife behaves wait one tap down. */}
+        {[
+          ["large_text", "Larger text", "Increase readability throughout the tracker."],
+          ["high_contrast", "Higher contrast", "Increase separation between text and backgrounds."],
+          ["colorblind_mode", "Colorblind-friendly colors", "Use cues that rely less on color alone."],
+          ["reduced_motion", "Reduce animation", "Use less movement and celebration animation."],
+        ].map(([key, title, description]) => <ToggleRow key={key} checked={preferences[key]} onChange={(event) => updatePreference({ [key]: event.target.checked })} title={title} description={description} />)}
+      </Card>
+      <details className="pl-settings-related"><summary>Focus, insights & quieter layout</summary>
+      <Card>
         <ToggleRow checked={preferences.focus_mode} onChange={(event) => updatePreference({ focus_mode: event.target.checked })} title="🎯 PlushFocus — one task at a time" description="Show only your next task on Today when a full list feels like too much." />
         {[
           ["gentle_streaks", "Use gentle consistency tracking", "Keep progress language softer and less streak-focused."],
-          ["large_text", "Larger text", "Increase readability throughout the tracker."],
-          ["reduced_motion", "Reduce animation", "Use less movement and celebration animation."],
-          ["high_contrast", "Higher contrast", "Increase separation between text and backgrounds."],
           ["simple_mode", "Simpler, quieter layout", "Reduce visual decisions, ambient theme effects, and extra decoration."],
           ["pattern_insights_enabled", "Show PlushInsights", "Private mood and energy pattern suggestions."],
-          ["colorblind_mode", "Colorblind-friendly colors", "Use cues that rely less on color alone."],
         ].map(([key, title, description]) => <ToggleRow key={key} checked={preferences[key]} onChange={(event) => updatePreference({ [key]: event.target.checked })} title={title} description={description} />)}
       </Card>
+      </details>
     </>
   );
 
