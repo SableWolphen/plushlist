@@ -87,6 +87,9 @@ export function ProgressPanel(props) {
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} />}
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
-    <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>
+    {/* Less on screen: the overview opens on the week, rings and routines; the numbers, patterns and month wait in one row. */}
+    {props.progressView === "overview"
+      ? <details className="pl-progress-extras"><summary>More progress</summary><div className="pl-progress-extras-body"><React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>
+      : <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>}
   </div>;
 }

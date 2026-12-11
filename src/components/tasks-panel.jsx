@@ -74,10 +74,6 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
           <div className="pl-task-page">
-            {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
-              <button type="button" onClick={() => { setTaskView("today"); setShowAllToday(true); setShowDoneToday(true); }}>✏️ Show all tasks</button>
-              <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
-            </div>}
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
               {[["today", "Today"], ["habits", "Habits"], ["later", "Later"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={taskView === id} onClick={() => setTaskView(id)}>{label}{id === "habits" ? ` (${trackerTasks.filter(task=>!task.archived_at && habitTypeForRow(task)!=="regular").length})` : ""}</button>)}
             </div>}
@@ -152,6 +148,12 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               })()}
             </section>
             {taskView === "habits" && <details className="pl-habit-tools"><summary>Goals, weekly review & routines · optional</summary><HabitStudio/></details>}
+          {/* Less on screen: the schedule shortcuts, starter packs and saved-task tools share one "More" row under the list. */}
+          <details className="pl-design-card pl-collection-details pl-plan-more"><summary>More: schedule, starter packs & saved tasks</summary>
+            {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
+              <button type="button" onClick={() => { setTaskView("today"); setShowAllToday(true); setShowDoneToday(true); }}>✏️ Show all tasks</button>
+              <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
+            </div>}
           <details className="pl-task-templates"><summary>Starter packs & import a list</summary>
           <div style={{ marginBottom: 14, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(103,65,122,.06), inset 0 1px 0 rgba(255,255,255,.9)" }}>
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#76558A)" }}>PICK A COZY SPOT</div>
@@ -342,6 +344,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             )}
           </div>
             </details>
+          </details>
           </div>
           </ToolPanel>
   );

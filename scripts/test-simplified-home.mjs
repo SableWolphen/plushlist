@@ -59,7 +59,7 @@ assert(styles.includes("@media(max-width:345px)"),"Small phones need a dedicated
 assert(care.includes("pl3-care-tools") && care.includes("Your trusted person"), "Care needs a clear four-action entry point and a way to your trusted person");
 assert(care.includes('onSupport={props.onOpenSupport}'), "Cozy Space retains access to the primary Guardian destination");
 assert(!care.includes('className="pl-companion-care-entry"'), "Care should not repeat a separate Guardian promotional card");
-assert(care.indexOf('className="pl-care-card"') < care.indexOf('>🧸 My Cozy Space</summary>'), "Care's actual help flow must precede advanced customization");
+assert(care.indexOf('className="pl-care-card"') < care.indexOf('>🧸 Your person & My Cozy Space</summary>'), "Care's actual help flow must precede advanced customization");
 assert(care.includes('<CareHistory {...props} />'), "Care history must remain private and reachable");
 assert(care.includes('<ExistingCarePanel {...props}'), "Calm, paths and sleep stay available");
 assert(progress.includes('label: "Overview"') && progress.includes('label: "My Story"') && progress.includes('label: "Care Areas"'), "Progress views should have plain-English labels");

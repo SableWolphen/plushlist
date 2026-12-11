@@ -279,14 +279,15 @@ function OpenCarePanel(props) {
         <button type="button" onClick={() => props.setCheckInPopupOpen?.(true)}><span className="pl3-care-tile pl3-tile-checkin" aria-hidden="true"><DesignIcon name="care"/></span><span><strong>Check in</strong><small>How are you feeling?</small></span></button>
         <button type="button" onClick={() => props.openTodayJournal?.()}><span className="pl3-care-tile pl3-tile-journal" aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal</strong><small>One line is enough</small></span></button>
       </section>
-      <section className="pl3-care-people" aria-label="Your people">
-        <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
-        <span className="pl3-care-people-copy"><strong>Your trusted person</strong><small>Guardian · share gentle updates with someone you choose</small></span>
-        <button type="button" onClick={() => props.onOpenSupport?.()}>Open</button>
-      </section>
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
-        <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
-        <div style={{ paddingTop: 8 }}>
+        <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 Your person & My Cozy Space</summary>
+        {/* Less on screen: your trusted person and the Cozy Space share one tap-to-open row. */}
+        <div style={{ paddingTop: 8, display: "grid", gap: 10 }}>
+        <section className="pl3-care-people" aria-label="Your people">
+          <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
+          <span className="pl3-care-people-copy"><strong>Your trusted person</strong><small>Guardian · share gentle updates with someone you choose</small></span>
+          <button type="button" onClick={() => props.onOpenSupport?.()}>Open</button>
+        </section>
           <CozySpace startOpen comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
         </div>
       </details>
