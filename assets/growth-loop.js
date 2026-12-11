@@ -237,6 +237,7 @@
 
   function showToast(title, body, actions) {
     removeToast();
+    document.getElementById("plushlife-mascot-reaction")?.classList.remove("is-visible");
     const toast = document.createElement("div");
     toast.id = "plushlife-growth-toast";
     toast.setAttribute("role", "status");
@@ -280,15 +281,15 @@
       firstSuccessEver: current.firstSuccessEver || new Date().toISOString(),
     });
 
+    // Only the first step of the day asks how it felt, and only when the app
+    // is not already showing something. Later steps get the small mascot
+    // note instead of a second, longer card.
+    if (count !== 1 || document.documentElement.dataset.plushlifePopup) return;
     const [title, body] = celebrationCopy(count);
-    if (count === 1) {
-      showToast(title, `${body} Did that step feel manageable?`, [
-        { label: "Yep", primary: true, action: () => { writeState({ lastFeedback: "manageable", lastFeedbackDate: today }); showToast("Nice.", "I’ll keep aiming for steps that feel doable.", [{ label: "Share this win", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]); } },
-        { label: "Too much", action: () => { writeState({ lastFeedback: "too_much", lastFeedbackDate: today }); showToast("Got you.", "I can make the next step smaller without erasing today’s progress.", [{ label: "Make next one Tiny", primary: true, action: makeNextEasier }, { label: "Not now", action: removeToast }]); } },
-      ]);
-      return;
-    }
-    if (count <= 3) showToast(title, body, [{ label: "Share week", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]);
+    showToast(title, `${body} Did that step feel manageable?`, [
+      { label: "Yep", primary: true, action: () => { writeState({ lastFeedback: "manageable", lastFeedbackDate: today }); showToast("Nice.", "I’ll keep aiming for steps that feel doable.", [{ label: "Share this win", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]); } },
+      { label: "Too much", action: () => { writeState({ lastFeedback: "too_much", lastFeedbackDate: today }); showToast("Got you.", "I can make the next step smaller without erasing today’s progress.", [{ label: "Make next one Tiny", primary: true, action: makeNextEasier }, { label: "Not now", action: removeToast }]); } },
+    ]);
   }
 
   // Count actual task completions only. Guardian settings checkboxes and generic

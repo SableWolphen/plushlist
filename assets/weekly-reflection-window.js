@@ -190,6 +190,13 @@
     if (shownThisSession) return;
     const now = new Date();
     if (!inReflectionWindow(now) || alreadySurfaced(now) || !hasEnoughHistory()) return;
+    // On Mondays "A new week begins" goes first. Until it has been handled,
+    // the look-back waits for a later visit (it stays available through Tuesday).
+    if (now.getDay() === 1) {
+      let kickoffDone = false;
+      try { kickoffDone = window.localStorage.getItem(`plushlife:weekly-kickoff-done:${localDateKey(mondayOfWeek(now))}`) === "1"; } catch (_error) {}
+      if (!kickoffDone) return;
+    }
     if (!findGrowthControl()) return;
     showWeeklyReflection(now);
   }
@@ -223,10 +230,14 @@
     if (checkTimer) window.clearTimeout(checkTimer);
     checkTimer = window.setTimeout(() => {
       checkTimer = null;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') || document.documentElement.dataset.plushlifePopup) {
         scheduleMaybeShow(1800);
         return;
       }
+      // If the app already showed one of its own pop-ups this visit (for
+      // example "A new week begins"), save the week for the next visit
+      // instead of showing a second card straight after it.
+      if (window.__plushlifeAutoPopupShownThisVisit) return;
       maybeShow();
     }, delay);
   }

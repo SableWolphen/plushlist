@@ -106,6 +106,7 @@ const TESTS = [
   "test-cozy-day-experience.mjs",
   "test-android-shortcuts.mjs",
   "test-storybook-home.mjs",
+  "test-popup-queue.mjs",
   "test-plush-guardian.mjs",
   "test-guardian-next.mjs",
   "test-guardian-2-navigation.mjs",
