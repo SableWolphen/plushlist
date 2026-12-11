@@ -323,7 +323,12 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
         var duplicateWindowMinutes = 45;
 
         for (var dayOffset = 0; dayOffset < 7; dayOffset += 1) {
-          for (var timeIndex = 0; timeIndex < times.length; timeIndex += 1) {
+          // Once today's essentials are done, today's general check-in
+          // reminders have nothing left to ask for, so they stay quiet.
+          // Tomorrow's reminders and task-specific ones are unaffected. The
+          // date is checked here so a reused recipe never silences a new day.
+          var skipGeneralToday = dayOffset === 0 && !!options.todayCompleteDate && options.todayCompleteDate === window.PlushLifeCare.localDateString(new Date());
+          for (var timeIndex = 0; timeIndex < times.length && !skipGeneralToday; timeIndex += 1) {
             var parts = String(times[timeIndex]).split(":").map(Number);
             if (parts.length !== 2 || parts.some(function (part) { return !Number.isFinite(part); })) continue;
             var at = new Date();
