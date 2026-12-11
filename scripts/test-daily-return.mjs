@@ -1,10 +1,11 @@
-// "See you tomorrow" card, reminder offer and quiet-after-done reminders.
+// "See you tomorrow" card, reminder offer, quiet-after-done reminders,
+// the evening note about tomorrow and the weekly story on Today.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { build } from "esbuild";
 import {
-  formatReminderTime, isQuietMinute, nextPlushReward, rewardHint, rewardLine,
+  formatReminderTime, isQuietMinute, isWeeklyStoryDay, nextPlushReward, rewardHint, rewardLine,
   shouldOfferReminder, suggestReminderTime,
 } from "../src/daily-return.mjs";
 
@@ -55,6 +56,12 @@ assert.equal(isQuietMinute(12 * 60, "21:30", "04:30"), false);
 assert.equal(formatReminderTime("19:30"), "7:30 PM");
 assert.equal(formatReminderTime("00:05"), "12:05 AM");
 
+// --- Weekly story days -----------------------------------------------------
+assert.equal(isWeeklyStoryDay("2026-12-13"), true, "Sunday shows the week on Today");
+assert.equal(isWeeklyStoryDay("2026-12-14"), true, "Monday shows the week on Today");
+assert.equal(isWeeklyStoryDay("2026-12-11"), false, "other days keep it in Looking ahead");
+assert.equal(isWeeklyStoryDay("not a date"), false);
+
 // --- Wiring ----------------------------------------------------------------
 const app = read("src/app-source.jsx");
 const home = read("src/components/storybook-home.jsx");
@@ -66,6 +73,9 @@ assert.match(app, /const enableNotifications = async \(patchOrEvent\)/);
 assert.ok(app.includes('!("nativeEvent" in patchOrEvent) && !("target" in patchOrEvent)'), "a Settings click event is never saved as preferences");
 assert.ok(home.includes("<SeeYouTomorrow") && home.includes('dayType !== "rest"'), "the card stays off rest days");
 assert.ok(home.includes("onEnableReminder={nursery ? undefined"), "no reminder offer in nursery mode");
+assert.ok(home.includes("weekStoryOnToday && <section"), "the weekly story gets its own card on Today");
+assert.ok(home.includes("hasWeeklyStory && !weekStoryOnToday && <section"), "the drawer never shows the week twice");
+assert.ok(app.includes('tomorrowFirstStep: tomorrowPreviewRows[0]?.label || ""'), "the reminder sync knows tomorrow's first step");
 assert.doesNotMatch(card.replace(/\/\/.*$/gm, ""), /streak|lose|miss(ed)? out|don't break|hurry/i, "no streak pressure or guilt wording");
 assert.match(card, /No thanks/);
 
@@ -106,6 +116,29 @@ assert.equal(finished.filter((n) => dayOf(n) === 12).length, 1, "tomorrow's remi
 const stale = await runScheduler({ todayCompleteDate: "2026-12-10" });
 assert.equal(stale.filter((n) => dayOf(n) === 11).length, 1, "yesterday's finished day never silences today");
 
+// --- Evening note about tomorrow --------------------------------------------
+const evening = { todayCompleteDate: "2026-12-11", tomorrowFirstStep: "Stretch", times: ["12:30", "18:30", "20:00"] };
+const done = await runScheduler(evening);
+const doneToday = done.filter((n) => dayOf(n) === 11);
+assert.equal(doneToday.length, 1, "a finished day keeps one evening note");
+assert.equal(doneToday[0].schedule.at.getHours(), 20, "it uses the latest evening slot");
+assert.equal(doneToday[0].title, "Tomorrow starts with one small thing");
+assert.match(doneToday[0].body, /First up tomorrow: Stretch/);
+assert.equal(doneToday[0].actionTypeId, undefined, "no Done or Skip buttons on a note about tomorrow");
+assert.doesNotMatch(doneToday[0].body, /streak|miss|lose|hurry/i);
+assert.equal(done.filter((n) => dayOf(n) === 12).length, 3, "tomorrow's reminders are unchanged");
+const notDone = await runScheduler({ ...evening, todayCompleteDate: "" });
+assert.equal(notDone.filter((n) => dayOf(n) === 11 && n.extra.eveningPreview).length, 0, "an unfinished day keeps its usual reminders");
+assert.equal(notDone.filter((n) => dayOf(n) === 11).length, 3);
+assert.equal((await runScheduler({ ...evening, times: ["12:30"] })).filter((n) => dayOf(n) === 11).length, 0, "no evening slot means no note");
+assert.equal((await runScheduler({ ...evening, times: ["22:00"] })).filter((n) => dayOf(n) === 11).length, 0, "quiet hours stay quiet");
+assert.equal((await runScheduler({ ...evening, tomorrowFirstStep: "" })).filter((n) => dayOf(n) === 11).length, 0, "nothing planned tomorrow means no note");
+assert.equal((await runScheduler({ ...evening, tomorrowNudges: true })).filter((n) => dayOf(n) === 11 && n.extra?.eveningPreview).length, 0, "the Guardian's own tomorrow nudge is never doubled");
+assert.equal((await runScheduler({ ...evening, restDates: ["2026-12-11"] })).filter((n) => dayOf(n) === 11).length, 0, "rest days stay quiet");
+const discreet = (await runScheduler({ ...evening, discreet: true })).filter((n) => dayOf(n) === 11);
+assert.equal(discreet.length, 1);
+assert.doesNotMatch(discreet[0].body, /Stretch/, "discreet notifications never show the task");
+
 // --- Render the card -------------------------------------------------------
 {
   const { createRequire } = await import("node:module");
@@ -134,4 +167,4 @@ assert.equal(stale.filter((n) => dayOf(n) === 11).length, 1, "yesterday's finish
   assert.equal(tree.root.findAll((node) => node.props.className === "pl3-return-offer").length, 0, "the offer closes once it worked");
 }
 
-console.log("See you tomorrow card, reminder offer and quiet-after-done reminder checks passed.");
+console.log("See you tomorrow card, reminder offer and quiet-after-done reminder, evening note and weekly story checks passed.");

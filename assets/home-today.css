@@ -70,3 +70,8 @@
 #main-content .pl3-return-actions button:focus-visible,#main-content .pl3-return-time input:focus-visible{outline:3px solid var(--sb-ink);outline-offset:2px}
 #main-content .pl3-return .pl3-return-message{margin:10px 0 0;font-weight:700}
 @media (prefers-reduced-motion:reduce){#main-content .pl3-return-bar>div{transition:none}}
+
+/* Weekly story on Today (Sundays and Mondays) */
+#main-content .pl3-week-today{padding:12px 14px}
+#main-content .pl3-week-today>h3{margin:0 0 8px;font:850 13px Nunito,system-ui;color:var(--sb-ink)}
+#main-content .pl3-week-today .pl-storybook-week-body{padding-bottom:2px}
