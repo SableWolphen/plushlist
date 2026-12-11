@@ -142,14 +142,16 @@ async function main() {
       tab.on("console", (message) => {
         if (message.type() !== "error") return;
         const text = message.text();
-        if (/websocket|realtime|Failed to load resource|net::ERR|ERR_NAME_NOT_RESOLVED/i.test(text)) return;
+        // Browser notices that are not app failures: the realtime socket (not answered
+        // locally), blocked loads, and a CSP directive browsers ignore in <meta>.
+        if (/websocket|realtime|Failed to load resource|net::ERR|ERR_NAME_NOT_RESOLVED|frame-ancestors/i.test(text)) return;
         errors.push(`console: ${text.slice(0, 300)}`);
       });
       const label = `${tour.name}/${page.name}`;
       try {
         await tab.goto(base + page.url, { waitUntil: "load", timeout: 45000 });
         await tab.waitForSelector('nav[aria-label="Main navigation"]', { timeout: 30000 });
-        if (page.click) await tab.getByRole("button", { name: page.click, exact: true }).first().click({ timeout: 10000 });
+        if (page.click) await tab.locator(`button[aria-label="${page.click}"]:visible, button:visible:text-is("${page.click}")`).first().click({ timeout: 10000 });
         await tab.waitForTimeout(2500);
         const crashed = await tab.getByText("Something went a little sideways").count();
         if (crashed) errors.push("crash screen shown");
