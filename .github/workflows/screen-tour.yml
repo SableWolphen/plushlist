@@ -45,14 +45,22 @@ jobs:
       - name: Visit every page
         run: node scripts/screen-tour.mjs www screen-tour
 
+      - name: Play everyday moments and count pop-ups
+        if: always()
+        run: node scripts/popup-tour.mjs www popup-tour
+
       - name: Show the results
         if: always()
-        run: test -f screen-tour/summary.md && cat screen-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          test -f screen-tour/summary.md && cat screen-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+          test -f popup-tour/summary.md && cat popup-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screen-tour
-          path: screen-tour/
+          path: |
+            screen-tour/
+            popup-tour/
           retention-days: 14
