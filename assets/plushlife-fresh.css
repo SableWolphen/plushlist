@@ -164,6 +164,16 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav button{flex:1 1 0!important;min-width:0!important;padding:8px 6px!important;font-size:13px!important;white-space:nowrap}
 
+/* One format for every screen: the same fold row, the same card heading and the same quiet caption wherever they appear. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-collection-details,.pl-care-library-door,#pl-care-cozy-space,.pl-progress-extras,.pl-growth-card,.pl-growth-fold)>summary{min-height:50px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px!important;font-weight:800!important;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-design-card,.pl-growth-card,.pl-glance-card)>h2{margin:0 0 8px!important;font-size:17px!important;font-weight:850!important;line-height:1.25!important;letter-spacing:-.01em;color:var(--pl-theme-ink)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-design-card,.pl-growth-card,.pl-glance-card)>h2+p{margin-top:0!important;font-size:13px!important;line-height:1.45!important;color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-card{border:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-related>.pl-settings-card{outline:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-workspace input[type="checkbox"]{accent-color:var(--pl-theme-accent)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-heading{min-height:0!important;padding:14px 16px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-settings-heading h1{font-size:24px!important;margin:0 0 4px!important}
+
 @media(prefers-reduced-motion:reduce){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-storybook-greeting,.pl-app-bottom-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
