@@ -72,7 +72,7 @@ if (fs.existsSync(manifestPath)) {
 
 if (fs.existsSync(providerPath)) {
   const provider = read(providerPath);
-  for (const theme of ["mint", "peach", "strawberry", "cloud", "garden"]) {
+  for (const theme of ["mint", "peach", "strawberry", "cloud", "garden", "ocean", "autumn", "snow", "lemonade"]) {
     const resource = path.join(ROOT, `android/app/src/main/res/drawable/plushlife_widget_${theme}.xml`);
     if (!fs.existsSync(resource) || !provider.includes(`R.drawable.plushlife_widget_${theme}`)) failures.push(`Widget is missing the ${theme} world treatment.`);
   }

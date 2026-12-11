@@ -56,4 +56,9 @@ for (const world of NEW_WORLDS) {
 }
 assert.match(app, /"--pl-theme-on-accent": activeThemePalette\.onAccent \|\|/, "Button text must follow the theme's own color");
 assert.match(widget, /"galaxy"\.equals\(theme\)/, "Galaxy uses the night home-screen widget");
+for (const world of ["ocean", "autumn", "snow", "lemonade"]) {
+  assert.ok(widget.includes(`"${world}".equals(theme) ? R.drawable.plushlife_widget_${world}`), `${world} has its own home-screen widget`);
+  assert.ok(fs.existsSync(`android/app/src/main/res/drawable/plushlife_widget_${world}.xml`), `${world} widget background ships`);
+  assert.ok(scenery.length && fs.readFileSync("assets/plushlife-ui.css", "utf8").includes(`#main-content.appearance-${world}:not(.dino-theme):not(.baby-mode) .pl-home-hero{`), `${world} has its own Home sky`);
+}
 console.log("New theme worlds (Ocean, Autumn, Snow Day, Galaxy, Lemonade) are complete and readable.");
