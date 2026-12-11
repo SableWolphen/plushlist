@@ -109,7 +109,27 @@ function answerSupabase(route, data) {
     const table = url.pathname.split("/")[3];
     const single = (request.headers().accept || "").includes("vnd.pgrst.object");
     if (method === "GET" || method === "HEAD") {
-      const rows = data[table] || [];
+      // Apply the simple filters the app uses (eq, neq, gte, lte, gt, lt, in), so a
+      // request for today's row gets today's row.
+      const rows = (data[table] || []).filter((row) => {
+        for (const [column, rule] of url.searchParams) {
+          if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(column)) continue;
+          const match = /^(eq|neq|gte|lte|gt|lt|in|is)\.(.*)$/.exec(rule);
+          if (!match || !(column in row)) continue;
+          const [, op, raw] = match;
+          const value = row[column] == null ? null : String(row[column]);
+          if (op === "eq" && value !== raw) return false;
+          if (op === "neq" && value === raw) return false;
+          if (op === "gte" && !(value >= raw)) return false;
+          if (op === "lte" && !(value <= raw)) return false;
+          if (op === "gt" && !(value > raw)) return false;
+          if (op === "lt" && !(value < raw)) return false;
+          if (op === "in" && !raw.replace(/^\(|\)$/g, "").split(",").map((v) => v.replace(/^"|"$/g, "")).includes(value)) return false;
+          if (op === "is" && raw === "null" && value !== null) return false;
+        }
+        return true;
+      });
+      if (single && !rows[0] && !(request.headers().accept || "").includes("nulls=stripped")) (data.__misses ||= []).push(`${method} ${table}?${url.searchParams}`.slice(0, 160));
       return single ? (rows[0] ? json(rows[0]) : json({ message: "no rows" }, 406)) : json(rows);
     }
     let body = [];
@@ -129,6 +149,7 @@ function answerSupabase(route, data) {
     }
     return single ? json(rows[0] || {}, 201) : json(rows, 201);
   }
+  (data.__misses ||= []).push(`${method} ${url.pathname}`);
   return json({}, 404);
 }
 
@@ -252,7 +273,7 @@ async function main() {
       await tab.screenshot({ path: path.join(OUT, `${name}-failed.png`) }).catch(() => {});
     }
     for (const error of errors) problems.push(`${name}: ${error}`);
-    report.push({ scenario: name, at, endText, maxPopupsAtOnce: maxAtOnce, problems: errors, timeline, everythingSeen: [...seen.values()] });
+    report.push({ scenario: name, at, endText, unanswered: [...new Set(data.__misses || [])].slice(0, 12), maxPopupsAtOnce: maxAtOnce, problems: errors, timeline, everythingSeen: [...seen.values()] });
     await context.close();
   }
 
@@ -335,6 +356,7 @@ async function main() {
       for (const text of t.texts || []) lines.push(`  - ${text}`);
     }
     if (r.endText) lines.push(`- Screen at the end: ${r.endText}`);
+    if (r.unanswered?.length) lines.push(`- Requests with no pretend answer: ${r.unanswered.join("; ")}`);
     for (const p of r.problems) lines.push(`- ⚠️ ${p}`);
     lines.push("");
   }
