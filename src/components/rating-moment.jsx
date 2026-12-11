@@ -24,10 +24,20 @@ export function RatingMoment({ completedCount = 0 }) {
     setState(next);
     try { window.localStorage.setItem(RATING_PROMPT_KEY, JSON.stringify(next)); } catch (_error) {}
   };
-  const rate = () => {
-    save({ rated: true, ratedAt: new Date().toISOString() });
+  const openPlayPage = () => {
     try { window.open(PLAY_STORE_URL, "_blank", "noopener,noreferrer"); }
     catch (_error) { window.location.href = PLAY_STORE_URL; }
+  };
+  // Google's own rating sheet opens on top of PlushLife, so people can rate
+  // in two taps without leaving the app. Builds without the PlayExtras
+  // plugin, or a sheet Google declines to show, fall back to the Play page.
+  const rate = async () => {
+    save({ rated: true, ratedAt: new Date().toISOString() });
+    const native = window.Capacitor?.Plugins?.PlayExtras;
+    if (native && typeof native.requestReview === "function") {
+      try { await native.requestReview(); return; } catch (_error) {}
+    }
+    openPlayPage();
   };
   const later = () => save({ ...state, dismissedUntil: now + (30 * 24 * 60 * 60 * 1000) });
 

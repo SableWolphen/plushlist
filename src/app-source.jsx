@@ -4428,13 +4428,49 @@ function GlowUpTracker() {
   useEffect(() => {
     if (!window.Capacitor?.isNativePlatform?.() || !user) return;
     const handler = () => {
+      const quiet = window.__plushlifeQuietPushRegister === true;
+      window.__plushlifeQuietPushRegister = false;
       saveNativePushToken(window.__plushlifeNativePushToken).then((ok) => {
-        if (ok) setSettingsMessage("Notifications are enabled on this device ✨");
+        if (ok && !quiet) setSettingsMessage("Notifications are enabled on this device ✨");
       });
     };
     document.addEventListener("plushlife-native-push-token", handler);
     return () => document.removeEventListener("plushlife-native-push-token", handler);
   }, [user?.id]);
+
+  // Reconnect this device for reminders whenever someone who already turned
+  // them on opens the app. The phone's push address was only saved at the
+  // moment reminders were first switched on, and signing out deletes it, so
+  // after signing in again, a reinstall or a token refresh the server had no
+  // way left to reach the phone. Registering again asks for no permission
+  // (that stays in the reminder settings); it just hands back the phone's
+  // current address, which the listener above saves without a message.
+  useEffect(() => {
+    if (!user || !preferences.notifications_enabled) return;
+    if (window.Capacitor?.isNativePlatform?.()) {
+      const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+      if (window.__plushlifeNativePushToken) saveNativePushToken(window.__plushlifeNativePushToken);
+      window.__plushlifeQuietPushRegister = true;
+      try { Promise.resolve(PushNotifications?.register?.()).catch(() => {}); } catch (_error) {}
+      return;
+    }
+    if (!("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") return;
+    (async () => {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager?.getSubscription();
+        if (!subscription) return;
+        const subscriptionJson = subscription.toJSON();
+        await supabase.from("push_subscriptions").upsert({
+          user_id: user.id,
+          endpoint: subscription.endpoint,
+          p256dh: subscriptionJson.keys?.p256dh,
+          auth: subscriptionJson.keys?.auth,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "endpoint" });
+      } catch (_error) {}
+    })();
+  }, [user?.id, preferences.notifications_enabled]);
 
   // The WebView's content loads live from GitHub Pages regardless of which
   // native build is installed, so it has no way on its own to say which

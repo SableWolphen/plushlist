@@ -11,7 +11,16 @@
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;
-export const PLUSH_APP_URL = "https://sablewolphen.github.io/plushlist/";
+// Shares point to the Google Play listing so a friend can install PlushLife
+// in one tap. The utm tags let Play Console show installs that came from
+// shares and invites, and they carry nothing about the person sharing.
+export const PLUSH_PLAY_URL = "https://play.google.com/store/apps/details?id=com.PlushLife";
+export const PLUSH_APP_URL = `${PLUSH_PLAY_URL}&utm_source=plushlife_share&utm_medium=share_card`;
+export const PLUSH_INVITE_URL = `${PLUSH_PLAY_URL}&utm_source=plushlife_invite&utm_medium=invite`;
+
+export function buildInviteText() {
+  return `I've been using PlushLife, a gentle habit tracker that bends to the kind of day you're having. Tiny days count too. 💜\n${PLUSH_INVITE_URL}`;
+}
 
 const FONT_STACK = `"Nunito","Arial Rounded MT Bold",system-ui,-apple-system,"Segoe UI",sans-serif`;
 
@@ -322,4 +331,28 @@ export async function copyText(text) {
   } catch (_error) {
     return false;
   }
+}
+
+// Opens the phone's own share sheet with plain text. Inside the Android app
+// the WebView has no Web Share API, so this uses PlushLife's small native
+// PlayExtras plugin when the installed build has it, then the Web Share API,
+// then copies the text. Returns "shared", "copied", "dismissed" or "failed".
+export async function shareText({ text, title = "PlushLife" } = {}) {
+  const value = String(text || "");
+  try {
+    const native = typeof window !== "undefined" ? window.Capacitor?.Plugins?.PlayExtras : null;
+    if (native && typeof native.shareText === "function") {
+      await native.shareText({ text: value, title });
+      return "shared";
+    }
+  } catch (_error) {}
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      await navigator.share({ title, text: value });
+      return "shared";
+    }
+  } catch (error) {
+    if (error && (error.name === "AbortError" || error.name === "NotAllowedError")) return "dismissed";
+  }
+  return (await copyText(value)) ? "copied" : "failed";
 }
