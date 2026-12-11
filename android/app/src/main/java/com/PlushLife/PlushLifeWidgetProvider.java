@@ -120,7 +120,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.plushlife_widget);
 
         String theme = prefs.getString("theme", "soft");
-        boolean night = "twilight".equals(theme) || "baby-night".equals(theme);
+        boolean night = "twilight".equals(theme) || "baby-night".equals(theme) || "galaxy".equals(theme);
         int background = night ? R.drawable.plushlife_widget_night
             : "dino".equals(theme) ? R.drawable.plushlife_widget_dino
             : "baby".equals(theme) ? R.drawable.plushlife_widget_nursery

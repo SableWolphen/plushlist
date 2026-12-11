@@ -24,6 +24,11 @@
 #main-content[data-pl-world="baby"]{--world-haze:#f6d8f1;--world-spark:#dac5f266}
 #main-content[data-pl-world="twilight"]{--world-haze:#363256;--world-spark:#61578c88}
 #main-content[data-pl-world="baby-night"]{--world-haze:#3b315a;--world-spark:#775f9388}
+#main-content[data-pl-world="ocean"]{--world-haze:#c9ecee;--world-spark:#f2b8a566}
+#main-content[data-pl-world="autumn"]{--world-haze:#f6d6b4;--world-spark:#d9895566}
+#main-content[data-pl-world="snow"]{--world-haze:#dde8f6;--world-spark:#e3a3b466}
+#main-content[data-pl-world="galaxy"]{--world-haze:#2a2456;--world-spark:#4f8f9a88}
+#main-content[data-pl-world="lemonade"]{--world-haze:#fdeeb0;--world-spark:#b8dba866}
 /* Gentle illustrated scenery in existing banners; keep foreground unobstructed. */
 #main-content .pl-storybook-banner{
   background-image:
@@ -86,6 +91,21 @@
 #main-content[data-pl-world="garden"] .pl-storybook-banner{
   background-image:radial-gradient(circle at 64% 16%,#fffbe0 0 13px,transparent 15px),radial-gradient(ellipse 82% 45% at 50% 110%,#b4cc99 0 64%,transparent 66%),linear-gradient(150deg,#f2edca,var(--sb-sky2))!important;
 }
+#main-content[data-pl-world="ocean"] .pl-storybook-banner{
+  background-image:radial-gradient(circle at 78% 18%,#fff4dc 0 13px,transparent 15px),radial-gradient(ellipse 82% 43% at 50% 110%,#7fc3c9 0 64%,transparent 66%),linear-gradient(150deg,#d6f1f2,var(--sb-sky2))!important;
+}
+#main-content[data-pl-world="autumn"] .pl-storybook-banner{
+  background-image:radial-gradient(circle at 78% 18%,#ffe7b8 0 13px,transparent 15px),radial-gradient(ellipse 82% 43% at 50% 110%,#d9925e 0 64%,transparent 66%),linear-gradient(150deg,#f9dfc4,var(--sb-sky2))!important;
+}
+#main-content[data-pl-world="snow"] .pl-storybook-banner{
+  background-image:radial-gradient(circle at 78% 18%,#ffffff 0 13px,transparent 15px),radial-gradient(ellipse 82% 43% at 50% 110%,#c8d8ec 0 64%,transparent 66%),linear-gradient(150deg,#e6eef8,var(--sb-sky2))!important;
+}
+#main-content[data-pl-world="galaxy"] .pl-storybook-banner{
+  background-image:radial-gradient(circle at 78% 18%,#f7a6d6 0 13px,transparent 15px),radial-gradient(ellipse 82% 43% at 50% 110%,#4a3c8f 0 64%,transparent 66%),linear-gradient(150deg,#2a2456,var(--sb-sky2))!important;
+}
+#main-content[data-pl-world="lemonade"] .pl-storybook-banner{
+  background-image:radial-gradient(circle at 78% 18%,#fffbe0 0 13px,transparent 15px),radial-gradient(ellipse 82% 43% at 50% 110%,#f2d36a 0 64%,transparent 66%),linear-gradient(150deg,#fff1bf,var(--sb-sky2))!important;
+}
 
 /* v2: quiet world canvas — no checkerboard, grids, polka-dot wallpapers or tiled backgrounds.
    Let each illustrated storybook banner provide the scenery; preserve legible task surfaces. */
@@ -111,6 +131,11 @@ body:has(#main-content[data-pl-world]){
 #main-content[data-pl-world="baby"]{--pl-world-top:#f9e8f4;--pl-world-bottom:#fffafd}
 #main-content[data-pl-world="twilight"]{--pl-world-top:#23203b;--pl-world-bottom:#312b49}
 #main-content[data-pl-world="baby-night"]{--pl-world-top:#302742;--pl-world-bottom:#3b3050}
+#main-content[data-pl-world="ocean"]{--pl-world-top:#e3f3f5;--pl-world-bottom:#f8fcfc}
+#main-content[data-pl-world="autumn"]{--pl-world-top:#f8e6d4;--pl-world-bottom:#fdf8f2}
+#main-content[data-pl-world="snow"]{--pl-world-top:#e8eff8;--pl-world-bottom:#fafcfe}
+#main-content[data-pl-world="galaxy"]{--pl-world-top:#1b1838;--pl-world-bottom:#27214a}
+#main-content[data-pl-world="lemonade"]{--pl-world-top:#fff3cf;--pl-world-bottom:#fffdf5}
 #main-content[data-pl-world] .pl-storybook-banner{
   box-shadow:0 10px 24px color-mix(in srgb,var(--pl-theme-ink) 8%,transparent);
 }

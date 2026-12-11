@@ -45,7 +45,7 @@ for (const [world, palette] of Object.entries(worlds)) {
       assert.ok(contrast(palette[text], palette[background]) >= 4.5, `${world}: ${text} must be readable on ${background}`);
     }
   }
-  const buttonText = ['twilight', 'baby-night'].includes(world) ? '#29223E' : '#FFFFFF';
+  const buttonText = palette.onAccent || (['twilight', 'baby-night'].includes(world) ? '#29223E' : '#FFFFFF');
   assert.ok(contrast(buttonText, palette.accent) >= 4.5, `${world}: primary button text must be readable`);
 }
 console.log('Figma worlds regression checks passed: date routing, offline assets, and readable theme contrast.');

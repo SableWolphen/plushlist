@@ -6583,7 +6583,7 @@ function GlowUpTracker() {
       padding: "max(24px, var(--pl-safe-top,0px)) max(16px, var(--pl-safe-right,0px)) max(48px, var(--pl-safe-bottom,0px)) max(16px, var(--pl-safe-left,0px))",
       position: "relative",
       isolation: "isolate",
-      "--pl-theme-on-accent": ["twilight", "baby-night"].includes(paletteWorld) ? "#29223E" : "#FFFFFF",
+      "--pl-theme-on-accent": activeThemePalette.onAccent || (["twilight", "baby-night"].includes(paletteWorld) ? "#29223E" : "#FFFFFF"),
       "--pl-theme-bg": activeThemePalette.background,
       "--pl-theme-accent": activeThemePalette.accent,
       "--pl-theme-accent-2": activeThemePalette.accent2 || activeThemePalette.accent,
