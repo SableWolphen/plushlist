@@ -1,0 +1,58 @@
+name: Screen tour
+
+# Opens every main page on a phone-sized screen, signed in as a pretend account
+# whose data is answered locally (nothing is sent to the real database), in a
+# few worlds, light and dark. Fails when a page crashes, throws an error, or
+# scrolls sideways. Screenshots are saved with every run for a quick look.
+
+on:
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-tour-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    name: Signed-in screens on a phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app
+        run: npm run web:sync
+
+      - name: Install the browser for the tour
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Visit every page
+        run: node scripts/screen-tour.mjs www screen-tour
+
+      - name: Show the results
+        if: always()
+        run: test -f screen-tour/summary.md && cat screen-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-tour
+          path: screen-tour/
+          retention-days: 14
