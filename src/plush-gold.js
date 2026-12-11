@@ -1,22 +1,42 @@
 export const PLUSH_GOLD_ACCESS_MODE = "free_preview";
 export const PLUSH_GOLD_BILLING_ENABLED = false;
 
+// tier "plus": part of PlushLife Plus once buying is switched on.
+// tier "free": stays free for everyone, always. Guardian help, comeback help
+// after a slip and history protection are support, so they are never sold.
 export const PLUSH_GOLD_FEATURES = Object.freeze({
-  advanced_growth_insights: { label: "Advanced PlushGrowth insights", status: "available" },
-  smart_next_step: { label: "Smarter Next Step", status: "available" },
-  adaptive_habit_coaching: { label: "Adaptive habit coaching", status: "available" },
-  advanced_reminders: { label: "Advanced reminder intelligence", status: "available" },
-  habit_experiments: { label: "Habit experiments", status: "available" },
-  recovery_intelligence: { label: "Recovery & comeback intelligence", status: "available" },
-  expanded_growth_history: { label: "Expanded PlushGrowth history", status: "available" },
-  guided_gold_paths: { label: "Gold guided PlushPaths", status: "available" },
-  multiple_focus_habits: { label: "Multiple Focus Habits / focus cycles", status: "reserved" },
-  advanced_planning: { label: "Advanced planning", status: "available" },
-  guardian_together: { label: "Do It Together with a Guardian", status: "available" },
-  advanced_personalization: { label: "Advanced personalization controls", status: "reserved" },
-  priority_history_protection: { label: "Enhanced sync & history protection", status: "available" },
-  gold_reports: { label: "Gold reports", status: "reserved" },
+  advanced_growth_insights: { label: "Advanced PlushGrowth insights", status: "available", tier: "plus" },
+  smart_next_step: { label: "Smarter Next Step", status: "available", tier: "plus" },
+  adaptive_habit_coaching: { label: "Adaptive habit coaching", status: "available", tier: "plus" },
+  advanced_reminders: { label: "Advanced reminder intelligence", status: "available", tier: "plus" },
+  habit_experiments: { label: "Habit experiments", status: "available", tier: "plus" },
+  recovery_intelligence: { label: "Recovery & comeback intelligence", status: "available", tier: "free" },
+  expanded_growth_history: { label: "Expanded PlushGrowth history", status: "available", tier: "plus" },
+  guided_gold_paths: { label: "Gold guided PlushPaths", status: "available", tier: "plus" },
+  multiple_focus_habits: { label: "Multiple Focus Habits / focus cycles", status: "reserved", tier: "plus" },
+  advanced_planning: { label: "Advanced planning", status: "available", tier: "plus" },
+  guardian_together: { label: "Do It Together with a Guardian", status: "available", tier: "free" },
+  advanced_personalization: { label: "Advanced personalization controls", status: "reserved", tier: "plus" },
+  priority_history_protection: { label: "Enhanced sync & history protection", status: "available", tier: "free" },
+  gold_reports: { label: "Gold reports", status: "reserved", tier: "plus" },
 });
+
+// Accounts created before this moment are founding members and keep Plus free.
+// Set it to the launch time (ISO string) in the same change that switches
+// buying on. While it is null nobody counts as a founding member, which does
+// not matter because free_preview unlocks everything for everyone.
+export const PLUS_FOUNDING_MEMBER_CUTOFF = null;
+
+export function isFoundingMember(accountCreatedAt, cutoff = PLUS_FOUNDING_MEMBER_CUTOFF) {
+  if (!cutoff || !accountCreatedAt) return false;
+  const created = Date.parse(accountCreatedAt);
+  const limit = Date.parse(cutoff);
+  return Number.isFinite(created) && Number.isFinite(limit) && created < limit;
+}
+
+export function goldFeatureTier(featureId) {
+  return PLUSH_GOLD_FEATURES[featureId]?.tier || "unknown";
+}
 
 // During the preview every Gold capability remains unlocked for everyone.
 // A future billing implementation should replace the entitlement resolver,
@@ -25,9 +45,16 @@ export function hasGoldAccess() {
   return PLUSH_GOLD_ACCESS_MODE === "free_preview" || PLUSH_GOLD_ACCESS_MODE === "included";
 }
 
-export function hasGoldFeature(featureId) {
-  if (!PLUSH_GOLD_FEATURES[featureId]) return false;
-  return hasGoldAccess();
+// access: { plan, accountCreatedAt } once components pass it. Free-tier
+// features are always on; Plus features need the preview, a verified
+// PlushLife Plus plan, or a founding-member account.
+export function hasGoldFeature(featureId, access = {}) {
+  const feature = PLUSH_GOLD_FEATURES[featureId];
+  if (!feature) return false;
+  if (feature.tier === "free") return true;
+  if (hasGoldAccess()) return true;
+  if (access?.plan === "plushplus") return true;
+  return isFoundingMember(access?.accountCreatedAt);
 }
 
 export function goldFeatureStatus(featureId) {
@@ -39,6 +66,7 @@ export function goldPreviewSummary() {
     accessMode: PLUSH_GOLD_ACCESS_MODE,
     billingEnabled: PLUSH_GOLD_BILLING_ENABLED,
     unlocked: hasGoldAccess(),
+    foundingMemberCutoff: PLUS_FOUNDING_MEMBER_CUTOFF,
     features: Object.entries(PLUSH_GOLD_FEATURES).map(([id, value]) => ({ id, ...value })),
   };
 }

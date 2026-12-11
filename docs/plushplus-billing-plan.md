@@ -1,81 +1,105 @@
-# Future Google Play Billing connection plan
+# PlushLife Plus: Google Play subscription
 
-**Status: not active.** PlushLife does not integrate or activate real
-purchases today. `BILLING_ENABLED` and `PAYWALLS_ENABLED` are both `false`
-in `index.html`, `PLUSH_ENFORCE_ENTITLEMENTS` is `false`, and no purchase
-UI, pricing, trial, or locked-feature indicator exists anywhere in the app.
-Every real account currently gets full access to every feature. This
-document describes how the pieces already in the repo would connect *if
-and when* billing is turned on later — it is not a task list to build now.
+**Status: built, switched off.** The pieces below can sell a PlushLife Plus
+subscription through Google Play, but buying stays closed until three
+switches are turned on together (see "Turning buying on"). With the switches
+off, the Plus screen still says "Purchases aren't open yet", every billing
+method rejects, and the server function answers "not open". Everything in the
+app stays unlocked for everyone.
 
-## The pieces that already exist (inert, groundwork only)
+## What exists
 
-1. **`assets/entitlements.js`** — the single place that answers "does this
-   plan include this feature?" (`PLUSH_PLANS`, `PLUSH_FEATURE_FLAGS`,
-   `PLAN_FEATURES`, `hasPlushFeature(featureKey, context)`). Right now every
-   caller either omits `context` or passes `enforced: false`, so it always
-   returns `true`. Tested in `scripts/test-entitlements.js`.
-2. **`index.html`'s `GooglePlayBillingProvider`** — a `BillingProvider`-shaped
-   object (`getProducts`, `purchase`, `restorePurchases`,
-   `getSubscriptionStatus`, `manageSubscription`) whose methods currently
-   throw or return `null`. `getBillingProvider()` is the single lookup point
-   the rest of the app would call through, so a future Apple StoreKit
-   provider can be added without touching call sites.
-3. **`database/entitlements.sql`** — the `entitlements` table, already live
-   in Supabase with 0 rows. Stores one row per verified purchase: provider,
-   platform, product ID, status, timestamps. RLS restricts writes to
-   `service_role` only (i.e. a trusted server-side path) and reads to the
-   owning user's own row.
-4. **Product ID placeholders** — `BILLING_PRODUCT_IDS` in `index.html` holds
-   `plushplus_monthly` / `plushplus_yearly` as placeholder strings only.
-   **These products do not exist in Google Play Console and must not be
-   created there until explicitly approved.** No price is hardcoded
-   anywhere in the app; Play Console (or App Store Connect) remains the
-   source of truth for price whenever billing goes live.
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Android plugin | `android/app/src/main/java/com/PlushLife/PlushBillingPlugin.java` | Opens Google Play's own purchase sheet, lists the plans and Play's local prices, reads the subscriptions on this phone, opens Play's subscription settings. Never acknowledges a purchase itself. |
+| Play Billing Library | `android/app/build.gradle` (`playBillingVersion` in `android/variables.gradle`) | Google's library. It adds Play's `com.android.vending.BILLING` permission to the merged manifest. |
+| App billing layer | `assets/plush-billing.js` | Calls the plugin, tags each purchase with a SHA-256 hash of the account id, sends the purchase token to the server, and reports success only after the server confirms it. Switch: `PLUS_BILLING_ENABLED`. |
+| Plus screen | `src/components/plus-purchase-panel.jsx`, shown by `plush-gold-preview.jsx` | Monthly and yearly buttons with Play's price, Restore purchase, Manage subscription. Shown only when `PLUSH_GOLD_BILLING_ENABLED` is true. |
+| Server check | `supabase/functions/verify-play-subscription/` | Asks the Google Play Developer API about the token, checks it is `plushlife_plus` and belongs to the signed-in account, writes `public.entitlements` with the service role, and acknowledges the purchase. Switch: secret `PLUS_BILLING_ENABLED`. |
+| Rules | `supabase/functions/_shared/play-subscription-rules.mjs`, `src/subscription-policy.mjs` | Which Play states count as paid (active, grace period, cancelled-but-not-yet-expired) and turning entitlement rows into a plan. Tested in `scripts/test-play-subscription-rules.mjs`. |
+| Purchase records | `public.entitlements` (already live) | Only the server can write it; each person can read only their own rows. No schema change was needed. |
 
-## How they'd connect, in order, once approved
+A purchase the server never confirms is not acknowledged, so Google refunds
+it automatically after 3 days. Nobody can be charged for Plus they didn't get.
 
-1. **Create the real products in Play Console** (subscription, not a
-   one-time or lifetime purchase — see the monetization restrictions in
-   the naming registry / project conventions), matching the
-   `BILLING_PRODUCT_IDS` values or updated ones agreed on at that time.
-2. **Implement `GooglePlayBillingProvider`'s methods for real**, backed by
-   the Google Play Billing Library on the Android side (a native Capacitor
-   plugin, similar in shape to the existing `WidgetBridgePlugin` /
-   `BuildInfoPlugin`), bridged back to this provider object.
-3. **Server-side purchase verification**: a Supabase Edge Function (not a
-   client call) verifies each purchase/renewal against the Google Play
-   Developer API and writes the corresponding row into `entitlements` using
-   the service role. The client never writes its own "I paid" row — that's
-   why the table's RLS has no client insert/update policy today.
-4. **`getSubscriptionStatus()`** starts reading the caller's own row from
-   `entitlements` (already permitted by RLS) instead of returning `null`.
-5. **A real `plan` gets computed** from that row (e.g. `active` +
-   `product_id` → `PLUSH_PLANS.PLUSHPLUS` or `PLUSHFAMILY`) and passed into
-   `hasPlushFeature(featureKey, { enforced: true, plan })` at whatever UI
-   points are chosen to gate. Flipping `PLUSH_ENFORCE_ENTITLEMENTS` to
-   `true` (or removing it in favor of always passing real `enforced`
-   values) is the actual "turn gating on" moment — a single, deliberate,
-   reviewable change, not something that happens implicitly.
-6. **Apple StoreKit**, when built, implements the same `BillingProvider`
-   shape as a sibling to `GooglePlayBillingProvider`, selected by
-   `getBillingProvider()` based on platform, and writes into the same
-   `entitlements` table with `provider: 'apple_app_store'` — so a user who
-   purchased on one platform is recognized on the other without being asked
-   to pay twice.
+## Product IDs (must match Play Console exactly)
 
-## What this phase deliberately does NOT do
+- Subscription product ID: `plushlife_plus`
+- Base plan `plus-monthly`: auto-renewing, every 1 month
+- Base plan `plus-yearly`: auto-renewing, every 1 year
 
-- Does not create `plushplus_monthly` / `plushplus_yearly` (or any) real
-  products in Play Console.
-- Does not implement any of `GooglePlayBillingProvider`'s methods for real.
-- Does not add any purchase, upgrade, pricing, trial, or locked-feature UI.
-- Does not flip `BILLING_ENABLED`, `PAYWALLS_ENABLED`, or
-  `PLUSH_ENFORCE_ENTITLEMENTS` to `true`.
-- Does not touch the separate, already-inert `SUPPORTER_FEATURES_ENABLED` /
-  `FREE_TASK_LIMIT_PER_DAY` mechanism from earlier groundwork — it stays
-  off, and is a separate decision from PlushPlus if it's ever revisited.
+Prices are set only in Play Console; the app shows whatever Play returns.
 
-No user can be charged as a result of anything in this document or the
-current codebase — there is no code path anywhere that can initiate a real
-purchase today.
+## Owner steps in Play Console and Google Cloud
+
+1. **Payments profile:** Play Console > Settings > Payments profile. Link or
+   create a payments profile with the bank account for payouts and tax
+   details (US: W-9 information). Play won't allow paid products without it.
+2. **Create the subscription:** Monetize with Play > Products > Subscriptions >
+   Create subscription with ID `plushlife_plus`, then add the two base plans
+   above and set prices. Activate the base plans.
+3. **License testers:** Settings > License testing. Add the Google account on
+   the test phone so test purchases are never charged.
+4. **Service account for the server check:** in Google Cloud, create a service
+   account and a JSON key. In Play Console > Users and permissions, invite the
+   service account's email and give it "View financial data" and "Manage
+   orders and subscriptions" for PlushLife.
+5. **Supabase secrets:** set `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (the key file's
+   contents) on the PlushList project. Never commit the key.
+6. **Data safety form:** App content > Data safety. Add "Purchase history"
+   (collected, not shared, used for app functionality).
+
+## Before turning buying on
+
+- Pass each person's plan and account creation time into `hasGoldFeature`
+  where Plus features are used (today the calls pass nothing, which is fine
+  only while `PLUSH_GOLD_ACCESS_MODE = "free_preview"` unlocks everything).
+- Publish the price, renewal, cancellation and refund terms in `legal.html`
+  and the account-deletion page (deleting an account does not cancel a Play
+  subscription; people cancel in Google Play).
+- Ship an Android build that contains the plugin (web changes go live
+  through Pages, native code only through a Play release).
+- Deploy `verify-play-subscription` to Supabase.
+- Test with a license tester: buy monthly, buy yearly, cancel, restore on a
+  second phone, let a test subscription lapse.
+
+## Which features are in Plus
+
+Set by `tier` in `src/plush-gold.js`. Everyday care stays free.
+
+| In Plus | Stays free for everyone |
+| --- | --- |
+| Advanced PlushGrowth insights and longer history | Tasks, routines, habits, Focus Habit, Today |
+| Smarter Next Step and adaptive coaching | Check-ins, basic reminders, basic progress |
+| Smarter reminders | Care tools, Baby Mode, Low Screen Time, accessibility |
+| Habit experiments | Comeback help after a slip (`recovery_intelligence`) |
+| Advanced planning | Do It Together with a Guardian (`guardian_together`) |
+| Guided PlushPaths | Sync and history protection (`priority_history_protection`) |
+
+Reserved for later Plus work: multiple Focus Habits, advanced personalization,
+Plus reports.
+
+Founding members: every account created before Plus launches keeps Plus free.
+`PLUS_FOUNDING_MEMBER_CUTOFF` in `src/plush-gold.js` holds the launch time.
+
+## Turning buying on
+
+All of these, in one reviewed change:
+
+1. `PLUS_BILLING_ENABLED = true` in `assets/plush-billing.js`
+2. `PLUSH_GOLD_BILLING_ENABLED = true` in `src/plush-gold.js`
+3. Supabase secret `PLUS_BILLING_ENABLED=true` for `verify-play-subscription`
+4. `PLUS_FOUNDING_MEMBER_CUTOFF` set to the launch time, so everyone who
+   already has an account keeps Plus
+5. `PLUSH_GOLD_ACCESS_MODE` changed from `"free_preview"` to `"paid"`
+
+`test-plush-billing.js` and `test-product-quality.js` check that the first two
+are off, so turning them on also means updating those checks on purpose.
+
+## Later
+
+- Google Play real-time developer notifications (Pub/Sub) so renewals and
+  refunds update without the app asking. Today the app rechecks through
+  Restore and the server's `refresh` action.
+- Apple StoreKit, using the same `BillingProvider` shape and the same
+  `entitlements` table.

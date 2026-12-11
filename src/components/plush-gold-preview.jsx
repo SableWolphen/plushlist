@@ -1,13 +1,15 @@
 import { PLUSH_GOLD_BILLING_ENABLED, PLUSH_GOLD_FEATURES } from '../plush-gold.js';
 import { ThemeScene } from './theme-world.jsx';
+// Loaded only when buying is switched on, so the Settings chunk stays small.
+const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
-  {id:'together',icon:'🤝',title:'Do It Together',text:'Plan little things with your Guardian and do them side by side.',steps:['Create a shared activity or task','Join it from either side','Track your own completion together']},
+  {id:'next',icon:'✨',title:'Smarter next step',text:'Get a next step and reminders that fit how your habits are going.',steps:['See one next step picked for today','Get reminders at times that suit you','Change or skip it any time']},
   {id:'try',icon:'🌱',title:'Find what works',text:'Try one change for seven days.',steps:['Choose one small change','Try it for 7 days','Keep it, change it, or drop it']},
   {id:'week',icon:'🌷',title:'Understand your week',text:'See your progress. Pick one adjustment.',steps:['See one simple weekly summary','Notice what helped','Choose one adjustment']},
 ];
 
-export function PlushGoldPreview(){
+export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
   const [preview,setPreview]=React.useState('');
   const tool=tools.find(item=>item.id===preview);
   return <section className="pl-plus-page pl-plus-simple" aria-label="PlushLife Plus plan">
@@ -40,11 +42,17 @@ export function PlushGoldPreview(){
             {tools.map(item=><button type="button" className="pl-plus-tool-row" key={item.id} onClick={()=>setPreview(item.id)} aria-label={"Try " + item.title.toLowerCase()}><span className="pl-plus-tool-icon" aria-hidden="true">{item.icon}</span><span><strong>{item.title}</strong><small>{item.text}</small></span><span aria-hidden="true">›</span></button>)}
           </div>
         </section>
-        <div className="pl-plus-availability">
-          <button type="button" className="pl-plus-purchase" disabled>Purchases aren’t open yet</button>
-          <p role="status">{PLUSH_GOLD_BILLING_ENABLED?'Billing is enabled.':'Everything remains unlocked. No payment needed.'}</p>
-        </div>
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday tasks and habits, calendar, reminders, care tools, Guardian support, privacy, backups, themes, and plush rewards.</p></details>
+        {PLUSH_GOLD_BILLING_ENABLED ? (
+          <React.Suspense fallback={<div className="pl-plus-availability"><p role="status">Loading plans…</p></div>}>
+            <PlusPurchasePanel user={user} supabaseClient={supabaseClient} />
+          </React.Suspense>
+        ) : (
+          <div className="pl-plus-availability">
+            <button type="button" className="pl-plus-purchase" disabled>Purchases aren’t open yet</button>
+            <p role="status">Everything remains unlocked. No payment needed.</p>
+          </div>
+        )}
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday tasks and habits, calendar, reminders, care tools, Guardian support and Do It Together, comeback help after a slip, privacy, backups, themes, and plush rewards.</p></details>
       </>
     )}
   </section>;

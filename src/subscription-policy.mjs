@@ -30,3 +30,27 @@ export function assertCheckoutReady(config) {
   if (missing.length) throw new Error("Checkout disabled: " + missing.join(", "));
   return true;
 }
+
+// Rows of public.entitlements are written only by the server after Google
+// confirms a purchase (supabase/functions/verify-play-subscription), so a
+// row counts as server-verified once it carries last_verified_at. This turns
+// a signed-in person's rows into the plan they have right now.
+const PRODUCT_PLANS = Object.freeze({ plushlife_plus: "plushplus" });
+export function planFromEntitlementRows(rows, now = Date.now()) {
+  if (!Array.isArray(rows)) return "free";
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const productId = String(row.product_id || "").split(":")[0];
+    const record = {
+      provider: row.provider,
+      plan: PRODUCT_PLANS[productId] || null,
+      status: row.status,
+      serverVerified: typeof row.last_verified_at === "string",
+      verifiedAt: row.last_verified_at,
+      expiresAt: row.expires_at ?? null,
+    };
+    const plan = resolveServerEntitlement(record, now);
+    if (plan !== "free") return plan;
+  }
+  return "free";
+}
