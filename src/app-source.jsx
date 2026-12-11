@@ -3043,7 +3043,7 @@ function GlowUpTracker() {
       window.requestAnimationFrame(() => newTaskNameInputRef.current?.focus());
       return;
     }
-    const newTaskProblem = taskMinutesProblem(newTaskEstimatedMinutes) || taskDatesProblem(newTaskScheduleType, newTaskStartDate, newTaskEndDate);
+    const newTaskProblem = taskMinutesProblem(newTaskEstimatedMinutes) || (newTaskScheduleType === "range" ? taskDatesProblem("range", newTaskStartDate, newTaskEndDate) : "");
     if (newTaskProblem) {
       setTaskMessage(newTaskProblem);
       return;
