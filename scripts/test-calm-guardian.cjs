@@ -26,12 +26,13 @@ const button=(tree,text)=>tree.root.findAllByType("button").find(n=>label(n)===t
   const routes=[];
   await act(async()=>{tree=create(React.createElement(GuardianSpaceHeader,{area:"home",relationshipLabel:"You & Alex",onSelect:p=>routes.push(p),onSupport:()=>routes.push("support"),onRewards:()=>routes.push("rewards")}));});
   const nav=tree.root.findByProps({"aria-label":"Guardian sections"});
-  assert.equal(nav.findAllByType("button").length,5);
+  assert.equal(nav.findAllByType("button").length,6);
   assert.equal(nav.findAllByType("button").filter(b=>b.props["aria-pressed"]).length,1);
   await act(async()=>button(tree,"Check-ins").props.onClick());
+  await act(async()=>button(tree,"Behavior").props.onClick());
   await act(async()=>button(tree,"Sharing & permissions").props.onClick());
   await act(async()=>button(tree,"Ask for support").props.onClick());
-  assert.deepEqual(routes,["checkins","overview","support"],"navigation is explicit and keeps permissions separate");
+  assert.deepEqual(routes,["checkins","behavior","overview","support"],"navigation is explicit and keeps permissions separate");
   assert.equal(tree.root.findAllByProps({role:"dialog"}).length,0);
   await act(async()=>tree.unmount());
   let frame, focused=0, restored=0, closes=0, dialogOpen=false, historyBack=0, pageScroll=0, windowScroll=0;
