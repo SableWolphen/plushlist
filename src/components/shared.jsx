@@ -185,7 +185,7 @@ export function ToolPanel({ title, displayTitle, onClose, children, inline = fal
           width: "100%", borderRadius: 22, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)",
           boxShadow: "0 10px 28px rgba(62,35,75,.12)",
         } : {
-          width: "min(760px,100%)", maxHeight: "calc(100dvh - 24px)", overflowY: "auto",
+          width: "min(760px,100%)", maxHeight: "calc(100dvh - max(12px, var(--pl-safe-top,0px)) - max(12px, var(--pl-safe-bottom,0px)))", overflowY: "auto", boxSizing: "border-box",
           borderRadius: 22, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)",
           boxShadow: "0 24px 70px rgba(62,35,75,.34)", overscrollBehavior: "contain",
         }}
@@ -197,11 +197,11 @@ export function ToolPanel({ title, displayTitle, onClose, children, inline = fal
         }}>
           <div className="pl-tool-title" role={inline ? "heading" : undefined} aria-level={inline ? 1 : undefined} style={{ minWidth: 0, fontSize: 15, fontWeight: 900, color: "var(--pl-theme-ink)" }}>{displayTitle || title}</div>
           {!hideClose && <button type="button" className="pl-tool-close" onClick={onClose} aria-label={`Close ${title}`} style={{
-            minWidth: 58, minHeight: 44, padding: "7px 11px", borderRadius: 11, border: "1px solid var(--pl-theme-line)",
+            minWidth: 58, minHeight: 48, padding: "7px 11px", borderRadius: 11, border: "1px solid var(--pl-theme-line)",
             background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 900, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, overflowWrap: "normal",
           }}>{inline ? "Back" : "Close"}</button>}
         </div>}
-        <div className="pl-tool-body" style={{ padding: "14px" }}><PanelErrorBoundary label={title}>{children}</PanelErrorBoundary></div>
+        <div className="pl-tool-body" style={{ padding: "16px" }}><PanelErrorBoundary label={title}>{children}</PanelErrorBoundary></div>
       </div>
     </div>
   );
