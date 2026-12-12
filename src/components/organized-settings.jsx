@@ -478,7 +478,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
       <DetailHeader title="Help & Feedback" onBack={() => setSection("home")} />
       <SectionTitle icon="💬" title="Tell us what feels off" description="Bug reports and feedback go straight to the person maintaining PlushLife." />
       <Card>
-        <textarea value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} placeholder="What's going on?" style={{ ...inputStyle, minHeight: 120, resize: "vertical", fontFamily: "inherit" }} />
+        <textarea aria-label="Your feedback" value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} placeholder="What's going on?" style={{ ...inputStyle, minHeight: 120, resize: "vertical", fontFamily: "inherit" }} />
         <button type="button" onClick={submitFeedback} style={{ ...primaryButton, marginTop: 9 }}>💌 Send feedback</button>
         {feedbackMessage && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{feedbackMessage}</div>}
       </Card>
@@ -500,7 +500,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
       <Card>
         <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>SIGNED IN AS</div>
         <div style={{ marginTop: 3, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}>{user?.email || "—"}</div>
-        <div style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: online && syncStatus !== "offline" ? "#F0FAF6" : "#FFF7F2", color: online && syncStatus !== "offline" ? "#347865" : "#9A6B4F", fontSize: 11.5, fontWeight: 750 }}>{formatSyncStatus(online, syncStatus, lastSyncedAt)}</div>
+        <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 11.5, fontWeight: 750 }}>{formatSyncStatus(online, syncStatus, lastSyncedAt)}</div>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
         {openWhatsChanged && <button type="button" onClick={openWhatsChanged} style={{ ...secondaryButton, marginTop: 8 }}>What’s new in PlushLife</button>}
       </Card>
@@ -508,7 +508,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
       <Card>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>CHANGE EMAIL</div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, marginTop: 8 }}>
-          <input type="email" value={emailChangeDraft} onChange={(event) => setEmailChangeDraft(event.target.value)} placeholder="New email address" style={inputStyle} />
+          <input type="email" autoComplete="email" aria-label="New email address" value={emailChangeDraft} onChange={(event) => setEmailChangeDraft(event.target.value)} placeholder="New email address" style={inputStyle} />
           <button type="button" onClick={requestEmailChange} style={{ ...primaryButton, background: "var(--pl-theme-accent,#4C8FE8)" }}>Change</button>
         </div>
         <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: "var(--pl-theme-muted,#8A7895)" }}>For security, confirmation links are sent before the address changes.</div>
