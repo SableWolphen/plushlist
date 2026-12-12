@@ -192,6 +192,23 @@ function inspect(dark = false) {
     scrollers.forEach((el, i) => { el.scrollTop = before[i]; });
   }
 
+  // A page mascot must not sit on top of its page title or subtitle.
+  for (const scene of document.querySelectorAll(".pl-page-scene")) {
+    const art = scene.getBoundingClientRect();
+    if (!art.width || !art.height) continue;
+    const heading = scene.parentElement;
+    for (const text of heading ? heading.querySelectorAll("h1, h2, p") : []) {
+      if (scene.contains(text)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      for (const line of range.getClientRects()) {
+        const overlap = Math.min(line.right, art.right) - Math.max(line.left, art.left);
+        const tall = Math.min(line.bottom, art.bottom) - Math.max(line.top, art.top);
+        if (overlap > 4 && tall > 4) { found.push({ kind: "mascot covers words", where: describe(text), detail: `${Math.round(overlap)}px of text under the page mascot` }); break; }
+      }
+    }
+  }
+
   // In dark mode, bright patches of background that don't belong (like a white band behind the bottom bar).
   if (dark) {
     const spots = [];
