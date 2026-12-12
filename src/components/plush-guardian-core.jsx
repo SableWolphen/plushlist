@@ -151,7 +151,7 @@ export default function PlushGuardianCore(props) {
           <div>
             <span className="pl-companion-badge">PlushLife · Everyday support</span>
             <strong>{guardianBotDisplayName(state.prefs)}</strong>
-            <p>Helpful suggestions and rewards · No AI chat</p>
+            <p>Automatic companion · Not a person or AI chat</p>
           </div>
           <button
             aria-label="PlushLife support preferences"
@@ -253,7 +253,7 @@ export default function PlushGuardianCore(props) {
               {state.prefs.careMode && state.prefs.littleMode && <p>🍼 Little Mode idea: {["Plushie picnic","Cartoons and cozy pajamas","Coloring with stickers","Storybook blanket fort","Stuffie tea party","Soft music time","Favorite toy play"][Math.floor(Date.parse(localDate()+"T12:00:00")/86400000)%7]}.</p>}
 
             </details>
-            <div className="pl-companion-choices" style={state.prefs.careMode && state.prefs.littleMode ? {display:"grid",gridTemplateColumns:"1fr",gap:12} : undefined}>
+            <div aria-label="Quick support actions" className="pl-companion-choices" style={state.prefs.careMode && state.prefs.littleMode ? {display:"grid",gridTemplateColumns:"1fr",gap:12} : undefined}>
               {[
                 ["Comfort", "comfort"],
                 ["Keep me company", "company"],
@@ -266,7 +266,6 @@ export default function PlushGuardianCore(props) {
                       offlineReply(id);
                       if (id === "company") {
                         navigate("routines");
-                        offlineReply(id);
                       }
                     } else navigate(id);
                   }}
@@ -536,7 +535,7 @@ export default function PlushGuardianCore(props) {
           />
         )}
         {message && (
-          <p className="pl-companion-status" role="status">
+          <p className="pl-companion-status" role="status" aria-live="polite">
             {message}
           </p>
         )}
