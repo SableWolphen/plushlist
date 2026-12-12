@@ -30,10 +30,14 @@ This is a staged implementation, not a claim that every screen has been rebuilt.
 
 The five destinations are Today, Plan, Care, Progress and Guardian. Contextual Add actions in Today and Plan replace the competing fixed plus button. Native quick-add shortcuts retain their existing handler. Guardian still uses the existing permission-aware workspace, and Care retains its support shortcut. Updated navigation assertions cover selection and swipe boundaries. Device and screen-tour validation remain required.
 
+## Second refinement pass
+
+Implemented on the second design branch: five-tab navigation, previous/next week and return to Today, roomier schedule rows, prominent breathing action, readable private journal and sleep viewer, settings row hierarchy, onboarding touch targets, and theme-aware Today mascot celebration. Existing source features remain in place. These edits do not constitute a full visual redesign of the entire inventory. Device/CI validation remains outstanding until checked. The release process now publishes main builds to internal testing, with a separate approved production promotion (see docs/release-process.md).
+
 ## Acceptance before merge
 
 - Run npm ci, npm test, npm run qa:release, npm run web:sync.
 - Exercise all listed journeys on Android, including 320/360/390/480px layouts, large text, keyboard, both roles, light/dark themes and reduced motion.
 - Verify calendar current day is distinct from selected day.
 - Verify no task, account, preference or Guardian data is changed by the visual pass.
-- Review before merging: main currently triggers automatic public Play publishing. Do not treat a green unit test as a completed device or visual audit.
+- Review before merging: main currently triggers internal Play testing, with a separate production promotion. Do not treat a green unit test as a completed device or visual audit.
