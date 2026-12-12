@@ -9,7 +9,24 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../login.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1]);
+// Inline script bodies from our own login.html, found by plain text search
+// (this reads a trusted local file; it is not an HTML filter).
+function inlineScripts(source) {
+  const lower = source.toLowerCase();
+  const bodies = [];
+  let at = 0;
+  for (;;) {
+    const open = lower.indexOf("<script", at);
+    if (open === -1) break;
+    const bodyStart = lower.indexOf(">", open) + 1;
+    const close = lower.indexOf("</script", bodyStart);
+    if (bodyStart === 0 || close === -1) break;
+    bodies.push(source.slice(bodyStart, close));
+    at = close + 8;
+  }
+  return bodies;
+}
+const scripts = inlineScripts(html);
 const signInScript = scripts.find((code) => code.includes("finishOAuthUrl"));
 assert.ok(signInScript, "login.html keeps its sign-in script inline");
 
