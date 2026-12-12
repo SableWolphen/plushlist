@@ -215,7 +215,7 @@ function inspect(dark = false) {
     const control = "button, a, input, select, textarea, label, summary, [role=tab]";
     const isBox = (el) => {
       if (el.matches("nav, nav *, [role=dialog], input, select, textarea")) return false;
-      if (el.matches(control)) { const r = el.getBoundingClientRect(); if (r.width < 200 || r.height < 44) return false; }
+      if (el.matches(control)) { const r = el.getBoundingClientRect(); if (r.width < 120 || r.height < 60) return false; }
       const s = getComputedStyle(el);
       if (parseFloat(s.borderTopLeftRadius) < 8) return false;
       const bg = parseColor(s.backgroundColor);
