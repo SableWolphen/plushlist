@@ -200,7 +200,7 @@ async function main() {
     await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
     // Answer the live-update socket locally too, so the pretend account never reaches the real project.
-    await context.routeWebSocket(new RegExp(SUPABASE_HOST.replace(/\./g, "\\.")), () => {});
+    await context.routeWebSocket((url) => url.hostname === SUPABASE_HOST, () => {});
     if (warmUp) {
       // A first visit on this device earns every badge and outfit the history
       // already deserves. Open the app once and close it, so the moment below

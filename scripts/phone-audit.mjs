@@ -233,7 +233,7 @@ async function sweepButtons(browser, base, look, phone, page) {
     const before = errors.length;
     try {
       const target = t.locator('button:visible, [role="button"]:visible').filter({ hasText: label }).first();
-      const byName = t.locator(`button[aria-label="${label.replace(/"/g, '\\"')}"]:visible`).first();
+      const byName = t.locator(`button[aria-label="${label.replace(/[\\"]/g, "\\$&")}"]:visible`).first();
       const button = (await byName.count()) ? byName : target;
       if (!(await button.count())) { await c.close(); continue; }
       await button.click({ timeout: 5000 });

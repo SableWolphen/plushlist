@@ -127,7 +127,7 @@ export async function answerSupabase(route, data) {
 // answered above; the live-update socket is answered here, without a server,
 // so the real project never sees the pretend account.
 export async function keepRealtimeLocal(context) {
-  await context.routeWebSocket(new RegExp(SUPABASE_HOST.replace(/\./g, "\\.")), () => {});
+  await context.routeWebSocket((url) => url.hostname === SUPABASE_HOST, () => {});
 }
 
 async function main() {
