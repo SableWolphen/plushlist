@@ -38,6 +38,7 @@ const TESTS = [
   "test-adaptive-day.mjs",
   "test-short-task-flow.cjs",
   "test-workspace-simplicity.cjs",
+  "test-play-promotion.py",
   "test-play-release.py",
   "test-care-guardian-workspaces.cjs",
   "test-streamlined-navigation.mjs",

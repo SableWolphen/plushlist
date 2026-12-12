@@ -85,9 +85,8 @@ Android accessibility/foreground flows. Apply the reviewed additive migration
 only after that evidence is available. Do not backfill acceptance or change
 existing sharing permissions as part of rollout.
 
-Play publishing is production-only. Since Dec 11, 2026, every main revision
-whose three CodeQL jobs pass publishes to the public production track
-automatically, by the owner's decision. Manual publishing still requires
-`PLAY_PRODUCTION_RELEASE_SHA` to equal the exact main revision. Because merges
-now ship to the public, verify live authorization, migration compatibility and
-device evidence before merging Guardian activation work.
+Since Dec 12, 2026, every main revision whose checks pass goes to Google Play
+internal testing only; production is reached through the promote workflow
+(`docs/release-process.md`). Verify live authorization, migration
+compatibility and device evidence on the internal build before promoting
+Guardian activation work.

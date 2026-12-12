@@ -1,6 +1,7 @@
 name: Manual Android bundle and optional Play publish
 
-# Manual dispatch. auto-play-release.yml owns automatic production releases after green CodeQL.
+# Manual dispatch. auto-play-release.yml owns automatic internal-testing releases after green CodeQL.
+# Production is reached only through promote-android-release.yml.
 # This builds app-release.aab and
 # always uploads it as a workflow artifact for you to download yourself.
 #
@@ -23,9 +24,9 @@ on:
         description: "Google Play track to publish to (only used if PLAY_SERVICE_ACCOUNT_JSON is set)"
         required: true
         type: choice
-        default: production
+        default: internal
         options:
-          - production
+          - internal
 
 concurrency:
   group: google-play-publish
@@ -171,7 +172,7 @@ jobs:
           path: app-release-${{ env.RELEASE_VERSION_CODE }}.apk
           retention-days: 30
 
-      - name: Verify exact production release authorization
+      - name: Verify exact release authorization
         if: env.HAS_PLAY_SECRET == 'true' && github.ref == 'refs/heads/main' && vars.PLAY_PRODUCTION_RELEASE_SHA == github.sha
         env:
           GH_TOKEN: ${{ github.token }}
@@ -185,5 +186,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.PlushLife
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: production
+          track: internal
           status: completed

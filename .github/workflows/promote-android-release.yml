@@ -1,0 +1,122 @@
+name: Promote Android to production
+
+# The only way a build reaches the public Google Play store.
+#
+# Every green main revision goes to Google Play internal testing automatically
+# (auto-play-release.yml). After it has been tried on a phone from internal
+# testing, run this workflow with that version code. It checks that the build
+# came from main, passed the full checks, was published to internal testing by
+# the automatic pipeline and passed the phone screen tour, then starts a
+# production rollout, deploys the website from the same source revision and
+# moves the `live` branch to it (Cloudflare's production branch should be
+# `live`, so Cloudflare also deploys only promoted revisions).
+#
+# The same workflow halts, resumes or completes a staged rollout.
+# See docs/release-process.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        required: true
+        type: choice
+        default: promote
+        options:
+          - promote
+          - halt
+          - resume
+          - complete
+      version_code:
+        description: "Android version code from internal testing (for example 2140)"
+        required: true
+        type: string
+      confirm_version_code:
+        description: "Type the version code again to confirm"
+        required: true
+        type: string
+      rollout_percent:
+        description: "Share of people who get it first (promote and resume only)"
+        required: true
+        type: choice
+        default: "20"
+        options:
+          - "10"
+          - "20"
+          - "50"
+          - "100"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: google-play-publish
+  cancel-in-progress: false
+
+jobs:
+  play:
+    name: Google Play production
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      source_sha: ${{ steps.change.outputs.source_sha }}
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@v6
+
+      - name: Require Play credentials
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not configured; nothing was changed."
+            exit 1
+          fi
+
+      - name: Install Play client
+        run: python -m pip install 'google-auth==2.40.3' 'requests==2.32.4'
+
+      - id: change
+        name: Check gates and change the production track
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+          PROMOTE_ACTION: ${{ inputs.action }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          CONFIRM_VERSION_CODE: ${{ inputs.confirm_version_code }}
+          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
+        run: python scripts/promote-play-release.py
+
+  website:
+    name: Website from the promoted revision
+    needs: play
+    if: inputs.action == 'promote' && needs.play.outputs.source_sha != ''
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      sha: ${{ needs.play.outputs.source_sha }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  live-branch:
+    name: Move the live branch to the promoted revision
+    needs: play
+    if: inputs.action == 'promote' && needs.play.outputs.source_sha != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Point live at the promoted revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.play.outputs.source_sha }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/live" >/dev/null 2>&1; then
+            # Fast-forward only: a rollback is a new, fixed revision on main, never a rewind.
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/live" -f sha="$SOURCE_SHA" -F force=false >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref=refs/heads/live -f sha="$SOURCE_SHA" >/dev/null
+          fi
+          echo "The live branch now points at ${SOURCE_SHA}." >> "$GITHUB_STEP_SUMMARY"
