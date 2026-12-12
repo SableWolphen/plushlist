@@ -46,6 +46,20 @@ Renderer.act(()=>tree.update(React.createElement(AppearanceThemePicker,{preferen
 assert.equal(tree.root.findByProps({"data-theme-choice":"baby"}).findByProps({className:"pl-world-choice-name"}).props.children[0],"Daddy Mode");
 Renderer.act(()=>tree.root.findAllByType("button").find(button=>button.props.children === "Mommy Mode · Motherly").props.onClick());
 assert.deepEqual(patches.at(-1),{baby_voice:"motherly"},"Mommy remains an explicit saved voice choice");
+// Preview is optional and must never persist a choice until Apply.
+const togglePreview=tree.root.findByType("input");
+Renderer.act(()=>togglePreview.props.onChange({target:{checked:true}}));
+const beforePreview=chosen.length, beforePatches=patches.length;
+Renderer.act(()=>tree.root.findByProps({"data-theme-choice":"none"}).props.onClick());
+assert.equal(chosen.length,beforePreview,"Preview cannot save a theme");
+assert.equal(patches.length,beforePatches,"Preview cannot change role or preferences");
+assert.equal(tree.root.findByProps({"data-theme-choice":"none"}).props["data-previewing"],"true");
+Renderer.act(()=>tree.root.findAllByType("button").find(button=>button.props.children==="Cancel preview").props.onClick());
+assert.equal(chosen.length,beforePreview,"Cancel leaves saved appearance untouched");
+Renderer.act(()=>tree.root.findByProps({"data-theme-choice":"none"}).props.onClick());
+Renderer.act(()=>tree.root.findAllByType("button").find(button=>button.props.children==="Apply theme").props.onClick());
+assert.equal(chosen.at(-1),"none");
+assert.equal(chosen.length,beforePreview+1,"Apply commits once");
 Renderer.act(()=>tree.unmount());
 fs.rmSync(temp,{recursive:true,force:true});
 const pickerBehaviorPassed=true;
