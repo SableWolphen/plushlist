@@ -6504,11 +6504,22 @@ function GlowUpTracker() {
   const lightThemePalette = designPalette ? { ...selectedAppearanceTheme, ...designPalette, accent2: selectedAppearanceTheme.accent2 || designPalette.accent, line: designPalette.line, nav: designPalette.surface, art: activeWorld, wash: selectedAppearanceTheme.wash || designPalette.background, glowA: selectedAppearanceTheme.glowA, glowB: selectedAppearanceTheme.glowB, glowC: selectedAppearanceTheme.glowC, glowD: selectedAppearanceTheme.glowD } : selectedAppearanceTheme;
   const darkThemePalette = DARK_THEME_PALETTES[activeWorld] || DARK_THEME_PALETTES[appearanceTheme] || DARK_THEME_PALETTES.soft;
   const activeThemePalette = appearanceTheme === "none" && !babyMode && !dinoTheme ? noThemePalette : (preferences.dark_mode ? { ...lightThemePalette, ...darkThemePalette, art: activeWorld } : lightThemePalette);
+  // Easier to scan: in light looks the page sits a shade darker so white cards stand
+  // out, and small grey text leans toward the main text color so it reads clearly.
+  const mixThemeHex = (from, to, amount) => {
+    const parse = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)) : null;
+    const a = parse(from), b = parse(to);
+    if (!a || !b) return from;
+    return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("").toUpperCase();
+  };
+  const themeInk = activeThemePalette.ink || "#4A2D5E";
+  const pageBackground = preferences.dark_mode ? activeThemePalette.background : mixThemeHex(activeThemePalette.background, themeInk, 0.035);
+  const readableMuted = mixThemeHex(activeThemePalette.muted || "#826E8E", themeInk, 0.3);
   useEffect(() => {
     // Theme the document canvas too, including the space under Android's bars.
-    document.documentElement.style.setProperty("--pl-app-chrome", activeThemePalette.background);
+    document.documentElement.style.setProperty("--pl-app-chrome", pageBackground);
     return () => document.documentElement.style.removeProperty("--pl-app-chrome");
-  }, [activeThemePalette.background]);
+  }, [pageBackground]);
   /* Theme regression marker retained for validation: !["soft", "soft-light"].includes(appearanceTheme)
  * Ambient themes remain visible through the dedicated theme layer; the old heavy frame stays removed.
  */
@@ -6771,7 +6782,7 @@ function GlowUpTracker() {
   return (
     <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
       minHeight: "100dvh",
-      background: activeThemePalette.background,
+      background: pageBackground,
       backgroundImage: appearanceTheme === "none" && !babyMode && !dinoTheme ? "none" : preferences.simple_mode && !preferences.dark_mode ? `
         linear-gradient(180deg, #FFFEFD 0%, #FBF9FC 100%),
         radial-gradient(circle at 50% 0%, #F3EAF6 0%, transparent 45%)
@@ -6802,13 +6813,13 @@ function GlowUpTracker() {
       position: "relative",
       isolation: "isolate",
       "--pl-theme-on-accent": activeThemePalette.onAccent || (["twilight", "baby-night"].includes(paletteWorld) ? "#29223E" : "#FFFFFF"),
-      "--pl-theme-bg": activeThemePalette.background,
+      "--pl-theme-bg": pageBackground,
       "--pl-theme-accent": activeThemePalette.accent,
       "--pl-theme-accent-2": activeThemePalette.accent2 || activeThemePalette.accent,
       "--pl-theme-surface": activeThemePalette.surface || "#FFFDFE",
       "--pl-theme-surface-2": activeThemePalette.surface2 || "#F7F1FF",
       "--pl-theme-ink": activeThemePalette.ink || "#4A2D5E",
-      "--pl-theme-muted": activeThemePalette.muted || "#826E8E",
+      "--pl-theme-muted": readableMuted,
       "--pl-theme-line": activeThemePalette.line || "#E6D7EB",
       "--pl-theme-nav": activeThemePalette.nav || "#FFFDFEF2",
       "--pl-theme-art": activeThemePalette.art || "lavender",
