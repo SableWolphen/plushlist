@@ -77,13 +77,13 @@ function SettingsHomeRow({ icon, title, description, onClick, badge }) {
   return (
     <button type="button" onClick={onClick} style={{
       width: "100%", border: 0, borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)", background: "transparent",
-      padding: "13px 14px", display: "grid", gridTemplateColumns: "38px 1fr auto", gap: 10,
+      padding: "14px", minHeight: 64, display: "grid", gridTemplateColumns: "38px minmax(0,1fr) auto", gap: 10,
       alignItems: "center", textAlign: "left", cursor: "pointer", color: "inherit",
     }}>
       <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 13, display: "grid", placeItems: "center", background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 4px 10px rgba(102,66,119,.05)", fontSize: 19 }}>{icon}</span>
       <span style={{ minWidth: 0 }}>
         <span style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{title}</span>
-        <span style={{ display: "block", marginTop: 2, fontSize: 11.5, lineHeight: 1.4, color: "var(--pl-theme-muted,#8A7895)" }}>{description}</span>
+        <span style={{ display: "block", marginTop: 3, fontSize: 13, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>{description}</span>
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {badge && <span style={{ padding: "3px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#EEF8F4)", color: "var(--pl-theme-ink,#38816F)", fontSize: 10, fontWeight: 900 }}>{badge}</span>}
@@ -95,10 +95,10 @@ function SettingsHomeRow({ icon, title, description, onClick, badge }) {
 
 function ToggleRow({ checked, onChange, title, description }) {
   return (
-    <label style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "center", padding: "12px 0", borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)", cursor: "pointer" }}>
+    <label style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 12, alignItems: "center", minHeight: 48, padding: "12px 0", borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)", cursor: "pointer" }}>
       <span>
         <span style={{ display: "block", fontSize: 13.5, fontWeight: 850, color: "var(--pl-theme-ink,#5B4B6B)" }}>{title}</span>
-        {description && <span style={{ display: "block", marginTop: 3, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>{description}</span>}
+        {description && <span style={{ display: "block", marginTop: 3, fontSize: 13, lineHeight: 1.5, color: "var(--pl-theme-muted,#8A7895)" }}>{description}</span>}
       </span>
       <input type="checkbox" checked={!!checked} onChange={onChange} style={{ width: 22, height: 22, accentColor: "var(--pl-theme-accent)" }} />
     </label>

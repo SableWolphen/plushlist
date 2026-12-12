@@ -124,7 +124,7 @@ const requiredRegressionMarkers = [
   '.select("body, prompt")',
   'prompt: journalPromptToSave',
   'reflectionViewerPrompt || reflectionPromptForDay(dayIdForDate(reflectionViewerDate)',
-  'JOURNAL FOR {new Date(`${journalQuickOpenDate}T12:00:00Z`)',
+  'Private journal · {new Date(`${journalQuickOpenDate}T12:00:00Z`)',
   '📮 PLUSHWEEK · WEEKLY INTENTION',
   'Weekly planning and Sunday follow-up · separate from PlushJournal',
   '📮 PLUSHWEEK',

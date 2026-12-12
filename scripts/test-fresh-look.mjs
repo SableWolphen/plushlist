@@ -110,7 +110,7 @@ for (const [world, palette] of Object.entries(DARK_THEME_PALETTES)) check(palett
   assert.ok(floating, "phone bottom bar rule exists");
   assert.ok(floating.includes("bottom:calc(8px + var(--pl-safe-bottom"), "phone bottom bar sits above the system buttons");
   assert.ok(floating.includes("max-height:64px"), "phone bottom bar fits inside the 80px nav lane");
-  assert.ok(css.includes("repeat(4,minmax(0,1fr)) 56px"), "bottom bar keeps four tabs plus the add button");
+  assert.ok(css.includes("repeat(5,minmax(0,1fr))"), "bottom bar keeps five equal destinations");
 }
 
 console.log("fresh look tests passed");

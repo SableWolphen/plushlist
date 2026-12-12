@@ -113,9 +113,9 @@ export function ScheduleEditorPanel({ open, onClose, scheduleEditingDayId, setSc
             )}
             {scheduleDraft.entries.map((entry) => (
               <div key={entry.id} className="schedule-entry">
-                <input type="time" value={entry.time} onChange={(event) => updateScheduleEntry(entry.id, { time: event.target.value })} aria-label="Item time" />
+                <input type="time" value={entry.time} onChange={(event) => updateScheduleEntry(entry.id, { time: event.target.value })} aria-label="Item time (optional)" />
                 <input value={entry.text} onChange={(event) => updateScheduleEntry(entry.id, { text: event.target.value })} maxLength={300} placeholder="What happens here?" aria-label="Item description" />
-                <button type="button" onClick={() => removeScheduleEntry(entry.id)} aria-label="Remove this item" className="schedule-remove">×</button>
+                <button type="button" onClick={() => removeScheduleEntry(entry.id)} aria-label={entry.text ? `Remove ${entry.text}` : "Remove this item"} className="schedule-remove">×</button>
               </div>
             ))}
           </div>
