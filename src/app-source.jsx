@@ -6437,6 +6437,8 @@ function GlowUpTracker() {
     background: "#1F1D25", glowA: "transparent", glowB: "transparent", glowC: "transparent", glowD: "transparent",
     wash: "transparent", accent: "#B9A6C8", accent2: "#B9A6C8", surface: "#2A2732", surface2: "#34303E",
     ink: "#F7F2FB", muted: "#C2B7CC", line: "#484150", nav: "#2A2732", art: "soft",
+    // The lilac accent is light, so words and icons on it stay dark to be readable.
+    onAccent: "#1F1D25",
   } : {
     // Default look from the PlushLife redesign canvas: soft lavender ground and a clear purple accent.
     background: "#F7F2FB", glowA: "transparent", glowB: "transparent", glowC: "transparent", glowD: "transparent",

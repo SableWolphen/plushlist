@@ -67,7 +67,7 @@ async function openScreen(browser, base, look, phone, page) {
 }
 
 // Runs inside the page. Returns a list of { kind, where, detail }.
-function inspect() {
+function inspect(dark = false) {
   const found = [];
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
@@ -125,6 +125,7 @@ function inspect() {
   // Cut-off words: text boxes whose words don't fit and are hidden without "…".
   for (const el of document.querySelectorAll("body *")) {
     if (!visible(el) || !el.childNodes.length) continue;
+    { const box = el.getBoundingClientRect(); if (box.width <= 2 || box.height <= 2) continue; } // screen-reader-only text
     const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
     if (!ownText) continue;
     const s = getComputedStyle(el);
@@ -143,7 +144,7 @@ function inspect() {
     if (!inlineLink && !native && (r.width < 32 || r.height < 32)) {
       found.push({ kind: "small tap target", where: describe(el), detail: `${Math.round(r.width)}x${Math.round(r.height)}px` });
     }
-    const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") && document.getElementById(el.getAttribute("aria-labelledby"))?.innerText || el.innerText || el.getAttribute("title") || el.value || el.labels?.[0]?.innerText || el.getAttribute("placeholder") || "").trim();
+    const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") && document.getElementById(el.getAttribute("aria-labelledby"))?.innerText || el.innerText || el.textContent || el.getAttribute("title") || el.value || el.labels?.[0]?.innerText || el.getAttribute("placeholder") || "").trim();
     if (!name) found.push({ kind: "no name for screen readers", where: describe(el), detail: el.outerHTML.slice(0, 120) });
   }
   for (const img of document.querySelectorAll("img")) {
@@ -180,12 +181,30 @@ function inspect() {
   const nav = document.querySelector('nav[aria-label="Main navigation"]');
   if (nav && visible(nav)) {
     const navTop = nav.getBoundingClientRect().top;
-    const scroller = document.scrollingElement;
-    const prev = scroller.scrollTop;
-    scroller.scrollTop = scroller.scrollHeight;
+    // Scroll the page and every inner scroll area to the very end, as a person would.
+    const scrollers = [document.scrollingElement, ...[...document.querySelectorAll("body *")].filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)];
+    const before = scrollers.map((el) => el.scrollTop);
+    for (const el of scrollers) el.scrollTop = el.scrollHeight;
     const last = controls.filter((el) => !nav.contains(el) && getComputedStyle(el).position !== "fixed" && !el.closest('[style*="position: fixed"]')).map((el) => el.getBoundingClientRect()).sort((x, y) => y.bottom - x.bottom)[0];
     if (last && last.bottom > navTop + 1 && last.top < vh) found.push({ kind: "hidden under bottom bar", where: "last control on the page", detail: `ends at ${Math.round(last.bottom)}px, bar starts at ${Math.round(navTop)}px` });
-    scroller.scrollTop = prev;
+    scrollers.forEach((el, i) => { el.scrollTop = before[i]; });
+  }
+
+  // In dark mode, bright patches of background that don't belong (like a white band behind the bottom bar).
+  if (dark) {
+    const spots = [];
+    for (const y of [vh - 3, vh - 40, vh - 90, Math.round(vh / 2), 3]) for (const x of [3, Math.round(vw / 2), vw - 3]) spots.push([x, y]);
+    for (const [x, y] of spots) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || el.closest('nav[aria-label="Main navigation"], [role="dialog"], [role="status"], [role="alert"]')) continue;
+      if (el.closest("button, a, input, img, svg, canvas")) continue;
+      const bg = backgroundOf(el);
+      if (bg && luminance(bg) > 0.45) {
+        const chain = [];
+        for (let p = el; p && chain.length < 6; p = p.parentElement) chain.push(`${describe(p).slice(0, 60)} bg=${getComputedStyle(p).backgroundColor}`);
+        found.push({ kind: "bright patch in dark mode", where: describe(el), detail: `at ${x},${y}: rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)}) :: ${chain.join(" < ")}` });
+      }
+    }
   }
 
   if ((document.scrollingElement?.scrollWidth || 0) > vw + 1) found.push({ kind: "page slides sideways", where: "page", detail: `${document.scrollingElement.scrollWidth - vw}px` });
@@ -220,7 +239,7 @@ async function sweepButtons(browser, base, look, phone, page) {
       if (await t.getByText("Something went a little sideways").count()) errors.push("crash screen shown");
       const overflow = await t.evaluate(() => (document.scrollingElement?.scrollWidth || 0) - document.documentElement.clientWidth);
       if (overflow > 1) errors.push(`page slides sideways by ${overflow}px after the press`);
-      const after = await t.evaluate(inspect);
+      const after = await t.evaluate(inspect, look.name === "dark");
       for (const f of after.filter((x) => x.kind === "off the edge" || x.kind === "cut-off text")) errors.push(`${f.kind}: ${f.where} (${f.detail})`);
     } catch (error) {
       errors.push(`could not press: ${error.message.split("\n")[0].slice(0, 160)}`);
@@ -247,7 +266,7 @@ async function main() {
         try {
           const opened = await openScreen(browser, base, look, phone, page);
           errors = opened.errors;
-          findings = await opened.tab.evaluate(inspect);
+          findings = await opened.tab.evaluate(inspect, look.name === "dark");
           await opened.tab.screenshot({ path: path.join(OUT, `${phone.name}-${look.name}-${page.name}.png`), fullPage: true }).catch(() => {});
           if (process.env.PHONE_AUDIT_DUMP === "1" && phone.name !== "large") {
             const jpg = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css", fullPage: true }).catch(() => null);

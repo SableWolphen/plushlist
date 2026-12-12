@@ -100,6 +100,10 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--pl-theme-muted)!important;box-shadow:none!important;font-weight:800!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button:is([aria-pressed="true"],[aria-selected="true"]){background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important;border-bottom:0!important}
 
+/* Tab rows share the width evenly with room inside each tab, instead of bunching up on the left. Guardian keeps its own tabs. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs){display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs)>button{flex:1 1 0!important;min-width:0!important;min-height:36px!important;padding:8px 6px!important;white-space:nowrap!important;text-align:center!important;justify-content:center!important}
+
 /* Plan: week days as lifted chips; today is filled with the theme colour. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button{border:0!important;border-radius:16px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
