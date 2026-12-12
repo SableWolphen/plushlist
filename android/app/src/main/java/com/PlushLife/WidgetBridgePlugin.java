@@ -14,6 +14,26 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "WidgetBridge")
 public class WidgetBridgePlugin extends Plugin {
+    @PluginMethod
+    public void requestHomeWidget(PluginCall call) {
+        JSObject result = new JSObject();
+        boolean requested = false;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            Context context = getContext();
+            android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(context);
+            try {
+                if (manager != null && manager.isRequestPinAppWidgetSupported()) {
+                    requested = manager.requestPinAppWidget(
+                        new android.content.ComponentName(context, PlushLifeWidgetProvider.class), null, null);
+                }
+            } catch (RuntimeException ignored) {
+                // Some launchers require manual placement even when they advertise pinning.
+            }
+        }
+        result.put("requested", requested);
+        call.resolve(result);
+    }
+
     private static final String INSTALL_WIDGET_SYNC_SCRIPT =
         "(function(){" +
         "if(window.__plushlifeWidgetSyncInstalled)return;" +

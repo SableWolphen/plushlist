@@ -1,3 +1,4 @@
+import { WelcomeRoom } from "./room-context.jsx";
 const fieldStyle = {width:'100%',boxSizing:'border-box',minHeight:48,padding:'10px 12px',borderRadius:14,border:'1px solid var(--pl-theme-line,#e9ddf6)',background:'var(--pl-theme-surface-2,#f7f1fb)',color:'inherit',font:'inherit'};
 
 export function GentleOnboarding({ name, onName, reason, onReason, mode, onMode, onFinish, onClose, busy, message, invitationCount=0, firstTask="Drink water", onFirstTask }) {
@@ -26,6 +27,7 @@ export function GentleOnboarding({ name, onName, reason, onReason, mode, onMode,
         <label style={{fontSize:12,fontWeight:800,display:"block",marginTop:9}}>Or make it your own<input value={firstTask} disabled={busy} onChange={e=>onFirstTask?.(e.target.value)} maxLength={140} style={{...fieldStyle,marginTop:5,minHeight:43}} aria-label="My first little task"/></label>
       </div>}
       {message&&<p role="status" style={{fontSize:14,lineHeight:1.5}}>{message}</p>}
+      {!guardian && <WelcomeRoom/>}
       <button type="submit" disabled={busy||!name.trim()} style={{width:'100%',minHeight:48,padding:12,border:0,borderRadius:16,background:'var(--pl-theme-accent,#775298)',color:'var(--pl-theme-on-accent,#fff)',font:'inherit',fontWeight:800,opacity:(busy||!name.trim())?0.5:1}}>{busy?'Opening your space…':guardian?'Open Guardian invitations':'Let’s begin'}</button>
       <button type="button" disabled={busy} onClick={()=>onMode(guardian?'cozy':'supporter')} style={{display:'block',margin:'8px auto 0',minHeight:44,padding:8,border:0,background:'transparent',color:'inherit',font:'inherit',fontSize:13,textDecoration:'underline'}}>{guardian?'I’m here for myself':'Here to support someone? Guardian invitations'}</button>
     </form>

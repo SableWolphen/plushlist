@@ -57,3 +57,20 @@ export function RoomLink({open}){
     <span>{cheer?"★ Little win!":"My Plush · Lv "+stats.level}</span><span aria-live="polite">{saved.days[today]?"✓ ":""}{balance} stitches ›</span>
   </button>;
 }
+
+export function WelcomeRoom(){
+  const room=React.useContext(RoomContext);
+  if(!room)return null;
+  return <details style={{marginTop:12}}>
+    <summary style={{minHeight:44,fontWeight:800}}>Pick a room for your plush · optional</summary>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
+      {[["","Automatic"],["garden","Garden"],["ocean","Ocean"],["galaxy","Galaxy"]].map(([id,label])=>
+        <button type="button" key={id} aria-pressed={(room.saved.scene||"")===id}
+          style={{color:"inherit",background:"transparent",borderRadius:14,padding:6,border:(room.saved.scene||"")===id?"2px solid currentColor":"2px solid transparent"}}
+          onClick={()=>room.update({scene:id})}>
+          <img alt="" src={"./assets/worlds/"+(id||"cloud")+".svg"} style={{width:"100%",borderRadius:10}}/>{label}
+        </button>)}
+    </div>
+    <small>Your first check-in earns enough stitches for a fern. Open My Plush on Today to decorate.</small>
+  </details>;
+}

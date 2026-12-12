@@ -26,7 +26,18 @@ const voices={
 };
 const tabs=["Room","Shop","Journey"];
 export default function PlushRoom({saved,stats,balance,update,buy,failed,today,quiet}){
-  const profile=React.useContext(CozyComfortContext)?.profile;
+  const cozy=React.useContext(CozyComfortContext);
+  const profile=cozy?.profile;
+  const [draft,setDraft]=React.useState(null);
+  const [pin,setPin]=React.useState("");
+  async function requestWidget(){
+    const fallback="Press and hold your Home screen, choose Widgets, then PlushLife.";
+    setPin("Opening Home screen options…");
+    try {
+      const result=await window.Capacitor.Plugins.WidgetBridge.requestHomeWidget();
+      setPin(result?.requested?"Check your launcher for the placement request.":fallback);
+    }catch{setPin(fallback)}
+  }
   const petName=profile?.pet_name || "Your plush";
   const [tab,setTab]=React.useState("Room");
   const [hug,setHug]=React.useState(0);
@@ -103,9 +114,23 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     {tab==="Room"&&<>
       <div className="tr-card"><strong>{active?"✓ Daily adventure complete":"Today’s adventure"}</strong>{active?"You earned 20 bonus stitches today.":"Check in, finish a step or write a reflection."}
       <span>{stats.week} of 7 days this week · {stats.week>=4?"50 bonus stitches earned":"Visit on 4 days for 50 extra stitches"}</span></div>
+      {cozy?.status==="ready"&&<details>
+        <summary style={{minHeight:44,cursor:"pointer"}}>Name your plush</summary>
+        <label className="tr-row">Plush name<input style={{width:"100%",padding:10,boxSizing:"border-box",fontSize:16}} maxLength={40} value={draft??profile.pet_name??""} onChange={e=>setDraft(e.target.value)}/></label>
+        <button type="button" disabled={draft===null||cozy.busy} onClick={async()=>{
+          if(await cozy.save({...profile,pet_name:draft.trim()}))setDraft(null);
+        }}>Save name</button>
+        <div role="status">{cozy.message}</div>
+      </details>}
       <label className="tr-row">Personality<select value={voice} onChange={e=>{setHug(0);update({voice:e.target.value})}}>{Object.keys(voices).map(v=><option key={v}>{v}</option>)}</select></label>
       <label className="tr-row">Window<select value={saved.scene||""} onChange={e=>update({scene:e.target.value})}><option value="">Time of day</option>{[...new Set([...art,"lavender","peach","mint"])].map(a=><option value={a} key={a}>{a[0].toUpperCase()+a.slice(1)}</option>)}</select></label>
       <div className="tr-row">Layout {["A","B","C"].map(v=><button type="button" key={v} aria-pressed={slot===v} onClick={()=>update({slot:v})}>{v}</button>)}</div>
+      {active && window.Capacitor?.isNativePlatform?.() && <details>
+        <summary style={{minHeight:44,cursor:"pointer"}}>Keep your next step on your Home screen</summary>
+        <p>Task titles can be visible to anyone who sees the widget.</p>
+        <button type="button" onClick={requestWidget}>Add Android widget</button>
+        <p role="status">{pin}</p>
+      </details>}
       {!owned.length&&<button type="button" onClick={()=>setTab("Shop")}>Pick your first decoration</button>}
       {owned.length>0&&<small>Drag a decoration to either shelf or the floor, or choose a spot below.</small>}
       {owned.map(([id,name,icon])=><label className="tr-row" key={id}>{icon} {name}<select value={positions.find(k=>layout[k]===id)||""} onChange={e=>place(id,e.target.value)}><option value="">Put away</option>{positions.map(p=><option key={p}>{p}</option>)}</select></label>)}
