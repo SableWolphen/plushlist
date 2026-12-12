@@ -1,3 +1,4 @@
+import { RoomProvider } from "./components/room-context.jsx";
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
@@ -6873,7 +6874,7 @@ function GlowUpTracker() {
   const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
 
   return (
-    <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
+    <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><RoomProvider userId={user.id} today={period.date} history={habitHistory} checks={dailyCheckInHistory} reflections={reflectionDates} done={completedKeysForToday} checked={!!dailyCheckIn?.mood} quiet={preferences.reduced_motion}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
       minHeight: "100dvh",
       background: pageBackground,
       backgroundImage: appearanceTheme === "none" && !babyMode && !dinoTheme ? "none" : preferences.simple_mode && !preferences.dark_mode ? `
@@ -8152,7 +8153,7 @@ function GlowUpTracker() {
           <button type="button" onClick={() => setGuardianSurprise(null)} aria-label="Dismiss reward celebration" style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
-    <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>
+    <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></RoomProvider></HabitStudioProvider>
   );
 }
 

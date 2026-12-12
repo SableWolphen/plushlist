@@ -1,3 +1,4 @@
+import { RoomLink } from "./room-context.jsx";
 import { QuickCapture } from "./quick-capture.jsx";
 import { useGuardianState } from "./plush-guardian.jsx";
 import { ThemeScene, ThemeWorldContext, DesignIcon } from "./theme-world.jsx";
@@ -178,6 +179,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       </div>}
       {(online===false || syncStatus==="error" || syncStatus==="syncing") && <span className="pl-companion-sync" role="status">{online===false?"Offline · changes will sync later":syncStatus==="error"?"Sync needs attention":"Saving…"}</span>}
     </header>
+    <RoomLink open={onOpenRewards} />
     {typeof onMood === "function" && <section className="pl-mockup-moods" aria-label="How are you feeling today?">
       <h2>How are you feeling today?</h2>
       <div className="pl-mockup-mood-row">{TODAY_MOODS.map(([value,label,emoji])=><button key={value} type="button" aria-pressed={mood === value} disabled={moodBusy} onClick={()=>pickMood(value)}><span aria-hidden="true">{emoji}</span><b>{label}</b></button>)}</div>

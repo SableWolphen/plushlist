@@ -1,3 +1,4 @@
+import { RoomPanel } from "./room-context.jsx";
 import { nextCompanionReward } from "../companion-experience.js";
 import { CozyScene, ThemeScene, useThemeCopy } from "./theme-world.jsx";
 import { ToolPanel } from "./shared.jsx";
@@ -6,7 +7,7 @@ function plural(count, one, many = `${one}s`) {
   return Number(count) === 1 ? one : many;
 }
 
-export function RewardsPanel({ saveMessage, open, onClose, inline = false, selectedOutfit, activityDaysTotal, preferences, mascotGrowth, unlockedOutfits, earnedBadgeIdSet, BADGE_DEFS, unlockedIdSet, mascotRequirementProgress, saveMascotCollection, mascotCollection, savedBestStreak, collectionTab, setCollectionTab, winsJarEntries, theme }) {
+export function RewardsPanel({ saveMessage, open, onClose, inline = false, selectedOutfit, activityDaysTotal, careDaysTotal, preferences, mascotGrowth, unlockedOutfits, earnedBadgeIdSet, BADGE_DEFS, unlockedIdSet, mascotRequirementProgress, saveMascotCollection, mascotCollection, savedBestStreak, collectionTab, setCollectionTab, winsJarEntries, theme }) {
   const [showAllOutfits, setShowAllOutfits] = React.useState(false);
   const [showAllBadges, setShowAllBadges] = React.useState(false);
   const [shownWins, setShownWins] = React.useState(4);
@@ -35,10 +36,11 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
   return <ToolPanel title="🧸 Plush & Keepsakes" displayTitle="Plush" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
     <div className="pl-closet-shell">
       <header className="pl2-rewards-intro pl-workspace-heading"><p>Your collection</p><h1>Your Plush</h1><p>Little things worth keeping. Everything you earn stays yours.</p></header>
+      <RoomPanel />
       <CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Every little win belongs to you, even when you need time to rest."} outfit={selectedOutfit} focus />
       <section className="pl-design-card pl-closet-summary">
         {saveMessage && <p role="status">{saveMessage}</p>}
-        <p>{activityDaysTotal} caring {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
+        <p>{careDaysTotal} essentials days · {activityDaysTotal} active {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
         <div role="tablist" aria-label="Your collection" className="pl-collection-tabs pl-workspace-tabs">
           {[["mascot", "Outfits"], ["badges", "Badges"], ["wins", "Memories"]].map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={collectionTab === id} onClick={() => setCollectionTab(id)}>{label}</button>)}
         </div>

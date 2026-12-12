@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {earn,score} from '../src/room-model.mjs';
+const day='2026-12-12';
+const history=[{progress_date:day,completed_keys:['a','a']},{progress_date:'2026-12-13',completed_keys:['later']}];
+const first=earn({},day,history,[],[],new Set(['a']),false);
+assert.equal(score(first,day).earned,30);
+assert.deepEqual(earn(first,day,[],[],[],new Set(),false),first);
+const next=earn(first,day,history,[{check_date:day}],[day],new Set('abcdef'),true);
+assert.equal(score(next,day).earned,85);
+assert.equal(score(first,day).earned,30);
+const week=earn(next,day,[],[],['2026-12-06','2026-12-07','2026-12-09','2026-12-10'],new Set(),false);
+assert.deepEqual(score(week,day),{earned:255,week:4,month:5,year:5,level:2,title:'New Friends',dates:Object.keys(week).sort()});
+assert.equal(score(week,'2027-01-01').year,0);
+console.log('Room daily caps, replay, week boundaries, friendship and year rollover passed.');

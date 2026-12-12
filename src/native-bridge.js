@@ -411,6 +411,13 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             var cozyCopy = options.virtualGuardian
               ? virtualGuardianReminderCopy(options.guardianVoice, suggestedTask ? suggestedTask.label : "", options.guardianGuidance)
               : cozyReminderCopy(options.cozyReminderStyle, suggestedTask ? suggestedTask.label : "");
+            if (!options.discreet && !options.virtualGuardian && !suggestedTask &&
+                (options.cozyReminderStyle === "Gentle" || options.cozyReminderStyle === "Playful")) {
+              var hour = at.getHours();
+              cozyCopy.body = hour < 12 ? "Your plush is ready for a morning stretch. How are you feeling?"
+                : hour >= 18 ? "Want to wind down together and save one good thing from today?"
+                : "Take a little break with your plush, or choose one small step.";
+            }
             notifications.push({
               id: window.PlushLifeCare.notificationId("daily-" + dateKey + "-" + timeIndex),
               title: options.discreet ? "A gentle PlushLife reminder" : cozyCopy.title,

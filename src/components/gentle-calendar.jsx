@@ -117,6 +117,7 @@ export function GentleCalendar({ userId, client }) {
     const owner=userId;
     loadFromAccount(()=>ownerRef.current===owner).catch(()=>setCloudStatus("Offline — using device copy. Account sync needs a retry."));
   };
+  const swipeStart=React.useRef(null);
   const [date,setDate] = React.useState(() => isoDate(new Date()));
   // Day-of-month the person actually picked, so stepping through short months doesn't lose it.
   const pickedDayRef = React.useRef(new Date().getDate());
@@ -205,6 +206,24 @@ export function GentleCalendar({ userId, client }) {
       <button type="button" className="schedule-btn add" onClick={()=>move(1)} aria-label="Next period">›</button>
     </div>
     <div style={{fontSize:12,fontWeight:800}}>{prettyDate(first)}{first!==last?" – "+prettyDate(last):""}</div>
+    {view==="month" && <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:2,textAlign:"center"}} aria-label="Month dates"
+      onTouchStart={e=>{swipeStart.current=e.touches.length===1?e.touches[0]:null}}
+      onTouchEnd={e=>{
+        const from=swipeStart.current,to=e.changedTouches[0];
+        swipeStart.current=null;
+        if(!from||!to)return;
+        const dx=to.clientX-from.clientX;
+        if(Math.abs(dx)>65 && Math.abs(dx)>2*Math.abs(to.clientY-from.clientY))move(dx<0?1:-1);
+      }}>
+      {["Mo","Tu","We","Th","Fr","Sa","Su"].map(label=><small key={label}>{label}</small>)}
+      {Array.from({length:Number(last.slice(-2))},(_,i)=>{
+        const day=shift(first,i);
+        const entries=events.filter(e=>e.occurrence===day);
+        return <button type="button" key={day} aria-label={prettyDate(day)+", "+entries.length+" reminders"} aria-pressed={day===date}
+          style={{gridColumnStart:i===0?(new Date(first+"T12:00:00").getDay()+6)%7+1:undefined,minWidth:0,padding:0,minHeight:44,border:0,borderRadius:11,fontWeight:700,background:day===date?"#804064":"transparent",color:day===date?"white":"inherit"}}
+          onClick={()=>{pickDate(day);setView("day")}}>{String(i+1)+(entries.length?" •":"")}</button>;
+      })}
+    </div>}
     {events.length===0?<div className="schedule-helper">Nothing scheduled here. A clear calendar is okay, too. 💜</div>:
       <ul style={{listStyle:"none",margin:0,padding:0,display:"grid",gap:6}}>
         {seriesRows.map(({event,count})=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10,display:"grid",gap:6}}>
