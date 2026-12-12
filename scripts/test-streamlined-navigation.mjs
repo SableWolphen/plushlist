@@ -46,3 +46,11 @@ assert.equal(nodes(withWeek).filter(node => node.type === "button" && node.props
 dayButtons.find(node => node.props["aria-label"].startsWith("Sun 1")).props.onClick();
 assert.deepEqual(picked, ["2026-11-01"], "Tapping a day opens that day");
 console.log("Streamlined navigation passed: Plan selection, routes, schedule editing, Guardian landing and invitations.");
+
+
+const separateDates = nodes(scope.module.exports.PlanNavigation({ view: "today", onSelect: () => {}, onEditSchedule: () => {}, selectedDate: "2026-10-28", today: "2026-11-01", onPickDate: () => {} })).filter(node => node.type === "button");
+assert.equal(separateDates.filter(node => node.props["aria-current"] === "date").length, 1, "Exactly one date is selected");
+const actualToday = separateDates.find(node => node.props.className === "is-today");
+assert.ok(actualToday, "The real current day remains identifiable");
+assert.equal(actualToday.props["aria-current"], undefined, "Today is not selected when browsing another date");
+assert.match(actualToday.props["aria-label"], /today/);
