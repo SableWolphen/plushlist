@@ -53,6 +53,11 @@ jobs:
         if: always()
         run: node scripts/phone-audit.mjs www phone-audit
 
+      - name: TEMP dump screenshots
+        if: always()
+        run: |
+          for f in phone-audit/everyday-light-today.png phone-audit/everyday-light-plan.png phone-audit/everyday-light-care.png phone-audit/everyday-light-progress.png phone-audit/everyday-light-settings.png; do test -f "$f" && { echo "@@IMG $f"; base64 -w0 "$f"; echo; }; done
+
       - name: Show the results
         if: always()
         run: |
