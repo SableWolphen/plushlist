@@ -187,7 +187,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
             <div className="pl-auth-divider">or use your email</div>
             <form onSubmit={submitAuth} noValidate>
             <label htmlFor="landing-email">Email address</label>
-            <input id="landing-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+            <input id="landing-email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
             {showPasswordField ? (
               <>
                 <label htmlFor="landing-password">Password</label>
@@ -197,7 +197,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
             ) : codeStep ? (
               <>
                 <label htmlFor="landing-code">Email code</label>
-                <input id="landing-code" inputMode="numeric" autoComplete="one-time-code" value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Enter your code" style={{ letterSpacing: ".14em" }} />
+                <input id="landing-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Enter your code" style={{ letterSpacing: ".14em" }} />
                 <button className="auth-action" type="submit">Open my space</button>
                 <button className="auth-back" type="button" disabled={codeCooldown > 0 || sendingCode} onClick={requestCode}>{codeCooldown > 0 ? `Send another code in ${codeCooldown}s` : sendingCode ? "Sending…" : "Send another code"}</button>
               </>
@@ -207,7 +207,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
             </form>
             {signInMessage && <div className="auth-status" role="status" aria-live="polite">{signInMessage}</div>}
             <div><button className="auth-back" type="button" onClick={() => { setShowPasswordField((shown) => !shown); setCodeStep(false); awaitingCodeRef.current = false; }}>{showPasswordField ? "Use an email code instead" : "Have a password instead?"}</button></div>
-            <div className="pl-auth-privacy">Your routines and reflections stay private.</div>
+            <div className="pl-auth-privacy">You choose what to share with a Guardian.</div>
           </div>
         )}
 
