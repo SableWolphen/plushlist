@@ -26,9 +26,9 @@ This is a staged implementation, not a claim that every screen has been rebuilt.
 | Notifications | native bridge and existing notification flows | Correct destination, quiet hours, no duplicate alerts. |
 | Shared states | existing screen components | Useful empty/loading/error/offline states, focus management, reduced motion. |
 
-## Navigation decision requiring review
+## Navigation implementation
 
-The current application intentionally has four destinations (Today, Plan, Care, Progress), with Guardian under Care and a dedicated quick-add button. The existing navigation test explicitly enforces that contract. This first visual change preserves it. The proposed five-destination design requires a separate coordinated navigation, swipe, deep-link, responsive layout and regression-test change; do not merely relabel or add a sixth button.
+The five destinations are Today, Plan, Care, Progress and Guardian. Contextual Add actions in Today and Plan replace the competing fixed plus button. Native quick-add shortcuts retain their existing handler. Guardian still uses the existing permission-aware workspace, and Care retains its support shortcut. Updated navigation assertions cover selection and swipe boundaries. Device and screen-tour validation remain required.
 
 ## Acceptance before merge
 
