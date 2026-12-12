@@ -1,11 +1,13 @@
 name: Deploy to GitHub Pages
 
-# The public website is part of production. It no longer deploys on every
-# merge: promote-android-release.yml deploys it from the same source revision
-# it promotes to Google Play. A manual run deploys a main revision that you
-# name (or the newest main) after the same tests.
+# The public website deploys on every merge to main (owner decision, Dec 12,
+# 2026: everything goes straight to production). promote-android-release.yml
+# can still deploy it from a promoted revision, and a manual run deploys a
+# main revision that you name (or the newest main) after the same tests.
 
 on:
+  push:
+    branches: [main]
   workflow_call:
     inputs:
       sha:

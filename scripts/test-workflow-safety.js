@@ -26,10 +26,12 @@ check(auto.includes("workflow_call:") && !auto.includes("workflow_run:"), "autom
 check(codeql.includes("release-android:") && codeql.includes("analyze-source") && codeql.includes("analyze-android"), "CodeQL must call Android publishing only after all analysis jobs succeed");
 check(codeql.includes("github.event_name == 'push'") && codeql.includes("refs/heads/main") && codeql.includes("secrets: inherit"), "Android publishing must only receive secrets from trusted main pushes");
 check(!auto.includes("github.event.workflow_run.head_sha"), "automatic Play release must never use a workflow_run supplied SHA");
-check(auto.includes('PLAY_TRACK: internal') && !auto.includes('PLAY_TRACK: production') && !auto.includes('vars.PLAY_AUTO_TRACK'), "automatic Play publishing must go to internal testing only, never production");
-// Controlled release pipeline (owner decision Dec 12, 2026): only the promote workflow changes production.
+check(auto.includes('PLAY_TRACK: production') && !auto.includes('PLAY_TRACK: internal') && !auto.includes('vars.PLAY_AUTO_TRACK'), "automatic Play publishing must go straight to production (owner decision Dec 12, 2026)");
+// Owner decision (Dec 12, 2026): every green main revision goes straight to production through
+// auto-play-release.yml; the promote workflow can halt, resume or complete a rollout. No other
+// workflow may publish to production.
 for (const [name, source] of allWorkflows) {
-  if (name === "promote-android-release.yml") continue;
+  if (name === "promote-android-release.yml" || name === "auto-play-release.yml") continue;
   check(!/track:\s*production/.test(source) && !/PLAY_TRACK:\s*production/.test(source), `${name} must not publish to the production track`);
 }
 check(promote.includes("workflow_dispatch:") && !promote.includes("push:") && !promote.includes("workflow_call:") && !promote.includes("schedule:"), "production promotion must only start from a manual run");
@@ -48,7 +50,7 @@ check([historical44, historical45].every(source => !source.includes('upload-goog
 check(auto.includes("group: google-play-publish") && manual.includes("group: google-play-publish") && historical44.includes("group: google-play-publish") && promote.includes("group: google-play-publish"), "all Play publishers must share one concurrency lock");
 check(!historical44.includes("push:\n") && historical44.includes("workflow_dispatch:"), "historical v44 release must stay manual-only");
 check(!historical45.includes("push:\n") && historical45.includes("workflow_dispatch:"), "historical v45 release must stay manual-only");
-check(!pages.includes("push:") && pages.includes("workflow_call:") && pages.includes("git merge-base --is-ancestor") && pages.includes("github.ref == 'refs/heads/main'"), "the public website must deploy only through promotion or a manual run of a main revision, never on every merge");
+check(/push:\n\s+branches: \[main\]/.test(pages) && pages.includes("workflow_call:") && pages.includes("git merge-base --is-ancestor") && pages.includes("github.ref == 'refs/heads/main'"), "the public website must deploy on every main merge and only from main revisions");
 check(codeql.includes("branches: [main]"), "CodeQL must stay scoped to main");
 check(!cloudflare.includes("push:\n") && cloudflare.includes("workflow_dispatch:"), "redundant GitHub Cloudflare deployment must stay manual-only");
 check(codeql.includes("Run complete app tests") && codeql.includes("run: npm test"), "CodeQL must run the full app test gate before Android analysis");
