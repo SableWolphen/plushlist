@@ -1,3 +1,4 @@
+import { readAccountDeviceRaw, writeAccountDeviceRaw, NOTIFICATION_EVENTS_KEY } from "../account-device-storage.mjs";
 import { hasGoldFeature } from "../plush-gold.js";
 import { buildHabitLearning } from "../habit-learning.mjs";
 import { buildSmartTaskProfile, taskId } from "../task-intelligence.mjs";
@@ -10,10 +11,10 @@ const MAX_EVENTS = 180;
 const MAX_CHECKINS = 60;
 
 function readState() {
-  try { return JSON.parse(localStorage.getItem(HABIT_STATE_KEY) || "{}") || {}; } catch (_error) { return {}; }
+  try { return JSON.parse(readAccountDeviceRaw(HABIT_STATE_KEY) || "{}") || {}; } catch (_error) { return {}; }
 }
 function writeState(nextState) {
-  try { localStorage.setItem(HABIT_STATE_KEY, JSON.stringify(nextState)); } catch (_error) {}
+  try { writeAccountDeviceRaw(HABIT_STATE_KEY, JSON.stringify(nextState)); } catch (_error) {}
   try { window.dispatchEvent(new CustomEvent("plushlife:habit-coach-updated")); } catch (_error) {}
 }
 function habitId(row) { return String(row?.sourceTask?.id || row?.task_id || row?.id || row?.key || ""); }
@@ -28,7 +29,7 @@ function learningRow(row) {
   };
 }
 function readReminderEvents() {
-  try { return JSON.parse(localStorage.getItem("plushlife:notification-events:v1") || "[]") || []; }
+  try { const events = JSON.parse(readAccountDeviceRaw(NOTIFICATION_EVENTS_KEY) || "[]"); return Array.isArray(events) ? events : []; }
   catch (_error) { return []; }
 }
 function dateKey(value) { return String(value || (()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;})()).slice(0, 10); }

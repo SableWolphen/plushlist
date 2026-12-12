@@ -40,8 +40,21 @@
   }
 
   function safeJson(key, fallback) {
+    if (!key) return fallback;
     try { return JSON.parse(window.localStorage.getItem(key) || "null") || fallback; }
     catch (_error) { return fallback; }
+  }
+
+  // The habit coach copy is kept per signed-in account ("<key>:<user id>").
+  function habitStateKey() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("sb-pvitdhixycegmcovapyh-auth-token") || "null");
+      const session = saved && (saved.currentSession || saved);
+      const userId = session && session.access_token && session.user && session.user.id;
+      return typeof userId === "string" && /^[0-9a-z-]{12,}$/i.test(userId) ? HABIT_STATE_KEY + ":" + userId : null;
+    } catch (_error) {
+      return null;
+    }
   }
 
   function nurseryModeVisible() {
@@ -51,7 +64,7 @@
   function hasEnoughHistory() {
     const loop = safeJson(LOOP_KEY, {});
     const growth = safeJson(GROWTH_KEY, {});
-    const state = safeJson(HABIT_STATE_KEY, {});
+    const state = safeJson(habitStateKey(), {});
     const profiles = Object.values(state.meta?.__background_engine?.habitProfiles || {});
     return Number(loop.visits || 0) >= 3 || Number(loop.completions || 0) >= 3 || Object.keys(growth.choicesByDate || {}).length >= 3 || profiles.some((profile) => Number(profile?.observedDays || 0) >= 3);
   }
@@ -77,7 +90,7 @@
   }
 
   function reflectionLines() {
-    const state = safeJson(HABIT_STATE_KEY, {});
+    const state = safeJson(habitStateKey(), {});
     const loop = safeJson(LOOP_KEY, {});
     const engine = state.meta?.__background_engine || {};
     const profiles = Object.values(engine.habitProfiles || {}).filter(Boolean);

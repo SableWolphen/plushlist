@@ -96,7 +96,7 @@ if (fs.existsSync(bridgePath)) {
     "setInterval(sync,30000)",
     "plugin.updateWidget",
     "consumeWidgetAction",
-    "plushlifeTaskLabel",
+    "MainActivity.stripTaskActionExtras",
     "PENDING_ACTIONS_KEY",
     "action==='undo'",
     "dayMode=function()",

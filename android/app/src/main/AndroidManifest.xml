@@ -45,9 +45,12 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <!-- Not exported: only the system (widget updates, package replaced) and
+             this app's own explicit PendingIntents/broadcasts reach it, so no
+             other app can toggle tasks. -->
         <receiver
             android:name=".PlushLifeWidgetProvider"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

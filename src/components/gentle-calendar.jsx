@@ -1,5 +1,6 @@
 import { gentleBriefing, parseSpokenReminder } from "../gentle-everyday-assistant.mjs";
 import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES, alreadyListed } from "../gentle-calendar.mjs";
+import { normalizePending, isDirty, markPending, clearPending, changedSince, pendingFromUntrackedCopy, mergeCalendarState } from "../gentle-calendar-sync.mjs";
 
 // Per-account device storage. Legacy unscoped keys are deliberately not imported:
  // their owner cannot be established safely on shared devices.
@@ -27,46 +28,104 @@ export function GentleCalendar({ userId, client }) {
   const itemsRef = React.useRef(items);
   const doneRef = React.useRef(readScope(userId,"done",{}));
   const syncQueue = React.useRef(Promise.resolve());
+  // Changes this device has not had accepted by the account row yet. Kept on
+  // the device, so a failed upload is retried instead of being overwritten.
+  const pendingRef = React.useRef(normalizePending(readScope(userId,"pending",{})));
+  // The state already counted in pendingRef; the next change is diffed against it.
+  const recordedRef = React.useRef({items,completed:doneRef.current});
+  // Account writes stay off until the account row has loaded once.
+  const canWriteRef = React.useRef(false);
+  const ownerRef = React.useRef(userId);
+  const changeCountRef = React.useRef(0);
+  const savePending = next => { pendingRef.current = normalizePending(next); try { writeScope(userId,"pending",pendingRef.current); } catch {} };
   const syncState = (newItems, newDone) => {
-    if (!userId || !client || !cloudReady) return;
-    const payload = {user_id:userId,items:newItems,completed:newDone,updated_at:new Date().toISOString()};
+    if (!userId) return;
+    const change = changedSince(recordedRef.current,{items:newItems,completed:newDone});
+    recordedRef.current = {items:newItems,completed:newDone};
+    if (change.items.length || change.done.length) { changeCountRef.current += 1; savePending(markPending(pendingRef.current,change)); }
+    if (!client) return;
+    if (!canWriteRef.current) { setCloudStatus("Saved on this device; account sync needs a retry."); return; }
+    const owner = userId;
     syncQueue.current = syncQueue.current.catch(()=>{}).then(async () => {
+      if (ownerRef.current !== owner || !canWriteRef.current) return;
+      const sent = pendingRef.current;
+      const changesBefore = changeCountRef.current;
+      const {data,error:readError} = await client.from("gentle_calendar_state").select("items,completed").eq("user_id",owner).maybeSingle();
+      if (readError) throw readError;
+      if (ownerRef.current !== owner) return;
+      const merged = mergeCalendarState({remote:data?{items:data.items,completed:data.completed}:null,local:{items:itemsRef.current,completed:doneRef.current},pending:sent});
+      const payload = {user_id:userId,items:merged.items,completed:merged.completed,updated_at:new Date().toISOString()};
       const {error} = await client.from("gentle_calendar_state").upsert(payload,{onConflict:"user_id"});
       if(error) throw error;
+      if (ownerRef.current !== owner) return;
+      // A change made while this upload was running keeps its pending mark and
+      // has its own upload queued right behind this one.
+      if (changeCountRef.current === changesBefore) {
+        savePending(clearPending(pendingRef.current,sent));
+        try { writeScope(owner,"items",merged.items); writeScope(owner,"done",merged.completed); } catch {}
+        setItems(merged.items); itemsRef.current=merged.items;
+        setDone(merged.completed); doneRef.current=merged.completed;
+        recordedRef.current = {items:merged.items,completed:merged.completed};
+      }
       setCloudStatus("Synced to your account");
     }).catch(() => {setCloudStatus("Saved on this device; account sync needs a retry.");});
   };
+  const loadFromAccount = async isActive => {
+    canWriteRef.current = false;
+    const pendingWasTracked = (() => { try { return localStorage.getItem(keyFor(userId,"pending"))!==null; } catch { return false; } })();
+    const {data,error}=await client.from("gentle_calendar_state").select("items,completed").eq("user_id",userId).maybeSingle();
+    if(!isActive())return;
+    // Without a successful load the device copy may be stale or empty, so it
+    // must not be written over the account row.
+    if(error){setCloudStatus("Offline — using device copy. Account sync needs a retry.");setCloudReady(true);return;}
+    const local={items:itemsRef.current,completed:doneRef.current};
+    const remote=data?{items:Array.isArray(data.items)?data.items:[],completed:data.completed && typeof data.completed==="object" && !Array.isArray(data.completed)?data.completed:{}}:null;
+    if(remote && !pendingWasTracked) savePending(markPending(pendingRef.current,pendingFromUntrackedCopy(local,remote)));
+    canWriteRef.current=true;
+    const dirty=isDirty(pendingRef.current);
+    if(remote || dirty){
+      const merged=dirty?mergeCalendarState({remote,local,pending:pendingRef.current}):remote;
+      setItems(merged.items);itemsRef.current=merged.items;
+      setDone(merged.completed);doneRef.current=merged.completed;
+      recordedRef.current={items:merged.items,completed:merged.completed};
+      try{writeScope(userId,"items",merged.items);writeScope(userId,"done",merged.completed);}catch{}
+    }
+    setCloudReady(true);
+    if(dirty){setCloudStatus("Sending changes saved on this device…");syncState(itemsRef.current,doneRef.current);return;}
+    setCloudStatus(data?"Synced to your account":"Ready to sync when you save");
+  };
   React.useEffect(()=>{
     let active=true;
+    ownerRef.current=userId;
     const localItems=readScope(userId,"items",[]);
     const localDone=readScope(userId,"done",{});
     setItems(localItems);itemsRef.current=localItems;
     setDone(localDone);doneRef.current=localDone;
-    setEditingId(null);setTitle("");setNotice("");
+    pendingRef.current=normalizePending(readScope(userId,"pending",{}));
+    recordedRef.current={items:localItems,completed:localDone};
+    canWriteRef.current=false;
+    setEditingId(null);setEditDate("");setTitle("");setNotice("");
     setCloudReady(false);setCloudStatus("Loading private calendar…");
     if(!userId || !client){setCloudStatus("Sign in to sync reminders.");return ()=>{active=false;};}
-    (async()=>{
-      const {data,error}=await client.from("gentle_calendar_state").select("items,completed").eq("user_id",userId).maybeSingle();
-      if(!active)return;
-      if(error){setCloudStatus("Offline — using device copy.");setCloudReady(true);return;}
-      const remoteItems=Array.isArray(data?.items)?data.items:localItems;
-      const remoteDone=data?.completed && typeof data.completed==="object" && !Array.isArray(data.completed)?data.completed:localDone;
-      if(data){
-        setItems(remoteItems);itemsRef.current=remoteItems;
-        setDone(remoteDone);doneRef.current=remoteDone;
-        try{writeScope(userId,"items",remoteItems);writeScope(userId,"done",remoteDone);}catch{}
-      }
-      setCloudReady(true);
-      setCloudStatus(data?"Synced to your account":"Ready to sync when you save");
-    })();
+    loadFromAccount(()=>active).catch(()=>{ if(active){setCloudStatus("Offline — using device copy. Account sync needs a retry.");setCloudReady(true);} });
     return ()=>{active=false;};
   },[userId,client]);
+  const retrySync = () => {
+    if (canWriteRef.current) { syncState(itemsRef.current,doneRef.current); return; }
+    if (!userId || !client) return;
+    setCloudStatus("Loading private calendar…");
+    const owner=userId;
+    loadFromAccount(()=>ownerRef.current===owner).catch(()=>setCloudStatus("Offline — using device copy. Account sync needs a retry."));
+  };
   const [date,setDate] = React.useState(() => isoDate(new Date()));
   // Day-of-month the person actually picked, so stepping through short months doesn't lose it.
   const pickedDayRef = React.useRef(new Date().getDate());
   const pickDate = value => { if (!isValidDate(value)) return; pickedDayRef.current = new Date(value+"T12:00:00").getDate(); setDate(value); };
   const [title,setTitle] = React.useState("");
   const [editingId,setEditingId] = React.useState(null);
+  // The series being edited keeps its own day; browsing the calendar while the
+  // form is open must not move it.
+  const [editDate,setEditDate] = React.useState("");
   const [repeat,setRepeat] = React.useState("monthly");
   const [time,setTime] = React.useState("");
   const [view,setView] = React.useState("month");
@@ -99,14 +158,15 @@ export function GentleCalendar({ userId, client }) {
   };
   const save = () => {
     if (!title.trim()) { setNotice("Add a name for your reminder."); return; }
-    if (!isValidDate(date)) { setNotice("Pick a date for your reminder."); return; }
-    const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date,repeat,time,category,important };
+    const entryDate = editingId ? editDate : date;
+    if (!isValidDate(entryDate)) { setNotice("Pick a date for your reminder."); return; }
+    const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date:entryDate,repeat,time,category,important,updatedAt:new Date().toISOString() };
     if (!editingId && alreadyListed(items,entry)) { setNotice(entry.title+" is already on your calendar for that day."); return; }
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
-    try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setNotice("Saved on this device. No notification has been scheduled."); }
+    try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setEditDate(""); setNotice("Saved on this device. No notification has been scheduled."); }
     catch { setNotice("This device could not save the reminder."); }
   };
-  const edit = item => { setEditingId(item.id);setTitle(item.title);pickDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
+  const edit = item => { setEditingId(item.id);setEditDate(item.date);setTitle(item.title);pickDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
   const toggleDone = (key,checked) => { const next={...done,[key]:checked}; try {writeScope(userId,"done",next);setDone(next);doneRef.current=next;syncState(itemsRef.current,next);} catch {setNotice("Could not save completion on this device.");} };
   const saveBatch = all => { const values=all.filter(name=>!alreadyListed(items,{title:name,date,repeat:"once",time:""})); if(!values.length){if(all.length)setNotice("Those are already on your calendar for that day.");return;}const next=[...items,...values.map((name,i)=>({id:String(Date.now())+"-"+i,title:name,date,repeat:"once",time:"",category:"life",important:false}))];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setDump("");setNotice(`${values.length} gentle reminders added.`);}catch{setNotice("Could not save these reminders.");} };
   const remove = id => {
@@ -127,7 +187,7 @@ export function GentleCalendar({ userId, client }) {
   return <section className="schedule-card" aria-label="Gentle recurring calendar" style={{display:"grid",gap:9}}>
     <strong style={{fontSize:17}}>📅 Reminders calendar</strong>
     <div role="status" className="schedule-helper">{cloudStatus}</div>
-    {cloudStatus.includes("retry") && <button type="button" className="schedule-btn add" onClick={()=>syncState(itemsRef.current,doneRef.current)}>Retry account sync</button>}
+    {cloudStatus.includes("retry") && <button type="button" className="schedule-btn add" onClick={retrySync}>Retry account sync</button>}
     <div className="schedule-helper">Keep track of bills, appointments and little routines. Reminders are kept private to your signed-in account. Device copies work offline; notifications are not yet enabled.</div>
     <div style={{borderRadius:12,padding:12,background:"var(--pl-theme-surface-2,#f7f0fa)",display:"grid",gap:6}} aria-label="Daily gentle briefing">
       <strong>{briefing.title} 🧸</strong>
@@ -160,8 +220,9 @@ export function GentleCalendar({ userId, client }) {
         </li>)}
       </ul>}
     <div style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
-      <button type="button" className="schedule-btn add" onClick={()=>{const parsed=parseSpokenReminder(title);if(parsed.title){setTitle(parsed.title);setRepeat(parsed.repeat);if(parsed.dayOfMonth&&parsed.dayOfMonth<=31){const d=new Date(date+"T12:00:00");const target=new Date(d.getFullYear(),d.getMonth(),Math.min(parsed.dayOfMonth,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));pickDate(isoDate(target));}setNotice("Please review the reminder and date before saving.");}}}>✨ Interpret reminder text</button>
+      <button type="button" className="schedule-btn add" onClick={()=>{const parsed=parseSpokenReminder(title);if(parsed.title){setTitle(parsed.title);setRepeat(parsed.repeat);if(parsed.dayOfMonth&&parsed.dayOfMonth<=31){const d=new Date((editingId&&isValidDate(editDate)?editDate:date)+"T12:00:00");const target=new Date(d.getFullYear(),d.getMonth(),Math.min(parsed.dayOfMonth,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));if(editingId)setEditDate(isoDate(target));else pickDate(isoDate(target));}setNotice("Please review the reminder and date before saving.");}}}>✨ Interpret reminder text</button>
       <strong style={{fontSize:12}}>{editingId?"Edit recurring reminder":"Add a reminder"}</strong>
+      {editingId&&<label style={{fontSize:12,display:"flex",alignItems:"center",gap:8}}>Series starts on <input type="date" aria-label="Series start date" value={editDate} onChange={e=>{ if (isValidDate(e.target.value)) setEditDate(e.target.value); }} style={{flex:1,minWidth:0}} /></label>}
       <input aria-label="Reminder name" maxLength={120} placeholder="e.g. Pay rent" value={title} onChange={e=>setTitle(e.target.value)} />
       <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
         <select aria-label="Repeat frequency" value={repeat} onChange={e=>setRepeat(e.target.value)} style={{flex:1,minHeight:44}}>
@@ -172,7 +233,7 @@ export function GentleCalendar({ userId, client }) {
       <select aria-label="Reminder category" value={category} onChange={e=>setCategory(e.target.value)} style={{minHeight:44}}><option value="life">Life</option><option value="bill">Bill or deadline</option><option value="home">Home</option><option value="care">Self care</option><option value="leaving">Leaving home</option></select>
       <label style={{fontSize:12}}><input type="checkbox" checked={important} onChange={e=>setImportant(e.target.checked)} /> Important deadline — keep visible</label>
       <button type="button" className="schedule-btn primary" onClick={save}>{editingId?"Save series changes":"Save calendar reminder"}</button>
-      {editingId&&<button type="button" className="schedule-btn add" onClick={()=>{setEditingId(null);setTitle("");setNotice("Editing canceled.");}}>Cancel editing</button>}
+      {editingId&&<button type="button" className="schedule-btn add" onClick={()=>{setEditingId(null);setEditDate("");setTitle("");setNotice("Editing canceled.");}}>Cancel editing</button>}
       {notice&&<div role="status" className="schedule-helper">{notice}</div>}
       <div className="schedule-helper">Completion markers now persist on this device, but they do not verify a payment. Check with your bill provider. Dates on the 29th–31st repeat on the last day of shorter months.</div>
     </div>

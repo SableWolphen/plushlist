@@ -1,3 +1,4 @@
+import { readAccountDeviceRaw, writeAccountDeviceRaw } from "../account-device-storage.mjs";
 const HABIT_STATE_KEY = "plushlife:habit-coach:v1";
 const MAX_HISTORY_DAYS = 60;
 const AREAS = ["Body", "Mind", "Home", "Sleep", "Relationships", "Work / School", "Self-care"];
@@ -21,7 +22,7 @@ const PATHS = [
 
 function safeRead() {
   try {
-    const raw = localStorage.getItem(HABIT_STATE_KEY);
+    const raw = readAccountDeviceRaw(HABIT_STATE_KEY);
     if (!raw) return { version: 1, anchors: {}, goals: {}, meta: {}, experiments: [], paths: {}, reviews: {}, history: {}, recovery: {} };
     const parsed = JSON.parse(raw);
     return {
@@ -36,7 +37,7 @@ function safeRead() {
 
 function safeWrite(state) {
   const next = { ...state, version: 1, updated_at: new Date().toISOString() };
-  try { localStorage.setItem(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
+  try { writeAccountDeviceRaw(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
   try { window.dispatchEvent(new CustomEvent("plushlife:habit-coach-updated")); } catch (_error) {}
   return next;
 }

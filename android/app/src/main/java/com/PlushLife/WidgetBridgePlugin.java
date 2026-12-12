@@ -39,7 +39,7 @@ public class WidgetBridgePlugin extends Plugin {
         "var next=tasks.filter(function(t){return !t.done;})[0];tasks=tasks.slice(0,3);" +
         "plugin.updateWidget({dayType:dayMode(),nextTask:next?next.label:(all.length&&doneCount>=all.length?'You’re good for today 💜':'Open PlushLife for one caring step'),progress:progress,weeklyProgress:progress,tasks:tasks}).catch(function(){});" +
         "}catch(e){}};" +
-        "var findTask=function(label,key){var wanted=clean(label).toLowerCase();var wantedKey=clean(key);var list=rows();for(var i=0;i<list.length;i++){var r=list[i],c=controlFor(r);if(!c)continue;var keyMatch=wantedKey&&taskKey(r,c)===wantedKey;var text=taskLabel(r).toLowerCase();var labelMatch=wanted&&(text===wanted||text.indexOf(wanted)>=0||wanted.indexOf(text)>=0);if(keyMatch||labelMatch)return {row:r,control:c};}return null;};" +
+        "var findTask=function(label,key){var wantedKey=clean(key);if(!wantedKey)return null;var list=rows();for(var i=0;i<list.length;i++){var r=list[i],c=controlFor(r);if(!c)continue;if(taskKey(r,c)===wantedKey)return {row:r,control:c};}return null;};" +
         "var consumeAction=function(){if(window.__plushlifeWidgetDataOwnedByApp)return;try{var plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.WidgetBridge;if(!plugin||!plugin.consumeWidgetAction)return;plugin.consumeWidgetAction().then(function(action){if(!action||!action.action)return;var found=findTask(action.taskLabel,action.taskKey);if(found){var done=isDone(found.control);var shouldClick=(action.action==='done'&&!done)||(action.action==='undo'&&done);if(shouldClick)found.control.click();}setTimeout(sync,350);setTimeout(consumeAction,520);}).catch(function(){});}catch(e){}};" +
         "var queued=false;var queue=function(){if(queued)return;queued=true;setTimeout(function(){queued=false;sync();},250);};" +
         "document.addEventListener('change',queue,true);document.addEventListener('click',queue,true);document.addEventListener('plushlife-widget-sync',queue);document.addEventListener('plushlife-widget-action',consumeAction);" +
@@ -103,33 +103,31 @@ public class WidgetBridgePlugin extends Plugin {
 
     @PluginMethod
     public void consumeWidgetAction(PluginCall call) {
-        String taskKey = getActivity().getIntent().getStringExtra("plushlifeTaskKey");
-        String taskLabel = getActivity().getIntent().getStringExtra("plushlifeTaskLabel");
-        String action = getActivity().getIntent().getStringExtra("plushlifeTaskAction");
+        // Task actions come only from the queue that the app's own widget
+        // receiver writes. Extras on the launch intent are ignored: any app
+        // can start MainActivity with whatever extras it likes.
+        MainActivity.stripTaskActionExtras(getActivity().getIntent());
+        String taskKey = "";
+        String taskLabel = "";
+        String action = "";
 
-        getActivity().getIntent().removeExtra("plushlifeTaskKey");
-        getActivity().getIntent().removeExtra("plushlifeTaskLabel");
-        getActivity().getIntent().removeExtra("plushlifeTaskAction");
-
-        if (action == null || action.isEmpty()) {
-            SharedPreferences prefs = getContext().getSharedPreferences(PlushLifeWidgetProvider.PREFS, Context.MODE_PRIVATE);
-            try {
-                org.json.JSONArray queue = new org.json.JSONArray(
-                    prefs.getString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, "[]")
-                );
-                if (queue.length() > 0) {
-                    JSONObject item = queue.optJSONObject(0);
-                    org.json.JSONArray rest = new org.json.JSONArray();
-                    for (int i = 1; i < queue.length(); i++) rest.put(queue.get(i));
-                    prefs.edit().putString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, rest.toString()).apply();
-                    if (item != null) {
-                        taskKey = item.optString("taskKey", "");
-                        taskLabel = item.optString("taskLabel", "");
-                        action = item.optString("action", "");
-                    }
+        SharedPreferences prefs = getContext().getSharedPreferences(PlushLifeWidgetProvider.PREFS, Context.MODE_PRIVATE);
+        try {
+            org.json.JSONArray queue = new org.json.JSONArray(
+                prefs.getString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, "[]")
+            );
+            if (queue.length() > 0) {
+                JSONObject item = queue.optJSONObject(0);
+                org.json.JSONArray rest = new org.json.JSONArray();
+                for (int i = 1; i < queue.length(); i++) rest.put(queue.get(i));
+                prefs.edit().putString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, rest.toString()).apply();
+                if (item != null) {
+                    taskKey = item.optString("taskKey", "");
+                    taskLabel = item.optString("taskLabel", "");
+                    action = item.optString("action", "");
                 }
-            } catch (Exception ignored) {
             }
+        } catch (Exception ignored) {
         }
 
         JSObject result = new JSObject();

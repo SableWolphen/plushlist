@@ -1,3 +1,4 @@
+import { readAccountDeviceRaw, writeAccountDeviceRaw } from "../account-device-storage.mjs";
 // Today used to render <HabitCoach {...props}> with a large expandable toolbox.
 // Keep the same habit-coach storage/history contract here while showing only
 // one intentional habit users want to work on: their persistent Focus Habit.
@@ -7,7 +8,7 @@ const OPEN_FOCUS_PICKER_EVENT = "plushlife:open-focus-habit-picker";
 
 function readState() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(HABIT_STATE_KEY) || "{}") || {};
+    const parsed = JSON.parse(readAccountDeviceRaw(HABIT_STATE_KEY) || "{}") || {};
     return {
       ...parsed,
       version: 1,
@@ -27,7 +28,7 @@ function readState() {
 
 function writeState(state) {
   const next = { ...state, version: 1, updated_at: new Date().toISOString() };
-  try { localStorage.setItem(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
+  try { writeAccountDeviceRaw(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
   try { window.dispatchEvent(new CustomEvent("plushlife:habit-coach-updated")); } catch (_error) {}
   return next;
 }

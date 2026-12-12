@@ -16,6 +16,7 @@
  * immediately when the Capacitor runtime is not present.
  */
 import { cozyReminderCopy } from './cozy-profile.js';
+import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } from './account-device-storage.mjs';
 import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy, guardianCaretakerCopy } from './guardian-reminders.mjs';
 (function () {
   if (!window.Capacitor || !window.Capacitor.Plugins) return;
@@ -297,10 +298,30 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
       return hour * 60 + minute;
     };
 
+    // A snoozed task reminder goes when its task is done today or gone, and
+    // every snooze goes when reminders are switched off or the account signs
+    // out. options.openTaskKeys lists the tasks that are still open today;
+    // without it, snoozes are left alone. Care-path nudges ("path-step-")
+    // are not tasks and keep their time unless reminders are switched off.
+    var taskSnoozeIsStale = function (item, options) {
+      if (!options || !options.enabled) return true;
+      if (!Array.isArray(options.openTaskKeys)) return false;
+      var key = item.extra && item.extra.taskKey != null ? String(item.extra.taskKey) : "";
+      if (key.indexOf("path-step-") === 0) return false;
+      return options.openTaskKeys.indexOf(key) < 0;
+    };
+
     window.PlushLifeNativeNotifications = {
+      // Removes every reminder this app has scheduled on the device.
+      cancelAll: async function () {
+        var pending = await LocalNotifications.getPending();
+        var all = (pending.notifications || []).map(function (item) { return { id: item.id }; });
+        if (all.length) await LocalNotifications.cancel({ notifications: all });
+      },
       syncDailyReminders: async function (options) {
         var pending = await LocalNotifications.getPending();
         var old = (pending.notifications || []).filter(function (item) {
+          if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
           return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care");
         });
         if (old.length) await LocalNotifications.cancel({ notifications: old.map(function (item) { return { id: item.id }; }) });
@@ -504,7 +525,9 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
       var taskAction = event && ["DONE", "TINY", "SKIP", "START"].includes(event.actionId) ? event.actionId.toLowerCase() : "";
       if (notification) {
         try {
-          var storedEvents = JSON.parse(localStorage.getItem("plushlife:notification-events:v1") || "[]");
+          // Kept per signed-in account; nothing is logged while signed out.
+          var storedEvents = JSON.parse(readAccountDeviceRaw(NOTIFICATION_EVENTS_KEY) || "[]");
+          if (!Array.isArray(storedEvents)) storedEvents = [];
           storedEvents.push({
             id: String(notification.id || "") + ":" + Date.now(),
             action: minutes ? "snoozed" : "opened",
@@ -513,7 +536,7 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             kind: notification.extra && notification.extra.plushlifeKind || "",
             at: new Date().toISOString()
           });
-          localStorage.setItem("plushlife:notification-events:v1", JSON.stringify(storedEvents.slice(-120)));
+          writeAccountDeviceRaw(NOTIFICATION_EVENTS_KEY, JSON.stringify(storedEvents.slice(-120)));
           window.dispatchEvent(new CustomEvent("plushlife:notification-interaction"));
         } catch (_error) {}
       }

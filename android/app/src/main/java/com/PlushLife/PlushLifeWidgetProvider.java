@@ -68,11 +68,23 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static void toggleTaskFromWidget(Context context, Intent intent) {
-        int index = intent.getIntExtra("plushlifeTaskIndex", -1);
-        if (index < 0 || index >= TASK_ROW_IDS.length) return;
+    // The tapped row is found by its exact task key. If the widget's rows
+    // changed since the tap was drawn, or the key is missing, nothing changes.
+    static int rowForTaskKey(SharedPreferences prefs, String wantedKey, int hintIndex) {
+        if (wantedKey == null || wantedKey.isEmpty()) return -1;
+        if (hintIndex >= 0 && hintIndex < TASK_ROW_IDS.length
+            && wantedKey.equals(prefs.getString("task" + hintIndex + "Key", ""))) return hintIndex;
+        for (int i = 0; i < TASK_ROW_IDS.length; i++) {
+            if (wantedKey.equals(prefs.getString("task" + i + "Key", ""))) return i;
+        }
+        return -1;
+    }
 
+    private static void toggleTaskFromWidget(Context context, Intent intent) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int index = rowForTaskKey(prefs, intent.getStringExtra("plushlifeTaskKey"), intent.getIntExtra("plushlifeTaskIndex", -1));
+        if (index < 0) return;
+
         boolean wasDone = prefs.getBoolean("task" + index + "Done", false);
         boolean done = !wasDone;
         String key = prefs.getString("task" + index + "Key", "");
