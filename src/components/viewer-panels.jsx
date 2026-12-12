@@ -54,7 +54,7 @@ export function CarePathViewer({ selectedCarePath, onClose, pathProgress, expand
               {pathDayJustCompleted && (
                 <div style={{ marginTop: 12, padding: "9px 11px", borderRadius: 10, background: "var(--pl-theme-surface-2,#F7ECFB)", color: "var(--pl-theme-ink,#6B5A7D)", fontSize: 11.5, lineHeight: 1.4, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span>Step saved. Want to jot how it went?</span>
-                  <button type="button" onClick={() => { setReflectionViewerDate(period.date); setPathDayJustCompleted(false); }} style={{ padding: "5px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8E4EAA)", fontWeight: 900, fontSize: 11, cursor: "pointer" }}>Add a quick note</button>
+                  <button type="button" onClick={() => { setReflectionViewerDate(period.date); setPathDayJustCompleted(false); }} style={{ padding: "5px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 900, fontSize: 11, cursor: "pointer" }}>Add a quick note</button>
                 </div>
               )}
               <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
@@ -155,19 +155,19 @@ export function DailyJournalPanel({ open, onVisible, onClose, dailyJournalPrompt
   if (!open) return null;
   return (
           <ToolPanel inline title={dailyJournalPromptOpen ? "Your daily PlushJournal prompt" : "PlushJournal"} onClose={onClose}>
-            <div style={{ padding: "15px 16px", borderRadius: 16, background: "rgba(255,255,255,0.28)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-              <div style={{ marginBottom: 4, fontSize: 10.5, letterSpacing: "0.1em", fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>JOURNAL FOR {new Date(`${journalQuickOpenDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).toUpperCase()}</div>
+            <div style={{ padding: "15px 16px", borderRadius: 16, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+              <div style={{ marginBottom: 4, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted,#A65DC1)" }}>Private journal · {new Date(`${journalQuickOpenDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}</div>
               <div style={{ fontStyle: "italic", lineHeight: 1.5, fontSize: 12.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{journalDisplayedPrompt}</div>
               {privateNoteEditing ? <>
-                <textarea value={privateNoteDraft} onChange={(event) => setPrivateNoteDraft(event.target.value)} maxLength={5000} aria-label="Private reflection" placeholder="Only you can read this." style={{ width: "100%", boxSizing: "border-box", minHeight: 120, marginTop: 8, padding: 10, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
+                <textarea value={privateNoteDraft} onChange={(event) => setPrivateNoteDraft(event.target.value)} maxLength={5000} aria-label="Private reflection" placeholder="Only you can read this." style={{ width: "100%", boxSizing: "border-box", minHeight: 180, marginTop: 12, padding: 14, borderRadius: 16, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", font: "inherit", fontSize: 16, lineHeight: 1.6, resize: "vertical" }} />
                 <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
-                  <button type="button" onClick={savePrivateNote} style={{ padding: "7px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Save</button>
-                  <button type="button" onClick={() => setPrivateNoteEditing(false)} style={{ padding: "7px 11px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8E4EAA)", fontWeight: 800, cursor: "pointer" }}>Cancel</button>
+                  <button type="button" onClick={savePrivateNote} style={{ minHeight: 48, padding: "10px 16px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Save</button>
+                  <button type="button" onClick={() => setPrivateNoteEditing(false)} style={{ minHeight: 48, padding: "10px 16px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 800, cursor: "pointer" }}>Cancel</button>
                 </div>
               </> : (
                 <>
-                  <div style={{ marginTop: 9, whiteSpace: "pre-wrap", lineHeight: 1.6, fontSize: 13, color: privateNote ? "#5B4B6B" : "#9A86A7" }}>{privateNote || "Nothing written for this day yet — only you can ever read it."}</div>
-                  <button type="button" onClick={() => setPrivateNoteEditing(true)} style={{ marginTop: 10, padding: "7px 11px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8E4EAA)", fontWeight: 900, fontSize: 12, cursor: "pointer" }}>{privateNote ? "Edit" : "Add one"}</button>
+                  <div style={{ marginTop: 9, whiteSpace: "pre-wrap", lineHeight: 1.6, fontSize: 15, overflowWrap: "anywhere", color: privateNote ? "var(--pl-theme-ink)" : "var(--pl-theme-muted)" }}>{privateNote || "Nothing written for this day yet — only you can ever read it."}</div>
+                  <button type="button" onClick={() => setPrivateNoteEditing(true)} style={{ minHeight: 48, marginTop: 10, padding: "10px 16px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 900, fontSize: 12, cursor: "pointer" }}>{privateNote ? "Edit entry" : "Write an entry"}</button>
                 </>
               )}
               {privateNoteMessage && <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 11.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{privateNoteMessage}</div>}
