@@ -210,6 +210,52 @@ function inspect(dark = false) {
     }
   }
 
+  // Words should keep some room from the edge of the card or box they sit in.
+  {
+    const isBox = (el) => {
+      if (el.matches("button, a, input, select, textarea, nav, nav *, label, summary, [role=tab], [role=dialog]")) return false;
+      const s = getComputedStyle(el);
+      if (parseFloat(s.borderTopLeftRadius) < 8) return false;
+      const bg = parseColor(s.backgroundColor);
+      const filled = (bg && bg.a > 0.05) || (s.backgroundImage && s.backgroundImage !== "none");
+      const ringed = parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== "none" || (s.boxShadow && s.boxShadow !== "none");
+      if (!filled && !ringed) return false;
+      const r = el.getBoundingClientRect();
+      return r.width >= 120 && r.height >= 32;
+    };
+    const boxOf = (node) => {
+      for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (p.matches("button, a, input, select, textarea, label, summary, [role=tab], nav")) return null; // words inside a control
+        if (isBox(p)) return p;
+      }
+      return null;
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const tight = new Map();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim() || !node.parentElement || !visible(node.parentElement)) continue;
+      if (node.parentElement.closest(".pl-page-scene, [aria-hidden=true], .sr-only, .visually-hidden")) continue;
+      const box = boxOf(node);
+      if (!box || insideSideScroller(box)) continue;
+      const b = box.getBoundingClientRect();
+      const bs = getComputedStyle(box);
+      const inner = { left: b.left + parseFloat(bs.borderLeftWidth), right: b.right - parseFloat(bs.borderRightWidth), top: b.top + parseFloat(bs.borderTopWidth), bottom: b.bottom - parseFloat(bs.borderBottomWidth) };
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const line of range.getClientRects()) {
+        if (line.width < 2 || line.bottom < 0 || line.top > vh * 6) continue;
+        const side = Math.min(line.left - inner.left, inner.right - line.right);
+        const end = Math.min(line.top - inner.top, inner.bottom - line.bottom);
+        if (side < 12 || end < 6) {
+          const prev = tight.get(box);
+          const gap = Math.min(side, end + 6);
+          if (!prev || gap < prev.gap) tight.set(box, { gap, side: Math.round(side), end: Math.round(end), text: node.textContent.trim().slice(0, 30) });
+        }
+      }
+    }
+    for (const [box, t] of tight) found.push({ kind: "words near box edge", where: describe(box).slice(0, 90), detail: `"${t.text}" sits ${t.side}px from the side, ${t.end}px from top or bottom` });
+  }
+
   // In dark mode, bright patches of background that don't belong (like a white band behind the bottom bar).
   if (dark) {
     const spots = [];
