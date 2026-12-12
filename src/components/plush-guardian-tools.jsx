@@ -1,3 +1,4 @@
+import { ThemeScene } from "./theme-world.jsx";
 import { availableGuardianGifts } from "../guardian-auto-rewards.mjs";
 import {
   ROUTINES,
@@ -246,19 +247,14 @@ export function GuardianTools({
     };
     return (
       <section>
-        <h2>My routines</h2>
+        <h2>{active ? "One step at a time" : "My routines"}</h2>
         <p>
           One step at a time. Routine steps stay separate from your task
           checkmarks.
         </p>
         {active ? (
-          <article className="pl-companion-routine">
-            <img
-              src="./assets/plushlife-mascot.svg"
-              width="96"
-              height="96"
-              alt="Your Plush"
-            />
+          <article className="pl-companion-routine pl-focused-routine">
+            <div className="pl-routine-player-mascot"><ThemeScene focus decorative mood={active.index >= active.steps.length ? "happy" : "neutral"}/></div>
             <h3>{active.name}</h3>
             {active.index < active.steps.length ? (
               <>
@@ -266,8 +262,8 @@ export function GuardianTools({
                   Step {active.index + 1} of {active.steps.length}
                   {active.paused ? " · Paused" : ""}
                 </p>
-                <progress value={active.index} max={active.steps.length} />
-                <h2>{active.steps[active.index].text}</h2>
+                <progress value={active.index} max={active.steps.length} aria-label="Routine steps visited" />
+                <h2 className="pl-routine-current-step">{active.steps[active.index].text}</h2>
                 <p>
                   {small
                     ? taskSteps({ label: active.steps[active.index].text })[0]
@@ -373,7 +369,7 @@ export function GuardianTools({
           </article>
         ) : (
           <>
-            <div className="pl-companion-choices">
+            <div className="pl-companion-choices pl-routine-library">
               {all.map((r) => (
                 <article key={r.id}>
                   <strong>{r.name}</strong>
@@ -419,6 +415,8 @@ export function GuardianTools({
               <label>
                 Steps, one per line
                 <textarea
+                  rows={5}
+                  placeholder={"Brush teeth\nGet dressed\nDrink water"}
                   value={draft}
                   maxLength={2000}
                   onChange={(e) => setDraft(e.target.value)}
