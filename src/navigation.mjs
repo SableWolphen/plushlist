@@ -1,9 +1,9 @@
 export const MAIN_DESTINATIONS = [
   { id: "today", label: "Today", icon: "home" },
-  { id: "tasks", label: "Plan", icon: "tasks" },
+  { id: "tasks", label: "Plan", icon: "calendar" },
   { id: "care", label: "Care", icon: "care" },
   { id: "progress", label: "Progress", icon: "progress" },
-  { id: "guardian", label: "Guardian", icon: "guardian" },
+  { id: "guardian", label: "Guardian", icon: "people" },
 ];
 
 export const PLAN_VIEWS = [["today", "Today"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];

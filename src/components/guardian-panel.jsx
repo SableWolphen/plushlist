@@ -107,7 +107,9 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             relationshipLabel={supportViewMode === "caretaker" ? `Supporting ${selectedSupportName || "your trusted person"}` : mode === "person" ? `You & ${guardianDisplayName}` : "You don't need a Guardian to use PlushLife. Your space. Your pace."}
             caretaker={supportViewMode === "caretaker"}
             onSupport={() => { setSupportAction("note"); setGuardianArea("support"); }}
-            onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea("support"); }}/>
+            onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea("support"); }}
+            quote={supportViewMode === "mine" && supportOwnerId === user?.id && activePeople.length > 0 ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}
+            onConversation={() => openPlushGuardian("guardian")}/>
           {canUseCaretakerDashboard && (
             <div className="pl-guardian-person-switcher" role="group" aria-label="Guardian views">
               <button type="button" aria-pressed={supportViewMode === "mine"} onClick={() => { setSupportViewMode("mine"); loadSupportOwner(user?.id); }}>🧸 My Support</button>

@@ -11,7 +11,9 @@ const css = read("assets/plushlife-fresh.css");
 
 // Loaded once, after every other stylesheet, in both copies of the page.
 const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-assert.equal(links.at(-1), "./assets/plushlife-fresh.css", "the fresh look loads last");
+// The cozy mockup layer (plushlife-mockup.css) is the only stylesheet after it.
+assert.equal(links.at(-2), "./assets/plushlife-fresh.css", "the fresh look loads just before the mockup layer");
+assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the cozy mockup layer loads last");
 assert.equal(links.filter((href) => href.endsWith("plushlife-fresh.css")).length, 1);
 if (fs.existsSync(new URL("../www/index.html", import.meta.url))) {
   assert.ok(read("www/index.html").includes("plushlife-fresh.css"), "www copy links the fresh look (run npm run web:sync)");
@@ -54,7 +56,7 @@ const pageScene = read("src/components/page-scene.jsx");
 assert.match(pageScene, /aria-hidden="true"/);
 assert.match(pageScene, /<LazyThemeScene decorative focus \/>/);
 assert.match(pageScene, /import\("\.\/theme-world\.jsx"\)/);
-assert.match(read("src/components/care-panel.jsx"), /<h1>How are you, really\?<\/h1>\s*<PageScene \/>\s*<\/header>/);
+assert.match(read("src/components/care-panel.jsx"), /<h1>Your safe space<\/h1>\s*<p className="pl-mockup-care-subtitle">What do you need right now\?<\/p>\s*<PageScene \/>\s*<\/header>/);
 assert.match(read("src/components/progress-panel.jsx"), /<PageScene \/><\/header>/);
 
 // New colour pairs stay readable in every world, light and dark (color-mix in srgb, as the CSS does).
