@@ -1,4 +1,5 @@
 import { ThemeScene } from "./theme-world.jsx";
+import { startFocusTimer } from "./focus-timer.jsx";
 import { availableGuardianGifts } from "../guardian-auto-rewards.mjs";
 import {
   ROUTINES,
@@ -294,6 +295,7 @@ export function GuardianTools({
                     <button onClick={() => setSmall(true)}>
                       Make it smaller
                     </button>
+                    <button type="button" onClick={()=>{onClose();startFocusTimer({minutes:2,taskLabel:active.name,step:active.steps[active.index].text});}}>Try two minutes</button>
                     <div className="pl-companion-grid">
                       <button
                         onClick={() =>
