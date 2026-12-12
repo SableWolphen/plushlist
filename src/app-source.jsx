@@ -1000,6 +1000,7 @@ function GlowUpTracker() {
     else if (view === "tasks") { setDashboard("today"); setActive(dayIdForDate(period.date)); setNewTaskDay(dayIdForDate(period.date)); setTodayCardIndex(1); setManageTasks(true); }
     else if (view === "care") setDashboard("care");
     else if (view === "progress") setDashboard("progress");
+    else if (view === "guardian") setDashboard("guardian");
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
   const [onboardingStep, setOnboardingStep] = useState(0);

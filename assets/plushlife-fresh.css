@@ -295,3 +295,9 @@
 html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){background-color:var(--pl-app-chrome,var(--pl-theme-bg))!important}
 /* Room for the little pictures on the Today shortcuts, so their tops and bottoms aren't clipped. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-storybook-door-emoji{height:auto!important;min-height:28px!important;line-height:1.2!important;overflow:visible!important}
+
+/* Badge news sits just above the bottom bar, so it never covers the page title or the PlushLife name. */
+#main-content#main-content#main-content .pl-badge-toast{top:auto!important;bottom:calc(var(--pl-nav-space,84px) + 10px)!important}
+/* A little more room between page titles and the page mascot. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:90px}
+@media(max-width:520px){#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:70px}}
