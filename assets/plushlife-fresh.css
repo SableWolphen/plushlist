@@ -267,3 +267,18 @@
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change){transition:none!important}
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-btn-primary,.pl-design-primary,.pl-calm-primary,.pl-growth-primary,.pl-care-primary,.pl-studio-primary,.pl-companion-primary,.pl3-next-done,.pl-care-soft-btn,.pl-growth-soft-btn,.pl3-next-smaller-button,.pl-btn-ghost,.pl-storybook-more,.pl3-energy-change):active{transform:none!important}
 }
+
+/* Today: a shorter header that runs across the screen. A small plush, the greeting on one or two wide lines, the settings button, then the progress ring. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner{min-height:0!important;padding:12px 14px!important;row-gap:10px!important;column-gap:10px!important;align-content:start!important;align-items:center!important;grid-template-columns:52px minmax(0,1fr) 40px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-mascot{width:52px!important;height:52px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-mascot .pl-theme-scene{width:48px!important;height:48px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-greeting{padding:6px 12px!important;border-radius:16px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-greeting .pl-storybook-small{font-size:12.5px!important;margin:0 0 1px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-greeting h1{font-size:clamp(19px,5.4vw,23px)!important;line-height:1.15!important;text-wrap:balance;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl-storybook-banner .pl-storybook-settings{width:40px!important;height:40px!important;min-height:40px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-card{padding:8px 14px!important;border-radius:18px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring{flex-basis:48px!important;width:48px!important;height:48px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring svg{width:48px!important;height:48px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring b{font-size:14px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy strong{font-size:16px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy small{font-size:12.5px!important}
