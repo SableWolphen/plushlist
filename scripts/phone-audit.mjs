@@ -36,6 +36,7 @@ const PAGES = [
   { name: "plan", url: "?view=week" },
   { name: "care", url: "?view=care" },
   { name: "progress", url: "?view=progress" },
+  { name: "guardian", url: "?view=guardian" },
   { name: "settings", url: "?view=today", click: ["Open settings", "Settings"] },
 ];
 // Never pressed during the button sweep, even though every answer is pretend.
