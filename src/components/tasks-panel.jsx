@@ -213,7 +213,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#7B6888)", lineHeight: 1.45 }}>Paste one task per line — switching from another app? Just paste your list here. They'll all go into "{newTaskDay === "daily" ? "Every day" : DAYS.find((d) => d.id === newTaskDay)?.label}" under {newTaskSection || "your first section"}.</div>
                 <textarea value={importText} onChange={(event) => setImportText(event.target.value)} placeholder={"Drink water\nTake medication\nStretch for 5 minutes"} style={{ width: "100%", boxSizing: "border-box", minHeight: 90, marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
-                <button type="button" onClick={importTasksFromText} style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "white", fontWeight: 900, cursor: "pointer" }}>Import tasks</button>
+                <button type="button" onClick={importTasksFromText} style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Import tasks</button>
                 {importMessage && <div style={{ marginTop: 8, fontSize: 12, color: "var(--pl-theme-muted,#8C6B9E)" }}>{importMessage}</div>}
               </div>
             )}

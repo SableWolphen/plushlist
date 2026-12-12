@@ -6437,6 +6437,8 @@ function GlowUpTracker() {
     background: "#1F1D25", glowA: "transparent", glowB: "transparent", glowC: "transparent", glowD: "transparent",
     wash: "transparent", accent: "#B9A6C8", accent2: "#B9A6C8", surface: "#2A2732", surface2: "#34303E",
     ink: "#F7F2FB", muted: "#C2B7CC", line: "#484150", nav: "#2A2732", art: "soft",
+    // The lilac accent is light, so words and icons on it stay dark to be readable.
+    onAccent: "#1F1D25",
   } : {
     // Default look from the PlushLife redesign canvas: soft lavender ground and a clear purple accent.
     background: "#F7F2FB", glowA: "transparent", glowB: "transparent", glowC: "transparent", glowD: "transparent",
@@ -8038,7 +8040,7 @@ function GlowUpTracker() {
           <span style={{ fontSize: 12.5 }}>
             {badgeCelebration.intro} {badgeCelebration.badges.map((item) => `${item.badge} ${item.name}`).join(", ")}
           </span>
-          <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
+          <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
       {autoPopupToShow === "guardian_surprise" && guardianSurprise && (

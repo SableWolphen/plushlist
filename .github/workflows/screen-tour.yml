@@ -49,11 +49,16 @@ jobs:
         if: always()
         run: node scripts/popup-tour.mjs www popup-tour
 
+      - name: Check small, everyday and large phones
+        if: always()
+        run: node scripts/phone-audit.mjs www phone-audit
+
       - name: Show the results
         if: always()
         run: |
           test -f screen-tour/summary.md && cat screen-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
           test -f popup-tour/summary.md && cat popup-tour/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+          test -f phone-audit/summary.md && cat phone-audit/summary.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Save screenshots
         if: always()
@@ -63,4 +68,5 @@ jobs:
           path: |
             screen-tour/
             popup-tour/
+            phone-audit/
           retention-days: 14

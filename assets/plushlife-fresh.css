@@ -100,6 +100,10 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--pl-theme-muted)!important;box-shadow:none!important;font-weight:800!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-design-tabs) button:is([aria-pressed="true"],[aria-selected="true"]){background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important;border-bottom:0!important}
 
+/* Tab rows share the width evenly with room inside each tab, instead of bunching up on the left. Guardian keeps its own tabs. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs){display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs)>button{flex:1 1 0!important;min-width:0!important;min-height:36px!important;padding:8px 6px!important;white-space:nowrap!important;text-align:center!important;justify-content:center!important}
+
 /* Plan: week days as lifted chips; today is filled with the theme colour. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button{border:0!important;border-radius:16px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
@@ -183,7 +187,7 @@
 /* Next step: a white card, a quiet label, the task in large type and one full-width button. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:0!important;border-radius:22px!important;box-shadow:var(--plf-shadow)!important;padding:16px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next::after{content:none!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-label{color:var(--pl-theme-muted)!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;margin:0 0 6px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-label{color:var(--pl-theme-muted)!important;opacity:1!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;margin:0 0 6px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next :is(h2,h3,strong,p:not(.pl3-next-label)){color:var(--pl-theme-ink)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-smaller{color:var(--pl-theme-muted)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -282,3 +286,8 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring b{font-size:14px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy strong{font-size:16px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy small{font-size:12.5px!important}
+
+/* The whole page canvas follows the chosen look, so dark mode has no light band behind the bottom bar. */
+html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){background-color:var(--pl-app-chrome,var(--pl-theme-bg))!important}
+/* Room for the little pictures on the Today shortcuts, so their tops and bottoms aren't clipped. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-storybook-door-emoji{height:auto!important;min-height:28px!important;line-height:1.2!important;overflow:visible!important}

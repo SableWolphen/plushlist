@@ -2,6 +2,7 @@
 // background and cards, and button text on the accent color.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { buildSync } from "esbuild";
 
 const require = createRequire(import.meta.url);
@@ -33,4 +34,12 @@ for (const [world, palette] of Object.entries(DARK_THEME_PALETTES)) {
   assert.ok(palette.onAccent, `${world} dark needs its own button text color`);
   readable(palette, palette.onAccent, `${world} dark`);
 }
+// The default look (no theme picked) lives in app-source, in light and dark.
+const appSource = readFileSync(new URL("../src/app-source.jsx", import.meta.url), "utf8");
+const defaultLooks = appSource.match(/const noThemePalette = preferences\.dark_mode \? \{([\s\S]*?)\} : \{([\s\S]*?)\};/);
+assert.ok(defaultLooks, "default look palettes must be found in app-source");
+const colours = block => Object.fromEntries([...block.matchAll(/(\w+): "(#[0-9A-Fa-f]{6})"/g)].map(m => [m[1], m[2]]));
+const [defaultDark, defaultLight] = [colours(defaultLooks[1]), colours(defaultLooks[2])];
+readable(defaultLight, defaultLight.onAccent || "#FFFFFF", "default light");
+readable(defaultDark, defaultDark.onAccent || "#FFFFFF", "default dark");
 console.log("Every world is readable in light and dark, including button text.");
