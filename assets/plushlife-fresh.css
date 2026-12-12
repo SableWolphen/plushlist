@@ -491,3 +491,11 @@ html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){ba
 #main-content .pl-premium-task-editor button[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
 #main-content .pl-premium-task-editor .pl-task-editor-actions button{flex:1;min-height:48px}
 #main-content .pl-progress-more-hint{font-size:12px;font-weight:500;color:var(--pl-theme-muted);display:block;margin-top:2px}
+
+#main-content .pl-theme-mini-app{max-width:300px;margin:12px auto;display:grid;gap:8px;border-radius:18px;padding:10px;border:1px solid var(--pl-theme-line);font-size:12px;overflow:hidden}
+#main-content .pl-theme-mini-greeting{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px}
+#main-content .pl-theme-mini-greeting .pl-theme-scene{flex:0 0 50px;width:50px!important;height:50px!important}
+#main-content .pl-theme-mini-greeting small{display:block;font-size:11px;line-height:1.4;color:inherit}
+#main-content .pl-theme-mini-card{display:grid;gap:6px;padding:10px;border-radius:12px}
+#main-content .pl-theme-mini-card i{width:40%;height:5px;border-radius:5px}
+#main-content .pl-theme-mini-nav{padding:8px 4px;border-radius:10px;text-align:center;font-size:10px;line-height:1.4}
