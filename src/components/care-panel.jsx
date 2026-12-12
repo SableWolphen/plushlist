@@ -9,7 +9,7 @@ import { PageScene } from "./page-scene.jsx";
  * ADAPTIVE PLUSHPATH
  * How is the current step fitting?
  * savePathFit("too_much")
- * 🌙 TONIGHT
+ * Tonight
  * minHeight: 44
  */
 import { CarePanel as ExistingCarePanel } from "./care-panel-existing.jsx";
@@ -202,12 +202,12 @@ function OpenCarePanel(props) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div>
 
-            <div className="pl-care-title">What do I need right now?</div>
+            <h2 className="pl-care-title">What do I need right now?</h2>
           </div>
 
         </div>
         <div className="pl-care-copy">Choose a feeling for one small next step, or take a breathing break.</div>
-        {breathTool && <button type="button" className="pl-care-soft-btn" aria-label="Breathe" onClick={() => startCare(breathTool.id)} style={{marginTop:10}}><DesignIcon name="breathe"/> Breathe</button>}
+        {breathTool && <button type="button" className="pl-care-primary" aria-label="Breathe" onClick={() => startCare(breathTool.id)} style={{marginTop:10}}><DesignIcon name="breathe"/> Breathe</button>}
 
         <div className="pl-care-feelings">
           {visibleOptions.map((option) => <SituationButton key={option.id} option={option} selected={selectedSituationId === option.id} onClick={() => chooseSituation(option)} />)}
@@ -219,7 +219,7 @@ function OpenCarePanel(props) {
 
         {selectedSituation && (
           <div className="pl-care-reco" aria-live="polite">
-            <div className="pl-care-kicker">✨ A SOFT PLACE TO START</div>
+            <div className="pl-care-kicker">A soft place to start</div>
             <div style={{ marginTop: 5, fontSize: 15, fontWeight: 950, color: "var(--pl-theme-ink,#533960)" }}>
               {recommendedTool ? `${recommendedTool.icon} ${recommendedTool.name}` : `${selectedSituation.icon} One gentle step`}
             </div>
@@ -234,7 +234,7 @@ function OpenCarePanel(props) {
 
       {!historyOpen && props.careSection === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
-          <div className="pl-care-kicker">💗 SOMETHING THAT HELPED BEFORE</div>
+          <div className="pl-care-kicker">Something that helped before</div>
           <div style={{ marginTop: 5, fontSize: 15, fontWeight: 950, color: "var(--pl-theme-ink,#553B61)" }}>{memory.tool.icon} {memory.tool.name}</div>
           <div className="pl-care-copy">Want to use this cozy reset again?</div>
           <button type="button" className="pl-care-primary" onClick={() => startCare(memory.tool.id)} style={{ marginTop: 9 }}>Try it again</button>
@@ -248,7 +248,7 @@ function OpenCarePanel(props) {
 
         {goldMemoryUnlocked && props.careSection === "paths" && activePath && (
           <div className="pl-care-reco" data-adaptive-plushpath="true">
-            <div className="pl-care-kicker">🗺️ YOUR CURRENT PLUSHPATH</div>
+            <div className="pl-care-kicker">Your current guided path</div>
             <div style={{ marginTop: 5, fontWeight: 950, color: "var(--pl-theme-ink,#5D4468)" }}>{activePath.icon} {activePath.title}</div>
             <div className="pl-care-copy">{pathCoach?.text}</div>
             <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 8 }}>
