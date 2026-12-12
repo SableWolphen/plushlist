@@ -153,7 +153,7 @@ function inspect(dark = false) {
 
   // Faint text.
   for (const el of document.querySelectorAll("body *")) {
-    if (!visible(el)) continue;
+    if (!visible(el) || el.closest(":disabled, [aria-disabled=\"true\"]")) continue; // dimmed on purpose while unavailable
     const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
     if (ownText.length < 2 || !/[A-Za-z0-9]/.test(ownText)) continue;
     const s = getComputedStyle(el);
@@ -271,6 +271,10 @@ async function main() {
           if (process.env.PHONE_AUDIT_DUMP === "1" && phone.name !== "large") {
             const jpg = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css", fullPage: true }).catch(() => null);
             if (jpg) console.log(`@@IMG ${phone.name}-${look.name}-${page.name} ${jpg.toString("base64")}`);
+            await opened.tab.evaluate(() => { for (const el of [document.scrollingElement, ...document.querySelectorAll("body *")]) if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight; });
+            await opened.tab.waitForTimeout(600);
+            const end = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css" }).catch(() => null);
+            if (end) console.log(`@@IMG ${phone.name}-${look.name}-${page.name}-end ${end.toString("base64")}`);
           }
           await opened.context.close();
         } catch (error) {
