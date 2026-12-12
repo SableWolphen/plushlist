@@ -14,8 +14,8 @@ const theme=fs.readFileSync("src/components/theme-world.jsx","utf8");
 const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:true,write:false,format:"esm",platform:"browser",target:"es2022",loader:{".jsx":"jsx"}});
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
 assert.ok(page.includes("<StorybookHome world="),"Real Home must render storyboard");
-assert.ok(page.includes("<CozyDayHome userId="),"Adaptive Focus must remain reachable");
-assert.ok(page.includes("<DayRescue currentMode="),"Soft / Tiny / Rest modes must remain reachable");
+assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
+assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]]'),"Soft / Tiny / Rest modes must remain reachable");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
  assert.ok(source.includes(mode+":"),"World "+mode+" must have unique copy");
  assert.ok(css.includes('data-pl-world="'+mode+'"'),"World "+mode+" must have page atmosphere rules");
