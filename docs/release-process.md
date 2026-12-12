@@ -1,5 +1,15 @@
 # Release process
 
+**Current setup (owner decision, Dec 12, 2026, later the same day):** there is
+no internal or closed testing step. Every merge to `main` that passes the full
+tests and CodeQL publishes straight to public Google Play production for
+everyone, and the website deploys on every merge (GitHub Pages and Cloudflare,
+whose production branch stays `main`). The phone screen tour still runs on
+every main revision but does not hold the release. **Promote Android to
+production** is kept only to halt, resume or complete a rollout. The rest of
+this page describes the earlier internal-testing pipeline, kept for reference
+in case it is turned back on.
+
 Owner decision, Dec 12, 2026: automatic public production deployment on every
 merge is replaced with a controlled pipeline. Nothing reaches the public
 Google Play store or the public website until a build has passed every check

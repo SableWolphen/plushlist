@@ -1,6 +1,15 @@
 import {CozyComfortContext} from "./cozy-space.jsx";
 import {WeeklyKeepsake} from "./weekly-keepsake.jsx";
-import {ThemeScene} from "./theme-world.jsx";
+import {ThemeWorldContext} from "./theme-world.jsx";
+import {Bedroom,wallNames} from "./room-art.jsx";
+import LivingPlush from "./living-plush.jsx";
+import {chime} from "./companion-today.jsx";
+import {validDate,stickerFor, weeklyDates, summarize} from "../companion-journey.mjs";
+const Calm=React.lazy(()=>import("./companion-calm.jsx"));
+const Book=React.lazy(()=>import("./companion-book.jsx"));
+const wearables=[["pjs","Berry pajamas","🍓",90],["mint","Mint pajamas","🌱",90],["stars","Star pin","⭐",60],["pacifier","Pacifier","🍼",60]];
+const extras=[["pillow","Peach pillow","🍑",5],["camp","Camp lantern","🏕️",15],["fox","Little fox","🦊",20],["tree","Tree house view","🌳",30],["panda","Panda friend","🐼",50],["special","Shooting star","🌠",100]];
+const missions=[["Drink water","Hydration Hero","💧"],["Clear one surface","Little Tidy","🧹"],["Stretch for a minute","Morning Sunshine","☀️"],["Get ready for a bath","Bubble Bath","🫧"],["Lay out pajamas","Sleepy Time","🌙"],["Name one kind thing","Kind to Myself","💗"],["Read a page","Story Time","📖"],["Take a quiet minute","Cozy Reset","🧸"]];
 
 const seasons=["Snowy Snuggles","Sweetheart Cottage","Little Garden","Rainy Day Friends","Strawberry Picnic","Beach Babies","Cozy Camping","Little Adventures","Storybook School","Spooky Stuffies","Pumpkin Patch","Winter Wonderland"];
 const art=["snow","blossom","garden","cloud","strawberry","ocean","night","dino","nursery","galaxy","autumn","snow"];
@@ -11,6 +20,20 @@ const stories=[
   "A firefly lit up the smallest tent.","The folded map had a paw print where the treasure should be.",
   "An acorn rolled out of a library book.","A shy ghost asked to borrow a blanket.",
   "The pumpkin had a little round door.","A silver bell rang under the tree."
+];
+const chapters=[
+  ["followed them to a mitten half buried in the snow.","Two mice peeked out. “Our house needs a roof.”","A pinecone cap made the perfect roof. By morning a tiny snow family stood outside."],
+  ["found a map stitched on the back of the heart.","It led to a picnic for two. Someone was hiding behind the jam.","Out hopped a rabbit, pink with shyness. The heart became a little napkin between friends."],
+  ["made a sign for the shoot. “Someone small lives here.”","The next day a snail arrived with a watering can.","The first flower opened wide enough for both friends to sit in its shade."],
+  ["sent a second paper boat to meet the first.","A ladybug on deck waved a blade of grass. “Race you to the curb!”","They crossed the finish line together and folded their boats into hats."],
+  ["carefully raised the lid. A tiny bear sat in the berries.","“I thought this was the bus,” said the bear.","They carried the basket to the hill. The bear rang a spoon at each picnic stop."],
+  ["held the shell near the waves. It sang three notes.","A little whale answered with a fourth, then waited.","They sang until sunset. The shell kept the last note safe for tomorrow."],
+  ["crawled inside to find a map of stars drawn on the roof.","“One is missing,” blinked the firefly.","The firefly settled in the blank spot. For the first time, the whole sky fit in a tent."],
+  ["held a paw against the mark. A secret flap opened.","Underneath, a trail of crumbs wound around the kitchen.","The treasure was a warm cookie and a second chair, pulled out just in time."],
+  ["found a tiny library stamp on its shell.","A squirrel hurried in. “That book is due back in the oak!”","They read the last page together. A whole forest of books waited upstairs."],
+  ["found a quilt with just enough room for two.","“I’m practicing my boo,” said the ghost. It came out as a hiccup.","They giggled until the moon came up. A very soft boo floated out from under the quilt."],
+  ["knocked twice. The door swung open onto a busy bakery.","The baker needed one more customer to taste the cinnamon rolls.","The first roll was just right. The second went home in a box tied with a vine."],
+  ["found a rabbit trying to tie the bell to a star.","“Could you hold this corner?” Together they lifted a blanket sewn with stars.","That night the sky was warm enough to sleep under. Every time a star twinkled, the bell rang."]
 ];
 const tokens=Array.from("⛄💝🌱☔🍓🐚⛺🎒📚👻🎃🎄");
 const pieces=[
@@ -24,8 +47,21 @@ const voices={
   Nurturing:"You can take a breather here, sweetheart.",Sleepy:"Blankets first. Then a little stretch.",
   Encouraging:"You showed up. That counts.",Silly:"Have you seen my left sock?",Structured:"Let's pick one step for today."
 };
-const tabs=["Room","Shop","Journey"];
-export default function PlushRoom({saved,stats,balance,update,buy,failed,today,quiet}){
+const tabs=["Room","Shop","Calm","Journey"];
+export default function PlushRoom({saved,stats,balance,update,buy,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart}){
+  const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
+  React.useEffect(()=>{
+    if(outfit)update(old=>({looks:[outfit,...(old.looks||[]).filter(id=>id!==outfit)].slice(0,60)}));
+  },[outfit]);
+  const [effect,setEffect]=React.useState("");
+  const [notice,setNotice]=React.useState("");
+  const [friend,setFriend]=React.useState("");
+  const [tucked,setTucked]=React.useState(false);
+  React.useEffect(()=>{
+    if(!effect)return;
+    const id=setTimeout(()=>setEffect(""),effect==="dance"?2250:1550);
+    return ()=>clearTimeout(id);
+  },[effect]);
   const cozy=React.useContext(CozyComfortContext);
   const profile=cozy?.profile;
   const [draft,setDraft]=React.useState(null);
@@ -39,17 +75,35 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     }catch{setPin(fallback)}
   }
   const petName=profile?.pet_name || "Your plush";
-  const [tab,setTab]=React.useState("Room");
-  const [hug,setHug]=React.useState(0);
+
+
   const [hour,setHour]=React.useState(()=>new Date().getHours());
   React.useEffect(()=>{const timer=setInterval(()=>setHour(new Date().getHours()),60000);return ()=>clearInterval(timer)},[]);
   const month=Number(today.slice(5,7))-1;
   const night=hour>=21||hour<6;
-  const scene=saved.scene || (night?"night":hour>=17?"peach":art[month]);
+  const scenes=[...new Set([...art,"lavender","peach","mint","lemonade","dino","nursery-night"])];
+  const scene=scenes.includes(saved.scene)?saved.scene:(night?"night":hour>=17?"peach":hour<11?"cloud":art[month]);
   const slot=saved.slot||"A";
   const layout=saved.layout[slot]||{};
-  const goal=pieces.find(([id])=>id===saved.goal);
-  const owned=pieces.filter(([id])=>saved.owned.includes(id));
+  const goal=[...pieces,...wearables].find(([id])=>id===saved.goal);
+  const owned=pieces.filter(([id])=>saved.owned.includes(id)).concat(extras.filter(item=>stats.level>=item[3]));
+  const ownedLooks=wearables.filter(([id])=>saved.owned.includes(id)||(id==="mint"&&stats.level>=10));
+  const friends=owned.filter(([id])=>["pup","cat","rabbit","fox","bear","panda"].includes(id));
+  const missionIndex=saved.mission?.date===today?saved.mission.index:Number(today.slice(8))%missions.length;
+  const mission=missions[missionIndex]||missions[0];
+  const weekDays=weeklyDates(today);
+  const week=weekDays.map(day=>saved.days[day]||{});
+  const anniversary=accountStart && accountStart<today && accountStart.slice(5)===today.slice(5);
+  const birthday=saved.birthday===today.slice(5);
+  const lastDay=stats.dates.filter(d=>d<today).at(-1);
+  const previous=lastDay&&saved.days[lastDay];
+  function buyAndTell(id,name,cost){
+    if(failed||balance<cost||saved.owned.includes(id))return;
+    buy(id,cost);
+    setNotice(name+" is yours. Find it in Room.");
+    setEffect("dance");
+    if(saved.sound&&canChime())chime();
+  }
   const voice=saved.voice||"Gentle";
   function place(id,position){
     const next={...layout};
@@ -68,13 +122,20 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     drag.current=null;
     e.currentTarget.style.transform="";
     if(!start||e.type==="pointercancel")return;
+    if(Math.hypot(e.clientX-start.x,e.clientY-start.y)<7){
+      if(start.id==="lamp"||start.id==="camp")update({lights:!(saved.lights??night)});
+      if(start.id==="bed"||start.id==="pillow")setTucked(!tucked);
+      if(friends.some(f=>f[0]===start.id)){setFriend(start.id);setEffect("dance")}
+      return;
+    }
     const bounds=e.currentTarget.parentElement.getBoundingClientRect();
     const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
     if(x>=0&&x<=1&&y>=0&&y<=1)place(start.id,positions[(x>.5?1:0)+(y>.5?2:0)]);
   }
   const positions=["Left shelf","Right shelf","Left floor","Right floor"];
   const active=stats.dates.includes(today);
-  const intro=stats.dates.length===0?"Welcome home. Try a check-in to earn your first 25 stitches.":voices[voice];
+  const intro=birthday?"Happy birthday! Let’s have a little dance.":anniversary?"It’s our PlushLife anniversary!":stats.dates.length===0?"Welcome home. Try a check-in to earn your first 25 stitches.":tucked?"All tucked in. Sweet dreams.":saved.affirmation||voices[voice];
+  const stage=tab!=="Calm";
   return <section className="threadroom" aria-label="My plush room">
     <style>{`
     .threadroom{display:grid;gap:12px;min-width:0;font-size:15px;line-height:1.45}
@@ -93,8 +154,10 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     @keyframes tr-hop{50%{transform:translateY(-12px) rotate(-6deg)}}
     @media(prefers-reduced-motion:no-preference){.tr-hop{animation:tr-hop .45s ease-out}}
     `}</style>
+    {stage&&<>
     <div className="tr-row"><strong>Lv {stats.level} · {stats.title}</strong><span role="status">{balance} stitches</span></div>
-    <div className="tr-scene" style={{backgroundImage:'url("./assets/worlds/'+scene+'.svg")'}}>
+    <div className="tr-scene">
+      <Bedroom {...(saved.design?.[slot]||{})} night={night} lit={saved.lights??night} scene={scene} month={month}/>
       {positions.map((pos,i)=>{
         const item=owned.find(([id])=>id===layout[pos]);
         return <span key={pos} className="tr-piece"
@@ -103,17 +166,39 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current={id:item[0],x:e.clientX,y:e.clientY,pointer:e.pointerId};
           }} onPointerMove={movePiece} onPointerUp={dropPiece} onPointerCancel={dropPiece}
-          style={{touchAction:item?"none":"auto",userSelect:"none",cursor:item?"grab":"default",zIndex:2,[i%2?"right":"left"]:"3%",bottom:i<2?"55%":"10%",borderBottom:i<2?"7px solid #c59982":""}} title={item?.[1]}>{item?.[2]}</span>
+          style={{touchAction:item?"none":"auto",userSelect:"none",cursor:item?"grab":"default",zIndex:2,[i%2?"right":"left"]:"3%",bottom:i<2?"55%":"10%"}} title={item?.[1]}>{item?.[2]}</span>
       })}
-      <button className="tr-pat" type="button" aria-label="Give your plush a hug" onClick={()=>setHug(n=>n+1)}><span key={hug} className={hug&&!quiet?"tr-hop":""}><ThemeScene focus mood={hug?"happy":"neutral"}/></span></button>
+      <button className="tr-pat" type="button" aria-label="Give your plush a hug" onClick={()=>setEffect("hug")}><span><LivingPlush key={effect} tucked={tucked} reaction={effect}/></span></button>
     </div>
-    <div aria-live="polite"><strong>{petName}</strong> · {hug%2?"A big, soft hug for you!":intro}</div>
+    <div aria-live="polite"><strong>{petName}</strong> · {effect==="hug"?"A big, soft hug for you!":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</div>
+    </>}
     {failed&&<strong role="alert">This room cannot save on this device right now.</strong>}
-    {goal&&<div>{goal[2]} {goal[1]} · {balance>=goal[3]?"Ready in Shop":(goal[3]-balance)+" stitches to go"}<progress aria-label={goal[1]} max={goal[3]} value={Math.min(balance,goal[3])}/></div>}
-    <div className="tr-row">{tabs.map(t=><button style={{flex:1}} key={t} type="button" aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    {stage&&goal&&<div>{goal[2]} {goal[1]} · {balance>=goal[3]?"Ready in Shop":(goal[3]-balance)+" stitches to go"}<progress aria-label={goal[1]} max={goal[3]} value={Math.min(balance,goal[3])}/></div>}
+    <div className="tr-tabs">{tabs.map(t=><button style={{flex:1}} key={t} type="button" aria-pressed={t===tab} onClick={()=>{setNotice("");setTab(t)}}>{t}</button>)}</div>
+    {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm name={petName} saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
     {tab==="Room"&&<>
+      {active&&<div className="tr-row"><span>{stickerFor(today)} Today’s sticker</span><button type="button" onClick={()=>setTab("Journey")}>My album</button></div>}
+      {previous&&!active&&<small>{Date.parse(today)-Date.parse(lastDay)>=3*86400000?"Welcome back. Choose any activity to get 10 extra stitches.":previous.journal?"You wrote a reflection last time. Want another quiet minute?":"Last time you showed up for yourself. We can start small again."}</small>}
+      {saved.capsule?.date<=today&&<button type="button" onClick={()=>setTab("Journey")}>Your letter is ready in Journey</button>}
       <div className="tr-card"><strong>{active?"✓ Daily adventure complete":"Today’s adventure"}</strong>{active?"You earned 20 bonus stitches today.":"Check in, finish a step or write a reflection."}
       <span>{stats.week} of 7 days this week · {stats.week>=4?"50 bonus stitches earned":"Visit on 4 days for 50 extra stitches"}</span></div>
+      <div className="tr-grid">
+        <button type="button" onClick={onCheck}>Check in</button>
+        <button type="button" onClick={onJournal}>{hour>=18?"One good thing":"Write a note"}</button>
+      </div>
+      <details className="tr-card"><summary>{mission[2]} {mission[1]} · optional</summary>
+        <div className="tr-panel">
+          <label>Today’s idea <select value={missionIndex} onChange={e=>update({mission:{date:today,index:Number(e.target.value)}})}>{missions.map(([action,title],i)=><option key={title} value={i}>{title}</option>)}</select></label>
+          <span>{mission[0]}. Just for today, separate from your task list.</span>
+          <button type="button" disabled={!!saved.days[today]?.adventure} onClick={()=>{update(old=>({days:{...old.days,[today]:{...old.days[today],adventure:1}}}));setEffect("win")}}>{saved.days[today]?.adventure?"✓ Adventure done":"I did it · 5 stitches"}</button>
+        </div>
+      </details>
+      <details className="tr-card"><summary>Weekly adventures</summary>
+        {[[week.filter(d=>d.steps).length,3,"Take a step on three days"],[week.filter(d=>d.calm).length,2,"Take two days to pause"],[week.reduce((n,d)=>n+(d.steps||0),0),5,"Finish five steps"],[week.filter(d=>d.journal).length,1,"Reflect on your week"]].map(([count,total,title])=><div key={title}>{count>=total?"✓ ":""}{title}<progress aria-label={title} value={Math.min(count,total)} max={total}/></div>)}
+        <small>{seasons[month]} · {stats.month} active days this month. Seven opens the full story in Journey.</small>
+      </details>
+      <div className="tr-row"><button type="button" onClick={()=>setEffect("dance")}>Dance</button><button type="button" aria-pressed={tucked} onClick={()=>setTucked(!tucked)}>{tucked?"Wake up":"Tuck in"}</button><button type="button" aria-pressed={saved.lights??night} onClick={()=>update({lights:!(saved.lights??night)})}>Lights</button></div>
+      <button type="button" onClick={()=>document.querySelector(".pl-closet-summary")?.scrollIntoView({block:"start"})}>Outfits, badges & memories ↓</button>
       {cozy?.status==="ready"&&<details>
         <summary style={{minHeight:44,cursor:"pointer"}}>Name your plush</summary>
         <label className="tr-row">Plush name<input style={{width:"100%",padding:10,boxSizing:"border-box",fontSize:16}} maxLength={40} value={draft??profile.pet_name??""} onChange={e=>setDraft(e.target.value)}/></label>
@@ -122,9 +207,27 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
         }}>Save name</button>
         <div role="status">{cozy.message}</div>
       </details>}
-      <label className="tr-row">Personality<select value={voice} onChange={e=>{setHug(0);update({voice:e.target.value})}}>{Object.keys(voices).map(v=><option key={v}>{v}</option>)}</select></label>
-      <label className="tr-row">Window<select value={saved.scene||""} onChange={e=>update({scene:e.target.value})}><option value="">Time of day</option>{[...new Set([...art,"lavender","peach","mint"])].map(a=><option value={a} key={a}>{a[0].toUpperCase()+a.slice(1)}</option>)}</select></label>
+      <label className="tr-row">Personality<select value={voice} onChange={e=>{setEffect('');update({voice:e.target.value})}}>{Object.keys(voices).map(v=><option key={v}>{v}</option>)}</select></label>
+      <label className="tr-row">Room outfit<select value={saved.wear??"auto"} onChange={e=>{update({wear:e.target.value==="auto"?null:e.target.value});setEffect("win")}}><option value="auto">Pajamas at night</option><option value="">Just my usual look</option>{ownedLooks.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+      <details><summary>Birthday and effects</summary>
+        <div className="tr-panel">
+          <small>Optional. Only the month and day stay here.</small>
+          <label>Birthday (MM-DD)<input className="tr-ink" defaultValue={saved.birthday||""} maxLength={5} placeholder="MM-DD" onBlur={e=>{const v=e.target.value.trim();if(!v||validDate("2024-"+v)){update({birthday:v});setNotice(v?"Birthday saved":"Birthday removed")}else setNotice("Enter a month and day, like 03-21.")}}/></label>
+          <label className="tr-choice"><input type="checkbox" checked={!!saved.sound} onChange={e=>{update({sound:e.target.checked});if(e.target.checked&&canChime())chime()}}/>Play a chime for little wins outside quiet hours</label>
+          <label className="tr-choice"><input type="checkbox" checked={saved.haptics!==false} onChange={e=>update({haptics:e.target.checked})}/>Vibrate when checking off a task</label>
+          <small role="status">{notice}</small>
+        </div>
+      </details>
+      <label className="tr-row">Window<select value={saved.scene||""} onChange={e=>update({scene:e.target.value})}><option value="">Time of day</option>{scenes.map(a=><option value={a} key={a}>{a[0].toUpperCase()+a.slice(1)}</option>)}</select></label>
       <div className="tr-row">Layout {["A","B","C"].map(v=><button type="button" key={v} aria-pressed={slot===v} onClick={()=>update({slot:v})}>{v}</button>)}</div>
+      <details className="tr-card"><summary>Decorate layout {slot}</summary>
+        {[["wall","Wallpaper",wallNames],["floor","Floor",["Maple","Walnut","Pine"]],["rug","Rug",["Cloud","Berry","Meadow"]]].map(([part,label,choices])=>
+          <label key={part} className="tr-row">{label}<select value={saved.design?.[slot]?.[part]||""} onChange={e=>update({design:{...saved.design,[slot]:{...saved.design?.[slot],[part]:e.target.value}}})}><option value="">Automatic</option>{choices.map(name=><option key={name}>{name}</option>)}</select></label>)}
+      </details>
+      {friends.length>0&&<details className="tr-card"><summary>My little friends</summary>
+        {friends.map(([id,name,icon])=><div key={id}><label>{icon} {name}<input className="tr-ink" placeholder={name} maxLength="24" value={saved.friendNames?.[id]||""} onChange={e=>update({friendNames:{...saved.friendNames,[id]:e.target.value}})}/></label>
+        <button type="button" onClick={()=>{setFriend(id);setEffect("dance");document.querySelector(".tr-scene")?.scrollIntoView({block:"center"})}}>Dance with {saved.friendNames?.[id]||name}</button></div>)}
+      </details>}
       {active && window.Capacitor?.isNativePlatform?.() && <details>
         <summary style={{minHeight:44,cursor:"pointer"}}>Keep your next step on your Home screen</summary>
         <p>Task titles can be visible to anyone who sees the widget.</p>
@@ -135,23 +238,25 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
       {owned.length>0&&<small>Drag a decoration to either shelf or the floor, or choose a spot below.</small>}
       {owned.map(([id,name,icon])=><label className="tr-row" key={id}>{icon} {name}<select value={positions.find(k=>layout[k]===id)||""} onChange={e=>place(id,e.target.value)}><option value="">Put away</option>{positions.map(p=><option key={p}>{p}</option>)}</select></label>)}
     </>}
-    {tab==="Shop"&&<><small>10 per step (first five), 5 for a check-in and 10 for a reflection each day. No real money. Decorate in Room.</small>
-      <div className="tr-grid">{pieces.map(([id,name,icon,cost])=><div key={id} className="tr-card"><span style={{fontSize:30}}>{icon}</span><strong>{name}</strong>
-      {saved.owned.includes(id)?"Owned":balance>=cost?<button type="button" className="tr-buy" onClick={()=>buy(id,cost)}>Buy · {cost}</button>:<><span>{cost} stitches</span><button type="button" aria-pressed={saved.goal===id} onClick={()=>update({goal:saved.goal===id?null:id})}>{saved.goal===id?"Saving ✓":"Save toward"}</button></>}</div>)}</div></>}
+    {tab==="Shop"&&<><small>10 per step (first five), 5 per check-in, 5 for a calm moment and 10 for a reflection, once per day. No real money. Decorate in Room.</small>
+      <div role="status">{notice}</div>
+      <div className="tr-grid">{[...pieces,...wearables].map(([id,name,icon,cost])=><div key={id} className="tr-card">{wearables.some(([key])=>key===id)?<LivingPlush preview={id} happy/>:<span style={{fontSize:30}}>{icon}</span>}<strong>{name}</strong>
+      {saved.owned.includes(id)||ownedLooks.some(item=>item[0]===id)?<button type="button" onClick={()=>setTab("Room")}>Owned · Room</button>:balance>=cost?<button type="button" className="tr-buy" disabled={failed} onClick={()=>buyAndTell(id,name,cost)}>Buy · {cost}</button>:<><span>{cost} stitches</span><button type="button" aria-pressed={saved.goal===id} onClick={()=>update({goal:saved.goal===id?null:id,goalInfo:{cost,name}})}>{saved.goal===id?"Saving ✓":"Save toward"}</button></>}</div>)}</div></>}
     {tab==="Journey"&&<>
       <div className="tr-card"><strong>{tokens[month]} {seasons[month]}</strong>{stats.month} active {stats.month===1?"day":"days"} this month · {stats.year} this year
       <progress value={stats.dates.length%3} max="3" aria-label="Friendship level progress"/>{3-stats.dates.length%3} more active days to level up. Breaks are fine.</div>
       <article className="tr-card"><strong>{seasons[month]} · A little story</strong>
         {stories[month]}
-        {stats.month>=2&&<span>{petName} took a closer look. A tiny rabbit in a blue scarf was holding a handful of sparkling thread.</span>}
-        {stats.month>=4&&<span>“I’m stitching the stars back on my blanket,” said the rabbit. “Would you hold this corner?”</span>}
-        {stats.month>=7?<span>That night, two friends tucked in under a sky they had sewn together. One star glowed all the way home.</span>:<small>Next page on active day {stats.month<2?2:stats.month<4?4:7} this month.</small>}
+        {stats.month>=2&&<span>{petName} {chapters[month][0]}</span>}
+        {stats.month>=4&&<span>{chapters[month][1]}</span>}
+        {stats.month>=7?<span>{chapters[month][2]}</span>:<small>Next page on active day {stats.month<2?2:stats.month<4?4:7} this month.</small>}
       </article>
+      <React.Suspense fallback={<p>Opening your scrapbook…</p>}><Book {...{saved,stats,update,today}}/></React.Suspense>
       <WeeklyKeepsake memories={profile?.memories || []} petName={petName}/>
       <strong>My monthly postcards</strong>
       {[...new Set(stats.dates.map(d=>d.slice(0,7)))].reverse().map(key=>{
         const i=Number(key.slice(5))-1;
-        return <div key={key} className="tr-card"><img style={{width:"100%",borderRadius:12}} alt="" src={"./assets/worlds/"+art[i]+".svg"}/><strong>{seasons[i]} · {key.slice(0,4)}</strong>Active days · {stats.dates.filter(d=>d.startsWith(key)).length}</div>
+        return <div key={key} className="tr-card"><img style={{width:"100%",borderRadius:12}} alt="" src={"./assets/worlds/"+art[i]+".svg"}/><strong>{seasons[i]} · {key.slice(0,4)}</strong>Active days · {summarize(saved.days,key).count}</div>
       })}
     </>}
     <small>Room and stitches are saved on this device for this account.</small>

@@ -178,7 +178,13 @@ async function main() {
           await room.getByRole("button", {name:"Shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy · 25", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Room", exact:true}).click({timeout:5000});
-          await room.getByLabel(/Fern/).selectOption("Left shelf", {timeout:5000});
+          await room.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf", {timeout:5000});
+          await room.getByRole("combobox",{name:"Personality"}).selectOption("Playful",{timeout:5000});
+          await room.getByRole("button", {name:"Calm",exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"I’m overwhelmed"}).click({timeout:5000});
+          await room.getByRole("button", {name:"Start six breaths"}).click({timeout:5000});
+          await room.getByRole("button", {name:"I took a moment"}).click({timeout:5000});
+          await room.getByRole("button", {name:"Room",exact:true}).click({timeout:5000});
           if (!await room.getByTitle("Fern").isVisible()) errors.push("decoration not placed");
           await room.getByRole("button", {name:"Give your plush a hug"}).click({timeout:5000});
           await tab.waitForTimeout(500);

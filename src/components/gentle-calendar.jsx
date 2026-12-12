@@ -1,5 +1,5 @@
 import { gentleBriefing, parseSpokenReminder } from "../gentle-everyday-assistant.mjs";
-import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES, alreadyListed } from "../gentle-calendar.mjs";
+import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES, alreadyListed, moveReminders } from "../gentle-calendar.mjs";
 import { normalizePending, isDirty, markPending, clearPending, changedSince, pendingFromUntrackedCopy, mergeCalendarState } from "../gentle-calendar-sync.mjs";
 
 // Per-account device storage. Legacy unscoped keys are deliberately not imported:
@@ -149,6 +149,29 @@ export function GentleCalendar({ userId, client }) {
   const first = view === "day" ? date : view === "week" ? shift(date,-((selected.getDay()+6)%7)) : isoDate(new Date(selected.getFullYear(),selected.getMonth(),1));
   const last = view === "day" ? date : view === "week" ? shift(first,6) : isoDate(new Date(selected.getFullYear(),selected.getMonth()+1,0));
   const events = calendarOccurrences(items,first,last);
+  const [moving,setMoving] = React.useState([]);
+  const [moveDate,setMoveDate] = React.useState("");
+  const [moveNote,setMoveNote] = React.useState("");
+  const dragId = React.useRef(null);
+  const movePanel = React.useRef(null);
+  const oneTime = events.filter(event=>event.repeat==="once"&&!done[occurrenceKey(event)]);
+  React.useEffect(()=>{setMoving([]);setMoveNote("");setMoveDate("")},[userId,first,last]);
+  function planMove(id,day){
+    if (!id) return;
+    setMoving([id]);setMoveDate(day);setMoveNote("Confirm the new date below.");
+    if(movePanel.current){movePanel.current.open=true;movePanel.current.scrollIntoView?.({block:"center"})}
+  }
+  function applyMove(){
+    if(editingId){setMoveNote("Finish editing the reminder before moving it.");return}
+    const result=moveReminders(itemsRef.current,doneRef.current,moving,moveDate);
+    if(result.error){setMoveNote(result.error);return}
+    try{
+      writeScope(userId,"items",result.items);
+      setItems(result.items);itemsRef.current=result.items;syncState(result.items,doneRef.current);
+      setMoving([]);setMoveNote("");pickDate(moveDate);
+      setNotice("Moved to "+prettyDate(moveDate)+".");
+    }catch{setMoveNote("This device could not move your reminders.")}
+  }
   const upcoming = importantUpcoming(items,isoDate(new Date())).filter(item=>!done[occurrenceKey(item)]);
   const briefing=gentleBriefing(items,done,isoDate(new Date()),new Date().getHours()>=18?"evening":"morning");
   const move = n => {
@@ -162,7 +185,7 @@ export function GentleCalendar({ userId, client }) {
     const entryDate = editingId ? editDate : date;
     if (!isValidDate(entryDate)) { setNotice("Pick a date for your reminder."); return; }
     const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date:entryDate,repeat,time,category,important,updatedAt:new Date().toISOString() };
-    if (!editingId && alreadyListed(items,entry)) { setNotice(entry.title+" is already on your calendar for that day."); return; }
+    if (alreadyListed(items,entry,{ignoreId:editingId})) { setNotice(entry.title+" is already on your calendar for that day."); return; }
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
     try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setEditDate(""); setNotice("Saved on this device. No notification has been scheduled."); }
     catch { setNotice("This device could not save the reminder."); }
@@ -221,24 +244,50 @@ export function GentleCalendar({ userId, client }) {
         const entries=events.filter(e=>e.occurrence===day);
         return <button type="button" key={day} aria-label={prettyDate(day)+", "+entries.length+" reminders"} aria-pressed={day===date}
           style={{gridColumnStart:i===0?(new Date(first+"T12:00:00").getDay()+6)%7+1:undefined,minWidth:0,padding:0,minHeight:44,border:0,borderRadius:11,fontWeight:700,background:day===date?"#804064":"transparent",color:day===date?"white":"inherit"}}
+          onDragOver={e=>{if(dragId.current)e.preventDefault()}}
+          onDrop={e=>{e.preventDefault();planMove(dragId.current,day);dragId.current=null}}
           onClick={()=>{pickDate(day);setView("day")}}>{String(i+1)+(entries.length?" •":"")}</button>;
       })}
     </div>}
+    {oneTime.length>0&&<details ref={movePanel}>
+      <summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Move reminders together</summary>
+      <p className="schedule-helper">Pick unfinished one-time reminders or drag one onto a day in Month. Check the date before saving.</p>
+      {oneTime.map(event=><label key={event.id} style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}>
+        <input type="checkbox" checked={moving.includes(event.id)} onChange={e=>{setMoveNote("");setMoving(e.target.checked?[...moving,event.id]:moving.filter(id=>id!==event.id))}}/>
+        {event.title} · {prettyDate(event.occurrence)} {event.time}
+      </label>)}
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        <input aria-label="Move to date" type="date" value={moveDate} onChange={e=>{setMoveDate(e.target.value);setMoveNote("")}}/>
+        <button className="schedule-btn add" type="button" disabled={!moving.length||!moveDate} onClick={applyMove}>Move selected ({moving.length})</button>
+      </div>
+      {moveNote&&<p role="status">{moveNote}</p>}
+    </details>}
     {events.length===0?<div className="schedule-helper">Nothing scheduled here. A clear calendar is okay, too. 💜</div>:
       <ul style={{listStyle:"none",margin:0,padding:0,display:"grid",gap:6}}>
-        {seriesRows.map(({event,count})=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10,display:"grid",gap:6}}>
+        {seriesRows.map(({event,count})=><li key={event.id+event.occurrence}
+          draggable={view==="month"&&event.repeat==="once"&&!done[occurrenceKey(event)]}
+          onDragStart={e=>{if(!e.currentTarget.draggable)return;dragId.current=event.id;e.dataTransfer.setData("text/plain","Calendar reminder")}}
+          onDragEnd={()=>{dragId.current=null}}
+          style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderInlineStart:"4px solid "+({bill:"#ce8241",home:"#879ec3",care:"#72a18c",leaving:"#be76a2"}[event.category]||"#9c88b0"),borderRadius:10,display:"grid",gap:6}}>
           {count===1?<label style={{display:"flex",alignItems:"center",gap:8,fontSize:13}}>
             <input type="checkbox" checked={Boolean(done[occurrenceKey(event)])} onChange={e=>toggleDone(occurrenceKey(event),e.target.checked)} />
             <span style={{flex:1}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {prettyDate(event.occurrence)}</small></span>
           </label>:<div style={{fontSize:13}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {count} times here. Switch to Day to tick one off.</small></div>}
           {/* Edit and Remove sit at opposite ends so a quick tap can't hit the wrong one; Remove also asks first. */}
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
             <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
+            <button type="button" className="schedule-btn add" aria-label={"Copy "+event.title} onClick={()=>{
+              setEditingId(null);setEditDate("");setTitle(event.title);setRepeat("once");setTime(event.time||"");
+              setCategory(event.category||"life");setImportant(!!event.important);pickDate(shift(event.occurrence,1));
+              setNotice("One-time copy for "+prettyDate(shift(event.occurrence,1))+". Review it before saving.");
+              document.getElementById("calendar-new-reminder")?.scrollIntoView?.({block:"center"});
+            }}>Copy</button>
             <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series…</button>
           </div>
         </li>)}
       </ul>}
-    <div style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
+    <div id="calendar-new-reminder" style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
+      {!editingId&&<label>Reminder date <input type="date" aria-label="New reminder date" value={date} onChange={e=>pickDate(e.target.value)}/></label>}
       <button type="button" className="schedule-btn add" onClick={()=>{const parsed=parseSpokenReminder(title);if(parsed.title){setTitle(parsed.title);setRepeat(parsed.repeat);if(parsed.dayOfMonth&&parsed.dayOfMonth<=31){const d=new Date((editingId&&isValidDate(editDate)?editDate:date)+"T12:00:00");const target=new Date(d.getFullYear(),d.getMonth(),Math.min(parsed.dayOfMonth,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));if(editingId)setEditDate(isoDate(target));else pickDate(isoDate(target));}setNotice("Please review the reminder and date before saving.");}}}>✨ Interpret reminder text</button>
       <strong style={{fontSize:12}}>{editingId?"Edit recurring reminder":"Add a reminder"}</strong>
       {editingId&&<label style={{fontSize:12,display:"flex",alignItems:"center",gap:8}}>Series starts on <input type="date" aria-label="Series start date" value={editDate} onChange={e=>{ if (isValidDate(e.target.value)) setEditDate(e.target.value); }} style={{flex:1,minWidth:0}} /></label>}

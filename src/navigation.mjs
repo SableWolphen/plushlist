@@ -21,3 +21,17 @@ export function adjacentDestination(dashboard, direction) {
 export function guardianLanding(viewMode, hasInvitations = false) {
   return "support";
 }
+
+// Guardians keep their dedicated destination. Cozy accounts reach Guardian
+// from Care, Today and the persistent shortcut above their pages.
+export const COZY_DESTINATIONS = [
+  ...MAIN_DESTINATIONS.slice(0,2),
+  { id:"plush", label:"My Plush", icon:"companion" },
+  ...MAIN_DESTINATIONS.slice(2,4),
+];
+
+export function cozyNeighbor(page, direction) {
+  const current = page === "guardian" ? "care" : mainDestination(page);
+  const position = COZY_DESTINATIONS.findIndex(item=>item.id===current);
+  return COZY_DESTINATIONS[position+direction]?.id || current;
+}
