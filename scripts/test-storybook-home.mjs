@@ -101,7 +101,7 @@ const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProp
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
 for(const label of ['Tiny','Soft','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
-assert(pickMarkup.includes('YOUR NEXT LITTLE STEP') && pickMarkup.includes('Make it easier'),'Home shows one Next up card with a way to shrink it');
+assert(pickMarkup.includes('NEXT UP') && pickMarkup.includes('Make it easier'),'Home shows one Next up card with a way to shrink it');
 assert(pickMarkup.indexOf('YOUR NEXT LITTLE STEP') < pickMarkup.indexOf('class="pl-storybook-today"'),'Next up comes before the full checklist');
 const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,nextStepTask:{key:'task-3',label:'Task 3'},nextStepHint:{key:'task-3',text:'Just open the app'}}));
 assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('Try 2 minutes'),'A smaller step replaces the Next up suggestion');

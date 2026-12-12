@@ -128,7 +128,7 @@ export function LittleWins({ userId, period, history = [], checkIns = [] }) {
     if (persist([entry,...notes].slice(0,25))) setText("");
   };
   return <details style={{...surface, padding: "12px 14px", marginBottom: 12}}>
-    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>🌟 My Little Wins <span style={{fontSize:12,color:"var(--pl-theme-muted)"}}>· private scrapbook</span></summary>
+    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>🌟 My wins <span style={{fontSize:12,color:"var(--pl-theme-muted)"}}>· private scrapbook</span></summary>
     <div style={{display:"grid",gap:9,paddingTop:8}}>
       <p style={{fontSize:13,lineHeight:1.5,margin:0,color:"var(--pl-theme-muted)"}}>The little steps you took are worth remembering. Finished tasks and check-ins appear automatically; personal memories stay on this device.</p>
       {snapshots.length ? snapshots.slice(0,5).map(item=><div key={item.date} style={{...surface,padding:"10px 12px",background:"var(--pl-theme-surface-2)"}}>

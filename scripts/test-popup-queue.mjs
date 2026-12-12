@@ -81,7 +81,7 @@ const withStory = renderToStaticMarkup(React.createElement(StorybookHome, props)
 assert.ok(withStory.includes("pl3-week-today"), "on Monday the weekly story has its own card on Today");
 const quiet = renderToStaticMarkup(React.createElement(StorybookHome, { ...props, weeklyKickoffShowing: true }));
 assert.ok(!quiet.includes("pl3-week-today"), "while the Monday card is up, the story is not a second card on Today");
-assert.ok(quiet.includes("pl-storybook-lookahead") && quiet.includes("Our little week"), "the story is still in Looking ahead");
+assert.ok(quiet.includes("pl-storybook-lookahead") && quiet.includes("📖 Your week"), "the story is still in Coming up");
 
 // Small notes from an earlier tick step aside when a bigger moment arrives.
 assert.match(app, /autoPopupToShow && autoPopupToShow !== "busy"\) \{\s*document\.getElementById\("plushlife-growth-toast"\)\?\.remove\(\);\s*document\.getElementById\("plushlife-mascot-reaction"\)\?\.remove\(\);/, "earlier small notes step aside for the celebration");

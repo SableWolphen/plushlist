@@ -176,7 +176,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       {dayMessage && <p className="pl3-energy-message" role="status">{dayMessage}</p>}
     </section>}
     {next && <section className="pl3-next" aria-label="Next up">
-      <p className="pl3-next-label">YOUR NEXT LITTLE STEP</p>
+      <p className="pl3-next-label">NEXT UP</p>
       <h2>{next.label}</h2>
       {smallerText && <p className="pl3-next-smaller"><strong>Smaller step:</strong> {smallerText}</p>}
       <div className="pl3-next-actions">
@@ -187,7 +187,7 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
     </section>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
-        <h2>{dayType === "rest" ? "Today is for rest" : completed === total && total ? "Your little wins" : "Today"}</h2>
+        <h2>{dayType === "rest" ? "Today is for rest" : completed === total && total ? "Today · all done" : "Today"}</h2>
         <div className="pl3-list-tools">
           {dayType !== "rest" && total > 0 && <span className="pl3-count">{completed} of {total} done</span>}
         </div>
@@ -209,26 +209,26 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
     </nav>
     {world === "baby-night" && <button type="button" className="pl-storybook-bedtime" onClick={()=>goToDashboard?.("guardian")}>🌙 Ready for my bedtime routine? <span aria-hidden="true">›</span></button>}
     {weekStoryOnToday && <section className="pl-storybook-week pl3-week-today" style={{order:cardStyle("tasks").order + 3}} aria-label="Your week">
-        <h3>📖 Our little week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
+        <h3>📖 Your week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
         <div className="pl-storybook-week-body">
           <strong>{weekStory.heading}</strong>
           <p>{weekStory.line}</p>
-          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress & little wins ›</button>
+          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress ›</button>
         </div>
       </section>}
     {(tomorrowPreviewRows.length > 0 || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:actionsOrder + 2}}>
-      <summary>📅 Looking ahead <span>Tomorrow & my week</span></summary>
+      <summary>Coming up <span>Tomorrow and your week</span></summary>
       {tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
-        <h3>Tomorrow's little plan</h3>
+        <h3>Tomorrow</h3>
         <ul>{tomorrowPreviewRows.map(row=><li key={row.key}>{row.label}</li>)}</ul>
         <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
       </section>}
       {hasWeeklyStory && !weekStoryOnToday && <section className="pl-storybook-week">
-        <h3>📖 Our little week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
+        <h3>📖 Your week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
         <div className="pl-storybook-week-body">
           <strong>{weekStory.heading}</strong>
           <p>{weekStory.line}</p>
-          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress & little wins ›</button>
+          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress ›</button>
         </div>
       </section>}
     </details>}

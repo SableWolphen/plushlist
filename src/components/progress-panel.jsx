@@ -82,7 +82,7 @@ export function ProgressPanel(props) {
         <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
       </div>} />;
   return <div className="pl-progress-page">
-    <header className="pl-workspace-heading"><p>Your story</p><h1>A little progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
+    <header className="pl-workspace-heading"><p>Your story</p><h1>Progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} />}
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}

@@ -142,7 +142,7 @@ export function CozyWeeklyStory({history=[],checkIns=[],period,userId,onShareIma
     else setStatus("Sharing isn't supported here.");
   }catch(error){if(error?.name!=="AbortError")setStatus("Couldn't share this time.");}};
   return <details style={{...card,marginBottom:12}}>
-    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>📖 Your week, as a little story</summary>
+    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>📖 Your week as a story</summary>
     <div style={{background:"var(--pl-theme-surface-2)",borderRadius:14,padding:14,marginTop:10,lineHeight:1.55}}>
       <div style={{fontSize:11,color:"var(--pl-theme-muted)",letterSpacing:".08em",fontWeight:850}}>A PLUSH STORY · {story.start} – {story.end}</div>
       <h3 style={{fontSize:17,margin:"8px 0"}}>✨ {story.heading}</h3>

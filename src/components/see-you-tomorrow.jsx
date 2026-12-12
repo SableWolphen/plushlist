@@ -29,7 +29,7 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
   const dismiss = () => { setOfferOpen(false); onDismissReminder?.(); };
   return <section className="pl3-return" style={style} aria-label="See you tomorrow">
     <p className="pl3-return-label">{allDone ? "THAT'S TODAY DONE" : "NICE START"}</p>
-    <h2>{allDone ? "See you tomorrow 💜" : "Every little step counts 💜"}</h2>
+    <h2>{allDone ? "See you tomorrow 💜" : "Every step counts 💜"}</h2>
     {reward && <div className="pl3-return-reward">
       <p><span aria-hidden="true">{reward.badge}</span> {rewardLine(reward)}</p>
       <div className="pl3-return-bar" role="progressbar" aria-label={`Progress toward ${reward.name}`} aria-valuenow={reward.have} aria-valuemin={0} aria-valuemax={reward.target}><div style={{ width: `${pct}%` }} /></div>
