@@ -26,6 +26,7 @@ const repoRoot = path.resolve(scriptsDir, "..");
 const TESTS = [
   "test-calm-guardian.cjs",
   "test-guardian-agreements.mjs",
+  "test-guardian-access-acceptance.mjs",
   "test-guardian-agreements-ui.cjs",
   "test-guardian-workspace.mjs",
   "test-guardian-domain-models.mjs",
