@@ -5,7 +5,7 @@ export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["che
 export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards }) {
   return <>
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
-      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>Your shared space</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
+      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>{caretaker ? "Supporting your Cozy" : "Your shared space"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
       <button type="button" className="pl-calm-sharing-link" aria-pressed={area==="overview"} onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>Sharing & permissions</button>
     </header>
     <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
