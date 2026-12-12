@@ -55,3 +55,11 @@ const actualToday = separateDates.find(node => node.props.className === "is-toda
 assert.ok(actualToday, "The real current day remains identifiable");
 assert.equal(actualToday.props["aria-current"], undefined, "Today is not selected when browsing another date");
 assert.match(actualToday.props["aria-label"], /today/);
+
+const weekControls = nodes(withWeek).filter(node => node.type === "button");
+weekControls.find(node => node.props["aria-label"] === "Previous week").props.onClick();
+assert.equal(picked.at(-1), "2026-10-21");
+weekControls.find(node => node.props["aria-label"] === "Next week").props.onClick();
+assert.equal(picked.at(-1), "2026-11-04");
+weekControls.find(node => node.children.includes("Today") && !node.props["aria-pressed"]).props.onClick();
+assert.equal(picked.at(-1), "2026-11-01");
