@@ -41,3 +41,48 @@ Implemented on the second design branch: five-tab navigation, previous/next week
 - Verify calendar current day is distinct from selected day.
 - Verify no task, account, preference or Guardian data is changed by the visual pass.
 - Review before merging: main currently triggers internal Play testing, with a separate production promotion. Do not treat a green unit test as a completed device or visual audit.
+
+## 36-section design review and implementation evidence
+
+Status key: **Changed** = code edited in one of the three design passes, not a claim of complete acceptance; **Existing** = identified current source implementation; **Gap** = not implemented or not supported by current product. Every status still needs the relevant screen/device checks.
+
+| Brief section | Evidence / disposition | Remaining acceptance |
+|---|---|---|
+| 1 Vision | Changed: shared theme-aware UI, five primary destinations | Owner visual review |
+| 2 Global system | Changed: plushlife-fresh.css and shared.jsx, larger controls and surfaces | Consolidate legacy CSS without regressions; measure contrast and font scaling |
+| 3 Navigation | Changed and PR 457 validated: navigation.mjs, desktop/mobile maps and swipe tests | Verify deep links and native back on current release |
+| 4 Today | Changed: storybook-home, existing check-in and task preview, original mascot celebration | Review every home configuration and mode |
+| 5 Plan | Changed: week navigation, contextual task capture, tasks/habits/later/calendar | Review full task and schedule journeys |
+| 6 Task editing | Changed: quick-capture and app-source task editor, theme-aware forms | Recurrence-instance editing is not added; verify actual supported schedule semantics |
+| 7 Routines | Changed: GuardianTools focused player with saved step, skip/pause and optional focus timer; HabitStudio progress | Verify routine save/pause/resume and timer handoff |
+| 8 Care | Changed: care-panel feeling selection, prominent breathing, grouped tools | Review all care activities |
+| 9 Comfort activity | Changed: shared tool presentation, focus timer and sleep viewer | Review every supported activity, sound and exit |
+| 10 Mood | Changed: viewer-panels mood history and existing check-in workflow | Verify consent and all mood choices; no automatic sharing changes |
+| 11 Journal | Changed: private journal editor, save status, existing private reflection search | Verify private vs shared notebooks, history and save retry |
+| 12 Bedtime | Changed: theme-aware sleep viewer, existing bedtime routines | Verify sound starts only on request, reduced motion |
+| 13 Progress | Changed: week summary, empty-chart safeguards, more-progress labels | Validate actual data for all filters |
+| 14 Achievements | Existing: rewards-panel earned and locked badges | Dedicated badge detail/date and filters not implemented |
+| 15 Rewards | Changed: rewards-panel, retained guardian-managed reward flows | Verify eligibility, redemption and no duplicates |
+| 16 Cozy Guardian | Changed: separate tab, role-sensitive header and existing workspace | Verify privacy and revocation |
+| 17 Guardian role | Changed: same role-sensitive workspace and permission-aware source | Verify both account roles and boundaries |
+| 18 Invitations | Existing: GuardianPanel connection, consent and pending invitations | Review accept/decline/pause/revoke on device |
+| 19 Companion | Changed: automatic support, not human and not AI chat; no new AI calls | AI chat intentionally disabled by current product; do not restore without separate approval |
+| 20 Notifications | Existing: native reminders, reminder settings and update surface | A standalone notification inbox is not implemented |
+| 21 Settings | Changed: grouped search, larger settings rows and account status | Review all preferences and save feedback |
+| 22 Profile | Changed: profile utility, existing name/comfort preferences | Separate avatar/pronoun editing not added |
+| 23 Themes | Changed: gallery with optional non-persisting miniature preview, apply/cancel regression test | Verify palette across modes and device sizes |
+| 24 Cozy mode | Existing: simple_mode, adaptive day sizes, Baby/Dino presentation, guided routine | Review simplified UI across all tabs; not a new data mode |
+| 25 Full mode | Existing: same data and advanced views; retained all features | Verify mode switching and advanced controls |
+| 26 Onboarding | Changed: accessible controls, existing optional first task and role choice | Device flow and duplicate prevention |
+| 27 Login | Changed: keyboard/autofill and readable privacy copy | Verify email/password/Google sign-in |
+| 28 Account switching | Existing: sign-out/sign-in and account isolation tests | A saved-account switcher is not implemented; do not store extra credentials |
+| 29 Subscription | Changed: Plus preview and available feature details | Billing explicitly disabled; no invented prices or purchase flow activation |
+| 30 Help | Changed: profile navigation and feedback field | Review help and feedback submission |
+| 31 Empty states | Existing: task, progress, rewards, journal, Guardian states; touched across passes | Audit every empty secondary view |
+| 32 Loading/error/offline | Existing: loading fallbacks, save errors, sync status, offline messages | Device/network interruption tests; no new offline promises |
+| 33 Dialogs | Changed: shared safe-area-aware panels, editor controls | Review focus trapping, Android back, overlays; no wholesale bottom-sheet conversion |
+| 34 Mascot | Changed: reuse original art with existing happy expression on completion | New sleepy/calm/thoughtful art and animation library not implemented |
+| 35 Motion | Changed: reduced-motion rules for updated controls | Audit all animation timing and user/system settings |
+| 36 Final requirements | PR 457 passed app tests, screen tour and CodeQL; this pass requires its own CI | Physical-device and owner acceptance, then controlled production promotion |
+
+This is an honest traceability record rather than a completed-design certificate. No database migrations, permission changes, billing enablement, or user-data deletions are part of these changes.
