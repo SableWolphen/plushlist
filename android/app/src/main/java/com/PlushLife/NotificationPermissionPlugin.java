@@ -4,6 +4,8 @@ import android.Manifest;
 import android.os.Build;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import java.util.ArrayList;
+import java.util.List;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -18,7 +20,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 // stack traces on real releases, not just suspected.
 @CapacitorPlugin(name = "NotificationPermission")
 public class NotificationPermissionPlugin extends Plugin {
-    private PluginCall pendingCall;
+    // Every call waiting on the one system prompt. A second request while the
+    // prompt is open joins this list instead of replacing the first call, so
+    // both get the answer.
+    private final List<PluginCall> waitingCalls = new ArrayList<>();
     private ActivityResultLauncher<String> requestLauncher;
 
     @Override
@@ -29,11 +34,15 @@ public class NotificationPermissionPlugin extends Plugin {
         requestLauncher = getActivity().registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
             granted -> {
-                if (pendingCall != null) {
+                List<PluginCall> answered;
+                synchronized (waitingCalls) {
+                    answered = new ArrayList<>(waitingCalls);
+                    waitingCalls.clear();
+                }
+                for (PluginCall waiting : answered) {
                     JSObject result = new JSObject();
                     result.put("granted", granted);
-                    pendingCall.resolve(result);
-                    pendingCall = null;
+                    waiting.resolve(result);
                 }
             }
         );
@@ -48,7 +57,21 @@ public class NotificationPermissionPlugin extends Plugin {
             call.resolve(result);
             return;
         }
-        pendingCall = call;
-        requestLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        boolean promptOpen;
+        synchronized (waitingCalls) {
+            promptOpen = !waitingCalls.isEmpty();
+            waitingCalls.add(call);
+        }
+        if (promptOpen) return;
+        try {
+            requestLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } catch (RuntimeException error) {
+            List<PluginCall> failed;
+            synchronized (waitingCalls) {
+                failed = new ArrayList<>(waitingCalls);
+                waitingCalls.clear();
+            }
+            for (PluginCall waiting : failed) waiting.reject("Could not ask for notification permission.");
+        }
     }
 }

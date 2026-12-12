@@ -36,6 +36,8 @@ const TESTS = [
   "test-calendar-account-guards.mjs",
   "test-gentle-everyday-assistant.mjs",
   "test-gentle-calendar.mjs",
+  "test-calendar-notifications.mjs",
+  "test-progress-save-result.mjs",
   "test-task-add-once.mjs",
   "test-edge-function-guards.mjs",
   "test-google-pkce.mjs",
