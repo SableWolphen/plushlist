@@ -92,10 +92,10 @@ export function SleepToolViewer({ sleepToolOpen, preferences, breathPhase, finis
           if (!tool) return null;
           const showBreathingPacer = !!tool.breathingPacer && !preferences.reduced_motion;
           return <ToolPanel title={tool.title} onClose={finishSleepSession}>
-            <div style={{ position: "relative", padding: 18, borderRadius: 20, overflow: "hidden", background: "var(--pl-theme-accent)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+            <div style={{ position: "relative", padding: 18, borderRadius: 20, overflow: "hidden", background: "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
               {["8%,12%", "22%,28%", "68%,18%", "82%,40%", "40%,8%", "58%,32%"].map((position, index) => {
                 const [left, top] = position.split(",");
-                return <span key={index} aria-hidden="true" style={{ position: "absolute", left, top, fontSize: 10, color: "var(--pl-theme-muted,#C7D5F3)", opacity: 0.8 }}>✦</span>;
+                return <span key={index} aria-hidden="true" style={{ position: "absolute", left, top, fontSize: 10, color: "var(--pl-theme-muted)", opacity: 0.8 }}>✦</span>;
               })}
               <div style={{ position: "relative", fontSize: 34 }}>{tool.icon}</div>
               {showBreathingPacer ? (
@@ -106,20 +106,20 @@ export function SleepToolViewer({ sleepToolOpen, preferences, breathPhase, finis
                     borderRadius: "50%",
                     display: "grid",
                     placeItems: "center",
-                    background: "radial-gradient(circle at 35% 30%, #7C93E0, #3B4A85)",
-                    color: "white",
+                    background: "var(--pl-theme-accent)",
+                    color: "var(--pl-theme-on-accent,#fff)",
                     fontWeight: 900,
                     fontSize: 14,
                     transition: `width ${breathPhase === "in" ? 4 : breathPhase === "out" ? 6 : 0.3}s ease-in-out, height ${breathPhase === "in" ? 4 : breathPhase === "out" ? 6 : 0.3}s ease-in-out`,
                   }}>
                     {breathPhase === "in" ? "Breathe in…" : breathPhase === "hold" ? "Hold…" : "Breathe out…"}
                   </div>
-                  <div style={{ marginTop: 14, fontSize: 12, color: "var(--pl-theme-muted,#C7D5F3)", textAlign: "center", lineHeight: 1.5 }}>{tool.steps[0]}</div>
+                  <div style={{ marginTop: 14, fontSize: 15, color: "var(--pl-theme-muted,#C7D5F3)", textAlign: "center", lineHeight: 1.5 }}>{tool.steps[0]}</div>
                 </div>
               ) : (
-                <div style={{ position: "relative", marginTop: 10, display: "grid", gap: 9 }}>{tool.steps.map((step, index) => <div key={index} style={{ display: "flex", gap: 9, color: "var(--pl-theme-muted,#DCE3FA)", fontSize: 13, lineHeight: 1.5 }}><strong style={{ color: "var(--pl-theme-muted,#93A9F5)" }}>{index + 1}.</strong><span>{step}</span></div>)}</div>
+                <div style={{ position: "relative", marginTop: 10, display: "grid", gap: 9 }}>{tool.steps.map((step, index) => <div key={index} style={{ display: "flex", gap: 9, color: "var(--pl-theme-ink)", fontSize: 15, lineHeight: 1.5 }}><strong style={{ color: "var(--pl-theme-muted)" }}>{index + 1}.</strong><span>{step}</span></div>)}</div>
               )}
-              <button type="button" onClick={finishSleepSession} style={{ position: "relative", marginTop: 15, width: "100%", padding: "10px", borderRadius: 11, border: 0, background: "var(--pl-theme-accent,#7C93E0)", color: "var(--pl-theme-ink,#1B2245)", fontWeight: 900, cursor: "pointer" }}>Done for tonight</button>
+              <button type="button" onClick={finishSleepSession} style={{ position: "relative", marginTop: 15, width: "100%", minHeight: 48, padding: "12px", borderRadius: 16, border: 0, background: "var(--pl-theme-accent,#7C93E0)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Done for tonight</button>
             </div>
           </ToolPanel>;
 }
