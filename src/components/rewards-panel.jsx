@@ -35,7 +35,7 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
   return <ToolPanel title="🧸 Plush & Keepsakes" displayTitle="Plush" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
     <div className="pl-closet-shell">
       <header className="pl2-rewards-intro pl-workspace-heading"><p>Your collection</p><h1>Your Plush</h1><p>Little things worth keeping. Everything you earn stays yours.</p></header>
-      <CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Keep going! Each completed task helps your plush feel happier."} outfit={selectedOutfit} focus />
+      <CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Every little win belongs to you, even when you need time to rest."} outfit={selectedOutfit} focus />
       <section className="pl-design-card pl-closet-summary">
         {saveMessage && <p role="status">{saveMessage}</p>}
         <p>{activityDaysTotal} caring {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
