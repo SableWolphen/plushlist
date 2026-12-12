@@ -482,3 +482,12 @@ html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){ba
   #main-content .pl-tool-body button,#main-content .pl-focused-routine button{transition:none!important}
   #main-content .pl-tool-body button:active,#main-content .pl-focused-routine button:active{transform:none!important}
 }
+
+/* Editing: preserve existing recurrence and save handlers, improve legibility. */
+#main-content .pl-premium-task-editor :is(label,summary){font-size:14px!important;line-height:1.45;color:var(--pl-theme-ink)!important}
+#main-content .pl-premium-task-editor :is(input:not([type="checkbox"]),textarea,select){min-height:48px;box-sizing:border-box;max-width:100%;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border-color:var(--pl-theme-line)!important;font-size:16px!important}
+#main-content .pl-premium-task-editor button:not([aria-label="Close task editor"]){min-height:48px;white-space:normal}
+#main-content .pl-premium-task-editor button[aria-pressed]{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:1px solid var(--pl-theme-line)!important}
+#main-content .pl-premium-task-editor button[aria-pressed="true"]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+#main-content .pl-premium-task-editor .pl-task-editor-actions button{flex:1;min-height:48px}
+#main-content .pl-progress-more-hint{font-size:12px;font-weight:500;color:var(--pl-theme-muted);display:block;margin-top:2px}
