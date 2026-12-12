@@ -35,6 +35,7 @@ const TOURS = [
 
 const PAGES = [
   { name: "today", url: "?view=today" },
+  { name: "room", url: "?view=today", click: ["Open your plush room"] },
   { name: "plan", url: "?view=week" },
   { name: "care", url: "?view=care" },
   { name: "progress", url: "?view=progress" },
@@ -112,7 +113,11 @@ export async function answerSupabase(route, data) {
     const table = url.pathname.split("/")[3];
     const single = (request.headers().accept || "").includes("vnd.pgrst.object");
     if (method === "GET" || method === "HEAD") {
-      const rows = data[table] || [];
+      // A maybeSingle daily read must not receive three weeks of history.
+      const day = url.searchParams.get("progress_date");
+      const rows = table === "daily_progress" && day?.startsWith("eq.")
+        ? (data[table] || []).filter(row => row.progress_date === day.slice(3))
+        : data[table] || [];
       return single ? (rows[0] ? json(rows[0]) : json({ message: "no rows" }, 406)) : json(rows);
     }
     let body = [];
@@ -166,6 +171,18 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
+        if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
+        if (page.name === "room") {
+          const room = tab.getByRole("region", {name:"My plush room"});
+          await room.waitFor({timeout:10000});
+          await room.getByRole("button", {name:"Shop", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Buy · 25", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Room", exact:true}).click({timeout:5000});
+          await room.getByLabel(/Fern/).selectOption("Left shelf", {timeout:5000});
+          if (!await room.getByTitle("Fern").isVisible()) errors.push("decoration not placed");
+          await room.getByRole("button", {name:"Give your plush a hug"}).click({timeout:5000});
+          await tab.waitForTimeout(500);
+        }
         const crashed = await tab.getByText("Something went a little sideways").count();
         if (crashed) errors.push("crash screen shown");
         const overflow = await tab.evaluate(() => {
