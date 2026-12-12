@@ -17,7 +17,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
         <p>A little help with planning and progress.</p>
-        <span className="pl-plus-preview-badge">Free preview · no subscription</span>
+        <span className="pl-plus-preview-badge">{PLUSH_GOLD_BILLING_ENABLED ? "Plans & benefits" : "Free preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
     </header>
@@ -30,14 +30,14 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
           <h3 style={{margin:'6px 0 4px'}}>{tool.title}</h3>
           <p className="pl-studio-muted" style={{margin:0}}>{tool.text}</p>
           <div style={{display:'grid',gap:7,marginTop:12}}>
-            {tool.steps.map((step,index)=><div key={step} style={{display:'flex',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:11,background:'var(--pl-theme-surface,#FFF)',border:'1px solid var(--pl-theme-line,#E9DDF6)',fontSize:13,fontWeight:800,color:'var(--pl-theme-ink,#5B4B6B)'}}><span aria-hidden="true" style={{width:22,height:22,display:'grid',placeItems:'center',borderRadius:999,background:'var(--pl-theme-surface-2,#EEF9F6)',fontSize:11}}>{index+1}</span><span>{step}</span></div>)}
+            {tool.steps.map((step,index)=><div key={step} style={{display:'flex',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:11,background:'var(--pl-theme-surface,#FFF)',border:'1px solid var(--pl-theme-line,#E9DDF6)',fontSize:15,fontWeight:800,color:'var(--pl-theme-ink,#5B4B6B)'}}><span aria-hidden="true" style={{width:22,height:22,display:'grid',placeItems:'center',borderRadius:999,background:'var(--pl-theme-surface-2,#EEF9F6)',fontSize:11}}>{index+1}</span><span>{step}</span></div>)}
           </div>
         </div>
       </section>
     ) : (
       <>
         <section className="pl-plus-benefits" aria-label="What you get">
-          <h3>Three ways Plus can help</h3>
+          <h3>Three ways Plus can help</h3><p className="pl-studio-muted">Explore each feature before deciding what fits your day.</p>
           <div className="pl-plus-tool-list">
             {tools.map(item=><button type="button" className="pl-plus-tool-row" key={item.id} onClick={()=>setPreview(item.id)} aria-label={"Try " + item.title.toLowerCase()}><span className="pl-plus-tool-icon" aria-hidden="true">{item.icon}</span><span><strong>{item.title}</strong><small>{item.text}</small></span><span aria-hidden="true">›</span></button>)}
           </div>
