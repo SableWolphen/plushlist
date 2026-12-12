@@ -35,6 +35,7 @@ const TESTS = [
   "test-calendar-account-guards.mjs",
   "test-gentle-everyday-assistant.mjs",
   "test-gentle-calendar.mjs",
+  "test-calendar-sync.mjs",
   "test-adaptive-day.mjs",
   "test-short-task-flow.cjs",
   "test-workspace-simplicity.cjs",
@@ -134,6 +135,10 @@ const TESTS = [
   "test-android-release-contract.mjs",
   "test-progress-glance.mjs",
   "test-fresh-look.mjs",
+  "test-reminder-snooze-sync.mjs",
+  "test-account-device-storage.mjs",
+  "test-widget-task-actions.mjs",
+  "test-suggestion-and-progress-replay.mjs",
 ];
 
 const args = process.argv.slice(2);

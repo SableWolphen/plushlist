@@ -5,12 +5,14 @@ import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-gu
 import { guardianMode } from "./guardian-mode.mjs";
 import { awardEligibleRewards, autoGuardianGifts, trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
+import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
 import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, acknowledgeThemeSelection, restoreThemePreferences } from "./theme-selection-storage.mjs";
 import { PlushGuardianHost } from "./components/plush-guardian.jsx";
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
 import { createStartupClient } from "./startup-client.js";
-import { canApplyRemoteProgress, pendingProgressForDate } from "./progress-intent-guard.mjs";
+import { canApplyRemoteProgress, pendingProgressForDate, latestProgressReplay, replayToQueueItems } from "./progress-intent-guard.mjs";
+import { suggestionTaskKey } from "./guardian-action-selection.mjs";
 import { useJournalPresentation } from "./hooks/use-journal-presentation.js";
 import { useCalendarNavigation } from "./hooks/use-calendar-navigation.js";
 import { HabitStudioProvider } from "./components/habit-studio.jsx";
@@ -710,6 +712,17 @@ function GlowUpTracker() {
   const cozyComfort = useCozyComfort(user, supabase);
   const [syncStatus, setSyncStatus] = useState("loading");
   const pendingQueueRef = React.useRef([]);
+  // Newest completed keys per day as this device last set them; the offline
+  // replay sends these rather than the snapshot that was queued.
+  const latestLocalProgressRef = React.useRef({});
+  const rememberLocalProgress = (date, keys) => {
+    latestLocalProgressRef.current[date] = [...keys];
+    // Queued entries for this day carry the newest state too, so a replay
+    // after an app restart sends it rather than an older snapshot.
+    if (!user || !pendingQueueRef.current.some((item) => item.progressDate === date)) return;
+    pendingQueueRef.current = pendingQueueRef.current.map((item) => item.progressDate === date ? { ...item, completedKeys: [...keys] } : item);
+    try { window.localStorage.setItem(`plushlist-pending-${user.id}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {}
+  };
   const progressRevisionRef = React.useRef({});
   const activeProgressWritesRef = React.useRef({});
   const acknowledgedProgressAtRef = React.useRef({});
@@ -1229,7 +1242,9 @@ function GlowUpTracker() {
       const queue = [...pendingQueueRef.current];
       pendingQueueRef.current = [];
       const failed = [];
-      for (const item of queue) {
+      // Each day is written once, with the newest local state for that day
+      // read now, so a stale queued snapshot never undoes a later change.
+      for (const item of latestProgressReplay(queue, latestLocalProgressRef.current)) {
         const revision = beginProgressWrite(item.progressDate);
         const writtenAt = new Date().toISOString();
         let acknowledged = "";
@@ -1242,19 +1257,19 @@ function GlowUpTracker() {
               updated_at: writtenAt,
             }, { onConflict: "user_id,progress_date" });
             let taskError = null;
-            if (!dailyError && item.taskKey) {
+            for (const task of dailyError ? [] : item.tasks) {
               const result = await supabase.from("tracker_progress").upsert(
-                { user_id: ownerId, task_key: item.taskKey, completed: item.completed, updated_at: writtenAt },
+                { user_id: ownerId, task_key: task.taskKey, completed: task.completed, updated_at: writtenAt },
                 { onConflict: "user_id,task_key" }
               );
-              taskError = result.error;
+              if (result.error) { taskError = result.error; break; }
             }
             return { dailyError, taskError };
           });
-          if (dailyError || taskError) failed.push(item);
+          if (dailyError || taskError) failed.push(...replayToQueueItems(item));
           else acknowledged = writtenAt;
         } catch (_error) {
-          failed.push(item);
+          failed.push(...replayToQueueItems(item));
         } finally {
           endProgressWrite(item.progressDate, revision, acknowledged);
         }
@@ -1280,6 +1295,7 @@ function GlowUpTracker() {
 
   useEffect(() => {
     pendingQueueRef.current = [];
+    latestLocalProgressRef.current = {};
     progressRevisionRef.current = {};
     activeProgressWritesRef.current = {};
     acknowledgedProgressAtRef.current = {};
@@ -1929,9 +1945,25 @@ function GlowUpTracker() {
     await loadSupportOwner(supportOwnerId);
   };
 
+  // One decision per suggestion at a time: a double tap must not add the task twice.
+  const suggestionDecisionsInFlightRef = React.useRef(new Set());
   const decideTaskSuggestion = async (suggestion, decision) => {
+    if (!user || !suggestion?.id) return;
+    const inFlight = suggestionDecisionsInFlightRef.current;
+    if (inFlight.has(suggestion.id)) return;
+    inFlight.add(suggestion.id);
+    try {
+      await applyTaskSuggestionDecision(suggestion, decision);
+    } finally {
+      inFlight.delete(suggestion.id);
+    }
+  };
+  const applyTaskSuggestionDecision = async (suggestion, decision) => {
     if (decision === "accepted") {
-      const taskKey = `custom-${crypto.randomUUID()}`;
+      // The same suggestion always gives the same task key, so a retry after a
+      // lost response finds the task it already added instead of adding another.
+      const taskKey = suggestionTaskKey(suggestion.id);
+      const alreadyAdded = trackerTasks.some((item) => item.task_key === taskKey);
       const availableSections = taskSectionsForDay(suggestion.suggested_day_id);
       const selectedSection = suggestionSectionsById[suggestion.id] || availableSections[0] || "My tasks";
       const matchingSectionTasks = trackerTasks.filter((item) =>
@@ -1945,9 +1977,17 @@ function GlowUpTracker() {
         schedule_type: "weekly",
         start_date: null, end_date: null, one_time_date: null,
       };
-      const { error: taskError } = await supabase.from("tracker_tasks").insert(row);
-      if (taskError) { setSupportMessage("The suggested task couldn't be added."); return; }
-      setTrackerTasks((items) => [...items, row]);
+      if (!alreadyAdded) {
+        const { error: taskError } = await supabase.from("tracker_tasks").insert(row);
+        // 23505: a task with this key exists already (added on an earlier try).
+        if (taskError && taskError.code !== "23505") { setSupportMessage("The suggested task couldn't be added."); return; }
+        if (taskError) {
+          const { data: existing } = await supabase.from("tracker_tasks").select("*").eq("user_id", user.id).eq("task_key", taskKey).maybeSingle();
+          if (existing) setTrackerTasks((items) => items.some((item) => item.task_key === taskKey) ? items : [...items, existing]);
+        } else {
+          setTrackerTasks((items) => items.some((item) => item.task_key === taskKey) ? items : [...items, row]);
+        }
+      }
     }
     const { error } = await supabase.from("task_suggestions").update({ status: decision }).eq("id", suggestion.id).eq("owner_user_id", user.id);
     if (error) { setSupportMessage("That suggestion couldn't be updated."); return; }
@@ -3121,10 +3161,9 @@ function GlowUpTracker() {
     const measurableMatch = task.match(/\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|pages?|glasses?|cups?|times?|reps?|steps?|miles?|km)\b/i);
     if (measurableMatch) {
       try {
-        const stateKey = "plushlife:habit-coach:v1";
-        const coach = JSON.parse(localStorage.getItem(stateKey) || "{}") || {};
+        const coach = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id) || {};
         const unit = measurableMatch[2].toLowerCase().replace(/^mins?$/, "minutes");
-        localStorage.setItem(stateKey, JSON.stringify({ ...coach, meta: { ...(coach.meta || {}), [taskKey]: { ...(coach.meta?.[taskKey] || {}), label: task, goalTarget: Number(measurableMatch[1]), goalUnit: unit, goalStep: unit === "minutes" && Number(measurableMatch[1]) >= 10 ? 5 : 1 } }, updated_at: new Date().toISOString() }));
+        writeAccountDeviceJson(HABIT_COACH_KEY, { ...coach, meta: { ...(coach.meta || {}), [taskKey]: { ...(coach.meta?.[taskKey] || {}), label: task, goalTarget: Number(measurableMatch[1]), goalUnit: unit, goalStep: unit === "minutes" && Number(measurableMatch[1]) >= 10 ? 5 : 1 } }, updated_at: new Date().toISOString() }, window.localStorage, user.id);
       } catch (_error) {}
     }
     const normalizedDayTasks = [...dayTasks];
@@ -3712,8 +3751,7 @@ function GlowUpTracker() {
     if (error) { setTaskMessage("Couldn't save that task."); return; }
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
     try {
-      const stateKey = "plushlife:habit-coach:v1";
-      const coach = JSON.parse(localStorage.getItem(stateKey) || "{}") || {};
+      const coach = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id) || {};
       const measurableMatch = changes.task.match(/\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|pages?|glasses?|cups?|times?|reps?|steps?|miles?|km)\b/i);
       const currentMeta = { ...(coach.meta?.[editingTaskKey] || {}), label: changes.task };
       delete currentMeta.routineGroup;
@@ -3727,7 +3765,7 @@ function GlowUpTracker() {
         delete currentMeta.goalUnit;
         delete currentMeta.goalStep;
       }
-      localStorage.setItem(stateKey, JSON.stringify({ ...coach, meta: { ...(coach.meta || {}), [editingTaskKey]: currentMeta }, updated_at: new Date().toISOString() }));
+      writeAccountDeviceJson(HABIT_COACH_KEY, { ...coach, meta: { ...(coach.meta || {}), [editingTaskKey]: currentMeta }, updated_at: new Date().toISOString() }, window.localStorage, user.id);
     } catch (_error) {}
     if (!placementChanged) {
       setTrackerTasks((items) => items.map((item) => item.task_key === editingTaskKey ? { ...item, ...changes } : item));
@@ -4098,6 +4136,9 @@ function GlowUpTracker() {
         new Promise((resolve) => window.setTimeout(resolve, 1500)),
       ]);
     } catch (_error) { /* Sign-out must remain available offline. */ }
+    // The reminder interaction log and any shared pre-account copies go now;
+    // this account's own habit coach copy stays under its account key.
+    clearAccountDeviceData(window.localStorage, user?.id, { keepHabitCoach: true });
     setUser(null);
     setDone({});
     setTrackerTasks([]);
@@ -4906,6 +4947,14 @@ function GlowUpTracker() {
       return;
     }
     try { window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); } catch (_) {}
+    clearAccountDeviceData(window.localStorage, user?.id);
+    // Nothing scheduled for a deleted account may still fire on this phone.
+    try {
+      await Promise.race([
+        window.PlushLifeNativeNotifications?.cancelAll?.() || Promise.resolve(),
+        new Promise((resolve) => window.setTimeout(resolve, 1500)),
+      ]);
+    } catch (_) {}
     // The account is gone, so its encrypted on-device backup copies go too.
     try { await deleteAllDeviceBackups(user?.id); } catch (_) {}
     await supabase.auth.signOut({ scope: "local" });
@@ -5147,6 +5196,7 @@ function GlowUpTracker() {
       const previousHistory = [...weeklyHistory];
       const previousLongHistory = [...longHistory];
       const previousHabitHistory = [...habitHistory];
+      rememberLocalProgress(targetDate, completedKeys);
       setWeeklyHistory((entries) => [
         ...entries.filter((entry) => entry.progress_date !== targetDate),
         { progress_date: targetDate, completed_keys: completedKeys },
@@ -5177,6 +5227,7 @@ function GlowUpTracker() {
             return;
           }
           if (progressRevisionRef.current[targetDate] === writeRevision) {
+            rememberLocalProgress(targetDate, dateDoneKeys);
             setWeeklyHistory(previousHistory);
             setLongHistory(previousLongHistory);
             setHabitHistory(previousHabitHistory);
@@ -5201,6 +5252,7 @@ function GlowUpTracker() {
     const nextDone = { ...doneRef.current, [key]: next };
     if (!next) delete nextDone[key];
     const completedKeys = Object.keys(nextDone).filter((taskKey) => nextDone[taskKey]);
+    rememberLocalProgress(period.date, completedKeys);
     doneRef.current = nextDone;
     setDone(nextDone);
     setWeeklyHistory((entries) => [
@@ -5235,6 +5287,7 @@ function GlowUpTracker() {
             return;
           }
           if (progressRevisionRef.current[period.date] === writeRevision) {
+            rememberLocalProgress(period.date, Object.keys(previousDone).filter((taskKey) => previousDone[taskKey]));
             doneRef.current = previousDone;
             setDone(previousDone);
             setWeeklyHistory((entries) => [
@@ -5265,7 +5318,7 @@ function GlowUpTracker() {
 
   // Read the habit coach data once per render, not once per task.
   let habitCoachSnapshot = {};
-  try { habitCoachSnapshot = JSON.parse(localStorage.getItem("plushlife:habit-coach:v1") || "{}") || {}; } catch (_error) {}
+  try { habitCoachSnapshot = (user ? readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id) : {}) || {}; } catch (_error) {}
   const rowForTask = (task) => {
     let habitMeta = {};
     let measurement = 0;
@@ -5360,12 +5413,11 @@ function GlowUpTracker() {
       if (pending.action === "start") {goToDashboard("today");startFocusTimer({minutes:2,taskLabel:row.label,step:row.sourceTask?.tiny_label || "Get one thing ready. Starting is enough."});}
       if (pending.action === "done" && !viewDone[row.key]) toggle(row.key);
       if (pending.action === "tiny") {
-        const stateKey = "plushlife:habit-coach:v1";
         try {
-          const state = JSON.parse(localStorage.getItem(stateKey) || "{}") || {};
+          const state = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user?.id) || {};
           const retention = state.meta?.__retention || {};
           const completionStates = { ...(retention.completionStates || {}), [`${period.date}:${row.key}`]: "tiny" };
-          localStorage.setItem(stateKey, JSON.stringify({ ...state, meta: { ...(state.meta || {}), __retention: { ...retention, completionStates, updated_at: new Date().toISOString() } } }));
+          writeAccountDeviceJson(HABIT_COACH_KEY, { ...state, meta: { ...(state.meta || {}), __retention: { ...retention, completionStates, updated_at: new Date().toISOString() } } }, window.localStorage, user?.id);
         } catch (_error) {}
         if (!viewDone[row.key]) toggle(row.key);
       }
@@ -5465,14 +5517,16 @@ function GlowUpTracker() {
       ? { name: activeGuardianRoutine.name, nextStep: activeGuardianRoutine.steps[activeGuardianRoutine.index]?.text || "" }
       : null;
     let habitCoachMeta = {};
-    try { habitCoachMeta = JSON.parse(localStorage.getItem("plushlife:habit-coach:v1") || "{}")?.meta || {}; } catch (_error) {}
+    try { habitCoachMeta = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id)?.meta || {}; } catch (_error) {}
     const taskReminders = trackerTasks
       .filter((task) => !task.archived_at && (task.reminder_time || habitCoachMeta?.[task.task_key]?.stackAfter) && !isTaskPausedOnDate(task, period.date))
       .map((task) => ({
         taskKey: task.task_key,
         label: task.task,
         time: task.reminder_time ? String(task.reminder_time).slice(0, 5) : "",
-        done: !!viewDone[task.task_key],
+        // Reminders are only ever skipped for today, so this is today's real
+        // completion, not the day being viewed.
+        done: !!done[task.task_key],
         tinyLabel: task.tiny_label || "",
         anchorTaskKey: habitCoachMeta?.[task.task_key]?.stackAfter || "",
         scheduleDays: Array.isArray(task.schedule_days) && task.schedule_days.length
@@ -5487,6 +5541,8 @@ function GlowUpTracker() {
       quietEnd: preferences.quiet_end || "",
       restDates,
       taskReminders,
+      // Snoozed reminders for tasks finished today or deleted are cancelled.
+      openTaskKeys: trackerTasks.filter((task) => !task.archived_at && !done[task.task_key]).map((task) => task.task_key),
       todayCompleteDate: remindersTodayComplete ? period.date : "",
       tomorrowFirstStep: tomorrowPreviewRows[0]?.label || "",
       cozyReminderStyle: cozyComfort.status === "ready" ? cozyComfort.profile.reminder_style : "Gentle",
@@ -5504,7 +5560,7 @@ function GlowUpTracker() {
       tomorrowReminderTime: virtualGuardian.tomorrowReminderTime,
       tomorrowTasksCount,
     }).catch(() => {});
-  }, [user?.id, supportLinksLoadedFor, JSON.stringify(supportLinks.map((link) => [link.owner_user_id, link.active, link.accepted_at])), guardianReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(viewDone), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
+  }, [user?.id, supportLinksLoadedFor, JSON.stringify(supportLinks.map((link) => [link.owner_user_id, link.active, link.accepted_at])), guardianReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(done), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
   const doneCount = rows.filter((r) => viewDone[r.key]).length;
   const requiredRows = rows.filter((row) => !row.isBonus);
   const optionalRows = rows.filter((row) => row.isBonus);
@@ -6050,6 +6106,7 @@ function GlowUpTracker() {
       setSyncStatus(navigator.onLine ? "error" : "offline");
       return;
     }
+    rememberLocalProgress(date, completedKeys);
     setSyncStatus("ready");
     setLastSyncedAt(new Date().toISOString());
   };

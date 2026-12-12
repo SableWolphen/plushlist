@@ -1,8 +1,9 @@
+import { readAccountDeviceRaw } from "../account-device-storage.mjs";
 const HABIT_STATE_KEY = "plushlife:habit-coach:v1";
 const MOVE_HISTORY_KEY = "plushlife:growth-adjustment-history:v1";
 
 function readState() {
-  try { return JSON.parse(localStorage.getItem(HABIT_STATE_KEY) || "{}") || {}; }
+  try { return JSON.parse(readAccountDeviceRaw(HABIT_STATE_KEY) || "{}") || {}; }
   catch (_error) { return {}; }
 }
 

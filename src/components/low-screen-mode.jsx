@@ -1,9 +1,10 @@
+import { readAccountDeviceRaw } from "../account-device-storage.mjs";
 const HABIT_STATE_KEY = "plushlife:habit-coach:v1";
 const RETENTION_KEY = "__retention";
 
 function readLowScreenMode() {
   try {
-    const state = JSON.parse(localStorage.getItem(HABIT_STATE_KEY) || "{}") || {};
+    const state = JSON.parse(readAccountDeviceRaw(HABIT_STATE_KEY) || "{}") || {};
     return !!state?.meta?.[RETENTION_KEY]?.lowScreen;
   } catch (_error) {
     return false;

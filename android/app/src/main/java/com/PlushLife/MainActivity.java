@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        stripTaskActionExtras(getIntent());
         final boolean launchedFromHistory =
             (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         final boolean restoringExistingTask = savedInstanceState != null || launchedFromHistory;
@@ -174,15 +175,36 @@ public class MainActivity extends BridgeActivity {
         super.onSaveInstanceState(outState);
     }
 
-    private boolean isWidgetTaskIntent(Intent intent) {
-        if (intent == null) return false;
-        if (intent.hasExtra("plushlifeTaskKey") || intent.hasExtra("plushlifeTaskAction")) return true;
-        String action = intent.getAction();
-        return action != null && action.startsWith("com.PlushLife.WIDGET_DONE_");
+    // MainActivity is exported (it is the launcher activity), so extras on an
+    // incoming intent can come from any app. Widget task taps never travel
+    // this way: the widget's non-exported receiver queues them in the app's
+    // private SharedPreferences. Any task-action extras are dropped.
+    static void stripTaskActionExtras(Intent intent) {
+        if (intent == null) return;
+        try {
+            intent.removeExtra("plushlifeTaskKey");
+            intent.removeExtra("plushlifeTaskLabel");
+            intent.removeExtra("plushlifeTaskAction");
+            intent.removeExtra("plushlifeTaskIndex");
+        } catch (Throwable ignored) {
+            // A malformed extras bundle must not stop the app from opening.
+        }
+    }
+
+    // True only when the app's own widget receiver has queued a task tap.
+    private boolean hasQueuedWidgetActions() {
+        try {
+            String queue = getSharedPreferences(PlushLifeWidgetProvider.PREFS, MODE_PRIVATE)
+                .getString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, "[]");
+            return new org.json.JSONArray(queue == null ? "[]" : queue).length() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
+        stripTaskActionExtras(intent);
         super.onNewIntent(intent);
         setIntent(intent);
 
@@ -190,7 +212,7 @@ public class MainActivity extends BridgeActivity {
         // alive arrives here too. Only notify the web app for an actual
         // widget task action; ordinary launcher/home-screen taps should just
         // bring the existing activity forward without re-running app logic.
-        if (isWidgetTaskIntent(intent) && bridge != null && bridge.getWebView() != null) {
+        if (hasQueuedWidgetActions() && bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript("document.dispatchEvent(new CustomEvent('plushlife-widget-action'))", null));
         }
     }

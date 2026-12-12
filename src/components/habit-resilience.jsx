@@ -1,8 +1,9 @@
+import { readAccountDeviceRaw, writeAccountDeviceRaw } from "../account-device-storage.mjs";
 const HABIT_STATE_KEY = "plushlife:habit-coach:v1";
 const RESILIENCE_KEY = "__resilience";
 
 function readState() {
-  try { return JSON.parse(localStorage.getItem(HABIT_STATE_KEY) || "{}") || {}; } catch (_error) { return {}; }
+  try { return JSON.parse(readAccountDeviceRaw(HABIT_STATE_KEY) || "{}") || {}; } catch (_error) { return {}; }
 }
 function resilienceFrom(state) {
   return state?.meta?.[RESILIENCE_KEY] || {
@@ -22,7 +23,7 @@ function writeResilience(patch) {
   const current = resilienceFrom(state);
   const nextResilience = { ...current, ...patch, version: 1, updated_at: new Date().toISOString() };
   const next = { ...state, meta: { ...(state.meta || {}), [RESILIENCE_KEY]: nextResilience } };
-  try { localStorage.setItem(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
+  try { writeAccountDeviceRaw(HABIT_STATE_KEY, JSON.stringify(next)); } catch (_error) {}
   try { window.dispatchEvent(new CustomEvent("plushlife:habit-coach-updated")); } catch (_error) {}
   return nextResilience;
 }
