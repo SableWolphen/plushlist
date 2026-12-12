@@ -9,7 +9,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../login.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1]);
 const signInScript = scripts.find((code) => code.includes("finishOAuthUrl"));
 assert.ok(signInScript, "login.html keeps its sign-in script inline");
 
