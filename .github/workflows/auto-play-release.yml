@@ -48,10 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RELEASE_SHA: ${{ github.sha }}
-      # Owner decision (Dec 12, 2026): replace automatic public production deployment with a
-      # controlled pipeline. Every green main revision goes to Google Play internal testing only.
-      # Production is reached solely through promote-android-release.yml after validation.
-      PLAY_TRACK: internal
+      # Owner decision (Dec 12, 2026, later the same day): no internal or closed testing step.
+      # Every green main revision publishes straight to public Google Play production.
+      # promote-android-release.yml stays for halting, resuming or completing a rollout.
+      PLAY_TRACK: production
       PLAY_RELEASE_MODE: automatic
     steps:
       - name: Checkout trusted repository revision
@@ -180,4 +180,4 @@ jobs:
         run: |
           echo "Uploaded and verified PlushLife ${RELEASE_VERSION_NAME} (${RELEASE_VERSION_CODE}) on Google Play track '${PLAY_TRACK}'." >> "$GITHUB_STEP_SUMMARY"
           echo "Source commit: ${RELEASE_SHA}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Not public yet. After trying it from internal testing, run 'Promote Android to production' with version code ${RELEASE_VERSION_CODE}." >> "$GITHUB_STEP_SUMMARY"
+          echo "Live on Google Play production for everyone." >> "$GITHUB_STEP_SUMMARY"
