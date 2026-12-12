@@ -301,3 +301,22 @@ html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){ba
 /* A little more room between page titles and the page mascot. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:90px}
 @media(max-width:520px){#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:70px}}
+/* Room inside boxes: words keep at least about 16px from the sides of the box they sit in. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feelings{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feeling{padding:16px 16px!important;min-height:92px!important;font-size:15px!important;line-height:1.3!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-feeling-icon{flex:0 0 auto}
+@media(max-width:480px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs):has(>button:nth-child(4)),
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav:has(>button:nth-child(4)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:6px!important;border-radius:22px!important;overflow:visible!important}
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs):has(>button:nth-child(4))>button,
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-section-nav:has(>button:nth-child(4))>button{min-height:42px!important;padding:8px 16px!important;white-space:normal!important}
+}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-workspace-tabs,.pl-care-section-nav)>button{padding-inline:14px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-guardian-tabs>button{padding-inline:10px!important}
+#main-content#main-content#main-content .pl-badge-toast{width:min(380px,calc(100% - 32px))!important;max-width:none!important;padding:16px 18px!important;box-sizing:border-box!important}
+#main-content#main-content#main-content .pl-glance-routine{padding:18px!important}
+#main-content#main-content#main-content [data-plushlife-day-memory="true"]{padding:14px 16px!important;border-radius:16px!important}
+#main-content#main-content#main-content .plushlife-day-memory__label{font-size:11px!important}
+#main-content#main-content#main-content .plushlife-day-memory__text{font-size:13px!important}
+#main-content#main-content#main-content.pl-calm-shell .pl-calm-guardian [role=status]{padding:14px 18px!important;border-radius:16px!important}
+@media(max-width:520px){#main-content#main-content#main-content.pl-calm-shell .pl-calm-guardian-hero{padding:22px 20px!important}}
