@@ -77,6 +77,8 @@ function inspect(dark = false) {
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${text ? ` "${text}"` : ""}`;
   };
   const visible = (el) => {
+    const folded = el.closest("details:not([open])");
+    if (folded && !el.closest("summary")) return false; // inside a closed fold
     const s = getComputedStyle(el);
     if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) return false;
     const r = el.getBoundingClientRect();
@@ -268,14 +270,6 @@ async function main() {
           errors = opened.errors;
           findings = await opened.tab.evaluate(inspect, look.name === "dark");
           await opened.tab.screenshot({ path: path.join(OUT, `${phone.name}-${look.name}-${page.name}.png`), fullPage: true }).catch(() => {});
-          if (process.env.PHONE_AUDIT_DUMP === "1" && phone.name !== "large") {
-            const jpg = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css", fullPage: true }).catch(() => null);
-            if (jpg) console.log(`@@IMG ${phone.name}-${look.name}-${page.name} ${jpg.toString("base64")}`);
-            await opened.tab.evaluate(() => { for (const el of [document.scrollingElement, ...document.querySelectorAll("body *")]) if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight; });
-            await opened.tab.waitForTimeout(600);
-            const end = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css" }).catch(() => null);
-            if (end) console.log(`@@IMG ${phone.name}-${look.name}-${page.name}-end ${end.toString("base64")}`);
-          }
           await opened.context.close();
         } catch (error) {
           errors.push(`could not open: ${error.message.split("\n")[0]}`);

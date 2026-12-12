@@ -52,8 +52,6 @@ jobs:
       - name: Check small, everyday and large phones
         if: always()
         run: node scripts/phone-audit.mjs www phone-audit
-        env:
-          PHONE_AUDIT_DUMP: "1"
 
       - name: Show the results
         if: always()
