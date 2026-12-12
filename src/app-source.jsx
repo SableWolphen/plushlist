@@ -57,6 +57,7 @@ import { WeekPanel } from "./components/week-panel.jsx";
 import { TodayPanel } from "./components/today-panel.jsx";
 import { nextPlushReward, shouldOfferReminder, suggestReminderTime } from "./daily-return.mjs";
 import { createDeviceBackup, deleteAllDeviceBackups, getDeviceBackupStatus, scheduleAutomaticDeviceBackup, verifyDeviceBackup } from "./device-backup.js";
+import { attemptKeyFor, forgetAttempt, insertTaskRowOnce, runSingleFlight, taskAttemptSignature } from "./task-add-once.mjs";
 
 const { useState, useEffect } = React;
 window.__plushlifeWidgetDataOwnedByApp = true;
@@ -3085,7 +3086,10 @@ function GlowUpTracker() {
     setStarterPackMessage(`Added ${tasksToAdd.length} ${tasksToAdd.length === 1 ? "task" : "tasks"} from ${pack.label}. Nothing you already had was changed.`);
   };
 
-  const addTrackerTask = async () => {
+  // One add at a time, and a retry of the same task reuses its key, so a
+  // double tap or a retry after a lost response never saves two rows.
+  const addTrackerTask = () => runSingleFlight(batchSaveInFlightRef.current, "add-task", addTrackerTaskNow);
+  const addTrackerTaskNow = async () => {
     if (!user) return;
     const task = newTaskName.trim();
     const section = newTaskSection === "__custom__"
@@ -3126,12 +3130,11 @@ function GlowUpTracker() {
         return;
       }
     }
-    const taskKey = `custom-${crypto.randomUUID()}`;
     const lastSectionIndex = dayTasks.reduce((lastIndex, item, index) => item.section === section ? index : lastIndex, -1);
     const insertionIndex = lastSectionIndex >= 0 ? lastSectionIndex + 1 : dayTasks.length;
     const row = {
       user_id: user.id,
-      task_key: taskKey,
+      task_key: "",
       day_id: newTaskDay,
       section,
       task,
@@ -3150,13 +3153,16 @@ function GlowUpTracker() {
       estimated_minutes: cleanTaskMinutes(newTaskEstimatedMinutes),
       essential_on_low_capacity: newTaskEssentialOnLow,
     };
+    const taskKey = attemptKeyFor(taskAddAttemptsRef.current, "add-task", taskAttemptSignature(row), () => `custom-${crypto.randomUUID()}`);
+    row.task_key = taskKey;
     setTaskMessage("Adding task…");
-    const { error } = await supabase.from("tracker_tasks").insert(row);
+    const saved = await insertTaskRowOnce((value) => supabase.from("tracker_tasks").insert(value), row);
     if (currentAccountIdRef.current !== user.id) return;
-    if (error) {
-      setTaskMessage("Couldn't add that task.");
+    if (!saved.ok) {
+      setTaskMessage("Couldn't add that task. Try again — it won't be added twice.");
       return;
     }
+    forgetAttempt(taskAddAttemptsRef.current, "add-task");
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
     const measurableMatch = task.match(/\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|pages?|glasses?|cups?|times?|reps?|steps?|miles?|km)\b/i);
     if (measurableMatch) {
@@ -3241,7 +3247,9 @@ function GlowUpTracker() {
   // but with smart defaults so it never asks a question. "someday" creates
   // the task paused indefinitely — resumable from the list anytime.
   const batchSaveInFlightRef = React.useRef(new Set());
-  const quickAddTrackerTask = async (name, when, options = {}) => {
+  const taskAddAttemptsRef = React.useRef(new Map());
+  const quickAddTrackerTask = (name, when, options = {}) => runSingleFlight(batchSaveInFlightRef.current, "quick-add", () => quickAddTrackerTaskNow(name, when, options)).then((added) => added === true);
+  const quickAddTrackerTaskNow = async (name, when, options = {}) => {
     const quickSchedule = quickTaskSchedule(options);
     if (!user) {
       setQuickAddMessage("Sign in first, then your quick adds will save.");
@@ -3270,13 +3278,12 @@ function GlowUpTracker() {
     const quickDate = when === "tomorrow" ? offsetDate(period.date, 1) : period.date;
     const sections = taskSectionsForDay(targetDayId);
     const section = sections[0] || "My tasks";
-    const taskKey = `custom-${crypto.randomUUID()}`;
     const dayTasks = trackerTasks
       .filter((item) => item.day_id === targetDayId)
       .sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || String(a.task_key).localeCompare(String(b.task_key)));
     const row = {
       user_id: user.id,
-      task_key: taskKey,
+      task_key: "",
       day_id: targetDayId,
       section,
       task,
@@ -3297,12 +3304,14 @@ function GlowUpTracker() {
       paused_since: someday ? period.date : null,
       paused_until: someday ? "2099-12-31" : null,
     };
-    const { error } = await supabase.from("tracker_tasks").insert(row);
+    row.task_key = attemptKeyFor(taskAddAttemptsRef.current, "quick-add", taskAttemptSignature(row), () => `custom-${crypto.randomUUID()}`);
+    const saved = await insertTaskRowOnce((value) => supabase.from("tracker_tasks").insert(value), row);
     if (currentAccountIdRef.current !== user.id) return false;
-    if (error) {
+    if (!saved.ok) {
       setQuickAddMessage("Couldn't save that just now — try again?");
       return false;
     }
+    forgetAttempt(taskAddAttemptsRef.current, "quick-add");
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
     setTrackerTasks((tasks) => [...tasks.filter((item) => item.day_id !== targetDayId), ...dayTasks, row]);
     setQuickAddMessage("");
