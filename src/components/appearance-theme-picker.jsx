@@ -47,6 +47,8 @@ export function AppearanceThemePicker({ preferences, appearanceTheme, selectAppe
   };
   const choose = id => previewOnly ? setPendingTheme(id) : apply(id);
   const pendingChoice = choices.find(choice => choice.id === pendingTheme);
+  const previewWorld = pendingTheme === "baby" && preferences.dark_mode ? "baby-night" : pendingTheme;
+  const pendingPalette = (preferences.dark_mode ? DARK_THEME_PALETTES[previewWorld] : window.PlushLifeThemeCopy.worlds[previewWorld]) || {};
   return <>
     <div style={{fontSize:11.5,fontWeight:900,color:"var(--pl-theme-ink)"}}>APPEARANCE</div>
     <div role="group" aria-label="Choose light or dark appearance" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,margin:"7px 0 13px"}}>
@@ -56,7 +58,7 @@ export function AppearanceThemePicker({ preferences, appearanceTheme, selectAppe
     <div style={{fontSize:11.5,fontWeight:900,color:"var(--pl-theme-ink)"}}>YOUR WORLD</div>
     <p style={{fontSize:12,lineHeight:1.45,color:"var(--pl-theme-muted)",margin:"5px 0 10px"}}>Choose the place around your plush. Each world has its own scenery and feeling.</p>
     <label className="pl-theme-preview-toggle"><input type="checkbox" checked={previewOnly} onChange={event=>{setPreviewOnly(event.target.checked);setPendingTheme(null);}}/> Preview before applying</label>
-    {pendingChoice && <section className="pl-theme-pending" aria-label="Theme preview" role="region"><strong>{pendingChoice.label} preview</strong><p>Nothing changes until you apply this theme.</p><div className="pl-theme-pending-actions"><button type="button" onClick={()=>{apply(pendingChoice.id);setPendingTheme(null);}}>Apply theme</button><button type="button" onClick={()=>setPendingTheme(null)}>Cancel preview</button></div></section>}
+    {pendingChoice && <section className="pl-theme-pending" aria-label="Theme preview" role="region"><strong>{pendingChoice.label} preview</strong><div className="pl-theme-mini-app" aria-hidden="true" style={{background:pendingPalette.background || pendingPalette.surface2 || "var(--pl-theme-bg)",color:pendingPalette.ink || "var(--pl-theme-ink)"}}><div className="pl-theme-mini-greeting" style={{background:pendingPalette.surface2 || "var(--pl-theme-surface-2)"}}><ThemeScene world={pendingChoice.id} decorative focus/><span><b>Good morning!</b><small>One small step at a time.</small></span></div><div className="pl-theme-mini-card" style={{background:pendingPalette.surface || "var(--pl-theme-surface)"}}><b>Today</b><span>○ Drink water</span><span>○ Take a break</span><i style={{background:pendingPalette.accent || "var(--pl-theme-accent)"}}/></div><div className="pl-theme-mini-nav" style={{background:pendingPalette.surface || "var(--pl-theme-surface)"}}>Today · Plan · Care · Progress · Guardian</div></div><p>Nothing changes until you apply this theme.</p><div className="pl-theme-pending-actions"><button type="button" onClick={()=>{apply(pendingChoice.id);setPendingTheme(null);}}>Apply theme</button><button type="button" onClick={()=>setPendingTheme(null)}>Cancel preview</button></div></section>}
     <div className="pl-theme-picker" aria-label="Choose your theme">
       {choices.map(choice=>{
         const id=choice.id;
