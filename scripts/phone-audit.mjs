@@ -212,8 +212,10 @@ function inspect(dark = false) {
 
   // Words should keep some room from the edge of the card or box they sit in.
   {
+    const control = "button, a, input, select, textarea, label, summary, [role=tab]";
     const isBox = (el) => {
-      if (el.matches("button, a, input, select, textarea, nav, nav *, label, summary, [role=tab], [role=dialog]")) return false;
+      if (el.matches("nav, nav *, [role=dialog], input, select, textarea")) return false;
+      if (el.matches(control)) { const r = el.getBoundingClientRect(); if (r.width < 200 || r.height < 44) return false; }
       const s = getComputedStyle(el);
       if (parseFloat(s.borderTopLeftRadius) < 8) return false;
       const bg = parseColor(s.backgroundColor);
@@ -225,8 +227,8 @@ function inspect(dark = false) {
     };
     const boxOf = (node) => {
       for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
-        if (p.matches("button, a, input, select, textarea, label, summary, [role=tab], nav")) return null; // words inside a control
         if (isBox(p)) return p;
+        if (p.matches(control + ", nav")) return null; // words inside a small control
       }
       return null;
     };
@@ -246,7 +248,7 @@ function inspect(dark = false) {
         if (line.width < 2 || line.bottom < 0 || line.top > vh * 6) continue;
         const side = Math.min(line.left - inner.left, inner.right - line.right);
         const end = Math.min(line.top - inner.top, inner.bottom - line.bottom);
-        if (side < 12 || end < 6) {
+        if (side < 16 || end < 8) {
           const prev = tight.get(box);
           const gap = Math.min(side, end + 6);
           if (!prev || gap < prev.gap) tight.set(box, { gap, side: Math.round(side), end: Math.round(end), text: node.textContent.trim().slice(0, 30) });
