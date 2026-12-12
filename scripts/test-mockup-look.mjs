@@ -1,0 +1,224 @@
+// The cozy mockup look: the five main screens render their new pieces from real
+// data and existing handlers, and the stylesheet that dresses them loads last.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { createRequire } from "node:module";
+import { buildSync } from "esbuild";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const require = createRequire(import.meta.url);
+const { create, act } = require("react-test-renderer");
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+globalThis.React = React;
+globalThis.window = globalThis.window || {};
+window.PlushLifeSchedule = require("../assets/plush-schedule.js");
+window.PlushLifeThemeCopy = { worlds: { soft: { asset: "soft" } } };
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const bundle = async (entry) => {
+  const out = buildSync({ entryPoints: [entry], bundle: true, write: false, format: "esm", platform: "browser", target: "es2022", loader: { ".jsx": "jsx" }, logLevel: "silent" });
+  return import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
+};
+// Loads a component with some imports swapped for small stand-ins, as the other screen tests do.
+const load = (file, replacements, scope) => {
+  let source = read(file);
+  for (const [pattern, replacement] of replacements) source = source.replace(pattern, replacement);
+  const out = buildSync({ stdin: { contents: source, resolveDir: new URL("../src/components", import.meta.url).pathname, loader: "jsx" }, bundle: true, write: false, format: "cjs", platform: "node", logLevel: "silent" });
+  const context = { module: { exports: {} }, React, console, ...scope };
+  vm.runInNewContext(out.outputFiles[0].text, context);
+  return context.module.exports;
+};
+const textOf = (node) => (node.children || []).map((child) => typeof child === "string" ? child : textOf(child)).join("");
+
+// ---------- Today ----------
+const { StorybookHome, TODAY_MOODS } = await bundle("src/components/storybook-home.jsx");
+assert.deepEqual(TODAY_MOODS.map(([, label]) => label), ["Happy", "Cozy", "Sad", "Sleepy", "Stressed"]);
+assert.deepEqual(TODAY_MOODS.map(([value]) => value), ["happy", "calm", "sad", "tired", "stressed"], "Today's feelings save as existing check-in moods");
+const steps = [
+  { key: "water", label: "Drink water" },
+  { key: "teeth", label: "Brush teeth", sourceTask: { reminder_time: "09:00" } },
+  { key: "break", label: "Take a little break", sourceTask: { reminder_time: "12:00" } },
+];
+const moods = [];
+let rewardsOpened = 0;
+const todayProps = { userId: "mockup", rows: steps, viewDone: { water: true }, period: { date: "2026-12-12" }, toggle: () => {}, mood: "calm", onMood: async (value) => { moods.push(value); }, onOpenRewards: () => { rewardsOpened += 1; }, goToDashboard: () => {} };
+// The fuller Today ("Show a little more on Today") lists the little steps under Next up.
+const store = new Map([["plushlife:today-simple:mockup", "false"]]);
+window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
+const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
+assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
+assert.ok(today.includes("How are you feeling today?"), "Today asks how you feel");
+for (const [, label] of TODAY_MOODS) assert.ok(today.includes(`<b>${label}</b>`), `mood ${label} is offered`);
+assert.match(today, /aria-pressed="true"[^>]*><span aria-hidden="true">😌<\/span><b>Cozy<\/b>/, "the saved mood is shown as chosen");
+assert.ok(today.includes("Today’s little steps"), "the checklist is Today's little steps");
+assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
+assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
+assert.ok(today.includes("Comfort me") && today.includes("A moment for you"), "Comfort me card");
+assert.ok(today.includes("My rewards") && today.includes("Celebrate your wins"), "My rewards card");
+assert.ok(today.includes(">Keep Today simple</button>"), "Keep Today simple stays");
+store.set("plushlife:today-simple:mockup", "true");
+const simple = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
+assert.ok(simple.includes(">Show a little more on Today</button>") && simple.includes("Today’s little steps") && simple.includes(">1 of 3</span>"), "the simpler Today keeps the count and its switch");
+store.set("plushlife:today-simple:mockup", "false");
+let todayTree;
+await act(async () => { todayTree = create(React.createElement(StorybookHome, todayProps)); });
+const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node) === "😴Sleepy")[0];
+await act(async () => { await moodButton.props.onClick(); });
+assert.deepEqual(moods, ["tired"], "tapping a feeling saves it through the existing check-in");
+const rewardsButton = todayTree.root.findAll((node) => node.type === "button" && node.props.className === "pl-mockup-rewards")[0];
+act(() => rewardsButton.props.onClick());
+assert.equal(rewardsOpened, 1, "My rewards opens the existing rewards view");
+act(() => todayTree.unmount());
+const withoutMood = renderToStaticMarkup(React.createElement(StorybookHome, { ...todayProps, onMood: undefined }));
+assert.ok(!withoutMood.includes("How are you feeling today?"), "without a way to save, the mood row stays hidden");
+assert.ok(read("src/app-source.jsx").includes("selectCheckInMood={selectCheckInMood}"), "Today saves feelings with the existing check-in handler");
+assert.ok(read("src/components/storybook-home.jsx").includes("<ThemeScene decorative focus"), "Today keeps the original mascot");
+
+// ---------- Plan ----------
+const { PlanNavigation } = await bundle("src/components/plan-navigation.jsx");
+const plan = renderToStaticMarkup(React.createElement(PlanNavigation, { view: "today", onSelect: () => {}, onEditSchedule: () => {}, selectedDate: "2026-12-12", today: "2026-12-12", onPickDate: () => {} }));
+assert.ok(plan.includes("<h1>My little plans</h1>"), "Plan title");
+assert.ok(plan.includes("December 2026"), "Plan shows the month");
+assert.equal((plan.match(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+/g) || []).length, 7, "Plan shows a Monday to Sunday strip");
+assert.ok(plan.includes('<span aria-hidden="true">M</span><strong>7</strong>'), "day chips show a single letter and the date");
+assert.ok(/aria-current="date"[^>]*><span aria-hidden="true">S<\/span><strong>12<\/strong>/.test(plan), "the chosen day is marked");
+const tasksSource = read("src/components/tasks-panel.jsx");
+assert.ok(tasksSource.includes("> Add a plan</button>") && tasksSource.includes('aria-label="Add a plan"'), "Plan has a round + and a wide Add a plan button");
+assert.ok(tasksSource.includes("<QuickCapture") && tasksSource.includes("onQuickAdd={quickAddTrackerTask}"), "adding still uses the existing quick add");
+const { planTime } = await bundle("src/components/tasks-panel.jsx");
+assert.equal(planTime({ reminder_time: "09:00" }), "morning");
+assert.equal(planTime({ reminder_time: "12:00" }), "lunch");
+assert.equal(planTime({ reminder_time: "15:30" }), "afternoon");
+assert.equal(planTime({ reminder_time: "20:00" }), "evening");
+assert.equal(planTime({}), "anytime");
+
+// ---------- Care ----------
+const content = { COMFORT_TOOLS: [{ id: "breathe", name: "Breathing", icon: "🌿" }], PLUSH_PATHS: [], SLEEP_TOOLS: [{ id: "sleep", title: "Wind down" }], SOUNDSCAPES: [{ id: "rain", label: "Rain" }], DAYS: [] };
+const careScope = { window: { PlushLifeContent: content, PlushLifeSchedule: { pathOfTheWeekId: () => "path", formatTime12: (x) => x }, requestAnimationFrame: () => 0 } };
+const { CarePanel } = load("src/components/care-panel.jsx", [
+  [/import \{ CozySpace \}[^;]+;/, "const CozySpace=()=>null;"],
+  [/import \{ CareHistory \}[^;]+;/, "const CareHistory=()=>null;"],
+  [/import \{ EXTRA_PLUSH_PATHS \}[^;]+;/, "const EXTRA_PLUSH_PATHS=[];"],
+  [/import \{ hasGoldFeature \}[^;]+;/, "const hasGoldFeature=()=>false;"],
+  [/import \{ addCaringDay[^;]+;/, 'const addCaringDay=()=>{},localDay=()=>"2026-12-12",recordMoment=()=>{},recordPathFeedback=()=>{},pathAdaptation=()=>null,sleepMemory=()=>({}),supportMemory=()=>({});'],
+  [/import \{ beginRecommendation[^;]+;/, "const beginRecommendation=()=>{},profileContext=()=>({}),recommendationFit=()=>null,recordRecommendationOutcome=()=>{},syncSessionOutcomes=()=>{};"],
+], careScope);
+const started = [];
+let journalOpened = 0;
+const sections = [];
+let care;
+act(() => { care = create(React.createElement(CarePanel, { open: true, user: { id: "mockup" }, careSection: "quick", setCareSection: (id) => sections.push(id), setCareMessage: () => {}, setCareSituationsExpanded: () => {}, HELP_ME_NOW_OPTIONS: [], careSessionHistory: [], pathProgress: [], period: { weekStart: "2026-12-07" }, openCareSession: (id) => started.push(id), setSleepToolOpen: () => {}, openTodayJournal: () => { journalOpened += 1; } })); });
+const careText = JSON.stringify(care.toJSON());
+for (const words of ["Your safe space", "What do you need right now?", "Breathe with me", "A quiet moment to reset", "Comfort activities", "My journal", "Calming sounds", "Bedtime"]) assert.ok(careText.includes(words), `Care shows ${words}`);
+const careButton = (label) => care.root.findAll((node) => node.type === "button" && textOf(node) === label)[0];
+act(() => careButton("Start breathing").props.onClick());
+assert.deepEqual(started, ["breathe"], "Start breathing opens the existing breathing tool");
+act(() => careButton("My journal").props.onClick());
+assert.equal(journalOpened, 1, "My journal opens the existing journal");
+act(() => careButton("Bedtime").props.onClick());
+act(() => careButton("Comfort activities").props.onClick());
+assert.deepEqual([...sections], ["sleep", "quick"], "Bedtime and Comfort activities open existing Care sections");
+act(() => care.unmount());
+
+// ---------- Progress ----------
+const { ProgressPanel } = await bundle("src/components/progress-panel.jsx");
+const weekDays = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"].map((date, index) => ({ date, done: index === 2 ? 0 : index + 1, possible: 6 }));
+const progressProps = { open: true, progressView: "overview", setProgressView: () => {}, weekDays, period: { date: "2026-12-12" }, user: { created_at: "2026-01-01T12:00:00" }, littleWinsTotal: 24, earnedBadges: [{ id: "first_step", badge: "🌱", name: "First Step" }, { id: "honest_checkin", badge: "♥", name: "Honest Check-In" }, { id: "regular_visitor", badge: "🧸", name: "Regular Visitor" }], onOpenPlush: () => {} };
+const progress = renderToStaticMarkup(React.createElement(ProgressPanel, progressProps));
+assert.ok(progress.includes("Look how far you’ve come"), "Progress title");
+assert.ok(progress.includes("24 little wins") && progress.includes("Every step counts."), "Progress counts real wins");
+assert.ok(progress.includes("<h2>Your week</h2>"), "Your week card");
+assert.ok(progress.includes("pl3-week-bar is-done is-today"), "today's bar is marked");
+assert.ok(progress.includes("pl3-week-bar is-empty"), "a day with nothing stays a thin line, not an empty box");
+assert.ok(progress.includes("My achievements") && progress.includes("First Step"), "achievements come from earned badges");
+assert.ok(progress.includes("My Plush &amp; Rewards"), "rewards row stays");
+const quietProgress = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, littleWinsTotal: 0, earnedBadges: [] }));
+assert.ok(!quietProgress.includes("little win") && !quietProgress.includes("My achievements"), "nothing is shown when there is nothing yet");
+
+// ---------- Guardian ----------
+const headerScope = { window: {} };
+const { GuardianSpaceHeader, GUARDIAN_HOME_ROWS } = load("src/components/guardian-space-header.jsx", [[/import[^;]+;/, "const CozyScene=()=>null,DesignIcon=()=>null;"]], headerScope);
+assert.deepEqual(JSON.parse(JSON.stringify(GUARDIAN_HOME_ROWS.map(([id, title]) => [id, title]))), [["tasks", "Shared tasks"], ["reference", "Shared notebook"], ["checkins", "Feelings"], ["agreement", "Agreements"]], "the four rows open existing workspace pages");
+const picked = [];
+let conversations = 0;
+let guardian;
+act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", onSupport: () => {}, onRewards: () => {}, onConversation: () => { conversations += 1; } })); });
+const guardianText = JSON.stringify(guardian.toJSON());
+for (const words of ["My Guardian", "Your companion", "Support, encouragement and care", "Remember to be kind to yourself today. ♡", "Open conversation", "Your routines together", "Notes and memories", "Share how you’re doing", "Boundaries and preferences", "Behavior"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
+act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node) === "Open conversation")[0].props.onClick());
+assert.equal(conversations, 1, "Open conversation opens the existing companion");
+for (const [, title] of GUARDIAN_HOME_ROWS) act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node).startsWith(title))[0].props.onClick());
+assert.deepEqual(picked, ["tasks", "reference", "checkins", "agreement"]);
+act(() => guardian.unmount());
+// The quote only shows a real note when an accepted Guardian link exists.
+const guardianPanelScope = { window: { PlushLifeContent: { DAYS: [], COMFORT_TOOLS: [] }, PlushLifeSchedule: { dayIdForDate: () => "sat", formatTime12: (x) => x }, PlushLifeHelpers: { formatRelativeTime: () => "recently" } } };
+const headerSource = read("src/components/guardian-space-header.jsx").replace(/import[^;]+;/, "const CozyScene=()=>null,DesignIcon=()=>null;").replaceAll("export ", "");
+const { GuardianPanel } = load("src/components/guardian-panel.jsx", [
+  [/import \{ CozySharing, SharedCozyCard \}[^;]+;/, "const CozySharing=()=>null,SharedCozyCard=CozySharing;"],
+  [/import \{ CozyRewardWishlist \}[^;]+;/, "const CozyRewardWishlist=()=>null;"],
+  [/import \{ ToolPanel \}[^;]+;/, 'const ToolPanel=({children})=>React.createElement("div",null,children);'],
+  [/import \{ GuardianSpaceHeader \}[^;]+;/, headerSource],
+  [/const LazyGuardianAgreements[^;]+;/, "const LazyGuardianAgreements=()=>null;"],
+  [/import \{ openPlushGuardian, useGuardianState \}[^;]+;/, "const openPlushGuardian=()=>{},useGuardianState=()=>({prefs:{automaticReminders:true}});"],
+], guardianPanelScope);
+const note = { id: "n1", body: "Proud of you today", created_at: "2026-12-11T10:00:00Z", caregiver_name: "Sam" };
+const panelProps = (links) => {
+  const props = { open: true, user: { id: "cozy" }, guardianLinksReady: true, supportViewMode: "mine", supportOwnerId: "cozy", ownedSupportLinks: links, supportNotes: [note], supportRewards: [], period: { date: "2026-12-12" } };
+  for (const name of ["pendingSupportInvites", "supportPeople", "invitedSupportLinks", "supportRelationships", "guardianSupportRequests", "supportAchievements", "supportDailyEssentialKeys", "supportScheduledTodayKeys", "taskSuggestions", "GUARDIAN_ROLE_PRESETS"]) props[name] = [];
+  return props;
+};
+const quoteOf = (links) => {
+  let tree;
+  act(() => { tree = create(React.createElement(GuardianPanel, panelProps(links))); });
+  const quote = textOf(tree.root.findByType("blockquote"));
+  act(() => tree.unmount());
+  return quote;
+};
+assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: "2026-12-01" }]), "Proud of you today", "an accepted Guardian's latest note is shown");
+assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: null }]), "Remember to be kind to yourself today. ♡", "without an accepted link no Guardian note is shown");
+assert.equal(quoteOf([]), "Remember to be kind to yourself today. ♡");
+
+// ---------- Navigation and stylesheet ----------
+const { MAIN_DESTINATIONS } = await import("../src/navigation.mjs");
+assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", "Care", "Progress", "Guardian"]);
+for (const { icon } of MAIN_DESTINATIONS) assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `nav icon ${icon} ships`);
+const css = read("assets/plushlife-mockup.css");
+const links = [...read("index.html").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
+assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the mockup look loads last");
+assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, "braces balance");
+assert.ok(/\.pl-app-nav-btn>span:not\(\.pl-design-icon\)\{[^}]*white-space:nowrap/.test(css), "nav labels stay on one line");
+assert.ok(/\.pl-mockup-mood-row button b\{[^}]*white-space:nowrap/.test(css), "mood labels never split mid-word");
+assert.ok(!/position:fixed/.test(css), "no new fixed layers");
+assert.ok(!/(?<![-a-z])(?:min-)?width:\s*(?:[2-9]\d\d|\d{4,})px/.test(css), "no wide fixed widths that could scroll sideways on a 320px phone");
+for (const name of [...css.matchAll(/data-plan-time="([a-z]+)"/g)].map((match) => match[1])) assert.ok(["morning", "lunch", "afternoon", "evening"].includes(name));
+const worker = read("service-worker.js");
+for (const icon of ["sun", "fork", "moon", "sparkle", "gift", "heart", "headphones", "bedtime", "trophy", "book", "shield", "people", "calendar", "chevron", "companion"]) {
+  assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `icon-${icon}.svg exists`);
+  assert.ok(worker.includes(`./assets/figma/icon-${icon}.svg`), `icon-${icon}.svg works offline`);
+}
+// The default look's chosen tab and Plan day chip stay readable.
+const app = read("src/app-source.jsx");
+const looks = app.match(/const noThemePalette = preferences\.dark_mode \? \{([\s\S]*?)\} : \{([\s\S]*?)\};/);
+const colours = (block) => Object.fromEntries([...block.matchAll(/(\w+): "(#[0-9A-Fa-f]{6})"/g)].map((match) => [match[1], match[2]]));
+const [dark, light] = [colours(looks[1]), colours(looks[2])];
+assert.equal(light.background, "#FFF9F3", "default page is vanilla cream");
+assert.equal(light.surface2, "#F3E5D4", "default secondary surface is teddy beige");
+assert.equal(light.ink, "#514039", "default text is cocoa");
+const rgb = (hex) => hex.match(/[a-f\d]{2}/gi).map((v) => parseInt(v, 16));
+const hex = (values) => "#" + values.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+const mix = (a, share, b) => hex(rgb(a).map((v, i) => v * share + rgb(b)[i] * (1 - share)));
+const luminance = (color) => rgb(color).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+for (const [label, palette, chip, chipInk] of [["light", light, mix(light.accent, 0.4, light.surface), light.ink], ["dark", dark, dark.accent, dark.onAccent]]) {
+  const navPill = mix(palette.accent, 0.14, palette.surface);
+  const navInk = mix(palette.accent, 0.78, palette.ink);
+  assert.ok(contrast(navInk, navPill) >= 4.5, `${label}: chosen tab label is readable`);
+  assert.ok(contrast(chipInk, chip) >= 4.5, `${label}: chosen Plan day is readable`);
+  assert.ok(contrast(palette.ink, mix("#A7B99B", label === "dark" ? 0.22 : 0.28, palette.surface)) >= 4.5, `${label}: text on the sage cards is readable`);
+  assert.ok(contrast(palette.ink, mix("#B8CBE0", label === "dark" ? 0.2 : 0.42, palette.surface)) >= 4.5, `${label}: text on the blue tile is readable`);
+}
+assert.ok(contrast("#FFFFFF", "#5F7A55") >= 4.5, "Start breathing text is readable");
+
+console.log("Mockup look passed: Today feelings and little steps, Plan week and cards, Care breathing and tiles, Progress wins, week and achievements, Guardian companion and rows, navigation.");

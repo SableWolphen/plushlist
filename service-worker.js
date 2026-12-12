@@ -1,4 +1,4 @@
-const CACHE_NAME = "plushlife-v84";
+const CACHE_NAME = "plushlife-v85";
 const APP_SHELL = [
   "./assets/calm-guardian.css",
   "./assets/figma/baby-happy.svg",
@@ -33,6 +33,21 @@ const APP_SHELL = [
   "./assets/figma/icon-gear.svg",
   "./assets/figma/icon-home.svg",
   "./assets/figma/icon-check.svg",
+  "./assets/figma/icon-sun.svg",
+  "./assets/figma/icon-fork.svg",
+  "./assets/figma/icon-moon.svg",
+  "./assets/figma/icon-sparkle.svg",
+  "./assets/figma/icon-gift.svg",
+  "./assets/figma/icon-heart.svg",
+  "./assets/figma/icon-headphones.svg",
+  "./assets/figma/icon-bedtime.svg",
+  "./assets/figma/icon-trophy.svg",
+  "./assets/figma/icon-book.svg",
+  "./assets/figma/icon-shield.svg",
+  "./assets/figma/icon-people.svg",
+  "./assets/figma/icon-calendar.svg",
+  "./assets/figma/icon-chevron.svg",
+  "./assets/figma/icon-companion.svg",
   "./assets/figma/meadow.svg",
   "./assets/figma/strawberry.svg",
   "./assets/figma/baby-night.svg",

@@ -137,6 +137,7 @@ const TESTS = [
   "test-android-release-contract.mjs",
   "test-progress-glance.mjs",
   "test-fresh-look.mjs",
+  "test-mockup-look.mjs",
   "test-reminder-snooze-sync.mjs",
   "test-account-device-storage.mjs",
   "test-widget-task-actions.mjs",

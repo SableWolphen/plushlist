@@ -57,14 +57,14 @@ function localDate(value) {
   return [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, "0"), String(parsed.getDate()).padStart(2, "0")].join("-");
 }
 
-function WeekSummary({ weekDays, joinedAt }) {
+function WeekSummary({ weekDays, joinedAt, today = "" }) {
   const summary = weekSummary(weekDays, localDate(joinedAt));
   if (!summary.bars.length) return null;
   return <section className="pl3-week-summary" aria-label="Days with a task done this week">
-    <p className="pl3-week-summary-label">Days with a task done this week</p>
-    <h2>{summary.headline}</h2>
+    <h2>Your week</h2>
+    <p className="pl3-week-summary-label">{summary.headline}</p>
     {!summary.empty && <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
-      {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}`}><i style={{ height: bar.height }} /><b>{bar.letter}</b></span>)}
+      {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}${bar.date === today ? " is-today" : ""}`}><i style={{ height: bar.height }} /><b>{bar.letter}</b></span>)}
     </div>}
     <p className="pl3-week-summary-note">{summary.note}</p>
   </section>;
@@ -83,11 +83,13 @@ export function ProgressPanel(props) {
         <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
       </div>} />;
   return <div className="pl-progress-page">
-    <header className="pl-workspace-heading"><p>Your story</p><h1>Progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
+    <header className="pl-workspace-heading"><p>Your story</p><h1>Look how far you’ve come</h1><PageScene /></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
-    {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} />}
+    {props.progressView === "overview" && props.littleWinsTotal > 0 && <section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal === 1 ? "win" : "wins"}</strong><p>Every step counts.</p></div></section>}
+    {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} today={props.period?.date} />}
+    {props.progressView === "overview" && props.earnedBadges?.length > 0 && <section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map((item) => <div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
+    <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
-    <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     {/* Less on screen: the overview opens on the week, rings and routines; the numbers, patterns and month wait in one row. */}
     {props.progressView === "overview"
       ? <details className="pl-progress-extras"><summary>More progress</summary><div className="pl-progress-extras-body"><React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>

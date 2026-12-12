@@ -131,12 +131,23 @@ function OpenCarePanel(props) {
     setPathFeedbackVersion((value) => value + 1);
   };
 
+  // The breathing card and the four tiles open the existing Care tools in place.
+  const openTile = (tile) => {
+    setHistoryOpen(false);
+    props.setCareSection(tile === "library" ? "quick" : "sleep");
+    if (tile === "library") setLibraryOpen(true);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      const target = (tile === "sounds" && document.querySelector("[data-plushlife-soundscape-id]")) || document.querySelector(".plushcare-library");
+      target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }));
+  };
   const library = <ExistingCarePanel {...props} open={true} libraryOnly={true} hideNavigation={true} openCareSession={startCare} setSleepToolOpen={startSleep} />;
   return (
     <div data-plushcare-redesign="true" className="pl-care-shell">
       <header className="pl3-care-head pl-workspace-heading">
         <p>Care</p>
-        <h1>How are you, really?</h1>
+        <h1>Your safe space</h1>
+        <p className="pl-mockup-care-subtitle">What do you need right now?</p>
         <PageScene />
       </header>
       <style>{`
@@ -194,6 +205,18 @@ function OpenCarePanel(props) {
         }
       `}</style>
 
+      {breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
+        <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
+        <h2>Breathe with me</h2>
+        <p>A quiet moment to reset</p>
+        <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
+      </section>}
+      <nav className="pl-mockup-care-tiles" aria-label="Care spaces">
+        <button type="button" className="is-comfort" onClick={() => openTile("library")}><DesignIcon name="heart"/><span>Comfort activities</span></button>
+        {typeof props.openTodayJournal === "function" && <button type="button" className="is-journal" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/><span>My journal</span></button>}
+        {(window.PlushLifeContent.SOUNDSCAPES || []).length > 0 && <button type="button" className="is-sounds" onClick={() => openTile("sounds")}><DesignIcon name="headphones"/><span>Calming sounds</span></button>}
+        <button type="button" className="is-bedtime" onClick={() => openTile("sleep")}><DesignIcon name="bedtime"/><span>Bedtime</span></button>
+      </nav>
       <div role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs">
         {[["quick", "Calm"], ["sleep", "Sleep"], ["paths", "Guided steps"], ["history", "History"]].map(([id, label]) => <button key={id} type="button" aria-pressed={id === "history" ? historyOpen : !historyOpen && props.careSection === id} onClick={() => { setHistoryOpen(id === "history"); if (id !== "history") props.setCareSection(id); }}>{label}</button>)}
       </div>
@@ -206,8 +229,7 @@ function OpenCarePanel(props) {
           </div>
 
         </div>
-        <div className="pl-care-copy">Choose a feeling for one small next step, or take a breathing break.</div>
-        {breathTool && <button type="button" className="pl-care-primary" aria-label="Breathe" onClick={() => startCare(breathTool.id)} style={{marginTop:10}}><DesignIcon name="breathe"/> Breathe</button>}
+        <div className="pl-care-copy">Choose a feeling for one small next step.</div>
 
         <div className="pl-care-feelings">
           {visibleOptions.map((option) => <SituationButton key={option.id} option={option} selected={selectedSituationId === option.id} onClick={() => chooseSituation(option)} />)}

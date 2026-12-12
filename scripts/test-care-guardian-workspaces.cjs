@@ -35,7 +35,8 @@ const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.child
 act(()=>{care=create(React.createElement(Harness));});
 assert.equal(care.root.findAllByProps({'aria-label':'Care sections'}).length,1);
 assert.equal(care.root.findAllByProps({'aria-label':'Care library'}).length,0,'No nested section switcher');
-act(()=>care.root.findByProps({'aria-label':'Breathe'}).props.onClick());
+assert.equal(care.root.findAllByProps({'aria-label':'Breathe with me'}).length,1,'One big breathing card');
+act(()=>button(care,'Start breathing').props.onClick());
 assert.deepEqual(started,['breathe']);
 act(()=>button(care,'Sleep').props.onClick());
 assert(text(care).includes('Wind down'),'Sleep tools appear directly');

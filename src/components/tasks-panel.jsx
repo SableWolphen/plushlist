@@ -12,7 +12,7 @@ import { HabitGoalCaption } from "./habit-studio.jsx";
 import { ToolPanel, HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
 import { QuickCapture } from "./quick-capture.jsx";
 import { RoutineStarter } from "./cozy-day-experience.jsx";
-import { ThemeScene } from "./theme-world.jsx";
+import { ThemeScene, DesignIcon } from "./theme-world.jsx";
 import { useCompletedTaskFlow } from "./completed-task-flow.jsx";
 
 // Plan groups a day's list by when it happens, using each task's reminder time.
@@ -23,6 +23,12 @@ export function timeOfDay(task) {
   if (!match) return "anytime";
   const hour = Number(match[1]);
   return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+}
+// Plan cards get a small picture from their time: sun, lunch, afternoon cloud, moon, or a sparkle for anytime.
+const PLAN_TIME_ICONS = { morning: "sun", lunch: "fork", afternoon: "cloud", evening: "moon", anytime: "sparkle" };
+export function planTime(task) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(task?.reminder_time || ""));
+  return match && Number(match[1]) >= 11 && Number(match[1]) < 14 ? "lunch" : timeOfDay(task);
 }
 export function groupByTimeOfDay(rows = []) {
   return TIME_GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter(row => timeOfDay(row?.sourceTask) === id) })).filter(group => group.rows.length);
@@ -50,6 +56,9 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const [showAllToday, setShowAllToday] = React.useState(false);
   const [showDoneToday, setShowDoneToday] = React.useState(false);
   const [plushHappy, setPlushHappy] = React.useState(false);
+  const [addOpen, setAddOpen] = React.useState(false);
+  const focusQuickAdd = () => window.requestAnimationFrame(() => window.requestAnimationFrame(() => document.querySelector('input[aria-label^="Quickly add a"]')?.focus?.()));
+  const openAdd = () => { setAddOpen(true); focusQuickAdd(); };
   const plushTimer = React.useRef(null);
   const { unifiedToggle } = useCompletedTaskFlow(toggle, viewDone, rows);
   const cheer = () => {
@@ -58,12 +67,10 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
     plushTimer.current = window.setTimeout(() => setPlushHappy(false), 2200);
   };
   React.useEffect(() => () => { if (plushTimer.current) window.clearTimeout(plushTimer.current); }, []);
-  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); setShowDoneToday(false); } }, [open, inline, initialView, viewRequest]);
+  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); setShowDoneToday(false); setAddOpen(false); } }, [open, inline, initialView, viewRequest]);
   React.useEffect(() => {
     if (!open) return undefined;
-    const showCapture = () => {
-      window.requestAnimationFrame(() => document.querySelector('input[aria-label^="Quickly add a"]')?.focus?.());
-    };
+    const showCapture = () => { setAddOpen(true); focusQuickAdd(); };
     window.addEventListener("plushlife:open-quick-add", showCapture);
     return () => window.removeEventListener("plushlife:open-quick-add", showCapture);
   }, [open]);
@@ -72,17 +79,22 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const { WEEKDAY_PRESET_IDS, WEEKEND_PRESET_IDS, scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
   // A row only gets a second line when it has something to say (a time, a length, or when it is due).
   const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Not due today · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "";
+  // On the Plan tab's day view the add box waits behind "Add a plan" under the day's cards.
+  const planDay = inline && taskView === "today";
+  const planDate = selectedProgressDate || period?.date || "";
+  const planDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(planDate) ? new Date(planDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Today";
+  const composer = <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
+              <QuickCapture key={taskView === "habits" ? "habit" : "task"} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
+            </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
-          <div className="pl-task-page">
+          <div className={planDay ? "pl-task-page is-plan-day" : "pl-task-page"}>
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
               {[["today", "Today"], ["habits", "Habits"], ["later", "Later"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={taskView === id} onClick={() => setTaskView(id)}>{label}{id === "habits" ? ` (${trackerTasks.filter(task=>!task.archived_at && habitTypeForRow(task)!=="regular").length})` : ""}</button>)}
             </div>}
-            <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
-              <QuickCapture key={taskView === "habits" ? "habit" : "task"} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
-            </section>
+            {!planDay && composer}
             <section className="pl-design-card" aria-label="Your task list">
-              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2></div>
+              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label="Add a plan" onClick={openAdd}><span aria-hidden="true">+</span></button>}</div>
 
               {/* On the Plan tab, "Find anything" above already searches tasks, so
                   this list-only search is shown just when the task list opens as a popup. */}
@@ -119,7 +131,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   {showGroupLabels && <h4 className="pl3-time-group">{TIME_GROUP_ICONS[group.id] && <span className="pl3-time-icon" aria-hidden="true">{TIME_GROUP_ICONS[group.id]}</span>}{group.label}</h4>}
                   {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
-                      <span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
+                      {planDay && <span className="pl-plan-icon" data-plan-time={planTime(row.sourceTask)} aria-hidden="true"><DesignIcon name={PLAN_TIME_ICONS[planTime(row.sourceTask)]} /></span>}<span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
                       <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>{taskCaption(row) && <small>{taskCaption(row)}</small>}</span>
                     </button>
                     {row.sourceTask && (
@@ -148,6 +160,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 </>;
               })()}
             </section>
+            {planDay && (addOpen ? composer : <button type="button" className="pl-plan-add" onClick={openAdd}><span aria-hidden="true">+</span> Add a plan</button>)}
           {/* Less on screen: the schedule shortcut, starter packs and saved-task tools share one "More" row under the list. */}
           <details className="pl-design-card pl-collection-details pl-plan-more"><summary>More: schedule, starter packs & saved tasks</summary>
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
