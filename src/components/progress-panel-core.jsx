@@ -56,7 +56,7 @@ export function ProgressPanel({ open, user, progressView, setProgressView, weekl
         </div>}
         {!hideNavigation && <button type="button" className="pl-progress-plush-link" onClick={() => onOpenPlush?.()} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,width:"100%",minHeight:52,padding:"11px 14px",marginBottom:12,border:"1px solid var(--pl-theme-line)",borderRadius:16,background:"var(--pl-theme-surface-2)",color:"var(--pl-theme-ink)",fontWeight:900,fontSize:14,textAlign:"left",cursor:"pointer"}}><span>🧸 My Plush & Rewards</span><span aria-hidden="true">›</span></button>}
         <details className="pl-progress-highlights" style={{border:"1px solid var(--pl-theme-line)",borderRadius:15,padding:"0 12px",background:"var(--pl-theme-surface)",marginBottom:12}}>
-          <summary style={{minHeight:46,cursor:"pointer",alignContent:"center",fontWeight:850,color:"var(--pl-theme-ink)",fontSize:13}}>✨ My little wins & weekly memories</summary>
+          <summary style={{minHeight:46,cursor:"pointer",alignContent:"center",fontWeight:850,color:"var(--pl-theme-ink)",fontSize:13}}>Wins & weekly noteries</summary>
           <CozyWeeklyStory userId={user?.id} period={period} history={littleWinHistory} checkIns={littleWinCheckIns} onShareImage={() => setShareCardOpen(true)} />
           <LittleWins userId={user?.id} period={period} history={littleWinHistory} checkIns={littleWinCheckIns} />
         </details>

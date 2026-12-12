@@ -1,5 +1,5 @@
 import { gentleBriefing, parseSpokenReminder } from "../gentle-everyday-assistant.mjs";
-import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES } from "../gentle-calendar.mjs";
+import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES, alreadyListed } from "../gentle-calendar.mjs";
 
 // Per-account device storage. Legacy unscoped keys are deliberately not imported:
  // their owner cannot be established safely on shared devices.
@@ -16,6 +16,9 @@ function prettyDate(value) {
   const options = day.getFullYear()===new Date().getFullYear() ? {month:"short",day:"numeric"} : {month:"short",day:"numeric",year:"numeric"};
   return day.toLocaleDateString(undefined,options);
 }
+
+const REPEAT_PATTERNS = { once: "one time", daily: "every day", weekly: "every week", monthly: "every month" };
+function repeatPattern(repeat) { return REPEAT_PATTERNS[repeat] || "repeats"; }
 
 export function GentleCalendar({ userId, client }) {
   const [items,setItems] = React.useState(() => readScope(userId,"items",[]));
@@ -98,13 +101,14 @@ export function GentleCalendar({ userId, client }) {
     if (!title.trim()) { setNotice("Add a name for your reminder."); return; }
     if (!isValidDate(date)) { setNotice("Pick a date for your reminder."); return; }
     const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date,repeat,time,category,important };
+    if (!editingId && alreadyListed(items,entry)) { setNotice(entry.title+" is already on your calendar for that day."); return; }
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
     try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setNotice("Saved on this device. No notification has been scheduled."); }
     catch { setNotice("This device could not save the reminder."); }
   };
   const edit = item => { setEditingId(item.id);setTitle(item.title);pickDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
   const toggleDone = (key,checked) => { const next={...done,[key]:checked}; try {writeScope(userId,"done",next);setDone(next);doneRef.current=next;syncState(itemsRef.current,next);} catch {setNotice("Could not save completion on this device.");} };
-  const saveBatch = values => { if(!values.length)return;const next=[...items,...values.map((name,i)=>({id:String(Date.now())+"-"+i,title:name,date,repeat:"once",time:"",category:"life",important:false}))];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setDump("");setNotice(`${values.length} gentle reminders added.`);}catch{setNotice("Could not save these reminders.");} };
+  const saveBatch = all => { const values=all.filter(name=>!alreadyListed(items,{title:name,date,repeat:"once",time:""})); if(!values.length){if(all.length)setNotice("Those are already on your calendar for that day.");return;}const next=[...items,...values.map((name,i)=>({id:String(Date.now())+"-"+i,title:name,date,repeat:"once",time:"",category:"life",important:false}))];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setDump("");setNotice(`${values.length} gentle reminders added.`);}catch{setNotice("Could not save these reminders.");} };
   const remove = id => {
     const target=items.find(item=>item.id===id);
     if (target && !window.confirm(`Remove every “${target.title}” reminder?`)) return;
@@ -112,10 +116,16 @@ export function GentleCalendar({ userId, client }) {
     try { writeScope(userId,"items",next); setItems(next); itemsRef.current=next; syncState(next,doneRef.current); setNotice("Reminder removed from this device."); }
     catch { setNotice("Unable to remove reminder."); }
   };
+  // A repeating item shows once with its pattern, not once for every day in the range.
+  const seriesRows = [];
+  for (const event of events) {
+    const found = seriesRows.find(row => row.event.id === event.id);
+    if (found) found.count += 1; else seriesRows.push({ event, count: 1 });
+  }
   if (!userId) return <section className="schedule-card">Sign in to use your private calendar.</section>;
   if (!cloudReady) return <section className="schedule-card" role="status">Loading your private calendar…</section>;
   return <section className="schedule-card" aria-label="Gentle recurring calendar" style={{display:"grid",gap:9}}>
-    <strong style={{fontSize:17}}>📅 Gentle calendar</strong>
+    <strong style={{fontSize:17}}>📅 Reminders calendar</strong>
     <div role="status" className="schedule-helper">{cloudStatus}</div>
     {cloudStatus.includes("retry") && <button type="button" className="schedule-btn add" onClick={()=>syncState(itemsRef.current,doneRef.current)}>Retry account sync</button>}
     <div className="schedule-helper">Keep track of bills, appointments and little routines. Reminders are kept private to your signed-in account. Device copies work offline; notifications are not yet enabled.</div>
@@ -137,13 +147,16 @@ export function GentleCalendar({ userId, client }) {
     <div style={{fontSize:12,fontWeight:800}}>{prettyDate(first)}{first!==last?" – "+prettyDate(last):""}</div>
     {events.length===0?<div className="schedule-helper">Nothing scheduled here. A clear calendar is okay, too. 💜</div>:
       <ul style={{listStyle:"none",margin:0,padding:0,display:"grid",gap:6}}>
-        {events.map(event=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10}}>
-          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}>
+        {seriesRows.map(({event,count})=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10,display:"grid",gap:6}}>
+          {count===1?<label style={{display:"flex",alignItems:"center",gap:8,fontSize:13}}>
             <input type="checkbox" checked={Boolean(done[occurrenceKey(event)])} onChange={e=>toggleDone(occurrenceKey(event),e.target.checked)} />
-            <span style={{flex:1}}>{prettyDate(event.occurrence)} · {event.title}{event.time?" · "+event.time:""} <small>({event.repeat})</small></span>
-          </label>
-          <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
-          <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series</button>
+            <span style={{flex:1}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {prettyDate(event.occurrence)}</small></span>
+          </label>:<div style={{fontSize:13}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {count} times here. Switch to Day to tick one off.</small></div>}
+          {/* Edit and Remove sit at opposite ends so a quick tap can't hit the wrong one; Remove also asks first. */}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
+            <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
+            <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series…</button>
+          </div>
         </li>)}
       </ul>}
     <div style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
@@ -170,7 +183,7 @@ export function GentleCalendar({ userId, client }) {
       <button type="button" className="schedule-btn primary" disabled={!brainDumpLines(dump).length} onClick={()=>saveBatch(brainDumpLines(dump))}>Add these to selected day</button>
     </details>
     <details><summary style={{minHeight:44,cursor:"pointer",fontWeight:850}}>✨ Quick routine templates</summary>
-      <div style={{display:"grid",gap:6}}>{GENTLE_TEMPLATES.map(template=><button key={template.title} type="button" className="schedule-btn add" onClick={()=>{const next=[...items,{...template,id:String(Date.now())+"-"+Math.random().toString(36).slice(2,6),date,time:""}];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setNotice("Template added — edit or remove whenever you like.");}catch{setNotice("Could not save template.");}}}>＋ {template.title} · {template.repeat}</button>)}</div>
+      <div style={{display:"grid",gap:6}}>{GENTLE_TEMPLATES.map(template=><button key={template.title} type="button" className="schedule-btn add" onClick={()=>{if(alreadyListed(items,{...template,date})){setNotice(template.title+" is already on your calendar.");return;}const next=[...items,{...template,id:String(Date.now())+"-"+Math.random().toString(36).slice(2,6),date,time:""}];try{writeScope(userId,"items",next);setItems(next);itemsRef.current=next;syncState(next,doneRef.current);setNotice("Template added — edit or remove whenever you like.");}catch{setNotice("Could not save template.");}}}>＋ {template.title} · {template.repeat}</button>)}</div>
     </details>
     <details><summary style={{minHeight:44,cursor:"pointer",fontWeight:850}}>🧸 Focus buddy</summary>
       <p className="schedule-helper">A quiet visual countdown that runs while this screen is open. It never tracks productivity or starts a background service.</p>

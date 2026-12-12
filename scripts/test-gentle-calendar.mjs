@@ -15,3 +15,10 @@ const upcoming=importantUpcoming([{...bill, date:"2026-10-25",important:true}],"
 assert.equal(upcoming.length,1);
 assert.equal(occurrenceKey(upcoming[0]),"rent:2026-10-25");
 assert.deepEqual(calendarOccurrences([bill],"bad","2026-02-28"),[]);
+
+import { alreadyListed } from "../src/gentle-calendar.mjs";
+const listed=[{ id:"a", title:"Pay rent", date:"2026-12-01", repeat:"monthly", time:"" }];
+assert.equal(alreadyListed(listed,{ title:" pay rent ", date:"2026-12-01", repeat:"monthly" }),true,"A second tap on Pay rent doesn't add a copy");
+assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2026-12-02", repeat:"monthly" }),false,"A different start day is a new reminder");
+assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2026-12-01", repeat:"weekly" }),false,"A different repeat is a new reminder");
+console.log("Gentle calendar duplicate guard passed");

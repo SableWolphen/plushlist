@@ -34,6 +34,12 @@ export function importantUpcoming(items, today, days=7) {
 export function brainDumpLines(raw) {
   return String(raw||"").split(/\n|;/).map(text=>text.replace(/^[-*•\s]+/,"").trim().slice(0,120)).filter(Boolean).slice(0,25);
 }
+// The same reminder, on the same start day and repeat, counts as already listed.
+// This stops a second tap on a template or Save from adding a copy.
+export function alreadyListed(items, entry) {
+  const name = String(entry.title || "").trim().toLowerCase();
+  return (items || []).some(item => item && String(item.title || "").trim().toLowerCase() === name && item.date === entry.date && item.repeat === entry.repeat && (item.time || "") === (entry.time || ""));
+}
 export const GENTLE_TEMPLATES = [
  { title:"Pay rent",category:"bill",repeat:"monthly",important:true },
  { title:"Take out trash",category:"home",repeat:"weekly",important:false },

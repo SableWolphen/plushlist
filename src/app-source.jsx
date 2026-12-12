@@ -1000,6 +1000,7 @@ function GlowUpTracker() {
     else if (view === "tasks") { setDashboard("today"); setActive(dayIdForDate(period.date)); setNewTaskDay(dayIdForDate(period.date)); setTodayCardIndex(1); setManageTasks(true); }
     else if (view === "care") setDashboard("care");
     else if (view === "progress") setDashboard("progress");
+    else if (view === "guardian") setDashboard("guardian");
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
   const [onboardingStep, setOnboardingStep] = useState(0);
@@ -6504,11 +6505,40 @@ function GlowUpTracker() {
   const lightThemePalette = designPalette ? { ...selectedAppearanceTheme, ...designPalette, accent2: selectedAppearanceTheme.accent2 || designPalette.accent, line: designPalette.line, nav: designPalette.surface, art: activeWorld, wash: selectedAppearanceTheme.wash || designPalette.background, glowA: selectedAppearanceTheme.glowA, glowB: selectedAppearanceTheme.glowB, glowC: selectedAppearanceTheme.glowC, glowD: selectedAppearanceTheme.glowD } : selectedAppearanceTheme;
   const darkThemePalette = DARK_THEME_PALETTES[activeWorld] || DARK_THEME_PALETTES[appearanceTheme] || DARK_THEME_PALETTES.soft;
   const activeThemePalette = appearanceTheme === "none" && !babyMode && !dinoTheme ? noThemePalette : (preferences.dark_mode ? { ...lightThemePalette, ...darkThemePalette, art: activeWorld } : lightThemePalette);
+  // Easier to scan: in light looks the page sits a shade darker so white cards stand
+  // out, and small grey text leans toward the main text color so it reads clearly.
+  const mixThemeHex = (from, to, amount) => {
+    const parse = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16)) : null;
+    const a = parse(from), b = parse(to);
+    if (!a || !b) return from;
+    return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, "0")).join("").toUpperCase();
+  };
+  const themeInk = activeThemePalette.ink || "#4A2D5E";
+  const pageBackground = preferences.dark_mode ? activeThemePalette.background : mixThemeHex(activeThemePalette.background, themeInk, 0.035);
+  const readableMuted = mixThemeHex(activeThemePalette.muted || "#826E8E", themeInk, 0.3);
+  useEffect(() => {
+    // When the phone keyboard opens, keep the field being typed in above it.
+    let timer = 0;
+    const keepFieldVisible = (event) => {
+      const field = event.target;
+      if (!field?.matches?.("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select")) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const view = window.visualViewport;
+        const rect = field.getBoundingClientRect?.();
+        if (!rect) return;
+        const visibleBottom = view ? view.offsetTop + view.height : window.innerHeight;
+        if (rect.bottom > visibleBottom - 12 || rect.top < 0) field.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      }, 320);
+    };
+    document.addEventListener("focusin", keepFieldVisible);
+    return () => { window.clearTimeout(timer); document.removeEventListener("focusin", keepFieldVisible); };
+  }, []);
   useEffect(() => {
     // Theme the document canvas too, including the space under Android's bars.
-    document.documentElement.style.setProperty("--pl-app-chrome", activeThemePalette.background);
+    document.documentElement.style.setProperty("--pl-app-chrome", pageBackground);
     return () => document.documentElement.style.removeProperty("--pl-app-chrome");
-  }, [activeThemePalette.background]);
+  }, [pageBackground]);
   /* Theme regression marker retained for validation: !["soft", "soft-light"].includes(appearanceTheme)
  * Ambient themes remain visible through the dedicated theme layer; the old heavy frame stays removed.
  */
@@ -6771,7 +6801,7 @@ function GlowUpTracker() {
   return (
     <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
       minHeight: "100dvh",
-      background: activeThemePalette.background,
+      background: pageBackground,
       backgroundImage: appearanceTheme === "none" && !babyMode && !dinoTheme ? "none" : preferences.simple_mode && !preferences.dark_mode ? `
         linear-gradient(180deg, #FFFEFD 0%, #FBF9FC 100%),
         radial-gradient(circle at 50% 0%, #F3EAF6 0%, transparent 45%)
@@ -6802,13 +6832,13 @@ function GlowUpTracker() {
       position: "relative",
       isolation: "isolate",
       "--pl-theme-on-accent": activeThemePalette.onAccent || (["twilight", "baby-night"].includes(paletteWorld) ? "#29223E" : "#FFFFFF"),
-      "--pl-theme-bg": activeThemePalette.background,
+      "--pl-theme-bg": pageBackground,
       "--pl-theme-accent": activeThemePalette.accent,
       "--pl-theme-accent-2": activeThemePalette.accent2 || activeThemePalette.accent,
       "--pl-theme-surface": activeThemePalette.surface || "#FFFDFE",
       "--pl-theme-surface-2": activeThemePalette.surface2 || "#F7F1FF",
       "--pl-theme-ink": activeThemePalette.ink || "#4A2D5E",
-      "--pl-theme-muted": activeThemePalette.muted || "#826E8E",
+      "--pl-theme-muted": readableMuted,
       "--pl-theme-line": activeThemePalette.line || "#E6D7EB",
       "--pl-theme-nav": activeThemePalette.nav || "#FFFDFEF2",
       "--pl-theme-art": activeThemePalette.art || "lavender",
@@ -7701,7 +7731,7 @@ function GlowUpTracker() {
         }}
         className="plushlife-app-column"
         style={{ maxWidth: 640, margin: "0 auto", touchAction: "pan-y" }}>
-        <div className="pl-calm-mobile-top"><span>PlushLife</span><button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button></div>
+        <div className="pl-calm-mobile-top"><span>PlushLife</span>{/* Shown only until the latest update is read; after that, What’s new lives in Settings › Account. */}{(preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION || whatsChangedOpen) && <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>}</div>
       {autoPopupToShow === "check_in" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="checkin-popup-title" tabIndex={-1}>
           <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 520px)", maxHeight: "min(88vh,760px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
@@ -7952,8 +7982,8 @@ function GlowUpTracker() {
           <button type="button" className="pl-heading-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings"><DesignIcon name="gear" /></button>
         </header>}
 
-        {whatsChangedOpen && <WhatsChanged key={user.id} unread={preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION} onMarkRead={() => savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION})} onClose={() => setWhatsChangedOpen(false)}/>}
-        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
+        {whatsChangedOpen && <WhatsChanged key={user.id} unread={preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION} onMarkRead={() => savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION})} onClose={() => { setWhatsChangedOpen(false); if (preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION) savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION}); }}/>}
+        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
                 {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}

@@ -56,7 +56,7 @@ expect(read("src/components/progress-gold-views.jsx").includes("My story") && re
 expect(guardian.includes("TogetherCorner") && guardian.includes("Sharing & care agreement"), "Guardian retains Together and sharing controls");
 expect(together.includes("Do It Together") && together.includes("setParticipationState") && together.includes("startTimer"), "Do It Together retains co-op participation and timers");
 
-expect(rewards.includes("Next little unlock") && rewards.includes("winsJarEntries"), "Rewards retains unlock progress and wins jar");
+expect(rewards.includes("Next unlock") && rewards.includes("winsJarEntries"), "Rewards retains unlock progress and wins jar");
 expect(settings.includes("Download my data") && settings.includes("Restore from backup") && settings.includes("Privacy & Data"), "Settings retains backup, restore, and privacy tools");
 
 expect(app.includes("PopupCloseButton") && app.includes('aria-label="Close"'), "popup escape controls remain present");

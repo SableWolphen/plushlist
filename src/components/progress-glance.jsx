@@ -112,12 +112,14 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
   const [showAll, setShowAll] = React.useState(false);
   const lookups = React.useMemo(() => buildHistory({ history, checkIns, restDates, today }), [history, checkIns, restDates, today]);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(today || ""))) return null;
-  const rings = glanceRings(lookups, localDate(joinedAt));
+  // Lead with the biggest number and leave out empty rings, so the page never opens on a zero.
+  const rings = glanceRings(lookups, localDate(joinedAt)).filter((ring) => ring.count > 0).sort((a, b) => b.count - a.count);
   const cards = routineCards(lookups, tasks, rewards, showAll ? 24 : 4);
   const totalRoutines = new Set((tasks || []).filter((task) => task?.task_key && !task.archived_at && !task.is_bonus).map((task) => task.task_key)).size;
   return <div className="pl-glance" aria-label="At a glance">
-    <section className="pl-glance-card pl-glance-rings" aria-label="Days of care">
-      {rings.map((ring) => <Ring key={ring.id} ring={ring} />)}
+    <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
+      {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
+        : <p className="pl-glance-rings-empty" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 800 }}>Your first day of care will show up here.</p>}
       <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>Days you cared for yourself: a finished task or a mood check-in both count.</p>
     </section>
     <section className="pl-glance-routines" aria-label="Your routines">

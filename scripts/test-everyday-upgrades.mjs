@@ -46,7 +46,9 @@ const app=fs.readFileSync("src/app-source.jsx","utf8");
 const progress=fs.readFileSync("src/components/progress-panel-core.jsx","utf8");
 const together=fs.readFileSync("src/components/together-corner.jsx","utf8");
 const notification=fs.readFileSync("src/native-bridge.js","utf8");
-assert.ok(today.includes("<DayRescue currentMode="),"Day rescue is reachable from Home");
+const storybook=fs.readFileSync("src/components/storybook-home.jsx","utf8");
+assert.ok(storybook.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]]'),"Soft, Tiny and Rest days are one tap away on Today");
+assert.ok(!today.includes("<DayRescue currentMode="),"Today offers one day-pace picker, not a second one in More");
 assert.ok(app.includes("<EverydayActions showQuickAdd={false} userId={user.id}"),"Private search is directly available in Plan");
 assert.ok(app.includes('schedule_type: quickSchedule.recurring || someday ? "weekly" : "once"') && app.includes("one_time_date: quickSchedule.recurring || someday ? null : quickDate"),
   "Quick Add Today/Tomorrow must not silently create recurring weekly tasks");

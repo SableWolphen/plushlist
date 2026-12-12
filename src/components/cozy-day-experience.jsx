@@ -9,7 +9,7 @@ const action={...btn,background:"var(--pl-theme-accent)",color:"var(--pl-theme-o
 function readHomeMode(userId) {const key=companionAccountKey("plushlife:home-mode:v1",userId);try{return safeHomeMode(key&&localStorage.getItem(key));}catch(_error){return"minimal";}}
 function storeHomeMode(userId,mode) {const key=companionAccountKey("plushlife:home-mode:v1",userId);if(!key)return false;try{localStorage.setItem(key,safeHomeMode(mode));return true;}catch(_error){return false;}}
 
-export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,onComfort,onDayType,babyMode=false}) {
+export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,onComfort,onDayType,babyMode=false,focusOnly=false}) {
   const [layout,setLayout]=React.useState(()=>readHomeMode(userId));
   const [minutes,setMinutes]=React.useState(30);
   const [focus,setFocus]=React.useState(null);
@@ -52,6 +52,24 @@ export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0
   const first=plan.essentials[0];
   const setMode=value=>{if(storeHomeMode(userId,value)){setLayout(value);setNotice("");}else setNotice("Couldn't save this view on this device.");};
   const highFive=()=>{setCelebrate(true); if(!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)navigator.vibrate?.(12);window.setTimeout(()=>setCelebrate(false),650);};
+  // The one-step focus window. Today keeps only this part mounted, so the Focus
+  // button and the phone shortcut still open it without the planning cards.
+  const focusDialog=focus&&ReactDOM.createPortal(<div id="plushlife-one-step-dialog" role="dialog" aria-modal="true" aria-label="One-step focus" tabIndex={-1} style={{position:"fixed",inset:0,zIndex:210,background:"rgba(27,17,37,.77)",backdropFilter:"blur(10px)",display:"grid",placeItems:"center",padding:18,boxSizing:"border-box"}}>
+      <div style={{...card,width:"min(100%,430px)",boxSizing:"border-box",padding:22,maxHeight:"calc(100dvh - 36px)",overflowY:"auto",textAlign:"center",boxShadow:"0 24px 70px rgba(0,0,0,.28)"}}>
+        <div style={{display:"flex",justifyContent:"flex-end"}}><button type="button" style={btn} onClick={()=>setFocus(null)} aria-label="Close focus mode">✕ Close</button></div>
+        <div aria-hidden="true" style={{maxWidth:90,margin:"0 auto"}}><ThemeScene focus decorative /></div>
+        <div style={{fontSize:11,fontWeight:850,letterSpacing:".12em",color:"var(--pl-theme-muted)"}}>JUST THIS ONE THING</div>
+        <h2 style={{fontSize:22,lineHeight:1.2,overflowWrap:"anywhere",margin:"10px 0"}}>{tiny?(focus.tiny||focus.soft||"Start with the first tiny part of this task."):focus.label}</h2>
+        <p style={{fontSize:13,color:"var(--pl-theme-muted)",lineHeight:1.5}}>You don't have to finish everything. Just give yourself a small beginning.</p>
+        <button type="button" onClick={()=>{const item=focus;setFocus(null);startFocusTimer({minutes:Math.min(25,[2,5,10,25].find(n=>n>=item.minutes)||25),taskLabel:tiny?(item.tiny||item.soft||item.label):item.label,step:tiny?"A tiny version counts as effort.":""});}} style={{...action,width:"100%",marginTop:10}}>◷ Start a gentle timer</button>
+        <button type="button" onClick={()=>{toggle?.(focus.key);setFocus(null);}} style={{...btn,width:"100%",marginTop:9}}>✓ Mark task complete</button>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:9}}>
+          <button type="button" onClick={()=>setTiny(v=>!v)} style={btn}>{tiny?"Full step":"Tiny version"}</button>
+          <button type="button" onClick={()=>{setFocus(null);openTaskManager?.(period?.date);}} style={btn}>Move / edit later</button>
+        </div>
+      </div>
+    </div>,document.body);
+  if(focusOnly)return focusDialog||null;
   return <section aria-label="Your gentle daily plan" style={{display:"grid",gap:9}}>
     <div style={{...card,padding:"11px 13px"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
@@ -99,21 +117,7 @@ export function CozyDayHome({userId,rows=[],viewDone={},period,mode="full",pct=0
     {notice&&<p role="status" style={{fontSize:12,margin:0}}>{notice}</p>}
     <style>{'@media(prefers-reduced-motion:no-preference){.pl-day-companion-hop{animation:pl-day-hop .55s ease-in-out}}@keyframes pl-day-hop{50%{transform:translateY(-8px) rotate(5deg)}}'}</style>
     {/* Rendered on the page itself so a closed or blurred drawer around Home can't hide or clip it. */}
-    {focus&&ReactDOM.createPortal(<div id="plushlife-one-step-dialog" role="dialog" aria-modal="true" aria-label="One-step focus" tabIndex={-1} style={{position:"fixed",inset:0,zIndex:210,background:"rgba(27,17,37,.77)",backdropFilter:"blur(10px)",display:"grid",placeItems:"center",padding:18,boxSizing:"border-box"}}>
-      <div style={{...card,width:"min(100%,430px)",boxSizing:"border-box",padding:22,maxHeight:"calc(100dvh - 36px)",overflowY:"auto",textAlign:"center",boxShadow:"0 24px 70px rgba(0,0,0,.28)"}}>
-        <div style={{display:"flex",justifyContent:"flex-end"}}><button type="button" style={btn} onClick={()=>setFocus(null)} aria-label="Close focus mode">✕ Close</button></div>
-        <div aria-hidden="true" style={{maxWidth:90,margin:"0 auto"}}><ThemeScene focus decorative /></div>
-        <div style={{fontSize:11,fontWeight:850,letterSpacing:".12em",color:"var(--pl-theme-muted)"}}>JUST THIS ONE THING</div>
-        <h2 style={{fontSize:22,lineHeight:1.2,overflowWrap:"anywhere",margin:"10px 0"}}>{tiny?(focus.tiny||focus.soft||"Start with the first tiny part of this task."):focus.label}</h2>
-        <p style={{fontSize:13,color:"var(--pl-theme-muted)",lineHeight:1.5}}>You don't have to finish everything. Just give yourself a small beginning.</p>
-        <button type="button" onClick={()=>{const item=focus;setFocus(null);startFocusTimer({minutes:Math.min(25,[2,5,10,25].find(n=>n>=item.minutes)||25),taskLabel:tiny?(item.tiny||item.soft||item.label):item.label,step:tiny?"A tiny version counts as effort.":""});}} style={{...action,width:"100%",marginTop:10}}>◷ Start a gentle timer</button>
-        <button type="button" onClick={()=>{toggle?.(focus.key);setFocus(null);}} style={{...btn,width:"100%",marginTop:9}}>✓ Mark task complete</button>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:9}}>
-          <button type="button" onClick={()=>setTiny(v=>!v)} style={btn}>{tiny?"Full step":"Tiny version"}</button>
-          <button type="button" onClick={()=>{setFocus(null);openTaskManager?.(period?.date);}} style={btn}>Move / edit later</button>
-        </div>
-      </div>
-    </div>,document.body)}
+    {focusDialog}
   </section>;
 }
 
@@ -138,7 +142,7 @@ export function CozyWeeklyStory({history=[],checkIns=[],period,userId,onShareIma
     else setStatus("Sharing isn't supported here.");
   }catch(error){if(error?.name!=="AbortError")setStatus("Couldn't share this time.");}};
   return <details style={{...card,marginBottom:12}}>
-    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>📖 Your week, as a little story</summary>
+    <summary style={{cursor:"pointer",fontWeight:900,minHeight:42,alignContent:"center"}}>📖 Your week as a story</summary>
     <div style={{background:"var(--pl-theme-surface-2)",borderRadius:14,padding:14,marginTop:10,lineHeight:1.55}}>
       <div style={{fontSize:11,color:"var(--pl-theme-muted)",letterSpacing:".08em",fontWeight:850}}>A PLUSH STORY · {story.start} – {story.end}</div>
       <h3 style={{fontSize:17,margin:"8px 0"}}>✨ {story.heading}</h3>

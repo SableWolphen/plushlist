@@ -38,9 +38,10 @@ export function weekSummary(weekDays = [], startDate = "") {
       bars.push({ date: cursor, letter: WEEKDAY_LETTERS[next.getDay()], height: 8, kind: "ahead" });
     }
   }
-  const headline = !days.length ? "A fresh week. Any little thing counts." : shown === 0 ? "A fresh week. Any little thing counts." : `You showed up ${shown} of ${days.length} ${days.length === 1 ? "day" : "days"}`;
-  const note = rested ? `Rest counts too. You took ${rested} rest ${rested === 1 ? "day" : "days"}.` : shown ? "Every return counts, big or small." : "Your week starts whenever you do.";
-  return { headline, note, bars };
+  const headline = !days.length || shown === 0 ? "Your week starts whenever you’re ready" : `You showed up ${shown} of ${days.length} ${days.length === 1 ? "day" : "days"}`;
+  const note = rested ? `Rest counts too. You took ${rested} rest ${rested === 1 ? "day" : "days"}.` : shown ? "Every return counts, big or small." : "Any one thing you do will show up here.";
+  // A week with nothing yet shows the kind note only, not a row of empty bars.
+  return { headline, note, bars, empty: shown === 0 && rested === 0 };
 }
 
 // Reads a YYYY-MM-DD date at local noon so it never shifts a day.
@@ -62,9 +63,9 @@ function WeekSummary({ weekDays, joinedAt }) {
   return <section className="pl3-week-summary" aria-label="Days with a task done this week">
     <p className="pl3-week-summary-label">Days with a task done this week</p>
     <h2>{summary.headline}</h2>
-    <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
+    {!summary.empty && <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
       {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}`}><i style={{ height: bar.height }} /><b>{bar.letter}</b></span>)}
-    </div>
+    </div>}
     <p className="pl3-week-summary-note">{summary.note}</p>
   </section>;
 }
@@ -82,7 +83,7 @@ export function ProgressPanel(props) {
         <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
       </div>} />;
   return <div className="pl-progress-page">
-    <header className="pl-workspace-heading"><p>Your story</p><h1>A little progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
+    <header className="pl-workspace-heading"><p>Your story</p><h1>Progress</h1><p>Every return counts. Rest belongs here, too.</p><PageScene /></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} />}
     {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}

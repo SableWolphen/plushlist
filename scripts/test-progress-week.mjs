@@ -20,7 +20,9 @@ assert.equal(week.bars.length, 7, "Always seven bars, with the rest of the week 
 assert.deepEqual(week.bars.map((bar) => bar.kind), ["done", "rest", "done", "empty", "ahead", "ahead", "ahead"]);
 assert.deepEqual(week.bars.map((bar) => bar.letter), ["M", "T", "W", "T", "F", "S", "S"]);
 assert.ok(week.bars[2].height > week.bars[0].height, "A fuller day has a taller bar");
-assert.equal(weekSummary([{ date: "2026-10-26", done: 0, possible: 2 }]).headline, "A fresh week. Any little thing counts.", "No guilt on an empty week");
+const emptyWeek = weekSummary([{ date: "2026-10-26", done: 0, possible: 2 }]);
+assert.equal(emptyWeek.headline, "Your week starts whenever you’re ready", "No guilt on an empty week");
+assert.equal(emptyWeek.empty, true, "An empty week hides its row of empty bars");
 assert.equal(weekSummary([]).bars.length, 0);
 const joined = weekSummary([
   { date: "2026-10-26", done: 0, possible: 2 }, { date: "2026-10-27", done: 0, possible: 2 },

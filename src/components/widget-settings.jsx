@@ -20,7 +20,7 @@ export function WidgetSettings({ rows=[], viewDone={}, dailyCheckIn={}, pct=0, w
     finally{setBusy(false);}
   };
   return <section style={card} aria-label="Home-screen widget settings">
-    <h3 style={{margin:'0 0 6px',fontSize:18}}>📱 A little PlushLife on Home</h3>
+    <h3 style={{margin:'0 0 6px',fontSize:18}}>📱 Home screen widget</h3>
     <p style={{margin:'0 0 12px',fontSize:14,lineHeight:1.5,color:'var(--pl-theme-muted)'}}>Your next caring steps, in your theme. Resize the Android widget to fit your space.</p>
     <div role="group" aria-label="Widget size preview" style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>{[['single','Small preview'],['list','Roomy preview']].map(([value,label])=><button type="button" key={value} aria-pressed={mode===value} style={{...btn,borderWidth:mode===value?2:1}} onClick={()=>setMode(value)}>{label}</button>)}</div>
     <div style={{...previewCard,padding:14}} aria-label="Widget preview">

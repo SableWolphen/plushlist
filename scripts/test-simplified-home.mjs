@@ -32,7 +32,7 @@ assert(!home.includes('className="pl-storybook-support"'), "Home should not dupl
 assert(home.includes('goToDashboard?.("guardian")'), "Home offers the unified Guardian entry");
 assert(home.includes("pl-storybook-lookahead") && home.includes("weekStory.line"), "Existing weekly recap and tomorrow plan remain available");
 assert.equal((today.match(/className="pl-home-extras"/g)||[]).length,1,"Only one all-tools hub should remain");
-assert.equal((today.match(/className="pl-storybook-planning"/g)||[]).length,1,"Only one planning drawer should remain");
+assert.equal((today.match(/className="pl-storybook-planning"/g)||[]).length,0,"More for today no longer repeats the planning cards");
 assert(app.includes('<PlanNavigation view='), "Tasks and Calendar share Plan navigation");
 assert(tasks.includes("groupByTimeOfDay(displayRows)") && tasks.includes('className="pl3-time-group"'), "Plan groups the day into Morning, Afternoon, Evening and Anytime");
 assert(app.includes('onPickDate={date => openTaskManager(date, "today")}'), "Tapping a day in Plan's week strip opens that day");
@@ -42,7 +42,7 @@ assert(care.includes('<CozySpace '), "Cozy Space remains available in Care");
 assert(!today.includes('<details className="pl-home-advanced">'), "Do not nest a second More options drawer");
 
 assert(!today.includes("<DayAgenda"), "Home shows tasks and schedule once; no second agenda inside More for today");
-for(const feature of ["schedulePreview={homeSections.schedule}","<CompletedToday rows=","{homeSections.habits}","{optionalTools}","<CozyDayHome userId=","<DayRescue currentMode="]) {
+for(const feature of ["schedulePreview={homeSections.schedule}","<CompletedToday rows=","{homeSections.habits}","{optionalTools}","<CozyDayHome focusOnly userId="]) {
   assert(today.includes(feature), "Secondary feature was deleted rather than organized: "+feature);
 }
 assert(settings.includes('new Set(["personalize", "notifications", "privacy", "account"])'), "Everyday Settings must lead with four relevant categories");

@@ -103,6 +103,10 @@
 /* Tab rows share the width evenly with room inside each tab, instead of bunching up on the left. Guardian keeps its own tabs. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs){display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-tabs:not(.pl-calm-guardian-tabs)>button{flex:1 1 0!important;min-width:0!important;min-height:36px!important;padding:8px 6px!important;white-space:nowrap!important;text-align:center!important;justify-content:center!important}
+/* Guardian shared space: six sections as clear buttons, three to a row, so they read as tabs and not as a line of text. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-guardian-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding:5px!important;border-radius:18px!important;border-bottom:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-guardian-tabs>button{min-width:0!important;min-height:40px!important;padding:8px 6px!important;border:1px solid var(--pl-theme-line)!important;border-radius:12px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;font-size:13px!important;font-weight:750!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important;justify-content:center!important;margin:0!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-calm-guardian-tabs>button:is([aria-pressed="true"],[aria-selected="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;border-color:transparent!important;font-weight:850!important}
 
 /* Plan: week days as lifted chips; today is filled with the theme colour. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button{border:0!important;border-radius:16px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
@@ -291,3 +295,9 @@
 html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){background-color:var(--pl-app-chrome,var(--pl-theme-bg))!important}
 /* Room for the little pictures on the Today shortcuts, so their tops and bottoms aren't clipped. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-storybook-door-emoji{height:auto!important;min-height:28px!important;line-height:1.2!important;overflow:visible!important}
+
+/* Badge news sits just above the bottom bar, so it never covers the page title or the PlushLife name. */
+#main-content#main-content#main-content .pl-badge-toast{top:auto!important;bottom:calc(var(--pl-nav-space,84px) + 10px)!important}
+/* A little more room between page titles and the page mascot. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:90px}
+@media(max-width:520px){#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-workspace-heading:has(.pl-page-scene)>:not(.pl-page-scene){margin-right:70px}}
