@@ -17,6 +17,9 @@ function prettyDate(value) {
   return day.toLocaleDateString(undefined,options);
 }
 
+const REPEAT_PATTERNS = { once: "one time", daily: "every day", weekly: "every week", monthly: "every month" };
+function repeatPattern(repeat) { return REPEAT_PATTERNS[repeat] || "repeats"; }
+
 export function GentleCalendar({ userId, client }) {
   const [items,setItems] = React.useState(() => readScope(userId,"items",[]));
   const [cloudReady,setCloudReady] = React.useState(false);
@@ -112,10 +115,16 @@ export function GentleCalendar({ userId, client }) {
     try { writeScope(userId,"items",next); setItems(next); itemsRef.current=next; syncState(next,doneRef.current); setNotice("Reminder removed from this device."); }
     catch { setNotice("Unable to remove reminder."); }
   };
+  // A repeating item shows once with its pattern, not once for every day in the range.
+  const seriesRows = [];
+  for (const event of events) {
+    const found = seriesRows.find(row => row.event.id === event.id);
+    if (found) found.count += 1; else seriesRows.push({ event, count: 1 });
+  }
   if (!userId) return <section className="schedule-card">Sign in to use your private calendar.</section>;
   if (!cloudReady) return <section className="schedule-card" role="status">Loading your private calendar…</section>;
   return <section className="schedule-card" aria-label="Gentle recurring calendar" style={{display:"grid",gap:9}}>
-    <strong style={{fontSize:17}}>📅 Gentle calendar</strong>
+    <strong style={{fontSize:17}}>📅 Reminders calendar</strong>
     <div role="status" className="schedule-helper">{cloudStatus}</div>
     {cloudStatus.includes("retry") && <button type="button" className="schedule-btn add" onClick={()=>syncState(itemsRef.current,doneRef.current)}>Retry account sync</button>}
     <div className="schedule-helper">Keep track of bills, appointments and little routines. Reminders are kept private to your signed-in account. Device copies work offline; notifications are not yet enabled.</div>
@@ -137,13 +146,16 @@ export function GentleCalendar({ userId, client }) {
     <div style={{fontSize:12,fontWeight:800}}>{prettyDate(first)}{first!==last?" – "+prettyDate(last):""}</div>
     {events.length===0?<div className="schedule-helper">Nothing scheduled here. A clear calendar is okay, too. 💜</div>:
       <ul style={{listStyle:"none",margin:0,padding:0,display:"grid",gap:6}}>
-        {events.map(event=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10}}>
-          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}>
+        {seriesRows.map(({event,count})=><li key={event.id+event.occurrence} style={{padding:9,border:"1px solid var(--pl-theme-line,#ddd)",borderRadius:10,display:"grid",gap:6}}>
+          {count===1?<label style={{display:"flex",alignItems:"center",gap:8,fontSize:13}}>
             <input type="checkbox" checked={Boolean(done[occurrenceKey(event)])} onChange={e=>toggleDone(occurrenceKey(event),e.target.checked)} />
-            <span style={{flex:1}}>{prettyDate(event.occurrence)} · {event.title}{event.time?" · "+event.time:""} <small>({event.repeat})</small></span>
-          </label>
-          <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
-          <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series</button>
+            <span style={{flex:1}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {prettyDate(event.occurrence)}</small></span>
+          </label>:<div style={{fontSize:13}}>{event.title}{event.time?" · "+event.time:""} <small style={{color:"var(--pl-theme-muted)"}}>· {repeatPattern(event.repeat)} · {count} times here. Switch to Day to tick one off.</small></div>}
+          {/* Edit and Remove sit at opposite ends so a quick tap can't hit the wrong one; Remove also asks first. */}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
+            <button type="button" className="schedule-btn add" onClick={()=>edit(event)} aria-label={"Edit series "+event.title}>Edit series</button>
+            <button type="button" className="schedule-remove-link" onClick={()=>remove(event.id)} aria-label={"Remove all occurrences of "+event.title}>Remove series…</button>
+          </div>
         </li>)}
       </ul>}
     <div style={{borderTop:"1px solid var(--pl-theme-line,#ddd)",paddingTop:9,display:"grid",gap:7}}>
