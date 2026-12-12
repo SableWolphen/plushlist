@@ -90,7 +90,7 @@ export function ProgressPanel(props) {
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="plush"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     {/* Less on screen: the overview opens on the week, rings and routines; the numbers, patterns and month wait in one row. */}
     {props.progressView === "overview"
-      ? <details className="pl-progress-extras"><summary>More progress</summary><div className="pl-progress-extras-body"><React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>
+      ? <details className="pl-progress-extras"><summary>More progress <span className="pl-progress-more-hint">Month, habits &amp; memories</span></summary><div className="pl-progress-extras-body"><React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>
       : <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>}
   </div>;
 }
