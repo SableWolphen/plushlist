@@ -34,6 +34,7 @@ const LOOKS = [
 const PAGES = [
   { name: "today", url: "?view=today" },
   { name: "plan", url: "?view=week" },
+  { name: "plan-list", url: "?view=tasks" },
   { name: "care", url: "?view=care" },
   { name: "progress", url: "?view=progress" },
   { name: "guardian", url: "?view=guardian" },
@@ -254,6 +255,14 @@ function inspect(dark = false) {
           if (!prev || gap < prev.gap) tight.set(box, { gap, side: Math.round(side), end: Math.round(end), text: node.textContent.trim().slice(0, 30) });
         }
       }
+    }
+    for (const field of document.querySelectorAll("input[type=text], input:not([type]), input[type=search], textarea")) {
+      if (!visible(field)) continue;
+      const fs = getComputedStyle(field);
+      const r = field.getBoundingClientRect();
+      if (r.width < 120) continue;
+      const room = parseFloat(fs.paddingLeft) + parseFloat(fs.borderLeftWidth);
+      if (room < 12) found.push({ kind: "words near box edge", where: describe(field).slice(0, 90), detail: `typing starts ${Math.round(room)}px from the side` });
     }
     for (const [box, t] of tight) found.push({ kind: "words near box edge", where: describe(box).slice(0, 90), detail: `"${t.text}" sits ${t.side}px from the side, ${t.end}px from top or bottom` });
   }
