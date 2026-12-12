@@ -2,20 +2,24 @@
 
 ## Current release path
 
+See `docs/release-process.md` for the full pipeline.
+
 Pushes to `main` run the complete app test suite, Android build and CodeQL.
-Only after all those jobs succeed does CodeQL call `auto-play-release.yml`.
-The automatic publisher uses the repository's `PLAY_AUTO_TRACK` value (or
-closed testing `alpha` when unset). A trusted merge commit containing
-`[play-production]` explicitly selects production for that release.
-Pull requests and the Cloudflare working-branch deployment do not publish Android.
+Only after all those jobs succeed does CodeQL call `auto-play-release.yml`,
+which publishes to the Google Play **internal** testing track only. It never
+publishes to production. Pull requests and the Cloudflare working-branch
+deployment do not publish Android.
 
 The publisher builds a fresh bundled web app, selects an unused Play version,
 signs and validates the AAB, uploads it, then checks that the AAB's
 `build-info.json` contains the expected source SHA and that Google Play lists
-the new version on the requested track. Its summary reports the version,
-track and source commit. Google review and delivery to installed devices can
-still be pending after this upload is verified; check Publishing overview and
-the production release in Play Console before calling a release available.
+the new version on the internal track. Its summary reports the version code to
+promote.
+
+Production is reached only through `promote-android-release.yml`, run by hand
+after the build has been tried from internal testing. It checks every gate for
+the build's source revision before changing the production track, and can
+halt, resume or complete a staged rollout.
 
 Missing signing or Play secrets are reported by the publishing gate. A green
 web build or CodeQL run alone is not proof of an Android update.

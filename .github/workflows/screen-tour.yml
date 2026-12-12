@@ -7,14 +7,19 @@ name: Screen tour
 
 on:
   pull_request:
+  # Every main revision is toured too: promote-android-release.yml requires a
+  # passing tour of the exact revision before it reaches production.
+  push:
+    branches: [main]
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
 concurrency:
-  group: screen-tour-${{ github.ref }}
-  cancel-in-progress: true
+  # Main revisions each keep their own tour; pull request tours replace older ones.
+  group: screen-tour-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   tour:

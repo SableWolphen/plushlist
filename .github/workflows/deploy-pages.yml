@@ -1,9 +1,23 @@
 name: Deploy to GitHub Pages
 
+# The public website is part of production. It no longer deploys on every
+# merge: promote-android-release.yml deploys it from the same source revision
+# it promotes to Google Play. A manual run deploys a main revision that you
+# name (or the newest main) after the same tests.
+
 on:
-  push:
-    branches: [main]
-  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      sha:
+        description: "Main revision to deploy"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Main revision to deploy (leave empty for the newest main)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -12,17 +26,32 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    env:
+      DEPLOY_SHA: ${{ inputs.sha || github.sha }}
     steps:
-      - name: Checkout
+      - name: Checkout the requested revision
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          fetch-depth: 0
+
+      - name: Require a revision that is part of main
+        run: |
+          if ! printf '%s' "$DEPLOY_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Use the full 40-character revision."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -40,11 +69,13 @@ jobs:
         run: npm run qa:release
 
       - name: Build site (same esbuild pipeline as Android/Cloudflare)
+        env:
+          PLUSHLIFE_GIT_SHA: ${{ env.DEPLOY_SHA }}
         run: npm run web:sync
 
       - name: Verify shared build stamp
         run: |
-          node -e "const fs=require('fs');const x=JSON.parse(fs.readFileSync('www/build-info.json','utf8'));if(x.gitSha!==process.env.GITHUB_SHA){console.error(x);process.exit(1)};console.log('Verified shared build',x.gitSha)"
+          node -e "const fs=require('fs');const x=JSON.parse(fs.readFileSync('www/build-info.json','utf8'));if(x.gitSha!==process.env.DEPLOY_SHA){console.error(x);process.exit(1)};console.log('Verified shared build',x.gitSha)"
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
@@ -54,3 +85,6 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deployment summary
+        run: echo "Website deployed from main revision ${DEPLOY_SHA}." >> "$GITHUB_STEP_SUMMARY"

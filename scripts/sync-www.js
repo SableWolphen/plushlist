@@ -343,7 +343,7 @@ function formatKb(bytes) {
 }
 
 async function main() {
-  const buildSha = String(process.env.GITHUB_SHA || process.env.PLUSHLIFE_GIT_SHA || process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || "local").trim() || "local";
+  const buildSha = String(process.env.PLUSHLIFE_GIT_SHA || process.env.GITHUB_SHA || process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || "local").trim() || "local";
   rimraf(WWW);
   fs.mkdirSync(VENDOR, { recursive: true });
 
