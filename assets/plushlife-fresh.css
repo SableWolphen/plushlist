@@ -187,7 +187,7 @@
 /* Next step: a white card, a quiet label, the task in large type and one full-width button. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next{background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;border:0!important;border-radius:22px!important;box-shadow:var(--plf-shadow)!important;padding:16px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next::after{content:none!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-label{color:var(--pl-theme-muted)!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;margin:0 0 6px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-label{color:var(--pl-theme-muted)!important;opacity:1!important;font-size:12px!important;font-weight:800!important;letter-spacing:.06em!important;margin:0 0 6px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next :is(h2,h3,strong,p:not(.pl3-next-label)){color:var(--pl-theme-ink)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-smaller{color:var(--pl-theme-muted)!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-next .pl3-next-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -286,3 +286,8 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring b{font-size:14px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy strong{font-size:16px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-home .pl3-ring-copy small{font-size:12.5px!important}
+
+/* The whole page canvas follows the chosen look, so dark mode has no light band behind the bottom bar. */
+html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){background-color:var(--pl-app-chrome,var(--pl-theme-bg))!important}
+/* Room for the little pictures on the Today shortcuts, so their tops and bottoms aren't clipped. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-storybook-door-emoji{height:auto!important;min-height:28px!important;line-height:1.2!important;overflow:visible!important}

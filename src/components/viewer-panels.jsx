@@ -67,7 +67,7 @@ export function CarePathViewer({ selectedCarePath, onClose, pathProgress, expand
                     <div style={{ display: "flex", gap: 9, alignItems: "center", padding: "10px 11px", cursor: available ? "pointer" : "default" }} onClick={() => available && setExpandedPathDay(expanded ? null : dayNumber)}>
                       <span style={{ width: 24, height: 24, borderRadius: 8, display: "grid", placeItems: "center", background: complete ? "#318C79" : "#F7EDCF", color: complete ? "white" : "#A56D14", fontWeight: 900, fontSize: 11, flexShrink: 0 }}>{complete ? "✓" : dayNumber}</span>
                       <span style={{ flex: 1, color: "var(--pl-theme-ink,#5B4B6B)", fontSize: 12.5, fontWeight: 800 }}>{day.label}</span>
-                      {available && !complete && <button type="button" onClick={(event) => { event.stopPropagation(); updatePathDay(path.id, dayNumber); }} style={{ padding: "6px 8px", borderRadius: 8, border: 0, background: "var(--pl-theme-accent,#D4A017)", color: "white", fontWeight: 900, fontSize: 10.5, cursor: "pointer" }}>Done</button>}
+                      {available && !complete && <button type="button" onClick={(event) => { event.stopPropagation(); updatePathDay(path.id, dayNumber); }} style={{ padding: "6px 8px", borderRadius: 8, border: 0, background: "var(--pl-theme-accent,#D4A017)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 10.5, cursor: "pointer" }}>Done</button>}
                     </div>
                     {expanded && (
                       <div style={{ padding: "0 12px 12px 45px", fontSize: 12, lineHeight: 1.5, color: "var(--pl-theme-muted,#7B6888)" }}>
@@ -161,7 +161,7 @@ export function DailyJournalPanel({ open, onVisible, onClose, dailyJournalPrompt
               {privateNoteEditing ? <>
                 <textarea value={privateNoteDraft} onChange={(event) => setPrivateNoteDraft(event.target.value)} maxLength={5000} aria-label="Private reflection" placeholder="Only you can read this." style={{ width: "100%", boxSizing: "border-box", minHeight: 120, marginTop: 8, padding: 10, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
                 <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
-                  <button type="button" onClick={savePrivateNote} style={{ padding: "7px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "white", fontWeight: 900, cursor: "pointer" }}>Save</button>
+                  <button type="button" onClick={savePrivateNote} style={{ padding: "7px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Save</button>
                   <button type="button" onClick={() => setPrivateNoteEditing(false)} style={{ padding: "7px 11px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8E4EAA)", fontWeight: 800, cursor: "pointer" }}>Cancel</button>
                 </div>
               </> : (

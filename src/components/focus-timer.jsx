@@ -185,8 +185,8 @@ export function FocusTimer({ userId } = {}) {
                 )}
                 <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
                   {!running
-                    ? <button type="button" onClick={start} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "white", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Start softly ⏱</button>
-                    : <button type="button" onClick={() => stop(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "white", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>I&rsquo;m done ✓</button>}
+                    ? <button type="button" onClick={start} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Start softly ⏱</button>
+                    : <button type="button" onClick={() => stop(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>I&rsquo;m done ✓</button>}
                   <button type="button" onClick={close} style={{ minHeight: 48, padding: "0 18px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8B6797)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{running ? "Stop" : "Close"}</button>
                 </div>
               </>
@@ -195,7 +195,7 @@ export function FocusTimer({ userId } = {}) {
                 <div style={{ fontSize: 44 }} aria-hidden="true">🌷</div>
                 <div style={{ marginTop: 8, fontSize: 19, fontWeight: 950, color: "var(--pl-theme-ink,#3E2458)" }}>Done for now</div>
                 <p style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--pl-theme-muted,#7B6888)" }}>You showed up — that&rsquo;s what counts. The rest of the day can wait.</p>
-                <button type="button" onClick={close} autoFocus style={{ marginTop: 16, width: "100%", minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "white", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Back to my day 💜</button>
+                <button type="button" onClick={close} autoFocus style={{ marginTop: 16, width: "100%", minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Back to my day 💜</button>
               </>
             )}
           </div>

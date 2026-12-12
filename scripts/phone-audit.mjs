@@ -72,7 +72,7 @@ function inspect(dark = false) {
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const describe = (el) => {
-    const text = (el.getAttribute("aria-label") || el.innerText || el.getAttribute("alt") || "").replace(/\s+/g, " ").trim().slice(0, 50);
+    const text = (el.getAttribute("aria-label") || el.innerText || el.textContent || el.getAttribute("alt") || "").replace(/\s+/g, " ").trim().slice(0, 50);
     const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join(".") : "";
     return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${text ? ` "${text}"` : ""}`;
   };
@@ -185,8 +185,8 @@ function inspect(dark = false) {
     const scrollers = [document.scrollingElement, ...[...document.querySelectorAll("body *")].filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)];
     const before = scrollers.map((el) => el.scrollTop);
     for (const el of scrollers) el.scrollTop = el.scrollHeight;
-    const last = controls.filter((el) => !nav.contains(el) && getComputedStyle(el).position !== "fixed" && !el.closest('[style*="position: fixed"]')).map((el) => el.getBoundingClientRect()).sort((x, y) => y.bottom - x.bottom)[0];
-    if (last && last.bottom > navTop + 1 && last.top < vh) found.push({ kind: "hidden under bottom bar", where: "last control on the page", detail: `ends at ${Math.round(last.bottom)}px, bar starts at ${Math.round(navTop)}px` });
+    const last = controls.filter((el) => !nav.contains(el) && getComputedStyle(el).position !== "fixed" && !el.closest('[style*="position: fixed"]')).map((el) => ({ el, box: el.getBoundingClientRect() })).sort((x, y) => y.box.bottom - x.box.bottom)[0];
+    if (last && last.box.bottom > navTop + 1 && last.box.top < vh) found.push({ kind: "hidden under bottom bar", where: describe(last.el), detail: `ends at ${Math.round(last.box.bottom)}px, bar starts at ${Math.round(navTop)}px` });
     scrollers.forEach((el, i) => { el.scrollTop = before[i]; });
   }
 

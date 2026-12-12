@@ -56,11 +56,11 @@ export function WeekPanel({ open, openTodayJournal, weekCardIndex, setWeekCardIn
               <button type="button" aria-label="Previous month" onClick={() => {
                 const previous = new Date(Date.UTC(reflectionMonthDate.getUTCFullYear(), reflectionMonthDate.getUTCMonth() - 1, 1));
                 setReflectionCalendarMonth(previous.toISOString().slice(0, 7));
-              }} style={{ padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>←</button>
+              }} style={{ minWidth: 44, minHeight: 44, padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>←</button>
               <button type="button" aria-label="Next month" disabled={reflectionCalendarMonth >= period.date.slice(0, 7)} onClick={() => {
                 const next = new Date(Date.UTC(reflectionMonthDate.getUTCFullYear(), reflectionMonthDate.getUTCMonth() + 1, 1));
                 setReflectionCalendarMonth(next.toISOString().slice(0, 7));
-              }} style={{ padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: reflectionCalendarMonth >= period.date.slice(0, 7) ? "not-allowed" : "pointer", opacity: reflectionCalendarMonth >= period.date.slice(0, 7) ? 0.4 : 1 }}>→</button>
+              }} style={{ minWidth: 44, minHeight: 44, padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: reflectionCalendarMonth >= period.date.slice(0, 7) ? "not-allowed" : "pointer", opacity: reflectionCalendarMonth >= period.date.slice(0, 7) ? 0.4 : 1 }}>→</button>
             </div>
           </div>
 
@@ -146,8 +146,8 @@ export function WeekPanel({ open, openTodayJournal, weekCardIndex, setWeekCardIn
                   <div style={{ marginTop: 4, fontSize:12, color: "var(--pl-theme-muted,#8C6B9E)" }}>Past days show what actually happened. Days ahead show what's planned — tap one to preview it.</div>
                 </div>
                 <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-                  <button type="button" aria-label="Previous week" onClick={() => setCalendarWeekOffset((offset) => offset - 1)} style={{ padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>←</button>
-                  <button type="button" aria-label="Next week" onClick={() => setCalendarWeekOffset((offset) => offset + 1)} style={{ padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>→</button>
+                  <button type="button" aria-label="Previous week" onClick={() => setCalendarWeekOffset((offset) => offset - 1)} style={{ minWidth: 44, minHeight: 44, padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>←</button>
+                  <button type="button" aria-label="Next week" onClick={() => setCalendarWeekOffset((offset) => offset + 1)} style={{ minWidth: 44, minHeight: 44, padding: "5px 8px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8E4EAA)", cursor: "pointer" }}>→</button>
                 </div>
               </div>
               <div style={{ marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>

@@ -32,7 +32,7 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
           maxLength={240} placeholder={habit ? "e.g. Drink a glass of water" : "What needs doing?"}
           aria-label={habit ? "Quickly add a habit" : "Quickly add a task"}
           style={{ flex: 1, minWidth: 0, padding: "11px 12px", borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 16 }} />
-        <button type="button" onClick={add} disabled={busy || !text.trim()} style={{ padding: "0 18px", minHeight: 46, borderRadius: 12, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "white", fontWeight: 900, fontSize: 14 }}>
+        <button type="button" onClick={add} disabled={busy || !text.trim()} style={{ padding: "0 18px", minHeight: 46, borderRadius: 12, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14 }}>
           {busy ? "Saving…" : "Add"}
         </button>
       </div>
