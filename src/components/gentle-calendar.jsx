@@ -161,7 +161,7 @@ export function GentleCalendar({ userId, client }) {
     const entryDate = editingId ? editDate : date;
     if (!isValidDate(entryDate)) { setNotice("Pick a date for your reminder."); return; }
     const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date:entryDate,repeat,time,category,important,updatedAt:new Date().toISOString() };
-    if (!editingId && alreadyListed(items,entry)) { setNotice(entry.title+" is already on your calendar for that day."); return; }
+    if (alreadyListed(items,entry,{ignoreId:editingId})) { setNotice(entry.title+" is already on your calendar for that day."); return; }
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
     try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setEditDate(""); setNotice("Saved on this device. No notification has been scheduled."); }
     catch { setNotice("This device could not save the reminder."); }

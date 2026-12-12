@@ -21,4 +21,26 @@ const listed=[{ id:"a", title:"Pay rent", date:"2026-12-01", repeat:"monthly", t
 assert.equal(alreadyListed(listed,{ title:" pay rent ", date:"2026-12-01", repeat:"monthly" }),true,"A second tap on Pay rent doesn't add a copy");
 assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2026-12-02", repeat:"monthly" }),false,"A different start day is a new reminder");
 assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2026-12-01", repeat:"weekly" }),false,"A different repeat is a new reminder");
+// Same series even when it started on a different day.
+assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2027-01-01", repeat:"monthly" }),true,"Dec 1 and Jan 1 monthly Pay rent are the same series");
+assert.equal(calendarOccurrences([...listed,{ id:"b", title:"Pay rent", date:"2027-01-01", repeat:"monthly" }],"2027-02-01","2027-02-28").length,2,"(why it matters: both would show in February)");
+assert.equal(alreadyListed([{ id:"w", title:"Bins", date:"2026-12-07", repeat:"weekly" }],{ title:"bins", date:"2026-12-21", repeat:"weekly" }),true,"Same weekday weekly is the same series");
+assert.equal(alreadyListed([{ id:"w", title:"Bins", date:"2026-12-07", repeat:"weekly" }],{ title:"Bins", date:"2026-12-08", repeat:"weekly" }),false,"A different weekday is a new reminder");
+assert.equal(alreadyListed([{ id:"d", title:"Water", date:"2026-12-01", repeat:"daily" }],{ title:"Water", date:"2026-12-09", repeat:"daily" }),true,"Two daily copies are the same series");
+// Time only tells reminders apart when both have one.
+assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"2026-12-01", repeat:"monthly", time:"09:00" }),true,"With a time vs without a time is still the same reminder");
+const timed=[{ id:"t", title:"Meds", date:"2026-12-01", repeat:"daily", time:"08:00" }];
+assert.equal(alreadyListed(timed,{ title:"Meds", date:"2026-12-01", repeat:"daily", time:"20:00" }),false,"Morning and evening doses are different reminders");
+assert.equal(alreadyListed(timed,{ title:"Meds", date:"2026-12-01", repeat:"daily", time:"08:00" }),true);
+// Editing: the edited reminder doesn't count against itself, but can't become a copy of another.
+const two=[...listed,{ id:"b", title:"Call mum", date:"2026-12-05", repeat:"once", time:"" }];
+assert.equal(alreadyListed(two,{ id:"a", title:"Pay rent", date:"2026-12-01", repeat:"monthly", time:"" },{ ignoreId:"a" }),false,"Saving an unchanged edit is allowed");
+assert.equal(alreadyListed(two,{ id:"b", title:"Pay rent", date:"2027-03-01", repeat:"monthly", time:"" },{ ignoreId:"b" }),true,"Editing one reminder into a copy of another is refused");
+// A brain dump with the same line twice adds it once.
+assert.deepEqual(brainDumpLines("milk; milk\nMilk; eggs"),["milk","eggs"]);
+assert.equal(alreadyListed([],{ title:"", date:"2026-12-01", repeat:"once" }),false);
+assert.equal(alreadyListed(listed,{ title:"Pay rent", date:"bad", repeat:"monthly" }),false);
 console.log("Gentle calendar duplicate guard passed");
+import { readFileSync } from "node:fs";
+const calendarScreen=readFileSync(new URL("../src/components/gentle-calendar.jsx",import.meta.url),"utf8");
+assert.ok(calendarScreen.includes("alreadyListed(items,entry,{ignoreId:editingId})"),"Save runs the duplicate guard for edits too, leaving out the reminder being edited");
