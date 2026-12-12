@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+// Phone-size and accessibility audit for pull requests.
+//
+// Uses the same pretend account as the screen tour (nothing reaches the real
+// database) and opens every main page on a small phone, an everyday phone and
+// a large phone, in light and dark. On each screen it looks for things a
+// person would notice: the page sliding sideways, something hanging off the
+// edge, cut-off words, buttons too small to tap, text too faint to read,
+// buttons with no name for screen readers, and content hidden under the
+// bottom bar. On the everyday phone it then presses every button on each page
+// once, in a fresh copy of the page, and reports any button that crashes the
+// app or throws an error.
+//
+// Usage (CI installs Playwright without saving it to package.json):
+//   node scripts/phone-audit.mjs www phone-audit
+
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+import { fixtures, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY } from "./screen-tour.mjs";
+
+const WWW = path.resolve(process.argv[2] || "www");
+const OUT = path.resolve(process.argv[3] || "phone-audit");
+
+const PHONES = [
+  { name: "small", viewport: { width: 360, height: 640 } },
+  { name: "everyday", viewport: { width: 390, height: 844 } },
+  { name: "large", viewport: { width: 430, height: 932 } },
+];
+const LOOKS = [
+  { name: "light", prefs: { appearance_theme: null, dark_mode: false } },
+  { name: "dark", prefs: { appearance_theme: null, dark_mode: true } },
+];
+const PAGES = [
+  { name: "today", url: "?view=today" },
+  { name: "plan", url: "?view=week" },
+  { name: "care", url: "?view=care" },
+  { name: "progress", url: "?view=progress" },
+  { name: "settings", url: "?view=today", click: ["Open settings", "Settings"] },
+];
+// Never pressed during the button sweep, even though every answer is pretend.
+const SKIP_BUTTON = /sign out|log out|delete|remove my|erase|reset|subscribe|buy|purchase|upgrade|restore purchase|skip to main/i;
+
+async function openScreen(browser, base, look, phone, page) {
+  const context = await browser.newContext({ viewport: phone.viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-US" });
+  const data = fixtures(look.prefs);
+  await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+  await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
+  await keepRealtimeLocal(context);
+  const tab = await context.newPage();
+  const errors = [];
+  tab.on("pageerror", (error) => errors.push(`page error: ${error.message.slice(0, 200)}`));
+  tab.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (/websocket|realtime|Failed to load resource|net::ERR|ERR_NAME_NOT_RESOLVED|frame-ancestors/i.test(text)) return;
+    errors.push(`console: ${text.slice(0, 200)}`);
+  });
+  await tab.goto(base + page.url, { waitUntil: "load", timeout: 45000 });
+  await tab.waitForSelector('nav[aria-label="Main navigation"]', { timeout: 30000 });
+  if (page.click) {
+    const selector = [].concat(page.click).flatMap((label) => [`button[aria-label="${label}"]:visible`, `button:visible:text-is("${label}")`]).join(", ");
+    await tab.locator(selector).first().click({ timeout: 10000 });
+  }
+  await tab.waitForTimeout(2000);
+  return { context, tab, errors };
+}
+
+// Runs inside the page. Returns a list of { kind, where, detail }.
+function inspect() {
+  const found = [];
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const describe = (el) => {
+    const text = (el.getAttribute("aria-label") || el.innerText || el.getAttribute("alt") || "").replace(/\s+/g, " ").trim().slice(0, 50);
+    const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).slice(0, 2).join(".") : "";
+    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${text ? ` "${text}"` : ""}`;
+  };
+  const visible = (el) => {
+    const s = getComputedStyle(el);
+    if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const insideSideScroller = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/(auto|scroll|hidden|clip)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) return true;
+    }
+    return false;
+  };
+  const parseColor = (value) => {
+    const m = value.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const parts = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+  };
+  const luminance = ({ r, g, b }) => {
+    const ch = [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const blend = (top, bottom) => ({ r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1 });
+  const backgroundOf = (el) => {
+    const layers = [];
+    for (let p = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.backgroundImage && s.backgroundImage !== "none") return null; // picture or gradient: can't judge
+      const c = parseColor(s.backgroundColor);
+      if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; }
+    }
+    let colour = { r: 255, g: 255, b: 255, a: 1 };
+    for (const layer of layers.reverse()) colour = blend(layer, colour);
+    return colour;
+  };
+
+  // Things hanging off the right or left edge.
+  for (const el of document.querySelectorAll("body *")) {
+    if (!visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    if ((r.right > vw + 2 || r.left < -2) && r.width < vw * 3 && !insideSideScroller(el) && getComputedStyle(el).position !== "fixed") {
+      found.push({ kind: "off the edge", where: describe(el), detail: `${Math.round(r.left)}..${Math.round(r.right)} on a ${vw}px screen` });
+    }
+  }
+
+  // Cut-off words: text boxes whose words don't fit and are hidden without "…".
+  for (const el of document.querySelectorAll("body *")) {
+    if (!visible(el) || !el.childNodes.length) continue;
+    const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+    if (!ownText) continue;
+    const s = getComputedStyle(el);
+    const hidesX = /(hidden|clip)/.test(s.overflowX) && s.textOverflow !== "ellipsis";
+    const hidesY = /(hidden|clip)/.test(s.overflowY) && s.webkitLineClamp === "none";
+    if ((hidesX && el.scrollWidth > el.clientWidth + 2) || (hidesY && el.scrollHeight > el.clientHeight + 2)) {
+      found.push({ kind: "cut-off text", where: describe(el), detail: `needs ${el.scrollWidth}x${el.scrollHeight}, has ${el.clientWidth}x${el.clientHeight}` });
+    }
+  }
+
+  const controls = [...document.querySelectorAll('button, a[href], [role="button"], input:not([type="hidden"]), select, textarea, [role="switch"], [role="tab"], [role="checkbox"]')].filter(visible);
+  for (const el of controls) {
+    const r = el.getBoundingClientRect();
+    const inlineLink = el.tagName === "A" && getComputedStyle(el).display === "inline";
+    const native = el.tagName === "INPUT" && /checkbox|radio/.test(el.type) && el.labels?.length;
+    if (!inlineLink && !native && (r.width < 32 || r.height < 32)) {
+      found.push({ kind: "small tap target", where: describe(el), detail: `${Math.round(r.width)}x${Math.round(r.height)}px` });
+    }
+    const name = (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") && document.getElementById(el.getAttribute("aria-labelledby"))?.innerText || el.innerText || el.getAttribute("title") || el.value || el.labels?.[0]?.innerText || el.getAttribute("placeholder") || "").trim();
+    if (!name) found.push({ kind: "no name for screen readers", where: describe(el), detail: el.outerHTML.slice(0, 120) });
+  }
+  for (const img of document.querySelectorAll("img")) {
+    if (visible(img) && !img.hasAttribute("alt")) found.push({ kind: "picture without alt text", where: describe(img), detail: img.getAttribute("src")?.slice(0, 80) || "" });
+  }
+
+  // Faint text.
+  for (const el of document.querySelectorAll("body *")) {
+    if (!visible(el)) continue;
+    const ownText = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+    if (ownText.length < 2 || !/[A-Za-z0-9]/.test(ownText)) continue;
+    const s = getComputedStyle(el);
+    const fg = parseColor(s.color);
+    const bg = backgroundOf(el);
+    if (!fg || !bg) continue;
+    const text = blend({ ...fg, a: fg.a * Number(s.opacity || 1) }, bg);
+    const [a, b] = [luminance(text), luminance(bg)];
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const size = parseFloat(s.fontSize);
+    const large = size >= 24 || (size >= 18.6 && Number(s.fontWeight) >= 700);
+    const needed = large ? 3 : 4.5;
+    if (ratio < needed - 0.05) found.push({ kind: "faint text", where: describe(el), detail: `contrast ${ratio.toFixed(2)} (needs ${needed}) ${s.color} on rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})` });
+  }
+
+  // The same words twice in a row, like "Remind me at Remind me at".
+  for (const el of document.querySelectorAll("label, button, [role=button], h1, h2, h3, p")) {
+    if (!visible(el)) continue;
+    const t = el.innerText.replace(/\s+/g, " ").trim();
+    const m = t.match(/^(.{6,40}?) \1\b/);
+    if (m) found.push({ kind: "repeated words", where: describe(el), detail: t.slice(0, 80) });
+  }
+
+  // Content that can never scroll out from under the bottom bar.
+  const nav = document.querySelector('nav[aria-label="Main navigation"]');
+  if (nav && visible(nav)) {
+    const navTop = nav.getBoundingClientRect().top;
+    const scroller = document.scrollingElement;
+    const prev = scroller.scrollTop;
+    scroller.scrollTop = scroller.scrollHeight;
+    const last = controls.filter((el) => !nav.contains(el) && getComputedStyle(el).position !== "fixed" && !el.closest('[style*="position: fixed"]')).map((el) => el.getBoundingClientRect()).sort((x, y) => y.bottom - x.bottom)[0];
+    if (last && last.bottom > navTop + 1 && last.top < vh) found.push({ kind: "hidden under bottom bar", where: "last control on the page", detail: `ends at ${Math.round(last.bottom)}px, bar starts at ${Math.round(navTop)}px` });
+    scroller.scrollTop = prev;
+  }
+
+  if ((document.scrollingElement?.scrollWidth || 0) > vw + 1) found.push({ kind: "page slides sideways", where: "page", detail: `${document.scrollingElement.scrollWidth - vw}px` });
+  // Only report each element once per kind.
+  const seen = new Set();
+  return found.filter((f) => { const k = `${f.kind}|${f.where}`; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+async function sweepButtons(browser, base, look, phone, page) {
+  const { context, tab } = await openScreen(browser, base, look, phone, page);
+  const labels = await tab.evaluate((skip) => {
+    const re = new RegExp(skip, "i");
+    const nav = document.querySelector('nav[aria-label="Main navigation"]');
+    return [...document.querySelectorAll('button, [role="button"]')]
+      .filter((el) => el.offsetParent !== null && !el.disabled && !(nav && nav.contains(el)))
+      .map((el) => (el.getAttribute("aria-label") || el.innerText || "").replace(/\s+/g, " ").trim())
+      .filter((label) => label && !re.test(label));
+  }, SKIP_BUTTON.source);
+  await context.close();
+  const results = [];
+  const unique = [...new Set(labels)].slice(0, 40);
+  for (const label of unique) {
+    const { context: c, tab: t, errors } = await openScreen(browser, base, look, phone, page);
+    const before = errors.length;
+    try {
+      const target = t.locator('button:visible, [role="button"]:visible').filter({ hasText: label }).first();
+      const byName = t.locator(`button[aria-label="${label.replace(/"/g, '\\"')}"]:visible`).first();
+      const button = (await byName.count()) ? byName : target;
+      if (!(await button.count())) { await c.close(); continue; }
+      await button.click({ timeout: 5000 });
+      await t.waitForTimeout(1200);
+      if (await t.getByText("Something went a little sideways").count()) errors.push("crash screen shown");
+      const overflow = await t.evaluate(() => (document.scrollingElement?.scrollWidth || 0) - document.documentElement.clientWidth);
+      if (overflow > 1) errors.push(`page slides sideways by ${overflow}px after the press`);
+      const after = await t.evaluate(inspect);
+      for (const f of after.filter((x) => x.kind === "off the edge" || x.kind === "cut-off text")) errors.push(`${f.kind}: ${f.where} (${f.detail})`);
+    } catch (error) {
+      errors.push(`could not press: ${error.message.split("\n")[0].slice(0, 160)}`);
+    }
+    if (errors.length > before) results.push({ button: label, problems: [...new Set(errors.slice(before))] });
+    await c.close();
+  }
+  return { pressed: unique.length, results };
+}
+
+async function main() {
+  if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await serveWww();
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const report = { screens: [], buttons: [] };
+  for (const phone of PHONES) {
+    for (const look of LOOKS) {
+      for (const page of PAGES) {
+        const label = `${phone.name}-${look.name}/${page.name}`;
+        let findings = [];
+        let errors = [];
+        try {
+          const opened = await openScreen(browser, base, look, phone, page);
+          errors = opened.errors;
+          findings = await opened.tab.evaluate(inspect);
+          await opened.tab.screenshot({ path: path.join(OUT, `${phone.name}-${look.name}-${page.name}.png`), fullPage: true }).catch(() => {});
+          if (process.env.PHONE_AUDIT_DUMP === "1" && phone.name !== "large") {
+            const jpg = await opened.tab.screenshot({ type: "jpeg", quality: 50, scale: "css", fullPage: true }).catch(() => null);
+            if (jpg) console.log(`@@IMG ${phone.name}-${look.name}-${page.name} ${jpg.toString("base64")}`);
+          }
+          await opened.context.close();
+        } catch (error) {
+          errors.push(`could not open: ${error.message.split("\n")[0]}`);
+        }
+        report.screens.push({ screen: label, errors, findings });
+      }
+    }
+  }
+  const everyday = PHONES.find((p) => p.name === "everyday");
+  for (const page of PAGES) {
+    const sweep = await sweepButtons(browser, base, LOOKS[0], everyday, page);
+    report.buttons.push({ page: page.name, ...sweep });
+  }
+  await browser.close();
+  server.close();
+  fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+
+  const lines = ["# Phone-size audit", ""];
+  const counts = {};
+  for (const s of report.screens) for (const f of s.findings) counts[f.kind] = (counts[f.kind] || 0) + 1;
+  const errorCount = report.screens.reduce((n, s) => n + s.errors.length, 0);
+  lines.push(`${report.screens.length} screens. Errors: ${errorCount}. ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(", ") || "No layout findings."}`, "");
+  for (const s of report.screens) {
+    if (!s.errors.length && !s.findings.length) { lines.push(`- ✅ ${s.screen}`); continue; }
+    lines.push(`- ⚠️ ${s.screen}`);
+    for (const e of s.errors) lines.push(`  - error: ${e}`);
+    for (const f of s.findings) lines.push(`  - ${f.kind}: ${f.where} (${f.detail})`);
+  }
+  lines.push("", "## Every button pressed once (everyday phone, light)", "");
+  for (const b of report.buttons) {
+    lines.push(`- ${b.page}: ${b.pressed} buttons pressed, ${b.results.length} with problems`);
+    for (const r of b.results) lines.push(`  - "${r.button}": ${r.problems.join("; ")}`);
+  }
+  const summary = lines.join("\n");
+  fs.writeFileSync(path.join(OUT, "summary.md"), summary + "\n");
+  console.log(summary);
+  const serious = errorCount + report.buttons.reduce((n, b) => n + b.results.filter((r) => r.problems.some((p) => /crash|page error|console/.test(p))).length, 0);
+  if (process.env.PHONE_AUDIT_STRICT === "1" && serious) process.exitCode = 1;
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });

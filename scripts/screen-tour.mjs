@@ -14,13 +14,14 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const WWW = path.resolve(process.argv[2] || "www");
 const OUT = path.resolve(process.argv[3] || "screen-tour");
-const SUPABASE_HOST = "pvitdhixycegmcovapyh.supabase.co";
-const STORAGE_KEY = "sb-pvitdhixycegmcovapyh-auth-token";
-const USER_ID = "00000000-0000-4000-8000-000000000001";
+export const SUPABASE_HOST = "pvitdhixycegmcovapyh.supabase.co";
+export const STORAGE_KEY = "sb-pvitdhixycegmcovapyh-auth-token";
+export const USER_ID = "00000000-0000-4000-8000-000000000001";
 const VIEWPORT = { width: 390, height: 844 };
 
 const TOURS = [
@@ -46,7 +47,7 @@ function localDate(offset = 0) {
   return d.toISOString().slice(0, 10);
 }
 
-function fixtures(prefs) {
+export function fixtures(prefs) {
   const changelog = fs.readFileSync(path.join(WWW, "..", "src", "release-notes.mjs"), "utf8").match(/CURRENT_CHANGELOG_VERSION = "([^"]+)"/)?.[1] || "";
   const tasks = [
     ["water", "Morning", "Drink a glass of water"],
@@ -76,7 +77,7 @@ function fixtures(prefs) {
   };
 }
 
-function session() {
+export function session() {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24;
   const user = { id: USER_ID, aud: "authenticated", role: "authenticated", email: "tour@example.invalid", app_metadata: { provider: "email" }, user_metadata: {}, created_at: `${localDate(-40)}T12:00:00Z` };
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -84,7 +85,7 @@ function session() {
   return { access_token: `${header}.${payload}.tour`, refresh_token: "tour-refresh", token_type: "bearer", expires_in: 86400, expires_at: expires, user };
 }
 
-function serveWww() {
+export function serveWww() {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
   const server = http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -96,7 +97,7 @@ function serveWww() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
-async function answerSupabase(route, data) {
+export async function answerSupabase(route, data) {
   const request = route.request();
   const url = new URL(request.url());
   const method = request.method();
@@ -122,6 +123,13 @@ async function answerSupabase(route, data) {
   return json({}, 404);
 }
 
+// The pretend sign-in must never reach the real database. Plain requests are
+// answered above; the live-update socket is answered here, without a server,
+// so the real project never sees the pretend account.
+export async function keepRealtimeLocal(context) {
+  await context.routeWebSocket(new RegExp(SUPABASE_HOST.replace(/\./g, "\\.")), () => {});
+}
+
 async function main() {
   if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -136,6 +144,7 @@ async function main() {
       const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
       await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
       await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
+      await keepRealtimeLocal(context);
       const tab = await context.newPage();
       const errors = [];
       tab.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
@@ -184,4 +193,6 @@ async function main() {
   if (problems.length) process.exitCode = 1;
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => { console.error(error); process.exitCode = 1; });
+}
