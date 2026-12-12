@@ -6711,6 +6711,21 @@ function GlowUpTracker() {
     return null;
   })();
 
+  // In-page moments (finished day, weekly kickoff, check-in) render at the top
+  // of the page; bring them into view so they never wait unseen below the fold.
+  useEffect(() => {
+    if (!["celebration", "weekly_kickoff", "intro_intention", "notification_nudge", "check_in"].includes(autoPopupToShow)) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const region = document.querySelector(".pl-calm-inline-page[role=region]");
+      if (!region) return;
+      const r = region.getBoundingClientRect();
+      if (r.top >= 0 && r.top < window.innerHeight - 80) return;
+      region.scrollIntoView?.({ block: "start", behavior: "auto" });
+      region.focus?.({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [autoPopupToShow]);
+
   // A toast's timer starts when it is actually on screen, not while it waits.
   useEffect(() => {
     if (autoPopupToShow !== "badge_toast") return undefined;
