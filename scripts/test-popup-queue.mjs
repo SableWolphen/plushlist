@@ -39,7 +39,7 @@ assert.ok(core.includes("weeklyKickoffShowing={weeklyKickoffShowing}"), "Today p
 // --- Nothing is pushed straight into the page any more ----------------------
 assert.ok(!app.includes('document.createElement("div");\n    notice.id = "pl-guardian-unlock"'), "Guardian rewards no longer inject their own fixed note");
 assert.ok(!app.includes("document.body.appendChild(notice)"), "no pop-up bypasses the queue");
-assert.match(app, /setGuardianSurprise\(\(previous\) =>/, "Guardian rewards go into the queue and batch together");
+assert.doesNotMatch(app, /setGuardianSurprise/, "retired automatic rewards cannot enter the popup queue");
 
 // --- Timers start when a toast is visible, and one chime per moment ---------
 assert.match(app, /if \(autoPopupToShow !== "badge_toast"\) return undefined;\s*playChimeOnce\(\);/, "the badge chime plays when the toast actually shows");
