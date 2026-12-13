@@ -6741,7 +6741,7 @@ function GlowUpTracker() {
       document.getElementById("plushlife-growth-toast")?.remove();
       document.getElementById("plushlife-mascot-reaction")?.remove();
     }
-    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast", "guardian_surprise"].includes(autoPopupToShow)) {
+    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast"].includes(autoPopupToShow)) {
       window.__plushlifeAutoPopupShownThisVisit = true;
     }
   }, [autoPopupToShow]);
