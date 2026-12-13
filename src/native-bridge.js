@@ -407,6 +407,13 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
               });
               continue;
             }
+            var companionBody = "";
+            if (!options.discreet && (options.cozyReminderStyle === "Gentle" || options.cozyReminderStyle === "Playful")) {
+              var hour = at.getHours();
+              companionBody = hour < 12 ? "Your plush is ready for a morning stretch. How are you feeling?"
+                : hour >= 18 ? "Want to wind down together and save one good thing from today?"
+                : "Take a little break with your plush, or choose one small step.";
+            }
             var suggestedTask = pickTaskForReminder(taskReminders, at);
             if (suggestedTask && suggestedTask.taskKey) {
               var suggestedMinutes = taskMinutes(suggestedTask);
@@ -423,7 +430,7 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
               title: options.discreet ? "A gentle PlushLife reminder" : cozyCopy.title,
               body: options.discreet
                 ? "You have something waiting in PlushLife."
-                : cozyCopy.body,
+                : (!suggestedTask && companionBody) || cozyCopy.body,
               schedule: { at: at, allowWhileIdle: true },
               channelId: reminderChannelId,
               actionTypeId: "PLUSHLIFE_REMINDER",

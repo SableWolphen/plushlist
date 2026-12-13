@@ -44,3 +44,17 @@ console.log("Gentle calendar duplicate guard passed");
 import { readFileSync } from "node:fs";
 const calendarScreen=readFileSync(new URL("../src/components/gentle-calendar.jsx",import.meta.url),"utf8");
 assert.ok(calendarScreen.includes("alreadyListed(items,entry,{ignoreId:editingId})"),"Save runs the duplicate guard for edits too, leaving out the reminder being edited");
+import {moveReminders} from "../src/gentle-calendar.mjs";
+const calendarPair = ["Walk","Visit"].map((title,i)=>({id:"p"+i,title,repeat:"once",date:"2026-12-10"}));
+const pairIds = calendarPair.map(entry=>entry.id);
+const target = "2026-12-15";
+const moved = moveReminders(calendarPair,{},pairIds,target);
+assert.ok(moved.items.every(row=>row.date===target));
+assert.equal(calendarPair[0].date,"2026-12-10");
+for (const invalid of [
+  moveReminders(calendarPair,{"p0:2026-12-10":true},pairIds,target),
+  moveReminders(calendarPair,{"p1:2026-12-15":true},pairIds,target),
+  moveReminders(calendarPair,{},pairIds,"2026-02-30"),
+  moveReminders([...calendarPair,{...calendarPair[1],id:"p2",date:target}],{},pairIds,target),
+  moveReminders([{...calendarPair[0],repeat:"daily"}],{},["p0"],target)
+])assert.ok(invalid.error&&!invalid.items);

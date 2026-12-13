@@ -202,6 +202,11 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "lemonade".equals(theme) ? "One sunny little step 🍋"
             : "galaxy".equals(theme) ? "One starry little step 🌌"
             : "One little step ✨";
+        int localHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        boolean bedtime = localHour >= 21 || localHour < 6;
+        boolean finishedToday = prefs.getInt("progress", 0) >= 100;
+        views.setTextViewText(R.id.widget_mascot, finishedToday ? "🌟" : bedtime ? "🌙" : localHour < 12 ? "☀️" : "✨");
+        views.setContentDescription(R.id.widget_mascot, finishedToday ? "Daily goal complete" : bedtime ? "Winding down" : "Your plush");
         views.setTextViewText(R.id.widget_title, prefs.getInt("progress", 0) >= 100 ? "You did enough today 💜" : themeTitle);
         views.setTextViewText(R.id.widget_today_label, "Today " + prefs.getInt("progress", 0) + "%");
         views.setTextViewText(R.id.widget_week_label, "Week " + prefs.getInt("weeklyProgress", 0) + "%");

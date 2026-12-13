@@ -67,3 +67,22 @@ export const GENTLE_TEMPLATES = [
  { title:"Check upcoming appointments",category:"life",repeat:"weekly",important:false },
  { title:"Gather keys and wallet",category:"leaving",repeat:"daily",important:false }
 ];
+
+// Build a single write for the entire selection. Never shift a recurring
+// series or either end of an occurrence that already has a completion mark.
+export function moveReminders(items, done, ids, date, now = new Date()) {
+  const selected = new Set(ids);
+  if(!realDate(date) || !selected.size)return {error:"Pick reminders and a valid day."};
+  const moving = items.filter(item=>selected.has(item.id));
+  if(moving.length!==selected.size || moving.some(item=>item.repeat!=="once" ||
+    done[occurrenceKey({...item,occurrence:item.date})] || done[occurrenceKey({...item,occurrence:date})])){
+    return {error:"Only unfinished one-time reminders can move. Check your selection."};
+  }
+  const next = items.map(item=>selected.has(item.id) ? {...item,date,updatedAt:now.toISOString()} : item);
+  for(const item of next){
+    if(selected.has(item.id)&&alreadyListed(next,item,{ignoreId:item.id})){
+      return {error:"That would duplicate “"+item.title+"”. Nothing moved."};
+    }
+  }
+  return {items:next};
+}

@@ -24,6 +24,7 @@ const repoRoot = path.resolve(scriptsDir, "..");
 
 // Order matters: it matches the original chained command.
 const TESTS = [
+  "test-room.mjs",
   "test-calm-guardian.cjs",
   "test-guardian-agreements.mjs",
   "test-guardian-access-acceptance.mjs",

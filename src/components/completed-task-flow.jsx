@@ -4,7 +4,7 @@ const LazyRatingMoment = React.lazy(() => import("./rating-moment.jsx").then((mo
 
 function giveCompletionFeedback(label, completed) {
   try {
-    if (navigator?.vibrate) navigator.vibrate(completed ? [28, 28, 42] : 24);
+    if (navigator?.vibrate && globalThis.document?.documentElement?.dataset?.taskVibration!=="off") navigator.vibrate(completed ? [28, 28, 42] : 24);
   } catch (_error) { /* silent: vibrate may throw on unsupported browsers */ }
   try {
     window.dispatchEvent(new CustomEvent(COMPLETION_EVENT, {
