@@ -23,7 +23,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
         <nav className="pl-mockup-guardian-rows" aria-label="Quick actions">
           <button type="button" onClick={()=>onSelect("tasks")}><DesignIcon name="tasks"/><span><strong>Shared tasks</strong><small>Plan routines and commitments</small></span><DesignIcon name="chevron"/></button>
           <button type="button" onClick={onRewards}><DesignIcon name="progress"/><span><strong>Rewards</strong><small>Celebrate their progress</small></span><DesignIcon name="chevron"/></button>
-          <button type="button" onClick={onSupport}><DesignIcon name="care"/><span><strong>Offer support</strong><small>Send a kind note or respond to a request</small></span><DesignIcon name="chevron"/></button>
+          <button type="button" onClick={onSupport}><DesignIcon name="care"/><span>Offer support</span><DesignIcon name="chevron"/></button>
           <button type="button" onClick={()=>onSelect("checkins")}><DesignIcon name="heart"/><span><strong>Check in</strong><small>See how your Cozy is doing</small></span><DesignIcon name="chevron"/></button>
         </nav>
       </section>}
