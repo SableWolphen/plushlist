@@ -117,6 +117,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             </div>
           )}
             {supportMessage && <div role="status" style={{ marginTop: 10, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>{supportMessage}</div>}
+          {supportViewMode === "caretaker" && invitedSupportLinks.length > 0 && <label className="pl-design-card" style={{display:"grid",gap:8}}>Choose your Cozy<select aria-label="Choose your Cozy" value={supportOwnerId || invitedSupportLinks[0].owner_user_id} onChange={event=>loadSupportOwner(event.target.value)} style={{minHeight:44,width:"100%"}}>{invitedSupportLinks.map(link=><option key={link.id} value={link.owner_user_id}>{supportPeople.find(person=>person.user_id===link.owner_user_id)?.display_name || link.label || "Cozy"}</option>)}</select></label>}
           {supportViewMode === "caretaker" && guardianArea === "home" && <section className="pl-design-card" aria-label="Today's shared progress">
             <h2>Today at a glance</h2>
             {isSupportAdult && activeSupportLink?.active && activeSupportLink?.accepted_at ? <>
@@ -244,7 +245,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             loadSupportData={loadSupportData}
             loadSupportOwner={loadSupportOwner}
           /></React.Suspense>}
-          {["support","rewards"].includes(guardianArea) && <div className="pl-guardian-support-card" style={{ marginBottom: 18, padding: 18, borderRadius: 20, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 24px rgba(92,57,108,0.07)" }}>
+          {(guardianArea === "support" || guardianArea === "rewards") && <div className="pl-guardian-support-card" style={{ marginBottom: 18, padding: 18, borderRadius: 20, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 24px rgba(92,57,108,0.07)" }}>
             {supportViewMode === "caretaker" && guardianSupportRequests.filter((request) => request.owner_user_id === supportOwnerId && request.status !== "resolved" && request.status !== "cancelled").length > 0 && (
               <div style={{ marginBottom: 14, padding: 13, borderRadius: 13, background: "var(--pl-theme-surface,#FFF9FD)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>♥ SUPPORT REQUESTS</div>
@@ -331,7 +332,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
               </div>
             )}
 
-            {supportViewMode === "caretaker" && invitedSupportLinks.length > 0 && (
+            {supportViewMode === "caretaker" && invitedSupportLinks.length > 0 && guardianArea !== "support" && guardianArea !== "rewards" && (
               <label style={{ display: "grid", gap: 5, marginTop: 13, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>
                 VIEWING
                 <select value={isSupportAdult ? supportOwnerId : invitedSupportLinks[0].owner_user_id} onChange={(event) => loadSupportOwner(event.target.value)} style={{ padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 700 }}>
@@ -411,6 +412,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                 </>}
                 {visibleSupportAction === "task" && !!activeSupportLink?.can_suggest_tasks && <>
                   <div style={{ marginTop: 16, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>SUGGEST A TASK</div>
+                  {supportViewMode === "caretaker" && <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}} aria-label="Task templates">{["Morning routine","Drink water","Tidy your space","Bedtime routine"].map(template=><button key={template} type="button" onClick={()=>setSuggestedTask(template)} style={{minHeight:44}}>{template}</button>)}</div>}
                   <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 7, marginTop: 7 }}>
                     <input value={suggestedTask} onChange={(event) => setSuggestedTask(event.target.value)} maxLength={240} placeholder="A gentle task suggestion" aria-label="Task suggestion" style={{ minWidth: 0, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
                     <select value={suggestedTaskDay} onChange={(event) => setSuggestedTaskDay(event.target.value)} style={{ padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)" }}><option value="daily">Daily</option>{DAYS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
@@ -464,7 +466,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             {supportViewMode === "mine" && <details className="pl-guardian-wishlist-details"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>💝 Reward wishlist & surprise ideas</summary><CozyRewardWishlist userId={user?.id} /></details>}
 
 
-            <div className="pl-human-guardian-rewards" style={{ marginTop: 16, scrollMarginTop: 80, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>🎁 MY GUARDIAN REWARDS</div>
+            <div className="pl-human-guardian-rewards" style={{ marginTop: 16, scrollMarginTop: 80, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>{supportViewMode === "caretaker" ? "🎁 Rewards for your Cozy" : "🎁 MY GUARDIAN REWARDS"}</div>
             <p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>Earned rewards stay available until you use them. Once used, they leave this list.</p>
             {supportRewards.length === 0 && <p>No rewards added yet.</p>}
             {rewardCards(supportRewards.filter(rewardReady))}
