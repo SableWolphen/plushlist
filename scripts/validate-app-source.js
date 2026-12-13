@@ -54,11 +54,11 @@ const requiredRegressionMarkers = [
   'pendingInviteAutoOpenedFor',
   'const invitation = supportLinks.find((link) => link.id === linkId);',
   'const isGuardianAccount = !!user && trackerProfile?.account_type === "caretaker";',
-  'Sharing & care agreement',
+  'Change what they can see',
   'adjacentDestination(dashboard, direction)',
-  '🧸 My Support',
-  '💛 People I Support',
-  'Nothing is shared until they accept, and you choose every permission.',
+  '>My Guardian</button>',
+  '>People I support</button>',
+  'Nothing is shared until they accept.',
   // The starter-pack section heading moved to src/components/tasks-panel.jsx
   // during the module split; its monolith-era wording no longer exists.
   '✨ GENTLE STARTER PACKS',

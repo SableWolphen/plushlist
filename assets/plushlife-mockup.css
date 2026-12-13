@@ -228,3 +228,10 @@
 /* Keep page titles clear of the small page mascot on every phone size. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-workspace-heading:has(.pl-page-scene)>:is(h1,h2,p){margin-right:0!important;padding-right:92px!important;box-sizing:border-box}
 @media(max-width:520px){#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-workspace-heading:has(.pl-page-scene)>:is(h1,h2,p){padding-right:74px!important}}
+
+/* Guardian: page titles, "How it works" and permission groups stay plain and roomy. */
+#main-content#main-content.pl-calm-shell .pl-guardian-page-title{margin:0 0 16px}
+#main-content#main-content.pl-calm-shell .pl-guardian-page-title h2{margin:0 0 4px;font:800 20px/1.3 Nunito,system-ui,sans-serif;color:var(--pl-theme-ink)}
+#main-content#main-content.pl-calm-shell .pl-guardian-page-title p{margin:0;font:600 14px/1.45 Nunito,system-ui,sans-serif;color:var(--pl-theme-muted)}
+#main-content#main-content.pl-calm-shell .pl-guardian-how ul{margin:8px 0 0;padding:0 0 0 20px;display:grid;gap:6px;color:var(--pl-theme-ink);font:600 15px/1.45 Nunito,system-ui,sans-serif}
+#main-content#main-content.pl-calm-shell .pl-guardian-permission-group legend{margin-bottom:4px}

@@ -50,12 +50,12 @@ const button=(tree,label)=>tree.root.findAllByType("button").find(b=>b.children.
   rows=[{id:"agreement",owner_user_id:"owner",guardian_user_id:"guardian",proposed_by:"owner",mode:"accountability",status:"proposed",expectations:"Exact terms",boundaries:"Stop anytime"}];
   await act(async()=>{tree.update(React.createElement(AgreementWorkspace,{key:"pending-owner",client,user,link}));await flush()});
   assert.ok(!button(tree,"I agree to these terms"),"proposer cannot self accept");
-  assert.ok(text(tree).includes("Supportive Guardian"));
+  assert.ok(text(tree).includes("Gentle support"));
   await act(async()=>{tree.update(React.createElement(AgreementWorkspace,{key:"pending-guardian",client,user:{id:"guardian"},link}));await flush()});
   assert.ok(button(tree,"I agree to these terms"));
   rows=[{...rows[0],status:"accepted"}];
   await act(async()=>{tree.update(React.createElement(AgreementWorkspace,{key:"accepted",client,user,link}));await flush()});
-  assert.ok(text(tree).includes("Accountability · mutually accepted"));
+  assert.ok(text(tree).includes("Accountability · you both agreed"));
   assert.ok(button(tree,"Behavior") && button(tree,"Reference") && button(tree,"Moods") && button(tree,"Tasks"));
   await act(async()=>button(tree,"Behavior").props.onClick());
   assert.ok(text(tree).includes("Behavior"));
@@ -80,11 +80,11 @@ const button=(tree,label)=>tree.root.findAllByType("button").find(b=>b.children.
   assert.equal(tree.root.findAllByProps({"aria-label":"Guardian workspace areas"}).length,0,"embedded workspace avoids duplicate navigation");
   assert.equal(calls.filter(c=>c.name).length,writesBeforeNavigation,"view navigation never writes consent or sharing flags");
   rows=[{...rows[0],status:"revoked"}];
-  await act(async()=>{await button(tree,"Refresh agreements").props.onClick();await flush()});
+  await act(async()=>{await button(tree,"Refresh").props.onClick();await flush()});
   assert.ok(!text(tree).includes("Intentionally shared"),"revocation removes shared content from the overview");
   taskRows=[];moodRows=[];
   fail=true;
-  await act(async()=>{await button(tree,"Refresh agreements").props.onClick();await flush()});
+  await act(async()=>{await button(tree,"Refresh").props.onClick();await flush()});
   assert.ok(text(tree).includes("Agreements are unavailable"));
   assert.equal(button(tree,"Suggest task"),undefined,"read failure removes consent-dependent controls");
   // A slow response from an old account must not populate the new account's view.

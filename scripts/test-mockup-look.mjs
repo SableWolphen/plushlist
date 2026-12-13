@@ -140,16 +140,18 @@ assert.ok(!quietProgress.includes("little win") && !quietProgress.includes("My a
 // ---------- Guardian ----------
 const headerScope = { window: {} };
 const { GuardianSpaceHeader, GUARDIAN_HOME_ROWS } = load("src/components/guardian-space-header.jsx", [[/import[^;]+;/, "const CozyScene=()=>null,DesignIcon=()=>null;"]], headerScope);
-assert.deepEqual(JSON.parse(JSON.stringify(GUARDIAN_HOME_ROWS.map(([id, title]) => [id, title]))), [["tasks", "Shared tasks"], ["reference", "Shared notebook"], ["checkins", "Feelings"], ["agreement", "Agreements"]], "the four rows open existing workspace pages");
+assert.deepEqual(JSON.parse(JSON.stringify(GUARDIAN_HOME_ROWS.map(([id, title]) => [id, title]))), [["checkins", "Feelings"], ["reference", "Shared notes"], ["together", "Time together"], ["agreement", "Our agreement"], ["behavior", "Behavior notes"]], "the Care rows open existing workspace pages");
 const picked = [];
-let conversations = 0;
 let guardian;
-act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {}, onConversation: () => { conversations += 1; } })); });
+act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {} })); });
 const guardianText = JSON.stringify(guardian.toJSON());
-for (const words of ["My Guardian", "Your routines together", "Notes and memories", "Share how you’re doing", "Boundaries and preferences", "Behavior"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
+for (const words of ["My Guardian", "How it works", "Your Guardian only sees what you turn on.", "Ask for help", "What they can see"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
 assert(!guardianText.includes("Open conversation"), "No virtual Guardian chat");
-for (const [, title] of GUARDIAN_HOME_ROWS) act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node).startsWith(title))[0].props.onClick());
-assert.deepEqual(picked, ["tasks", "reference", "checkins", "agreement"]);
+act(() => guardian.update(React.createElement(GuardianSpaceHeader, { area: "care", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {} })));
+const guardianCareText = JSON.stringify(guardian.toJSON());
+for (const [, title, line] of GUARDIAN_HOME_ROWS) assert.ok(guardianCareText.includes(title) && guardianCareText.includes(line), `Care row ${title} explains itself`);
+for (const [, title] of GUARDIAN_HOME_ROWS) act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node).includes(title))[0].props.onClick());
+assert.deepEqual(picked, ["checkins", "reference", "together", "agreement", "behavior"]);
 act(() => guardian.unmount());
 // The quote only shows a real note when an accepted Guardian link exists.
 const guardianPanelScope = { window: { PlushLifeContent: { DAYS: [], COMFORT_TOOLS: [] }, PlushLifeSchedule: { dayIdForDate: () => "sat", formatTime12: (x) => x }, PlushLifeHelpers: { formatRelativeTime: () => "recently" } } };

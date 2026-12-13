@@ -53,7 +53,7 @@ expect(care.includes("PLUSH_PATHS") && care.includes("SLEEP_TOOLS") && care.incl
 expect(progress.includes("HabitGardenCard") && progress.includes("Show insights & monthly trends"), "Progress retains habit garden and deeper insights");
 expect(read("src/components/progress-gold-views.jsx").includes("My story") && read("src/components/progress-gold-views.jsx").includes("Care garden"), "Progress story and care-garden views remain available");
 
-expect(guardian.includes("TogetherCorner") && guardian.includes("Sharing & care agreement"), "Guardian retains Together and sharing controls");
+expect(guardian.includes("TogetherCorner") && guardian.includes("Change what they can see"), "Guardian retains Together and sharing controls");
 expect(together.includes("Do It Together") && together.includes("setParticipationState") && together.includes("startTimer"), "Do It Together retains co-op participation and timers");
 
 expect(rewards.includes("Next unlock") && rewards.includes("winsJarEntries"), "Rewards retains unlock progress and wins jar");

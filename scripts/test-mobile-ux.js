@@ -36,7 +36,7 @@ const checks = [
   [app.includes('sourceDayId, ...selectedIds') && app.includes('setCopyToDayIds([])') && app.includes('if (!entries.length)'), "Schedule copying preserves source day, clears selection, and blocks empty copy"],
   [scheduleEditor.includes('📅 Copy to all 7 days') && scheduleEditor.includes('onClick={copyScheduleToSelectedDays}'), "Schedule editor makes both selected-day and all-day copy actions discoverable"],
   [guardianTools.includes('Ready to enjoy') && guardianTools.includes('Use reward') && guardianTools.includes('usedGuardianGifts'), "Earned automatic Guardian rewards can be used exactly once"],
-  [guardianPanel.includes('MY GUARDIAN REWARDS') && guardianPanel.includes('Use reward 🎁'), "Human Guardian rewards have a clearly labeled Use reward action"],
+  [guardianPanel.includes('🎁 My rewards') && guardianPanel.includes('Use reward 🎁'), "Human Guardian rewards have a clearly labeled Use reward action"],
   [app.includes('<PlanNavigation view=') && read('src/components/plan-navigation.jsx').includes('onClick={onEditSchedule}'), "Plan keeps task and schedule editing together"],
   [app.includes('onOpenSchedule={() => setManageSchedule(true)}'), "Task page can open the existing schedule editor directly"],
   [tasks.includes('className="pl-task-edit-direct"') && tasks.includes('onClick={() => startEditingTask(row.sourceTask)}'), "Every displayed task has a directly accessible Edit button"],
