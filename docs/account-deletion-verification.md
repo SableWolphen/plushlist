@@ -9,8 +9,7 @@ Prerequisites: apply the new migrations in order
 (`20260928000100`, `20260928000200`, `20260928000300`) via the Supabase
 dashboard SQL editor or `supabase db push`, deploy the three new edge
 functions (`delete-my-account`, `notify-new-note`, `manage-review-account`)
-and the updated `unsubscribe-comeback-email`, and set the `OWNER_USER_ID`
-Cloudflare Worker env var (see `wrangler.jsonc`).
+and the updated `unsubscribe-comeback-email`.
 
 ---
 

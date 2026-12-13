@@ -133,7 +133,6 @@ assert.equal(notDone.filter((n) => dayOf(n) === 11).length, 3);
 assert.equal((await runScheduler({ ...evening, times: ["12:30"] })).filter((n) => dayOf(n) === 11).length, 0, "no evening slot means no note");
 assert.equal((await runScheduler({ ...evening, times: ["22:00"] })).filter((n) => dayOf(n) === 11).length, 0, "quiet hours stay quiet");
 assert.equal((await runScheduler({ ...evening, tomorrowFirstStep: "" })).filter((n) => dayOf(n) === 11).length, 0, "nothing planned tomorrow means no note");
-assert.equal((await runScheduler({ ...evening, tomorrowNudges: true })).filter((n) => dayOf(n) === 11 && n.extra?.eveningPreview).length, 0, "the Guardian's own tomorrow nudge is never doubled");
 assert.equal((await runScheduler({ ...evening, restDates: ["2026-12-11"] })).filter((n) => dayOf(n) === 11).length, 0, "rest days stay quiet");
 const discreet = (await runScheduler({ ...evening, discreet: true })).filter((n) => dayOf(n) === 11);
 assert.equal(discreet.length, 1);

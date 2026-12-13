@@ -15,7 +15,7 @@ This is a staged implementation, not a claim that every screen has been rebuilt.
 | Mood, journal, sleep, activity viewers | viewer-panels.jsx | Distraction-free tools, private notes by default, save status, existing activity actions. |
 | Progress | progress-panel.jsx | Actual data, no empty charts, concise weekly overview, rewards access. |
 | Rewards and closet | rewards-panel.jsx | Consistent collectible tiles, actual earned/locked state, no duplicate rewards. |
-| Guardian (both roles) | guardian-panel.jsx, plush-guardian.jsx | Existing workspace tabs, role-sensitive content, consent, permissions and revocation, notebook and shared tasks. No private data leakage. |
+| Guardian (both roles) | guardian-panel.jsx | Existing workspace tabs, role-sensitive content, consent, permissions and revocation, notebook and shared tasks. No private data leakage. |
 | AI companion | existing companion views | AI identity, clear controls, optional context, accessible conversation. |
 | Settings | organized-settings.jsx | Category-first structure, consistent forms, themes, experience, privacy and account controls. |
 | Profile/help/safety | info-panels.jsx | Simple profile fields, support, accessible privacy information. |

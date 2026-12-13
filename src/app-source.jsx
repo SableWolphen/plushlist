@@ -2,7 +2,7 @@ import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
 import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-guardian-model.mjs";
-import { awardEligibleRewards, autoGuardianGifts, trackRewardProgress } from "./guardian-auto-rewards.mjs";
+import { trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
 import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
 import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
@@ -1219,7 +1219,6 @@ function GlowUpTracker() {
   const [badgeCelebration, setBadgeCelebration] = useState(null);
   // Guardian rewards earned in automatic mode. Held here so they wait their
   // turn with the other pop-ups instead of landing on top of them.
-  const [guardianSurprise, setGuardianSurprise] = useState(null);
   const lastChimeAtRef = React.useRef(0);
   // One chime per moment: a full-day celebration and a badge earned by the
   // same tap should not ring twice.
@@ -5441,54 +5440,16 @@ function GlowUpTracker() {
     return () => document.removeEventListener("plushlife-notification-task-action", consumeTaskAction);
   }, [period.date, rows, viewDone]);
   const [guardianReminderRevision, setGuardianReminderRevision] = useState(0);
-  // Reward grants happen when task progress is saved, not when the Cozy visits the reward screen.
-  // The saved claimed flag ensures a reward is never granted twice.
+  // Keeps today's finished-task snapshot for the Plush outfit progress.
   useEffect(() => {
     if (!user?.id || isHistoricalView || supportLinksLoadedFor !== user.id) return;
     const stored = readGuardian(deviceStorage(), user.id);
     const tracked = trackRewardProgress(stored.rewardProgress, rows, viewDone, period.date);
-    const enabled = false;
-    const progress = { ...tracked, total: tracked.snapshot.total };
-    const result = enabled
-      ? awardEligibleRewards(stored.rewards, rows, viewDone, period.date, progress)
-      : { rewards: stored.rewards, unlocked: [] };
-    const gifts = enabled
-      ? autoGuardianGifts(stored.automaticGiftLedger, rows, viewDone, period.date, stored.prefs, false, progress)
-      : { ledger: stored.automaticGiftLedger, unlocked: [] };
-    if (!tracked.changed && !result.unlocked.length && !gifts.unlocked.length) return;
-    if (!saveGuardian(deviceStorage(), user.id, {
-      ...stored, rewardProgress: tracked.snapshot,
-      rewards: result.rewards, automaticGiftLedger: gifts.ledger
-    })) return;
+    if (!tracked.changed) return;
+    if (!saveGuardian(deviceStorage(), user.id, { ...stored, rewardProgress: tracked.snapshot })) return;
     window.dispatchEvent(new Event(STATE_EVENT));
-    if (!result.unlocked.length && !gifts.unlocked.length) return;
-    // Store earned rewards, but never interrupt an open settings or Guardian dialog.
-    if (document.querySelector('.pl-tool-panel, .pl-companion-modal, [role="dialog"][aria-modal="true"]')) return;
-    // One friendly note for this batch of rewards. It waits its turn in the
-    // pop-up queue, so it never lands on top of another pop-up.
-    const allGifts = [...result.unlocked, ...gifts.unlocked];
-    setGuardianSurprise((previous) => {
-      const count = (previous?.count || 0) + allGifts.length;
-      return {
-        count,
-        text: count === 1 ? "🎁 Guardian surprised you with " + allGifts[0].name + "! I'm proud of you!" : "🎁 Guardian has " + count + " sweet surprises for you! You're doing lovely!",
-      };
-    });
   }, [user?.id, period.date, isHistoricalView, guardianReminderRevision, supportLinksLoadedFor, JSON.stringify(supportLinks.map(link=>[link.owner_user_id,link.active,link.accepted_at])), JSON.stringify(rows.map(row=>[row.key,row.isBonus,row.sourceTask?.archived_at])), JSON.stringify(viewDone)]);
   const guardianLinksReady = !!user && supportLinksLoadedFor === user.id;
-    useEffect(() => {
-    // A connected person supersedes local automatic guidance. This is an
-    // explicit one-way handoff: removal of the relationship never silently
-    // reactivates old bot notifications. Keep the saved Guardian name/style.
-    if (!user?.id) return;
-    const stored = readGuardian(deviceStorage(), user.id);
-    if (!stored.prefs.automaticReminders && !stored.prefs.routineNudges && !stored.prefs.tomorrowNudges) return;
-    const next = {
-      ...stored,
-      prefs: { ...stored.prefs, automaticReminders: false, routineNudges: false, tomorrowNudges: false },
-    };
-    if (saveGuardian(deviceStorage(), user.id, next)) window.dispatchEvent(new Event(STATE_EVENT));
-  }, [user?.id, supportLinksLoadedFor, JSON.stringify(supportLinks.map(link => [link.owner_user_id, link.active, link.accepted_at]))]);
   useEffect(() => {
     if (!user?.id) {
       document.documentElement.classList.remove("pl-global-little-mode");
@@ -5525,13 +5486,6 @@ function GlowUpTracker() {
       window.PlushLifeNativeNotifications.syncDailyReminders({ enabled: false }).catch(() => {});
       return;
     }
-    const guardianState = readGuardian(deviceStorage(), user.id);
-    const virtualGuardian = guardianState.prefs;
-    const automaticGuardian = false;
-    const activeGuardianRoutine = guardianState.activeRoutine;
-    const guardianRoutine = activeGuardianRoutine && !activeGuardianRoutine.paused && activeGuardianRoutine.index < activeGuardianRoutine.steps?.length
-      ? { name: activeGuardianRoutine.name, nextStep: activeGuardianRoutine.steps[activeGuardianRoutine.index]?.text || "" }
-      : null;
     let habitCoachMeta = {};
     try { habitCoachMeta = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id)?.meta || {}; } catch (_error) {}
     const taskReminders = trackerTasks
@@ -5562,19 +5516,6 @@ function GlowUpTracker() {
       todayCompleteDate: remindersTodayComplete ? period.date : "",
       tomorrowFirstStep: tomorrowPreviewRows[0]?.label || "",
       cozyReminderStyle: cozyComfort.status === "ready" ? cozyComfort.profile.reminder_style : "Gentle",
-      virtualGuardian: automaticGuardian,
-      guardianVoice: virtualGuardian.voice,
-      guardianGuidance: virtualGuardian.guidance,
-      careReminders: automaticGuardian && virtualGuardian.careMode && virtualGuardian.careReminders,
-      careStyle: virtualGuardian.careStyle,
-      careMorningTime: virtualGuardian.careMorningTime,
-      careBedtimeTime: virtualGuardian.careBedtimeTime,
-      guardianRoutine,
-      routineNudges: automaticGuardian && virtualGuardian.routineNudges,
-      routineReminderTime: virtualGuardian.routineReminderTime,
-      tomorrowNudges: automaticGuardian && virtualGuardian.tomorrowNudges,
-      tomorrowReminderTime: virtualGuardian.tomorrowReminderTime,
-      tomorrowTasksCount,
       calendarReminders: (() => {
         try {
           const calendar = readCalendarForAccount(window.localStorage, user.id);
@@ -6729,7 +6670,6 @@ function GlowUpTracker() {
     if (notificationNudgeOpen) return "notification_nudge";
     if (popupBlockingModalOpen) return "busy";
     if (badgeCelebration) return "badge_toast";
-    if (guardianSurprise) return "guardian_surprise";
     return null;
   })();
 
@@ -6756,12 +6696,6 @@ function GlowUpTracker() {
     return () => window.clearTimeout(timer);
   }, [autoPopupToShow, badgeCelebration]);
 
-  useEffect(() => {
-    if (autoPopupToShow !== "guardian_surprise") return undefined;
-    const timer = window.setTimeout(() => setGuardianSurprise(null), 8000);
-    return () => window.clearTimeout(timer);
-  }, [autoPopupToShow, guardianSurprise]);
-
   // Tell the older page scripts (tap notes, the weekly look-back) what the
   // app is showing, so they wait instead of stacking on top of it.
   useEffect(() => {
@@ -6773,7 +6707,7 @@ function GlowUpTracker() {
       document.getElementById("plushlife-growth-toast")?.remove();
       document.getElementById("plushlife-mascot-reaction")?.remove();
     }
-    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast", "guardian_surprise"].includes(autoPopupToShow)) {
+    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast"].includes(autoPopupToShow)) {
       window.__plushlifeAutoPopupShownThisVisit = true;
     }
   }, [autoPopupToShow]);
@@ -7085,38 +7019,6 @@ function GlowUpTracker() {
         .baby-mode .baby-journal-prompt { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 12px; padding: 9px 10px; border: 1px solid #D8B8E3; border-radius: 12px; background: #FFFFFFB8; color: #8D4FA2; font-size: 12px; font-weight: 900; cursor: pointer; }
         .baby-mode .baby-journal-prompt span { font-size: 20px; line-height: .7; }
         .baby-mode .baby-care-footer { margin-top: 9px; color: #9A79A2; font-size: 9.5px; font-weight: 700; text-align: center; }
-        .mamas-corner { margin: 0 0 14px; overflow: hidden; border: 1px solid #E7BFE9; border-radius: 18px; background: linear-gradient(145deg,#FFF8FD,#F2EDFF 58%,#EAF9FF); box-shadow: 0 7px 16px rgba(166,93,193,.10); }
-        .mamas-corner-header { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 0; background: transparent; color: #75428C; cursor: pointer; text-align: left; }
-        .mamas-corner-kicker, .mamas-corner-title { display: block; }
-        .mamas-corner-kicker { font-size: 9.5px; letter-spacing: .12em; font-weight: 900; color: #A057B5; }
-        .mamas-corner-title { margin-top: 2px; font-size: 14px; font-weight: 900; color: #68446F; }
-        .mamas-corner-summary { padding: 0 12px 11px; color: #856B8B; font-size: 11px; line-height: 1.4; }
-        .mamas-private-window { position: fixed; inset: 0; z-index: 120; display: flex; align-items: stretch; justify-content: center; padding: max(10px, var(--pl-safe-top,0px)) max(10px, var(--pl-safe-right,0px)) max(10px, var(--pl-safe-bottom,0px)) max(10px, var(--pl-safe-left,0px)); background: rgba(48,35,57,.58); backdrop-filter: blur(8px); }
-        .mamas-private-card { display: flex; width: min(620px, 100%); min-height: 0; flex-direction: column; overflow: hidden; border: 1px solid #D8B8E3; border-radius: 22px; background: linear-gradient(160deg,#FFF9FD,#F4EEFF 62%,#EDF9FF); box-shadow: 0 24px 70px rgba(43,25,53,.35); }
-        .mamas-private-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; border-bottom: 1px solid #E7D3EC; background: rgba(255,255,255,.72); }
-        .mamas-private-header button { min-height: 36px; padding: 7px 12px; border: 1px solid #D9B8E8; border-radius: 11px; background: white; color: #80548E; font-weight: 900; cursor: pointer; }
-        .mamas-private-card .mamas-corner-body { display: flex; min-height: 0; flex: 1; flex-direction: column; padding: 12px; }
-        .mamas-private-card .mamas-messages { min-height: 180px; max-height: none; flex: 1; }
-        .mamas-corner-body { padding: 0 11px 11px; }
-        .mamas-corner-note { margin: 0 0 8px; color: #866C8E; font-size: 10px; line-height: 1.42; }
-        .mamas-messages { display: grid; gap: 7px; max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid #E9D4EF; border-radius: 13px; background: rgba(255,255,255,.65); }
-        .mamas-message { max-width: 88%; padding: 8px 10px; border-radius: 12px 12px 12px 4px; background: #FFF0FA; color: #644E70; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
-        .mamas-message-user { justify-self: end; border-radius: 12px 12px 4px 12px; background: #EAF5FF; color: #45677D; }
-        .mamas-starters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .mamas-starters button { padding: 7px 9px; border: 1px solid #DABEE4; border-radius: 999px; background: #FFFFFFC9; color: #80548E; font-size: 10.5px; font-weight: 900; cursor: pointer; }
-        .mamas-starters button:disabled { opacity: .55; cursor: not-allowed; }
-        .mamas-compose { display: flex; gap: 7px; align-items: end; margin-top: 8px; }
-        .mamas-compose textarea { flex: 1; resize: vertical; padding: 8px 9px; border: 1px solid #DABEE4; background: white; color: #5B4B6B; font: inherit; font-size: 12px; line-height: 1.35; }
-        .mamas-compose button { padding: 9px 10px; border: 0; background: #B768C9; color: white; font-weight: 900; cursor: pointer; }
-        .mamas-compose button:disabled, .mamas-reset:disabled { opacity: .55; cursor: not-allowed; }
-        .mamas-corner-error { margin-top: 7px; color: #A3485F; font-size: 11px; font-weight: 700; }
-        .mamas-task-confirm { margin-top: 8px; padding: 9px 10px; border: 1px solid #B9DFF2; border-radius: 12px; background: #F0FAFF; color: #4A6D81; font-size: 11.5px; line-height: 1.4; }
-        .mamas-task-confirm > div:last-child { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-        .mamas-task-confirm button { min-height: 31px; padding: 6px 8px; border: 1px solid #A9D1E9; border-radius: 10px; background: white; color: #33779C; font-size: 11px; font-weight: 900; cursor: pointer; }
-        .mamas-task-confirm button:first-child { border-color: #7ACAA7; background: #E8FFF3; color: #277858; }
-        .mamas-task-checkin { width: 100%; min-height: 35px; margin-top: 8px; padding: 7px 9px; border: 1px solid #D6B9E5; border-radius: 11px; background: #FFFFFFC9; color: #80548E; font-size: 11.5px; font-weight: 900; cursor: pointer; }
-        .mamas-task-checkin:disabled { opacity: .62; cursor: default; }
-        .mamas-reset { margin-top: 7px; padding: 0; border: 0; background: transparent; color: #8D4FA2; font-size: 10.5px; font-weight: 900; text-decoration: underline; cursor: pointer; }
         @keyframes nurseryMobileSway {
           0%, 100% { transform: rotate(-3deg); }
           50% { transform: rotate(3deg); }
@@ -8165,12 +8067,6 @@ function GlowUpTracker() {
             {badgeCelebration.intro} {badgeCelebration.badges.map((item) => `${item.badge} ${item.name}`).join(", ")}
           </span>
           <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
-        </div>
-      )}
-      {autoPopupToShow === "guardian_surprise" && guardianSurprise && (
-        <div id="pl-guardian-unlock" className="pl-badge-toast" role="status" style={{ position: "fixed", left: "50%", bottom: "calc(68px + var(--pl-safe-bottom,0px))", transform: "translateX(-50%)", zIndex: 101, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#3B2E46", color: "white", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", maxWidth: "92vw" }}>
-          <span style={{ fontSize: 12.5 }}>{guardianSurprise.text}</span>
-          <button type="button" onClick={() => setGuardianSurprise(null)} aria-label="Dismiss reward celebration" style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
     <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>

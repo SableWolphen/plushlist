@@ -1,5 +1,5 @@
 import { QuickCapture } from "./quick-capture.jsx";
-import { useGuardianState } from "./plush-guardian.jsx";
+import { useGuardianState } from "../hooks/use-companion-state.js";
 import { ThemeScene, ThemeWorldContext, DesignIcon } from "./theme-world.jsx";
 import { buildCozyDayPlan, weeklyCozyStory } from "../cozy-day-plan.mjs";
 import { isWeeklyStoryDay } from "../daily-return.mjs";

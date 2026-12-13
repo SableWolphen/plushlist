@@ -45,7 +45,6 @@ const requiredRegressionMarkers = [
   'if (/^mornings?$/.test(words)) return { key: "morning", label: "☀️ Mornings" };',
   'Your habit progress and earned rewards live here in PlushGrowth.',
   'Close habit tools',
-  '<HabitCoach {...props}>',
   'WEEKDAY_PRESET_IDS,\n  WEEKEND_PRESET_IDS,\n} = window.PlushLifeSchedule;',
   'const [onboardingMode, setOnboardingMode] = useState("cozy");',
   'onboardingMode === "supporter"',

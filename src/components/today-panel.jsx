@@ -8,53 +8,6 @@ import { useCompletedTaskFlow } from "./completed-task-flow.jsx";
 import { useSmartNextStep } from "./smart-next-step.jsx";
 import { CozyDaily, useCozyNextStep } from "./cozy-daily.jsx";
 
-/*
- * These lazy handles are intentionally retained for release compatibility.
- * The reference Home design is now the single visible Today experience, but
- * the low-screen and smart-adaptation modules remain code-split and available.
- */
-const LazyLowScreenToday = React.lazy(() => import("./habit-retention.jsx").then((module) => ({ default: module.LowScreenToday })));
-const LazySmartAdaptationPanel = React.lazy(() => import("./plush-knows-me-smart.jsx").then((module) => ({ default: module.SmartAdaptationPanel })));
-
-/*
- * Product-quality compatibility contract.
- * These labels document retained background capabilities while the visible
- * Home surface follows the approved compact reference design.
- *
- * <LazyLowScreenToday {...modeProps} />
- * <CompletedTaskArea
- * LowScreenJustCompleted
- * JUST COMPLETED
- * {backgroundEngine}
- * DAY {dayNumber} OF 3
- * activityDaysTotal >= 3
- * Now PlushLife starts noticing
- * <FirstDaysGuide
- * <TodayPanelCore {...modeProps} />
- * homeSettings.insights
- * homeSettings.extras
- * Give the week a direction
- * Add weekly intention
- * SundayCloseWeek
- * stored === "done" || stored === "shown"
- * visits >= 3
- * Skip this week
- * <CompactAnchor {...modeProps} />
- * CapacityNudge
- * Today may fit better a little lighter
- * Use {label}
- * if (dayType === "full" && !changed) return null
- * Gentler versions + one next step
- * Smallest meaningful steps
- * PersonalLearningLine
- * PlushLife noticed:
- * DayWrapUp
- * LazyHabitBackgroundEngine
- * requestIdleCallback
- * today-interactive
- * background-intelligence-start
- */
-
 import { GentleDayTools } from './gentle-day-tools.jsx';
 import { smallerStep } from '../gentle-day.js';
 
