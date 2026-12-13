@@ -30,7 +30,8 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
   };
 
   initializeNativeFeature(function () {
-  if (Plugins.SystemBars) Plugins.StatusBar.setStyle({ style: "LIGHT" }).catch(function () {});
+  // Dark icons on the light status bar. Capacitor 8 calls this plugin SystemBars.
+  if (Plugins.SystemBars) Plugins.SystemBars.setStyle({ style: "LIGHT" }).catch(function () {});
   });
 
   initializeNativeFeature(function () {
@@ -322,7 +323,7 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
         var pending = await LocalNotifications.getPending();
         var old = (pending.notifications || []).filter(function (item) {
           if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
-          return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care");
+          return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder");
         });
         if (old.length) await LocalNotifications.cancel({ notifications: old.map(function (item) { return { id: item.id }; }) });
         if (!options || !options.enabled) return;
@@ -503,6 +504,25 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             });
           }
         }
+        // Reminders from the calendar: bills, appointments and other dated
+        // things. Quiet hours apply; rest days don't, because a bill is still
+        // due on a rest day.
+        (Array.isArray(options.calendarReminders) ? options.calendarReminders : []).slice(0, 30).forEach(function (reminder) {
+          if (!reminder || !reminder.key) return;
+          var at = new Date(reminder.at);
+          if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now() || isQuietAt(at)) return;
+          notifications.push({
+            id: window.PlushLifeCare.notificationId("calendar-" + reminder.key),
+            title: options.discreet ? "A gentle PlushLife reminder" : "Reminder: " + String(reminder.title || "").slice(0, 80),
+            body: options.discreet
+              ? "You have something on your PlushLife calendar."
+              : (reminder.timed ? "It's on your calendar for now." : "It's on your calendar for today."),
+            schedule: { at: at, allowWhileIdle: true },
+            channelId: reminderChannelId,
+            autoCancel: true,
+            extra: { plushlifeKind: "calendar-reminder", calendarKey: reminder.key },
+          });
+        });
         if (notifications.length) await LocalNotifications.schedule({ notifications: notifications });
       },
       snoozeTask: function (options) {

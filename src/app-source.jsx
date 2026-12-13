@@ -5,12 +5,14 @@ import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-gu
 import { guardianMode } from "./guardian-mode.mjs";
 import { awardEligibleRewards, autoGuardianGifts, trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
+import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
 import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
 import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, acknowledgeThemeSelection, restoreThemePreferences } from "./theme-selection-storage.mjs";
 import { PlushGuardianHost } from "./components/plush-guardian.jsx";
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
 import { createStartupClient } from "./startup-client.js";
+import { tickSaveOutcome } from "./progress-save-result.mjs";
 import { canApplyRemoteProgress, pendingProgressForDate, latestProgressReplay, replayToQueueItems } from "./progress-intent-guard.mjs";
 import { suggestionTaskKey } from "./guardian-action-selection.mjs";
 import { useJournalPresentation } from "./hooks/use-journal-presentation.js";
@@ -5287,8 +5289,10 @@ function GlowUpTracker() {
         completed_keys: completedKeys,
         updated_at: writtenAt,
       }, { onConflict: "user_id,progress_date" }),
-    ])).then(([legacyResult, dailyResult]) => {
-        if (legacyResult.error || dailyResult.error) {
+    ])).then((results) => {
+        const outcome = tickSaveOutcome(results);
+        if (outcome.legacyFailed && !outcome.failed) console.warn("PlushLife: the older per-task progress row did not save; today's tick is kept.");
+        if (outcome.failed) {
           if (!navigator.onLine) {
             pendingQueueRef.current.push({ progressDate: period.date, completedKeys, taskKey: key, completed: next });
             try { window.localStorage.setItem(`plushlist-pending-${user.id}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {}
@@ -5511,6 +5515,13 @@ function GlowUpTracker() {
   // Set from todayIsComplete further down; kept in state so this reminder sync
   // can depend on it without reading a value declared later in render.
   const [remindersTodayComplete, setRemindersTodayComplete] = useState(false);
+  // Bumped when the reminders calendar changes, so its notifications follow.
+  const [calendarReminderRevision, setCalendarReminderRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setCalendarReminderRevision((value) => value + 1);
+    window.addEventListener("plushlife:calendar-changed", refresh);
+    return () => window.removeEventListener("plushlife:calendar-changed", refresh);
+  }, []);
   useEffect(() => {
     if (!window.PlushLifeNativeNotifications) return;
     if (!user) {
@@ -5568,8 +5579,14 @@ function GlowUpTracker() {
       tomorrowNudges: automaticGuardian && virtualGuardian.tomorrowNudges,
       tomorrowReminderTime: virtualGuardian.tomorrowReminderTime,
       tomorrowTasksCount,
+      calendarReminders: (() => {
+        try {
+          const calendar = readCalendarForAccount(window.localStorage, user.id);
+          return calendarReminderPlan(calendar.items, calendar.done, new Date());
+        } catch (_error) { return []; }
+      })(),
     }).catch(() => {});
-  }, [user?.id, supportLinksLoadedFor, JSON.stringify(supportLinks.map((link) => [link.owner_user_id, link.active, link.accepted_at])), guardianReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(done), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
+  }, [user?.id, calendarReminderRevision, supportLinksLoadedFor, JSON.stringify(supportLinks.map((link) => [link.owner_user_id, link.active, link.accepted_at])), guardianReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(done), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
   const doneCount = rows.filter((r) => viewDone[r.key]).length;
   const requiredRows = rows.filter((row) => !row.isBonus);
   const optionalRows = rows.filter((row) => row.isBonus);
