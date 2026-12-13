@@ -2,24 +2,39 @@ export const PLUSH_GOLD_ACCESS_MODE = "free_preview";
 export const PLUSH_GOLD_BILLING_ENABLED = false;
 
 // tier "plus": part of PlushLife Plus once buying is switched on.
-// tier "free": stays free for everyone, always. Guardian help, comeback help
-// after a slip and history protection are support, so they are never sold.
+// tier "free": stays free for everyone, always.
+// Owner decision (Dec 13, 2026): Plus is extra themes, deeper Progress
+// insights and Guardian extras. Everyday care (tasks, smart next step,
+// coaching, reminders, planning, guided paths) stays free. Guardian help,
+// comeback help after a slip and history protection are support, so they are
+// never sold.
 export const PLUSH_GOLD_FEATURES = Object.freeze({
-  advanced_growth_insights: { label: "Advanced PlushGrowth insights", status: "available", tier: "plus" },
-  smart_next_step: { label: "Smarter Next Step", status: "available", tier: "plus" },
-  adaptive_habit_coaching: { label: "Adaptive habit coaching", status: "available", tier: "plus" },
-  advanced_reminders: { label: "Advanced reminder intelligence", status: "available", tier: "plus" },
-  habit_experiments: { label: "Habit experiments", status: "available", tier: "plus" },
-  recovery_intelligence: { label: "Recovery & comeback intelligence", status: "available", tier: "free" },
-  expanded_growth_history: { label: "Expanded PlushGrowth history", status: "available", tier: "plus" },
-  guided_gold_paths: { label: "Gold guided PlushPaths", status: "available", tier: "plus" },
-  multiple_focus_habits: { label: "Multiple Focus Habits / focus cycles", status: "reserved", tier: "plus" },
-  advanced_planning: { label: "Advanced planning", status: "available", tier: "plus" },
-  guardian_together: { label: "Do It Together with a Guardian", status: "available", tier: "free" },
+  advanced_growth_insights: { label: "Deeper Progress insights", status: "available", tier: "plus" },
+  expanded_growth_history: { label: "Longer Progress history", status: "available", tier: "plus" },
+  gold_reports: { label: "Plus reports", status: "reserved", tier: "plus" },
+  extra_themes: { label: "Extra themes", status: "available", tier: "plus" },
+  guardian_extras: { label: "Guardian extras", status: "reserved", tier: "plus" },
   advanced_personalization: { label: "Advanced personalization controls", status: "reserved", tier: "plus" },
+  smart_next_step: { label: "Smarter Next Step", status: "available", tier: "free" },
+  adaptive_habit_coaching: { label: "Adaptive habit coaching", status: "available", tier: "free" },
+  advanced_reminders: { label: "Advanced reminder intelligence", status: "available", tier: "free" },
+  habit_experiments: { label: "Habit experiments", status: "available", tier: "free" },
+  guided_gold_paths: { label: "Guided PlushPaths", status: "available", tier: "free" },
+  multiple_focus_habits: { label: "Multiple Focus Habits / focus cycles", status: "reserved", tier: "free" },
+  advanced_planning: { label: "Advanced planning", status: "available", tier: "free" },
+  recovery_intelligence: { label: "Recovery & comeback intelligence", status: "available", tier: "free" },
+  guardian_together: { label: "Do It Together with a Guardian", status: "available", tier: "free" },
   priority_history_protection: { label: "Enhanced sync & history protection", status: "available", tier: "free" },
-  gold_reports: { label: "Gold reports", status: "reserved", tier: "plus" },
 });
+
+// Themes that come with PlushLife Plus (the December 2026 worlds). Every
+// other theme, Dino and Baby Mode stay free. Someone already using one of
+// these keeps it: founding members keep Plus.
+export const PLUS_THEME_IDS = Object.freeze(["ocean", "autumn", "snow", "galaxy", "lemonade"]);
+
+export function isPlusTheme(themeId) {
+  return PLUS_THEME_IDS.includes(themeId);
+}
 
 // Accounts created before this moment are founding members and keep Plus free.
 // Set it to the launch time (ISO string) in the same change that switches
