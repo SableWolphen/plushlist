@@ -106,7 +106,8 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             caretaker={supportViewMode === "caretaker"}
             onSupport={() => { setSupportAction("note"); setGuardianArea("support"); }}
             onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea(supportViewMode === "caretaker" ? "rewards" : "support"); }}
-            connected={mode === "person"}/>
+            connected={mode === "person"}
+            quote={mode === "person" && supportViewMode === "mine" && supportOwnerId === user?.id ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a,b)=>String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}/>
           {canUseCaretakerDashboard && (
             <div className="pl-guardian-person-switcher" role="group" aria-label="Guardian views">
               <button type="button" aria-pressed={supportViewMode === "mine"} onClick={() => { setSupportViewMode("mine"); loadSupportOwner(user?.id); }}>🧸 My Support</button>
