@@ -6721,7 +6721,7 @@ function GlowUpTracker() {
   // User-opened check-ins come first, then the welcome-week and day moments,
   // then small toasts. Toasts also wait while a task editor, delete prompt
   // or Undo bar is on screen so they never cover it.
-  const popupBlockingModalOpen = !!(editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen);
+  const popupBlockingModalOpen = !!(editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen || manageSchedule);
   const autoPopupToShow = (() => {
     if (onboardingStep > 0) return "onboarding";
     if (checkInPopupOpen) return "check_in";

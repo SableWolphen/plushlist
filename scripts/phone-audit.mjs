@@ -176,7 +176,7 @@ function inspect(dark = false) {
   // The same words twice in a row, like "Remind me at Remind me at".
   for (const el of document.querySelectorAll("label, button, [role=button], h1, h2, h3, p")) {
     if (!visible(el)) continue;
-    const t = el.innerText.replace(/\s+/g, " ").trim();
+    const t = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
     const m = t.match(/^(.{6,40}?) \1\b/);
     if (m) found.push({ kind: "repeated words", where: describe(el), detail: t.slice(0, 80) });
   }
