@@ -1,12 +1,18 @@
 import { gentleBriefing, parseSpokenReminder } from "../gentle-everyday-assistant.mjs";
 import { calendarOccurrences, importantUpcoming, occurrenceKey, brainDumpLines, GENTLE_TEMPLATES, alreadyListed, moveReminders } from "../gentle-calendar.mjs";
+import { calendarStorageKey } from "../calendar-notifications.mjs";
 import { normalizePending, isDirty, markPending, clearPending, changedSince, pendingFromUntrackedCopy, mergeCalendarState } from "../gentle-calendar-sync.mjs";
 
 // Per-account device storage. Legacy unscoped keys are deliberately not imported:
  // their owner cannot be established safely on shared devices.
-const keyFor = (userId,part) => `plushlife:gentle-calendar:v2:${userId}:${part}`;
+const keyFor = calendarStorageKey;
 function readScope(userId,part,fallback) { if (!userId) return fallback; try { const v=JSON.parse(localStorage.getItem(keyFor(userId,part))||"null"); return v!==null && typeof v==="object" && Array.isArray(v)===Array.isArray(fallback) ? v : fallback; } catch { return fallback; } }
-function writeScope(userId,part,value) { if (!userId) throw Error("Sign in before changing calendar data."); localStorage.setItem(keyFor(userId,part),JSON.stringify(value)); }
+function writeScope(userId,part,value) {
+  if (!userId) throw Error("Sign in before changing calendar data.");
+  localStorage.setItem(keyFor(userId,part),JSON.stringify(value));
+  // Lets the app reschedule calendar notifications after any change.
+  if (part!=="pending") { try { window.dispatchEvent(new CustomEvent("plushlife:calendar-changed")); } catch {} }
+}
 const isoDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 function shift(date, days) { const copy = new Date(date+"T12:00:00"); copy.setDate(copy.getDate()+days); return isoDate(copy); }
 const isValidDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value||"")) && !Number.isNaN(new Date(value+"T12:00:00").getTime());
@@ -187,7 +193,7 @@ export function GentleCalendar({ userId, client }) {
     const entry = { id: editingId || String(Date.now())+"-"+Math.random().toString(36).slice(2,7),title:title.trim().slice(0,120),date:entryDate,repeat,time,category,important,updatedAt:new Date().toISOString() };
     if (alreadyListed(items,entry,{ignoreId:editingId})) { setNotice(entry.title+" is already on your calendar for that day."); return; }
     const next = editingId ? items.map(item=>item.id===editingId?entry:item) : [...items,entry];
-    try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setEditDate(""); setNotice("Saved on this device. No notification has been scheduled."); }
+    try { writeScope(userId,"items",next); setItems(next);itemsRef.current=next; syncState(next,doneRef.current); setTitle(""); setEditingId(null); setEditDate(""); setNotice(entry.time || entry.important || entry.category==="bill" ? "Saved. You'll get a notification for it when PlushLife reminders are on." : "Saved. Add a time to get a notification for it."); }
     catch { setNotice("This device could not save the reminder."); }
   };
   const edit = item => { setEditingId(item.id);setEditDate(item.date);setTitle(item.title);pickDate(item.date);setRepeat(item.repeat);setTime(item.time||"");setCategory(item.category||"life");setImportant(Boolean(item.important));setNotice("Editing this series. Save to keep your changes."); };
@@ -212,7 +218,7 @@ export function GentleCalendar({ userId, client }) {
     <strong style={{fontSize:17}}>📅 Reminders calendar</strong>
     <div role="status" className="schedule-helper">{cloudStatus}</div>
     {cloudStatus.includes("retry") && <button type="button" className="schedule-btn add" onClick={retrySync}>Retry account sync</button>}
-    <div className="schedule-helper">Keep track of bills, appointments and little routines. Reminders are kept private to your signed-in account. Device copies work offline; notifications are not yet enabled.</div>
+    <div className="schedule-helper">Keep track of bills, appointments and little routines. Reminders are kept private to your signed-in account. Device copies work offline. A reminder with a time sends a notification then, and an important one or a bill with no time sends one at 9 AM, when PlushLife reminders are on.</div>
     <div style={{borderRadius:12,padding:12,background:"var(--pl-theme-surface-2,#f7f0fa)",display:"grid",gap:6}} aria-label="Daily gentle briefing">
       <strong>{briefing.title} 🧸</strong>
       <div className="schedule-helper">{briefing.message}</div>
