@@ -4,7 +4,7 @@ export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["che
 // The main Guardian rows open the same workspace pages as the tabs.
 export const GUARDIAN_HOME_ROWS = [["tasks","Shared tasks","Your routines together","tasks"],["reference","Shared notebook","Notes and memories","book"],["checkins","Feelings","Share how you’re doing","heart"],["agreement","Agreements","Boundaries and preferences","shield"]];
 
-export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, quote, onConversation }) {
+export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected }) {
   if (caretaker) {
     const carePages = ["care","checkins","behavior","reference","together"];
     const current = carePages.includes(area) ? "care" : area === "support" ? "home" : area;
@@ -44,11 +44,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     {header}
     {area !== "home" && tabs}
     {area === "home" && <>
-      {!caretaker && typeof onConversation === "function" && <section className="pl-mockup-companion" aria-label="Your companion">
-        <div className="pl-mockup-companion-head"><span className="pl-mockup-companion-icon" aria-hidden="true"><DesignIcon name="companion"/></span><div><h2>Your companion</h2><p>Support, encouragement and care</p></div></div>
-        <blockquote>{quote || "Remember to be kind to yourself today. ♡"}</blockquote>
-        <button type="button" onClick={onConversation}>Open conversation</button>
-      </section>}
+      {connected === false && <section className="pl-design-card"><h2>Invite your Guardian</h2><p>Connect with someone you trust, or keep using PlushLife on your own.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("overview")}>Invite your Guardian</button></section>}
       <nav className="pl-mockup-guardian-rows" aria-label="Your shared spaces">
         {GUARDIAN_HOME_ROWS.map(([id,title,subtitle,icon])=><button key={id} type="button" onClick={()=>onSelect(id)}><DesignIcon name={icon}/><span><strong>{title}</strong><small>{subtitle}</small></span><DesignIcon name="chevron" className="pl-mockup-chevron"/></button>)}
       </nav>
