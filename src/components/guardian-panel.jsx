@@ -107,7 +107,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             relationshipLabel={supportViewMode === "caretaker" ? `Supporting ${selectedSupportName || "your trusted person"}` : mode === "person" ? `You & ${guardianDisplayName}` : "You don't need a Guardian to use PlushLife. Your space. Your pace."}
             caretaker={supportViewMode === "caretaker"}
             onSupport={() => { setSupportAction("note"); setGuardianArea("support"); }}
-            onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea("support"); }}
+            onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea(supportViewMode === "caretaker" ? "rewards" : "support"); }}
             quote={supportViewMode === "mine" && supportOwnerId === user?.id && activePeople.length > 0 ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}
             onConversation={() => openPlushGuardian("guardian")}/>
           {canUseCaretakerDashboard && (
@@ -117,6 +117,15 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             </div>
           )}
             {supportMessage && <div role="status" style={{ marginTop: 10, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>{supportMessage}</div>}
+          {supportViewMode === "caretaker" && guardianArea === "home" && <section className="pl-design-card" aria-label="Today's shared progress">
+            <h2>Today at a glance</h2>
+            {isSupportAdult && activeSupportLink?.active && activeSupportLink?.accepted_at ? <>
+              {canViewSupportProgress && supportProgressReady && !supportProgressLoading ? <p><strong>{supportDailyEssentialCompleted ?? 0}/{supportDailyEssentialCount ?? supportDailyEssentialKeys?.length ?? 0}</strong> shared daily essentials completed</p> : <p>{canViewSupportProgress ? "Progress is not available yet." : "Progress is not shared."}</p>}
+              {canViewSupportMood && <p>{supportMoodSummary?.mood ? "Shared mood: " + supportMoodSummary.mood : "No mood shared today."}</p>}
+              <button type="button" className="pl-calm-primary" onClick={()=>setGuardianArea("support")}>View shared updates and requests</button>
+            </> : <p>Select an active Guardian connection to view shared updates.</p>}
+          </section>}
+          {supportViewMode === "caretaker" && guardianArea === "tasks" && !!activeSupportLink?.can_suggest_tasks && <button type="button" className="pl-calm-primary" onClick={()=>{setSupportAction("task");setGuardianArea("support");}}>Suggest a task</button>}
           {["home","tasks","checkins","behavior","reference","agreement"].includes(guardianArea) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
             <LazyGuardianAgreements embedded area={({home:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
           </React.Suspense>}
@@ -235,7 +244,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             loadSupportData={loadSupportData}
             loadSupportOwner={loadSupportOwner}
           /></React.Suspense>}
-          {guardianArea === "support" && <div className="pl-guardian-support-card" style={{ marginBottom: 18, padding: 18, borderRadius: 20, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 24px rgba(92,57,108,0.07)" }}>
+          {["support","rewards"].includes(guardianArea) && <div className="pl-guardian-support-card" style={{ marginBottom: 18, padding: 18, borderRadius: 20, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 24px rgba(92,57,108,0.07)" }}>
             {supportViewMode === "caretaker" && guardianSupportRequests.filter((request) => request.owner_user_id === supportOwnerId && request.status !== "resolved" && request.status !== "cancelled").length > 0 && (
               <div style={{ marginBottom: 14, padding: 13, borderRadius: 13, background: "var(--pl-theme-surface,#FFF9FD)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>♥ SUPPORT REQUESTS</div>
