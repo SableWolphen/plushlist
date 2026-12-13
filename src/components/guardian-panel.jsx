@@ -16,8 +16,7 @@ const LazyGuardianAgreements = React.lazy(() => import("./guardian-agreements.js
 // as a window global.
 import { ToolPanel } from "./shared.jsx";
 import { resolveSupportAction } from "../guardian-action-selection.mjs";
-import { openPlushGuardian, useGuardianState } from "./plush-guardian.jsx";
-import { guardianMode, guardianTypeLabel, guardianPersonName, guardianBotDisplayName } from "../guardian-mode.mjs";
+import { guardianMode, guardianTypeLabel, guardianPersonName } from "../guardian-mode.mjs";
 
 export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwnGuardian, supportViewMode, setSupportViewMode, isSupportAdult, selectedSupportName, guardianSupportRequests, supportOwnerId, updateGuardianSupportRequest, pendingSupportInvites, supportPeople, acceptSupportInvitation, declineSupportInvitation, canUseCaretakerDashboard, invitedSupportLinks, loadSupportOwner, loadSupportData, user, supportAchievements, period, ownerIsRestingToday, restDatesSet, todayRequiredDone, supportProgress, activeSupportLink, canViewSupportProgress, canViewSupportTasks, canViewSupportSchedule, canViewSupportMood, supportTrackerTasks = [], supportSchedules = [], supportScheduleExceptions = [], supportMoodSummary, supportProgressView, setSupportProgressView, supportTodayDayLabel, supportProgressReady = true, supportProgressLoading = false, supportDailyEssentialCount, supportScheduledTodayCount, displayedSupportPercent, displayedSupportCompleted, displayedSupportPossible, supportDailyEssentialCompleted, supportDailyEssentialKeys, supportScheduledTodayCompleted, supportScheduledTodayKeys, canSendSupportNotes, newNote, setNewNote, addSupportNote, suggestComfortTool, canAddSupportRewards, rewardTitle, setRewardTitle, rewardDetails, setRewardDetails, rewardTarget, setRewardTarget, rewardTargetPeriod, setRewardTargetPeriod, rewardApprovalRequired, setRewardApprovalRequired, addSupportReward, suggestedTask, setSuggestedTask, suggestedTaskDay, setSuggestedTaskDay, submitTaskSuggestion, inviteEmail, setInviteEmail, inviteSupportAdult, GUARDIAN_ROLE_PRESETS, guardianRolePreset, setGuardianRolePreset, ownedSupportLinks, supportRelationships, setSupportAdultActive, removeSupportAdult, updateCaretakerPermission, updateCareAgreement, supportRequestGuardian, setSupportRequestGuardian, supportRequestType, setSupportRequestType, supportRequestText, setSupportRequestText, sendGuardianSupportRequest, taskSuggestions, suggestionSectionsById, setSuggestionSectionsById, taskSectionsForDay, decideTaskSuggestion, supportMessage, supportRewards, supportWeeklyPercent, supportPercent, updateRewardStatus, supportNotes, setComfortToolOpen, deleteSupportNote, onOpenSettings, guardianLinksReady = false, onRetryGuardian, onOpenTasks }) {
   const [checkInDelay, setCheckInDelay] = React.useState("0");
@@ -40,12 +39,11 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
     }
   };
   const sendBusy = (id) => busySends.includes(id);
-  const botGuardian = useGuardianState(user?.id);
-  const mode = guardianMode(ownedSupportLinks, user?.id, guardianLinksReady ? user?.id : null, botGuardian.prefs.automaticReminders);
+  const mode = guardianMode(ownedSupportLinks, user?.id, guardianLinksReady ? user?.id : null);
   const activePeople = (ownedSupportLinks || []).filter(link => link.active && !!link.accepted_at);
   const guardianDisplayName = mode === "person"
     ? guardianPersonName(activePeople[0]) + (activePeople.length > 1 ? ` +${activePeople.length - 1}` : "")
-    : guardianBotDisplayName(botGuardian.prefs);
+    : "No Guardian connected";
   const availableSupportActions = [
     ["note", "💌", "Note", canSendSupportNotes],
     ["reward", "🎁", "Reward", canAddSupportRewards],
@@ -108,8 +106,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             caretaker={supportViewMode === "caretaker"}
             onSupport={() => { setSupportAction("note"); setGuardianArea("support"); }}
             onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea(supportViewMode === "caretaker" ? "rewards" : "support"); }}
-            quote={supportViewMode === "mine" && supportOwnerId === user?.id && activePeople.length > 0 ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}
-            onConversation={() => openPlushGuardian("guardian")}/>
+            connected={mode === "person"}/>
           {canUseCaretakerDashboard && (
             <div className="pl-guardian-person-switcher" role="group" aria-label="Guardian views">
               <button type="button" aria-pressed={supportViewMode === "mine"} onClick={() => { setSupportViewMode("mine"); loadSupportOwner(user?.id); }}>🧸 My Support</button>
