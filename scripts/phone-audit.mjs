@@ -176,7 +176,7 @@ function inspect(dark = false) {
   // The same words twice in a row, like "Remind me at Remind me at".
   for (const el of document.querySelectorAll("label, button, [role=button], h1, h2, h3, p")) {
     if (!visible(el)) continue;
-    const t = el.innerText.replace(/\s+/g, " ").trim();
+    const t = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
     const m = t.match(/^(.{6,40}?) \1\b/);
     if (m) found.push({ kind: "repeated words", where: describe(el), detail: t.slice(0, 80) });
   }
@@ -295,7 +295,9 @@ async function sweepButtons(browser, base, look, phone, page) {
   const labels = await tab.evaluate((skip) => {
     const re = new RegExp(skip, "i");
     const nav = document.querySelector('nav[aria-label="Main navigation"]');
-    return [...document.querySelectorAll('button, [role="button"]')]
+    // Deep links can open Tasks over Today. Only the active dialog can receive taps.
+    const scope = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter(el=>el.getClientRects().length).at(-1) || document;
+    return [...scope.querySelectorAll('button, [role="button"]')]
       .filter((el) => el.offsetParent !== null && !el.disabled && !(nav && nav.contains(el)))
       .map((el) => (el.getAttribute("aria-label") || el.innerText || "").replace(/\s+/g, " ").trim())
       .filter((label) => label && !re.test(label));
@@ -307,12 +309,18 @@ async function sweepButtons(browser, base, look, phone, page) {
     const { context: c, tab: t, errors } = await openScreen(browser, base, look, phone, page);
     const before = errors.length;
     try {
-      const target = t.locator('button:visible, [role="button"]:visible').filter({ hasText: label }).first();
-      const byName = t.locator(`button[aria-label="${label.replace(/[\\"]/g, "\\$&")}"]:visible`).first();
+      const dialog = t.locator('[role="dialog"][aria-modal="true"]:visible').last();
+      const scope = await dialog.count() ? dialog : t;
+      const target = scope.locator('button:visible, [role="button"]:visible').filter({ hasText: label }).first();
+      const byName = scope.locator(`button[aria-label="${label.replace(/[\\"]/g, "\\$&")}"]:visible`).first();
       const button = (await byName.count()) ? byName : target;
       if (!(await button.count())) { await c.close(); continue; }
       await button.click({ timeout: 5000 });
       await t.waitForTimeout(1200);
+      if (page.name === "plan-list" && /^close/i.test(label)) {
+        await dialog.waitFor({state:"hidden",timeout:5000});
+        await t.getByRole("button",{name:"Open your plush room"}).click({trial:true,timeout:5000});
+      }
       if (await t.getByText("Something went a little sideways").count()) errors.push("crash screen shown");
       const overflow = await t.evaluate(() => (document.scrollingElement?.scrollWidth || 0) - document.documentElement.clientWidth);
       if (overflow > 1) errors.push(`page slides sideways by ${overflow}px after the press`);
