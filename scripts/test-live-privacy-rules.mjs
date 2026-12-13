@@ -62,7 +62,7 @@ try {
     create table public.caregiver_links(
       id uuid primary key default gen_random_uuid(), owner_user_id uuid not null references auth.users(id),
       caregiver_email text not null, active boolean not null default true, accepted_at timestamptz,
-      can_suggest_tasks boolean not null default false);
+      can_suggest_tasks boolean not null default false, can_view_progress boolean not null default false);
     create table public.task_suggestions(id uuid primary key default gen_random_uuid(), owner_user_id uuid not null references auth.users(id), caregiver_user_id uuid not null references auth.users(id), task text not null, status text not null default 'new');
     grant select, insert, update, delete on all tables in schema public to authenticated, anon;
   `);
@@ -77,8 +77,13 @@ try {
   check(await countRules(), rulesAfterFirstRun, "a second run changes nothing");
   const rlsOff = await rows("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity");
   check(rlsOff, [], "row level security is on for every table");
-  // The read rule for suggestions is already in the repository (and live);
-  // added here so the update and delete checks below see the rows.
+  // The read rules for habit progress and suggestions are already in the
+  // repository (and live); added here, as they are live, so the checks below
+  // see the rows.
+  await db.exec(`create policy "Owners and permitted caretakers read tracker progress" on public.tracker_progress for select to authenticated
+    using ((select auth.uid()) = user_id or exists (select 1 from public.caregiver_links link
+      where link.owner_user_id = tracker_progress.user_id and link.active and link.accepted_at is not null and link.can_view_progress
+        and lower(link.caregiver_email) = lower(coalesce((select auth.jwt()) ->> 'email', ''))))`);
   await db.exec(`create policy "Owners and suggesting caretakers read suggestions" on public.task_suggestions for select to authenticated
     using ((select auth.uid()) = owner_user_id or ((select auth.uid()) = caregiver_user_id and exists (select 1 from public.caregiver_links link
       where link.owner_user_id = task_suggestions.owner_user_id and link.active and link.accepted_at is not null
