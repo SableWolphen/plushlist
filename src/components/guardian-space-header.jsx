@@ -11,7 +11,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     const items = [["home","Overview"],["tasks","Tasks"],["rewards","Rewards"],["care","Care"]];
     const rows = [["checkins","Mood check-ins","See shared feelings and check in together","heart"],["reference","Care Notebook","Shared notes and preferences","book"],["behavior","Reflections","Optional, agreed feedback","tasks"],["together","Together space","Spend a little time together","guardian"]];
     return <>
-      <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Human Guardian">
+      <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
         <div><span className="pl-calm-eyebrow">A little care, together</span><h1>Guardian</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
         <button type="button" className="pl-calm-sharing-link" onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>Settings</button>
       </header>
