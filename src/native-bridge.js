@@ -312,6 +312,9 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
       return options.openTaskKeys.indexOf(key) < 0;
     };
 
+    var REMINDER_HORIZON_DAYS = 21;
+    var REMINDER_LIMIT = 400;
+
     window.PlushLifeNativeNotifications = {
       // Removes every reminder this app has scheduled on the device.
       cancelAll: async function () {
@@ -373,7 +376,10 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
           }
         }
 
-        for (var dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+        // Three weeks ahead, so reminders keep coming when the app isn't
+        // opened for a while. Android allows an app about 500 alarms, so the
+        // soonest REMINDER_LIMIT are kept if there are more.
+        for (var dayOffset = 0; dayOffset < REMINDER_HORIZON_DAYS; dayOffset += 1) {
           var skipGeneralToday = dayOffset === 0 && todayIsComplete;
           for (var timeIndex = 0; timeIndex < times.length; timeIndex += 1) {
             var isEveningPreview = dayOffset === 0 && timeIndex === eveningPreviewIndex;
@@ -523,6 +529,8 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             extra: { plushlifeKind: "calendar-reminder", calendarKey: reminder.key },
           });
         });
+        notifications.sort(function (a, b) { return new Date(a.schedule.at).getTime() - new Date(b.schedule.at).getTime(); });
+        if (notifications.length > REMINDER_LIMIT) notifications = notifications.slice(0, REMINDER_LIMIT);
         if (notifications.length) await LocalNotifications.schedule({ notifications: notifications });
       },
       snoozeTask: function (options) {
