@@ -5,7 +5,7 @@ const settings=fs.readFileSync("src/components/plush-guardian-settings.jsx","utf
 assert.match(guardian,/aria-label="Optional human Guardian"/);
 assert.match(guardian,/You don't need a Guardian to use PlushLife/);
 assert.match(guardian,/setGuardianArea\("support"\)/);
-assert.match(guardian,/What they can see/);
+assert.match(guardian,/Manage Guardians/);
 assert.doesNotMatch(guardian,/className="pl-guardian-smart-brief"/);
 assert.match(support,/PlushLife · Everyday support/);
 assert.match(support,/PlushLife automatic support/);
