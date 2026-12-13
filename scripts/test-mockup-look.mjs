@@ -144,11 +144,10 @@ assert.deepEqual(JSON.parse(JSON.stringify(GUARDIAN_HOME_ROWS.map(([id, title]) 
 const picked = [];
 let conversations = 0;
 let guardian;
-act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", onSupport: () => {}, onRewards: () => {}, onConversation: () => { conversations += 1; } })); });
+act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {}, onConversation: () => { conversations += 1; } })); });
 const guardianText = JSON.stringify(guardian.toJSON());
-for (const words of ["My Guardian", "Your companion", "Support, encouragement and care", "Remember to be kind to yourself today. ♡", "Open conversation", "Your routines together", "Notes and memories", "Share how you’re doing", "Boundaries and preferences", "Behavior"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
-act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node) === "Open conversation")[0].props.onClick());
-assert.equal(conversations, 1, "Open conversation opens the existing companion");
+for (const words of ["My Guardian", "Your routines together", "Notes and memories", "Share how you’re doing", "Boundaries and preferences", "Behavior"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
+assert(!guardianText.includes("Open conversation"), "No virtual Guardian chat");
 for (const [, title] of GUARDIAN_HOME_ROWS) act(() => guardian.root.findAll((node) => node.type === "button" && textOf(node).startsWith(title))[0].props.onClick());
 assert.deepEqual(picked, ["tasks", "reference", "checkins", "agreement"]);
 act(() => guardian.unmount());
@@ -177,7 +176,7 @@ const quoteOf = (links) => {
   return quote;
 };
 assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: "2026-12-01" }]), "Proud of you today", "an accepted Guardian's latest note is shown");
-assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: null }]), "Remember to be kind to yourself today. ♡", "without an accepted link no Guardian note is shown");
+assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: null }]), undefined, "without an accepted link no Guardian note is shown");
 assert.equal(quoteOf([]), "Remember to be kind to yourself today. ♡");
 
 // ---------- Navigation and stylesheet ----------
