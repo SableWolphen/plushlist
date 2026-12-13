@@ -171,13 +171,14 @@ const panelProps = (links) => {
 const quoteOf = (links) => {
   let tree;
   act(() => { tree = create(React.createElement(GuardianPanel, panelProps(links))); });
-  const quote = textOf(tree.root.findByType("blockquote"));
+  const blocks = tree.root.findAllByType("blockquote");
+  const quote = blocks.length ? textOf(blocks[0]) : undefined;
   act(() => tree.unmount());
   return quote;
 };
 assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: "2026-12-01" }]), "Proud of you today", "an accepted Guardian's latest note is shown");
 assert.equal(quoteOf([{ id: "l", owner_user_id: "cozy", active: true, accepted_at: null }]), undefined, "without an accepted link no Guardian note is shown");
-assert.equal(quoteOf([]), "Remember to be kind to yourself today. ♡");
+assert.equal(quoteOf([]), undefined);
 
 // ---------- Navigation and stylesheet ----------
 const { MAIN_DESTINATIONS } = await import("../src/navigation.mjs");
