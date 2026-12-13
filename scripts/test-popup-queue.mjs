@@ -15,7 +15,7 @@ const queueStart = app.indexOf("const autoPopupToShow = (() => {");
 assert.ok(queueStart > 0, "the pop-up queue exists");
 assert.equal(app.indexOf("const autoPopupToShow", queueStart + 10), -1, "there is only one pop-up queue");
 const queue = app.slice(queueStart, app.indexOf("})();", queueStart));
-const order = ["onboarding", "check_in", "daily_journal", "weekly_kickoff", "intro_intention", "celebration", "reward_moment", "notification_nudge", "busy", "badge_toast", "guardian_surprise"];
+const order = ["onboarding", "check_in", "daily_journal", "weekly_kickoff", "intro_intention", "celebration", "reward_moment", "notification_nudge", "busy", "badge_toast"];
 let last = -1;
 for (const slot of order) {
   const at = queue.indexOf(`"${slot}"`);
@@ -31,7 +31,6 @@ assert.ok(queueStart < app.indexOf("if (syncStatus === \"loading\")"), "the queu
 
 // --- Each pop-up renders only on its turn -----------------------------------
 assert.match(app, /autoPopupToShow === "badge_toast" && badgeCelebration && \(/, "the badge toast waits its turn");
-assert.match(app, /autoPopupToShow === "guardian_surprise" && guardianSurprise && \(/, "the Guardian toast waits its turn");
 assert.match(app, /rewardMoment=\{autoPopupToShow === "reward_moment" \? rewardMoment : null\}/, "the outfit card waits its turn");
 assert.ok(app.includes('weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"}'), "Today knows when the Monday card is up");
 assert.ok(core.includes("weeklyKickoffShowing={weeklyKickoffShowing}"), "Today passes it on to the storybook");
@@ -39,11 +38,10 @@ assert.ok(core.includes("weeklyKickoffShowing={weeklyKickoffShowing}"), "Today p
 // --- Nothing is pushed straight into the page any more ----------------------
 assert.ok(!app.includes('document.createElement("div");\n    notice.id = "pl-guardian-unlock"'), "Guardian rewards no longer inject their own fixed note");
 assert.ok(!app.includes("document.body.appendChild(notice)"), "no pop-up bypasses the queue");
-assert.match(app, /setGuardianSurprise\(\(previous\) =>/, "Guardian rewards go into the queue and batch together");
+assert.ok(!app.includes("guardianSurprise"), "the retired automatic Guardian reward toast is gone");
 
 // --- Timers start when a toast is visible, and one chime per moment ---------
 assert.match(app, /if \(autoPopupToShow !== "badge_toast"\) return undefined;\s*playChimeOnce\(\);/, "the badge chime plays when the toast actually shows");
-assert.match(app, /if \(autoPopupToShow !== "guardian_surprise"\) return undefined;[\s\S]{0,120}setGuardianSurprise\(null\), 8000/, "the Guardian toast closes itself");
 assert.equal((app.match(/(?<!function )playCelebrationChime\(\)/g) || []).length, 1, "every chime goes through the one-per-moment helper");
 assert.match(app, /now - lastChimeAtRef\.current < 15000/);
 

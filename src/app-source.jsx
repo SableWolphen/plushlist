@@ -1219,7 +1219,6 @@ function GlowUpTracker() {
   const [badgeCelebration, setBadgeCelebration] = useState(null);
   // Guardian rewards earned in automatic mode. Held here so they wait their
   // turn with the other pop-ups instead of landing on top of them.
-  const [guardianSurprise, setGuardianSurprise] = useState(null);
   const lastChimeAtRef = React.useRef(0);
   // One chime per moment: a full-day celebration and a badge earned by the
   // same tap should not ring twice.
@@ -6671,7 +6670,6 @@ function GlowUpTracker() {
     if (notificationNudgeOpen) return "notification_nudge";
     if (popupBlockingModalOpen) return "busy";
     if (badgeCelebration) return "badge_toast";
-    if (guardianSurprise) return "guardian_surprise";
     return null;
   })();
 
@@ -6698,12 +6696,6 @@ function GlowUpTracker() {
     return () => window.clearTimeout(timer);
   }, [autoPopupToShow, badgeCelebration]);
 
-  useEffect(() => {
-    if (autoPopupToShow !== "guardian_surprise") return undefined;
-    const timer = window.setTimeout(() => setGuardianSurprise(null), 8000);
-    return () => window.clearTimeout(timer);
-  }, [autoPopupToShow, guardianSurprise]);
-
   // Tell the older page scripts (tap notes, the weekly look-back) what the
   // app is showing, so they wait instead of stacking on top of it.
   useEffect(() => {
@@ -6715,7 +6707,7 @@ function GlowUpTracker() {
       document.getElementById("plushlife-growth-toast")?.remove();
       document.getElementById("plushlife-mascot-reaction")?.remove();
     }
-    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast", "guardian_surprise"].includes(autoPopupToShow)) {
+    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast"].includes(autoPopupToShow)) {
       window.__plushlifeAutoPopupShownThisVisit = true;
     }
   }, [autoPopupToShow]);
@@ -8075,12 +8067,6 @@ function GlowUpTracker() {
             {badgeCelebration.intro} {badgeCelebration.badges.map((item) => `${item.badge} ${item.name}`).join(", ")}
           </span>
           <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
-        </div>
-      )}
-      {autoPopupToShow === "guardian_surprise" && guardianSurprise && (
-        <div id="pl-guardian-unlock" className="pl-badge-toast" role="status" style={{ position: "fixed", left: "50%", bottom: "calc(68px + var(--pl-safe-bottom,0px))", transform: "translateX(-50%)", zIndex: 101, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#3B2E46", color: "white", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", maxWidth: "92vw" }}>
-          <span style={{ fontSize: 12.5 }}>{guardianSurprise.text}</span>
-          <button type="button" onClick={() => setGuardianSurprise(null)} aria-label="Dismiss reward celebration" style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
     <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>
