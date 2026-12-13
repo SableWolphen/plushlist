@@ -151,14 +151,14 @@ export function FocusTimer({ userId } = {}) {
       {open && (
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Gentle timer" style={{ position: "fixed", inset: 0, zIndex: 200, display: "grid", placeItems: "center", padding: 20, boxSizing: "border-box", background: "rgba(43,29,52,.5)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}>
           <div style={{ position: "relative", width: "min(400px, 100%)", boxSizing: "border-box", maxHeight: "calc(100dvh - 40px)", overflowY: "auto", borderRadius: 24, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", boxShadow: "0 24px 70px rgba(42,26,52,.35)", padding: 24, textAlign: "center", color: "var(--pl-theme-ink,#5B4B6B)" }}>
-            <button type="button" aria-label="Close timer" onClick={close} style={{ position: "absolute", top: 10, right: 10, width: 44, height: 44, borderRadius: 999, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8B6797)", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>
-            <div style={{display:"flex",justifyContent:"center"}}><ThemeScene focus decorative /></div>
+            <button type="button" aria-label="Close timer" onClick={close} style={{ position: "absolute", top: 10, right: 10, width: 48, height: 48, borderRadius: 999, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>
+            <div style={{display:"flex",justifyContent:"center"}}><ThemeScene focus decorative mood={finished ? "happy" : "neutral"} /></div>
             {task.label&&<p style={{fontWeight:800,overflowWrap:"anywhere"}}>{task.label}</p>}
             {task.step&&<p>{task.step}</p>}
             <label style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,minHeight:44}}><input type="checkbox" checked={sound} onChange={event=>setSound(event.target.checked)}/>A soft chime when I finish</label>
             {!finished ? (
               <>
-                <div style={{ marginTop: 6, fontSize: 12, letterSpacing: ".13em", fontWeight: 950, color: "var(--pl-theme-muted,#B44CC7)" }}>A GENTLE TIMER</div>
+                <div style={{ marginTop: 6, fontSize: 12, letterSpacing: ".13em", fontWeight: 950, color: "var(--pl-theme-muted,#B44CC7)" }}>A gentle timer</div>
                 <div style={{ marginTop: 10, fontSize: 52, fontWeight: 950, color: "var(--pl-theme-ink,#3E2458)", letterSpacing: "-1px", fontVariantNumeric: "tabular-nums" }}>{formatClock(remaining)}</div>
                 <div style={{ height: 8, borderRadius: 999, background: "var(--pl-theme-surface-2,#EFE2F5)", marginTop: 10, overflow: "hidden" }}>
                   <div style={{ height: "100%", width: `${Math.min(100, Math.max(0, progress * 100))}%`, borderRadius: 999, background: "var(--pl-theme-accent)", transition: "width .5s linear" }} />
@@ -176,7 +176,7 @@ export function FocusTimer({ userId } = {}) {
                         type="button"
                         onClick={() => { setDurationMin(mins); setRemaining(mins * 60); }}
                         aria-pressed={durationMin === mins}
-                        style={{ minWidth: 56, minHeight: 44, padding: "8px 12px", borderRadius: 12, border: durationMin === mins ? "2px solid #A65DC1" : "1px solid #E4CFF0", background: durationMin === mins ? "#F2DEFA" : "white", color: durationMin === mins ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
+                        style={{ minWidth: 56, minHeight: 48, padding: "8px 12px", borderRadius: 12, border: durationMin === mins ? "2px solid var(--pl-theme-accent)" : "1px solid var(--pl-theme-line)", background: durationMin === mins ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 900, fontSize: 13, cursor: "pointer" }}
                       >
                         {mins}m
                       </button>
@@ -187,7 +187,7 @@ export function FocusTimer({ userId } = {}) {
                   {!running
                     ? <button type="button" onClick={start} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Start softly ⏱</button>
                     : <button type="button" onClick={() => stop(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>I&rsquo;m done ✓</button>}
-                  <button type="button" onClick={close} style={{ minHeight: 48, padding: "0 18px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-muted,#8B6797)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{running ? "Stop" : "Close"}</button>
+                  <button type="button" onClick={close} style={{ minHeight: 48, padding: "0 18px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{running ? "Stop" : "Close"}</button>
                 </div>
               </>
             ) : (

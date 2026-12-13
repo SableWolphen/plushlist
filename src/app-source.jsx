@@ -7691,23 +7691,23 @@ function GlowUpTracker() {
         </div>
       )}
       {editingTaskKey && editTaskDraft && (
-        <div role="dialog" aria-modal="true" aria-labelledby="edit-task-title" style={{ position: "fixed", inset: 0, zIndex: 120, display: "grid", placeItems: "center", padding: 18, background: "rgba(45,32,56,.45)", backdropFilter: "blur(4px)" }}>
-          <div style={{ width: "min(100%, 460px)", maxHeight: "calc(100dvh - 36px)", overflowY: "auto", padding: 20, borderRadius: 22, background: "#FFFDFE", border: "1px solid #E3C9EC", boxShadow: "0 24px 70px rgba(45,32,56,.25)" }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="edit-task-title" className="pl-premium-task-editor" style={{ position: "fixed", inset: 0, zIndex: 120, display: "grid", placeItems: "center", padding: 18, background: "rgba(45,32,56,.45)", backdropFilter: "blur(4px)" }}>
+          <div style={{ width: "min(100%, 460px)", maxHeight: "calc(100dvh - 36px)", boxSizing: "border-box", overflowY: "auto", padding: 20, borderRadius: 22, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)", boxShadow: "0 24px 70px rgba(45,32,56,.25)" }}>
             <PopupCloseButton label="Close task editor" onClick={() => { setEditingTaskKey(null); setEditTaskDraft(null); }} />
-            <div id="edit-task-title" style={{ fontSize: 19, fontWeight: 900, color: "#5B4B6B" }}>Edit task</div>
+            <div id="edit-task-title" style={{ fontSize: 24, fontWeight: 900, color: "var(--pl-theme-ink)" }}>Edit task</div>
 
-            <label style={{ display: "grid", gap: 4, marginTop: 12, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
-              TASK NAME
-              <input value={editTaskDraft.task} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, task: event.target.value }))} maxLength={240} aria-label="Task name" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC" }} />
+            <label style={{ display: "grid", gap: 4, marginTop: 12, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
+              Task name
+              <input value={editTaskDraft.task} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, task: event.target.value }))} maxLength={240} aria-label="Task name" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
             </label>
 
             <details className="pl-task-edit-group"><summary>Schedule & reminder</summary>
               <label>Describe a schedule · optional<input value={naturalScheduleText} onChange={event => { setNaturalScheduleText(event.target.value); setNaturalSchedulePreview(null); }} aria-label="Schedule in everyday language" placeholder="e.g. Weekdays at 8 PM"/></label>
               <button type="button" onClick={applyNaturalSchedule}>Preview schedule</button>
               {naturalSchedulePreview && <p role="status">{naturalSchedulePreview.summary}</p>}
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
-              HOW OFTEN SHOULD IT COME BACK?
-              <select value={editTaskDraft.schedule_type || "weekly"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, schedule_type: event.target.value }))} aria-label="Choose repeating schedule" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC", background: "white" }}>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
+              Repeat schedule
+              <select value={editTaskDraft.schedule_type || "weekly"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, schedule_type: event.target.value }))} aria-label="Choose repeating schedule" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
                 <option value="weekly">Every week</option>
                 <option value="range">Only between two dates</option>
                 <option value="once">Only one time</option>
@@ -7715,8 +7715,8 @@ function GlowUpTracker() {
             </label>
 
             {(editTaskDraft.schedule_type || "weekly") === "weekly" && (
-              <div style={{ padding: 9, borderRadius: 10, background: "#FAF7FC", border: "1px solid #E3C9EC", marginTop: 8 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>SPECIFIC DAYS · OPTIONAL</div>
+              <div style={{ padding: 9, borderRadius: 10, background: "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line)", marginTop: 8 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>Specific days · optional</div>
                 <div style={{ display: "flex", gap: 5, marginTop: 7 }}>
                   {[["Weekdays", WEEKDAY_PRESET_IDS], ["Weekend", WEEKEND_PRESET_IDS]].map(([presetLabel, presetDays]) => {
                     const currentDays = Array.isArray(editTaskDraft.schedule_days) ? editTaskDraft.schedule_days : [];
@@ -7731,28 +7731,28 @@ function GlowUpTracker() {
                     return <button key={item.id} type="button" aria-pressed={selected} onClick={() => setEditTaskDraft((draft) => { const days = Array.isArray(draft.schedule_days) ? draft.schedule_days : []; return { ...draft, schedule_days: selected ? days.filter((id) => id !== item.id) : [...days, item.id] }; })} style={{ minWidth: 0, padding: "7px 2px", borderRadius: 8, border: selected ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: selected ? "#F2DEFA" : "white", color: selected ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: 10, cursor: "pointer" }}>{item.label.slice(0, 3)}</button>;
                   })}
                 </div>
-                <div style={{ marginTop: 5, fontSize: 10.5, color: "#8C6B9E" }}>{(editTaskDraft.schedule_days || []).length ? "Only appears on the selected days." : `No days selected: uses "${editTaskDraft.day_id === "daily" ? "Every day" : DAYS.find((d) => d.id === editTaskDraft.day_id)?.label}".`}</div>
+                <div style={{ marginTop: 5, fontSize: 10.5, color: "var(--pl-theme-muted)" }}>{(editTaskDraft.schedule_days || []).length ? "Only appears on the selected days." : `No days selected: uses "${editTaskDraft.day_id === "daily" ? "Every day" : DAYS.find((d) => d.id === editTaskDraft.day_id)?.label}".`}</div>
               </div>
             )}
             {editTaskDraft.schedule_type === "range" && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, marginTop: 8 }}>
-                <label style={{ fontSize: 11.5, fontWeight: 800 }}>Starts<input type="date" value={editTaskDraft.start_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, start_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid #E3C9EC" }} /></label>
-                <label style={{ fontSize: 11.5, fontWeight: 800 }}>Ends<input type="date" value={editTaskDraft.end_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, end_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid #E3C9EC" }} /></label>
+                <label style={{ fontSize: 14, fontWeight: 800 }}>Starts<input type="date" value={editTaskDraft.start_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, start_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
+                <label style={{ fontSize: 14, fontWeight: 800 }}>Ends<input type="date" value={editTaskDraft.end_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, end_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
               </div>
             )}
             {editTaskDraft.schedule_type === "once" && (
-              <label style={{ display: "block", fontSize: 11.5, fontWeight: 800, marginTop: 8 }}>Task date<input type="date" value={editTaskDraft.one_time_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, one_time_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid #E3C9EC" }} /></label>
+              <label style={{ display: "block", fontSize: 14, fontWeight: 800, marginTop: 8 }}>Task date<input type="date" value={editTaskDraft.one_time_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, one_time_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
             )}
 
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
-              TASK REMINDER TIME · OPTIONAL
-              <input type="time" value={editTaskDraft.reminder_time || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, reminder_time: event.target.value }))} aria-label="Task reminder time" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC" }} />
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
+              Reminder time · optional
+              <input type="time" value={editTaskDraft.reminder_time || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, reminder_time: event.target.value }))} aria-label="Task reminder time" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
             </label>
 
 </details>
             <details className="pl-task-edit-group"><summary>List & group</summary>
             <div style={{ marginTop: 10 }}>
-              <div style={{ fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>LIST</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>LIST</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6, marginTop: 6 }}>
                 {[{ id: "daily", label: "Every day" }, ...DAYS].map((item) => {
                   const selected = editTaskDraft.day_id === item.id;
@@ -7765,23 +7765,23 @@ function GlowUpTracker() {
               </div>
             </div>
 
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
               GROUP
-              <select value={editTaskDraft.section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, section: event.target.value }))} aria-label="Choose section" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC", background: "white" }}>
+              <select value={editTaskDraft.section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, section: event.target.value }))} aria-label="Choose section" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
                 {editTaskSectionOptions.map((section) => <option key={section} value={section}>{section}</option>)}
                 {editTaskDraft.section !== "__custom__" && !editTaskSectionOptions.includes(editTaskDraft.section) && <option value={editTaskDraft.section}>{editTaskDraft.section}</option>}
                 <option value="__custom__">＋ Create a custom section…</option>
               </select>
             </label>
             {editTaskDraft.section === "__custom__" && (
-              <input value={editTaskDraft.custom_section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, custom_section: event.target.value }))} maxLength={120} aria-label="New section name" placeholder="Name your new section" style={{ width: "100%", boxSizing: "border-box", marginTop: 7, padding: 9, borderRadius: 10, border: "1px solid #E3C9EC" }} />
+              <input value={editTaskDraft.custom_section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, custom_section: event.target.value }))} maxLength={120} aria-label="New section name" placeholder="Name your new section" style={{ width: "100%", boxSizing: "border-box", marginTop: 7, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
             )}
 
 </details>
             <details className="pl-task-edit-group"><summary>Habit type & smaller steps</summary>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
-              WHAT KIND OF TASK IS THIS?
-              <select value={editTaskDraft.habit_type || "regular"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, habit_type: event.target.value }))} aria-label="Choose task kind" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC", background: "white" }}>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
+              Task type
+              <select value={editTaskDraft.habit_type || "regular"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, habit_type: event.target.value }))} aria-label="Choose task kind" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
                 <option value="regular">Regular task</option>
                 <option value="build">🌱 Build a habit</option>
                 <option value="reduce">🍂 Reduce a habit</option>
@@ -7792,9 +7792,9 @@ function GlowUpTracker() {
               <input type="checkbox" checked={!!editTaskDraft.is_bonus} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, is_bonus: event.target.checked }))} /> Optional / bonus task
             </label>
 
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>
-              WHY DOES THIS MATTER TO YOU? · OPTIONAL
-              <input value={editTaskDraft.why_note || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, why_note: event.target.value }))} maxLength={300} aria-label="Why this task matters" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid #E3C9EC" }} />
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
+              Why it matters · optional
+              <input value={editTaskDraft.why_note || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, why_note: event.target.value }))} maxLength={300} aria-label="Why this task matters" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
             </label>
 
 
@@ -7803,11 +7803,11 @@ function GlowUpTracker() {
               <label>Minutes<input type="number" min="1" max="1440" value={editTaskDraft.estimated_minutes || ""} onChange={event => setEditTaskDraft(draft => ({ ...draft, estimated_minutes: event.target.value }))} aria-label="Estimated minutes"/></label>
               <label><input type="checkbox" checked={!!editTaskDraft.essential_on_low_capacity} onChange={event => setEditTaskDraft(draft => ({ ...draft, essential_on_low_capacity: event.target.checked }))}/> Keep on Tiny and Recovery days</label>
 </details>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-              <button type="button" onClick={() => { setEditingTaskKey(null); setEditTaskDraft(null); }} style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid #D8C8E2", background: "white", color: "#76558A", fontWeight: 900 }}>Cancel</button>
-              <button type="button" onClick={saveEditedTask} style={{ padding: "8px 12px", borderRadius: 10, border: 0, background: "#A65DC1", color: "white", fontWeight: 900 }}>Save changes</button>
+            <div className="pl-task-editor-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+              <button type="button" onClick={() => { setEditingTaskKey(null); setEditTaskDraft(null); }} style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 900 }}>Cancel</button>
+              <button type="button" onClick={saveEditedTask} style={{ padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900 }}>Save changes</button>
             </div>
-            {taskMessage && <div role="status" aria-live="polite" style={{ marginTop: 10, fontSize: 12, color: "#8C6B9E" }}>{taskMessage}</div>}
+            {taskMessage && <div role="status" aria-live="polite" style={{ marginTop: 10, fontSize: 12, color: "var(--pl-theme-muted)" }}>{taskMessage}</div>}
           </div>
         </div>
       )}

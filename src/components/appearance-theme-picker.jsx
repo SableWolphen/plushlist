@@ -36,13 +36,19 @@ function BabyModeExplainer({ voice = "motherly" }) {
 
 export function AppearanceThemePicker({ preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference }) {
   const { APPEARANCE_THEMES } = window.PlushLifeContent;
+  const [previewOnly,setPreviewOnly] = React.useState(false);
+  const [pendingTheme,setPendingTheme] = React.useState(null);
   const selected = preferences.nickname_style === "baby" ? "baby" : dinoTheme ? "dino" : appearanceTheme;
   const choices = [{id:"none",label:"No theme"},{id:"dino",label:"Dino"},{id:"baby",label:preferences.baby_voice === "fatherly" ? "Daddy Mode" : "Mommy Mode"},...APPEARANCE_THEMES];
-  const choose = id => {
+  const apply = id => {
     if (id === "dino") updatePreference({ dino_theme: true, nickname_style: "warm" });
     else if (id === "baby") updatePreference({ nickname_style: "baby", dino_theme: false });
     else selectAppearanceTheme(id);
   };
+  const choose = id => previewOnly ? setPendingTheme(id) : apply(id);
+  const pendingChoice = choices.find(choice => choice.id === pendingTheme);
+  const previewWorld = pendingTheme === "baby" && preferences.dark_mode ? "baby-night" : pendingTheme;
+  const pendingPalette = (preferences.dark_mode ? DARK_THEME_PALETTES[previewWorld] : window.PlushLifeThemeCopy.worlds[previewWorld]) || {};
   return <>
     <div style={{fontSize:11.5,fontWeight:900,color:"var(--pl-theme-ink)"}}>APPEARANCE</div>
     <div role="group" aria-label="Choose light or dark appearance" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,margin:"7px 0 13px"}}>
@@ -51,15 +57,17 @@ export function AppearanceThemePicker({ preferences, appearanceTheme, selectAppe
     </div>
     <div style={{fontSize:11.5,fontWeight:900,color:"var(--pl-theme-ink)"}}>YOUR WORLD</div>
     <p style={{fontSize:12,lineHeight:1.45,color:"var(--pl-theme-muted)",margin:"5px 0 10px"}}>Choose the place around your plush. Each world has its own scenery and feeling.</p>
+    <label className="pl-theme-preview-toggle"><input type="checkbox" checked={previewOnly} onChange={event=>{setPreviewOnly(event.target.checked);setPendingTheme(null);}}/> Preview before applying</label>
+    {pendingChoice && <section className="pl-theme-pending" aria-label="Theme preview" role="region"><strong>{pendingChoice.label} preview</strong><div className="pl-theme-mini-app" aria-hidden="true" style={{background:pendingPalette.background || pendingPalette.surface2 || "var(--pl-theme-bg)",color:pendingPalette.ink || "var(--pl-theme-ink)"}}><div className="pl-theme-mini-greeting" style={{background:pendingPalette.surface2 || "var(--pl-theme-surface-2)"}}><ThemeScene world={pendingChoice.id} decorative focus/><span><b>Good morning!</b><small>One small step at a time.</small></span></div><div className="pl-theme-mini-card" style={{background:pendingPalette.surface || "var(--pl-theme-surface)"}}><b>Today</b><span>○ Drink water</span><span>○ Take a break</span><i style={{background:pendingPalette.accent || "var(--pl-theme-accent)"}}/></div><div className="pl-theme-mini-nav" style={{background:pendingPalette.surface || "var(--pl-theme-surface)"}}>Today · Plan · Care · Progress · Guardian</div></div><p>Nothing changes until you apply this theme.</p><div className="pl-theme-pending-actions"><button type="button" onClick={()=>{apply(pendingChoice.id);setPendingTheme(null);}}>Apply theme</button><button type="button" onClick={()=>setPendingTheme(null)}>Cancel preview</button></div></section>}
     <div className="pl-theme-picker" aria-label="Choose your theme">
       {choices.map(choice=>{
         const id=choice.id;
         const atmosphere=themeAtmosphere(id);
         const palette=preferences.dark_mode ? DARK_THEME_PALETTES[id === "baby" ? "baby-night" : id] : window.PlushLifeThemeCopy.worlds[id];
         const scene=id==="baby" && preferences.dark_mode ? "nursery-night" : atmosphere.scene;
-        return <button type="button" key={id} className="pl-world-choice" data-theme-choice={id} aria-pressed={selected===id} onClick={()=>choose(id)} style={{"--pl-preview-bg":palette?.surface2 || (preferences.dark_mode ? "#34303e" : "#efedf2"),"--pl-preview-ink":palette?.ink || "#453f4b"}}>
+        return <button type="button" key={id} className="pl-world-choice" data-theme-choice={id} aria-pressed={selected===id} data-previewing={pendingTheme===id ? "true" : undefined} onClick={()=>choose(id)} style={{"--pl-preview-bg":palette?.surface2 || (preferences.dark_mode ? "#34303e" : "#efedf2"),"--pl-preview-ink":palette?.ink || "#453f4b"}}>
           <span className="pl-world-preview" aria-hidden="true">{scene && <img className="pl-world-preview-scenery" src={`./assets/worlds/${scene}.svg`} width="640" height="240" alt=""/>}<span className="pl-world-preview-plush"><ThemeScene world={id} decorative focus/></span></span>
-          <span className="pl-world-choice-name">{choice.label}{selected===id ? " ✓" : ""}</span><small>{atmosphere.description}</small>
+          <span className="pl-world-choice-name">{choice.label}{selected===id ? " ✓" : ""}</span>{pendingTheme===id && <small>Preview selected</small>}<small>{atmosphere.description}</small>
         </button>;
       })}
     </div>
