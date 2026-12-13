@@ -54,7 +54,7 @@ Pick a world and the whole app follows it, from the scenery behind your plush to
 
 HELP FOR OVERWHELMED DAYS
 
-Reduce the day, keep essentials only, open Care tools, or ask PlushLife what to do next. A simpler Home option cuts visual decisions while keeping your tasks and progress.
+Reduce the day, keep essentials only, open Care tools, or make the next step smaller. Simple Today shows your steps and one calm way to Care, nothing else.
 
 REMINDERS THAT RESPECT YOUR ATTENTION
 
@@ -68,13 +68,34 @@ PRIVATE BY DESIGN
 
 Export your data, keep on-device recovery backups, and delete selected categories of personal data. Private reflections stay private, and optional support sharing is clearly separate.
 
+A GUARDIAN IF YOU WANT ONE
+
+Invite someone you trust, like a partner, parent or friend, to cheer you on. You choose what they can see, and you can pause or remove them anytime. A Guardian is always a real person.
+
 ACCESSIBILITY AND COMFORT
 
 Larger text, reduced motion, higher contrast, simpler layouts, colorblind-friendly cues and Focus mode.
 
 Work with the energy you have today, not against it.
 
+## When PlushLife Plus launches
+
+Add this block above "Work with the energy you have today" in the same change that turns buying on (see `docs/plushplus-billing-plan.md`), and re-check the 4,000-character limit:
+
+> PLUSHLIFE PLUS (OPTIONAL)
+>
+> Everyday care stays free. Plus adds extra worlds (Ocean, Autumn, Snow Day, Galaxy, Lemonade), deeper Progress insights and Guardian extras. Everyone who joined before Plus launched keeps it free.
+
+Until then, keep the listing free of Plus so it never promises something people can't buy yet.
+
+## Search words to keep in the listing
+
+Already used naturally: habit tracker, routine, self-care, daily planner, mood, reminders, widget. Worth working in on the next edit, without stuffing: "to-do list", "ADHD-friendly" only if the copy explains it as a gentle routine helper (never as treatment), "low energy days", "burnout", "cute". Google Play ignores a keywords field, so words only count in the title, short description and full description.
+
 ## Screenshot sequence
+
+Retake every screenshot in the December 2026 look: cream and rose, four tabs (Today, Plan, Care, Progress), Next up inside the list. `node scripts/screen-tour.mjs www screen-tour` produces clean phone screens with sample data to start from.
+
 
 The first three screenshots should tell a problem → adaptation → success story rather than list features.
 
