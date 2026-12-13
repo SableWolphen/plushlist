@@ -65,19 +65,20 @@ Prices are set only in Play Console; the app shows whatever Play returns.
 
 ## Which features are in Plus
 
-Set by `tier` in `src/plush-gold.js`. Everyday care stays free.
+Set by `tier` in `src/plush-gold.js`. Owner decision (Dec 13, 2026): Plus is
+extra themes, deeper Progress insights and Guardian extras. Everyday care
+stays free.
 
 | In Plus | Stays free for everyone |
 | --- | --- |
-| Advanced PlushGrowth insights and longer history | Tasks, routines, habits, Focus Habit, Today |
-| Smarter Next Step and adaptive coaching | Check-ins, basic reminders, basic progress |
-| Smarter reminders | Care tools, Baby Mode, Low Screen Time, accessibility |
-| Habit experiments | Comeback help after a slip (`recovery_intelligence`) |
-| Advanced planning | Do It Together with a Guardian (`guardian_together`) |
-| Guided PlushPaths | Sync and history protection (`priority_history_protection`) |
+| Extra themes: Ocean, Autumn, Snow Day, Galaxy, Lemonade (`extra_themes`, `PLUS_THEME_IDS`) | Tasks, routines, habits, Focus Habit, Today, Plan |
+| Deeper Progress insights and longer history | Smarter Next Step, coaching, reminders, planning, guided PlushPaths |
+| Guardian extras (`guardian_extras`, reserved: the owner picks which extras) | Check-ins, basic progress, care tools, Baby Mode, accessibility |
+| Plus reports (reserved) | Guardian help and Do It Together, comeback help, sync and history protection |
 
-Reserved for later Plus work: multiple Focus Habits, advanced personalization,
-Plus reports.
+Plus themes can always be previewed. Without Plus, the picker shows "· Plus"
+and the preview says the theme comes with Plus instead of applying it. While
+`PLUSH_GOLD_ACCESS_MODE = "free_preview"`, nothing is locked.
 
 Founding members: every account created before Plus launches keeps Plus free.
 `PLUS_FOUNDING_MEMBER_CUTOFF` in `src/plush-gold.js` holds the launch time.
