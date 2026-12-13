@@ -140,6 +140,10 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
   const completed=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at && viewDone[row.key]).length;
   const total=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at).length;
   const progress=total?Math.round(completed/total*100):0;
+  // An achievable optional daily goal, not a streak or a new reward currency.
+  const adventureTarget=dayType === "rest" ? 0 : Math.min(total,dayType === "tiny" ? 1 : ["soft","recovery"].includes(dayType) ? 2 : 3);
+  const adventureDone=Math.min(completed,adventureTarget);
+  const adventureComplete=adventureTarget>0 && adventureDone===adventureTarget;
   const habitCount=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at && habitTypeForRow(row)!=="regular").length;
   const dayLabel=period?.date && /^\d{4}-\d{2}-\d{2}$/.test(period.date)
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})
@@ -215,6 +219,14 @@ export function StorybookHome({userId,world="soft",rows=[],viewDone={},period,pc
       {dayType !== "rest" && (expanded || total>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${total} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
       <details className="pl-storybook-capture" key={`${userId}:${period?.date}`}><summary>＋ Add a task</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
     </section>
+    {adventureTarget>0 && <section className="pl-storybook-today" style={{order:cardStyle("tasks").order + 1}} aria-label="Daily adventure">
+      <div className="pl3-list-head"><h2>🧸 Daily adventure</h2><span className="pl3-count">{adventureDone} of {adventureTarget}</span></div>
+      <p className="pl3-list-note">{adventureComplete ? "Adventure complete! Enjoy your little win." : "Try a few little steps today, at your own pace."}</p>
+      <div className="pl-storybook-progress" role="progressbar" aria-label="Daily adventure progress" aria-valuenow={adventureDone} aria-valuemin={0} aria-valuemax={adventureTarget}><div style={{width:(adventureDone/adventureTarget*100)+"%"}}/></div>
+      {adventureComplete && typeof onOpenRewards==="function" && <button type="button" className="pl-storybook-more" onClick={onOpenRewards}>Visit my rewards ›</button>}
+      {!adventureComplete && next && <button type="button" className="pl-storybook-more" onClick={focus}>Try one little step ›</button>}
+      <p className="pl3-list-note">Optional. Missing a day never takes away what you've earned.</p>
+    </section>}
     <nav className="pl-mockup-comfort-row" style={{order:cardStyle("tasks").order + 1}} aria-label="Comfort and rewards">
       <button type="button" className="pl-mockup-comfort" onClick={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard?.("care");}}><DesignIcon name="care"/><strong>Comfort me</strong><small>A moment for you</small></button>
       {typeof onOpenRewards === "function" && <button type="button" className="pl-mockup-rewards" onClick={()=>onOpenRewards()}><DesignIcon name="gift"/><strong>My rewards</strong><small>Celebrate your wins</small></button>}
