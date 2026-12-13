@@ -2,7 +2,7 @@ import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
 import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-guardian-model.mjs";
-import { awardEligibleRewards, autoGuardianGifts, trackRewardProgress } from "./guardian-auto-rewards.mjs";
+import { trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
 import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
 import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
@@ -1217,9 +1217,6 @@ function GlowUpTracker() {
   const [celebrationOpen, setCelebrationOpen] = useState(false);
   const [celebrationTitleText, setCelebrationTitleText] = useState("");
   const [badgeCelebration, setBadgeCelebration] = useState(null);
-  // Guardian rewards earned in automatic mode. Held here so they wait their
-  // turn with the other pop-ups instead of landing on top of them.
-  const [guardianSurprise, setGuardianSurprise] = useState(null);
   const lastChimeAtRef = React.useRef(0);
   // One chime per moment: a full-day celebration and a badge earned by the
   // same tap should not ring twice.
@@ -5447,33 +5444,10 @@ function GlowUpTracker() {
     if (!user?.id || isHistoricalView || supportLinksLoadedFor !== user.id) return;
     const stored = readGuardian(deviceStorage(), user.id);
     const tracked = trackRewardProgress(stored.rewardProgress, rows, viewDone, period.date);
-    const enabled = false;
-    const progress = { ...tracked, total: tracked.snapshot.total };
-    const result = enabled
-      ? awardEligibleRewards(stored.rewards, rows, viewDone, period.date, progress)
-      : { rewards: stored.rewards, unlocked: [] };
-    const gifts = enabled
-      ? autoGuardianGifts(stored.automaticGiftLedger, rows, viewDone, period.date, stored.prefs, false, progress)
-      : { ledger: stored.automaticGiftLedger, unlocked: [] };
-    if (!tracked.changed && !result.unlocked.length && !gifts.unlocked.length) return;
-    if (!saveGuardian(deviceStorage(), user.id, {
-      ...stored, rewardProgress: tracked.snapshot,
-      rewards: result.rewards, automaticGiftLedger: gifts.ledger
-    })) return;
-    window.dispatchEvent(new Event(STATE_EVENT));
-    if (!result.unlocked.length && !gifts.unlocked.length) return;
-    // Store earned rewards, but never interrupt an open settings or Guardian dialog.
-    if (document.querySelector('.pl-tool-panel, .pl-companion-modal, [role="dialog"][aria-modal="true"]')) return;
-    // One friendly note for this batch of rewards. It waits its turn in the
-    // pop-up queue, so it never lands on top of another pop-up.
-    const allGifts = [...result.unlocked, ...gifts.unlocked];
-    setGuardianSurprise((previous) => {
-      const count = (previous?.count || 0) + allGifts.length;
-      return {
-        count,
-        text: count === 1 ? "🎁 Guardian surprised you with " + allGifts[0].name + "! I'm proud of you!" : "🎁 Guardian has " + count + " sweet surprises for you! You're doing lovely!",
-      };
-    });
+    if (!tracked.changed) return;
+    if (saveGuardian(deviceStorage(), user.id, { ...stored, rewardProgress: tracked.snapshot })) {
+      window.dispatchEvent(new Event(STATE_EVENT));
+    }
   }, [user?.id, period.date, isHistoricalView, guardianReminderRevision, supportLinksLoadedFor, JSON.stringify(supportLinks.map(link=>[link.owner_user_id,link.active,link.accepted_at])), JSON.stringify(rows.map(row=>[row.key,row.isBonus,row.sourceTask?.archived_at])), JSON.stringify(viewDone)]);
   const guardianLinksReady = !!user && supportLinksLoadedFor === user.id;
     useEffect(() => {
@@ -6729,7 +6703,6 @@ function GlowUpTracker() {
     if (notificationNudgeOpen) return "notification_nudge";
     if (popupBlockingModalOpen) return "busy";
     if (badgeCelebration) return "badge_toast";
-    if (guardianSurprise) return "guardian_surprise";
     return null;
   })();
 
@@ -6756,11 +6729,6 @@ function GlowUpTracker() {
     return () => window.clearTimeout(timer);
   }, [autoPopupToShow, badgeCelebration]);
 
-  useEffect(() => {
-    if (autoPopupToShow !== "guardian_surprise") return undefined;
-    const timer = window.setTimeout(() => setGuardianSurprise(null), 8000);
-    return () => window.clearTimeout(timer);
-  }, [autoPopupToShow, guardianSurprise]);
 
   // Tell the older page scripts (tap notes, the weekly look-back) what the
   // app is showing, so they wait instead of stacking on top of it.
@@ -8165,12 +8133,6 @@ function GlowUpTracker() {
             {badgeCelebration.intro} {badgeCelebration.badges.map((item) => `${item.badge} ${item.name}`).join(", ")}
           </span>
           <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
-        </div>
-      )}
-      {autoPopupToShow === "guardian_surprise" && guardianSurprise && (
-        <div id="pl-guardian-unlock" className="pl-badge-toast" role="status" style={{ position: "fixed", left: "50%", bottom: "calc(68px + var(--pl-safe-bottom,0px))", transform: "translateX(-50%)", zIndex: 101, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#3B2E46", color: "white", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", maxWidth: "92vw" }}>
-          <span style={{ fontSize: 12.5 }}>{guardianSurprise.text}</span>
-          <button type="button" onClick={() => setGuardianSurprise(null)} aria-label="Dismiss reward celebration" style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
     <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>
