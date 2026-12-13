@@ -249,3 +249,7 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-moment-link strong{flex:1;font-size:15px;font-weight:800}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-moment-link small{font-size:13px;font-weight:700;color:var(--pl-theme-muted)}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-moment-link .pl-design-icon{width:22px;height:22px;color:var(--plm-sage-strong)}
+/* Redesign (Dec 2026): Plan views and Care sections sit on one row, so they read
+ * as one simple switch instead of a 2x2 block of tabs. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl3-plan .pl-workspace-tabs.pl-workspace-tabs.pl-workspace-tabs,.pl-care-section-nav.pl-workspace-tabs.pl-workspace-tabs){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:4px!important;border-radius:999px!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl3-plan .pl-workspace-tabs.pl-workspace-tabs.pl-workspace-tabs,.pl-care-section-nav.pl-workspace-tabs.pl-workspace-tabs)>button:not(.pl-x){min-height:40px!important;min-width:0!important;padding:4px 2px!important;padding-inline:2px!important;border-radius:999px!important;font-size:12.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
