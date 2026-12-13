@@ -1,6 +1,7 @@
 const COMPLETED_LINGER_MS = 4200;
 const COMPLETION_EVENT = "plushlife:task-completion-feedback";
 const LazyRatingMoment = React.lazy(() => import("./rating-moment.jsx").then((module) => ({ default: module.RatingMoment })));
+const LazyGoodDayInvite = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.GoodDayInvite })));
 
 function giveCompletionFeedback(label, completed) {
   try {
@@ -78,7 +79,7 @@ export function CompletedTaskArea({ rows = [], viewDone = {}, lingerKeys = [], t
               </button>
             ))}
           </div>
-          {completed.length >= 3 && <React.Suspense fallback={null}><LazyRatingMoment completedCount={completed.length} /></React.Suspense>}
+          {completed.length >= 3 && <React.Suspense fallback={null}><LazyRatingMoment completedCount={completed.length} /><LazyGoodDayInvite completedCount={completed.length} /></React.Suspense>}
         </section>
       )}
     </>

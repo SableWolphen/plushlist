@@ -10,15 +10,24 @@ function readRatingPromptState() {
   }
 }
 
-export function RatingMoment({ completedCount = 0 }) {
-  const [state, setState] = React.useState(readRatingPromptState);
-  const now = Date.now();
+function ratingEligible(state, completedCount, now = Date.now()) {
   const dismissedUntil = Number(state.dismissedUntil || 0);
   // The Play Store link only makes sense inside the Android app.
   let android = false;
   try { android = window.Capacitor?.getPlatform?.() === "android"; } catch (_error) {}
-  const eligible = android && completedCount >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
-  if (!eligible) return null;
+  return android && completedCount >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
+}
+
+// Lets other good-day prompts stay out of the way while this one is showing,
+// so a person never sees two asks at once.
+export function ratingPromptVisible(completedCount = 0) {
+  return ratingEligible(readRatingPromptState(), completedCount);
+}
+
+export function RatingMoment({ completedCount = 0 }) {
+  const [state, setState] = React.useState(readRatingPromptState);
+  const now = Date.now();
+  if (!ratingEligible(state, completedCount, now)) return null;
 
   const save = (next) => {
     setState(next);
