@@ -41,7 +41,7 @@
 #main-content .tr-nav-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:379px){#main-content .tr-guardian .pl-design-icon{display:none}}
 .tr-tools{display:flex;align-items:stretch;gap:6px;min-width:0;order:-1}
-.tr-tools .tr-link{flex:1;min-width:0;font-size:13px;padding:10px 13px}
+.tr-tools .tr-link{flex:1;min-width:0;font-size:13px;padding:10px 17px}
 .tr-tools .tr-help{font:800 14px/1.2 Nunito,system-ui,sans-serif;background:var(--plm-sage);color:#27382d;border:0;border-radius:18px;min-height:46px;padding:8px 14px}
 [data-pl-dark=true] .tr-tools .tr-help{background:#c7dfc7!important;color:#27382d!important}
 .tr-credit{float:right;text-transform:none;letter-spacing:normal}
