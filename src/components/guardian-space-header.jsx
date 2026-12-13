@@ -4,7 +4,7 @@ export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["che
 // The main Guardian rows open the same workspace pages as the tabs.
 export const GUARDIAN_HOME_ROWS = [["tasks","Shared tasks","Your routines together","tasks"],["reference","Shared notebook","Notes and memories","book"],["checkins","Feelings","Share how you’re doing","heart"],["agreement","Agreements","Boundaries and preferences","shield"]];
 
-export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected }) {
+export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected, quote }) {
   if (caretaker) {
     const carePages = ["care","checkins","behavior","reference","together"];
     const current = carePages.includes(area) ? "care" : area === "support" ? "home" : area;
@@ -23,7 +23,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
         <nav className="pl-mockup-guardian-rows" aria-label="Quick actions">
           <button type="button" onClick={()=>onSelect("tasks")}><DesignIcon name="tasks"/><span><strong>Shared tasks</strong><small>Plan routines and commitments</small></span><DesignIcon name="chevron"/></button>
           <button type="button" onClick={onRewards}><DesignIcon name="progress"/><span><strong>Rewards</strong><small>Celebrate their progress</small></span><DesignIcon name="chevron"/></button>
-          <button type="button" onClick={onSupport}><DesignIcon name="care"/><span>Offer support</span><DesignIcon name="chevron"/></button>
+          <button type="button" onClick={onSupport}><DesignIcon name="care"/>Offer support<DesignIcon name="chevron"/></button>
           <button type="button" onClick={()=>onSelect("checkins")}><DesignIcon name="heart"/><span><strong>Check in</strong><small>See how your Cozy is doing</small></span><DesignIcon name="chevron"/></button>
         </nav>
       </section>}
@@ -45,6 +45,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     {area !== "home" && tabs}
     {area === "home" && <>
       {connected === false && <section className="pl-design-card"><h2>Invite your Guardian</h2><p>Connect with someone you trust, or keep using PlushLife on your own.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("overview")}>Invite your Guardian</button></section>}
+      {connected !== false && quote && <section className="pl-design-card"><h2>From your Guardian</h2><blockquote>{quote}</blockquote></section>}
       <nav className="pl-mockup-guardian-rows" aria-label="Your shared spaces">
         {GUARDIAN_HOME_ROWS.map(([id,title,subtitle,icon])=><button key={id} type="button" onClick={()=>onSelect(id)}><DesignIcon name={icon}/><span><strong>{title}</strong><small>{subtitle}</small></span><DesignIcon name="chevron" className="pl-mockup-chevron"/></button>)}
       </nav>
