@@ -28,6 +28,7 @@ const TESTS = [
   "test-calm-guardian.cjs",
   "test-guardian-agreements.mjs",
   "test-guardian-access-acceptance.mjs",
+  "test-live-privacy-rules.mjs",
   "test-guardian-agreements-ui.cjs",
   "test-guardian-workspace.mjs",
   "test-guardian-domain-models.mjs",
