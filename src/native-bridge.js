@@ -17,7 +17,6 @@
  */
 import { cozyReminderCopy } from './cozy-profile.js';
 import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } from './account-device-storage.mjs';
-import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy, guardianCaretakerCopy } from './guardian-reminders.mjs';
 (function () {
   if (!window.Capacitor || !window.Capacitor.Plugins) return;
   var Plugins = window.Capacitor.Plugins;
@@ -324,6 +323,8 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
       },
       syncDailyReminders: async function (options) {
         var pending = await LocalNotifications.getPending();
+        // The guardian-* kinds came from the retired automatic Guardian. They stay
+        // in this list so a phone that still holds one has it cleared.
         var old = (pending.notifications || []).filter(function (item) {
           if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
           return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder");
@@ -360,7 +361,7 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
         // already sends its own tomorrow nudge.
         var tomorrowFirstStep = typeof options.tomorrowFirstStep === "string" ? options.tomorrowFirstStep.trim().slice(0, 80) : "";
         var eveningPreviewIndex = -1;
-        if (todayIsComplete && tomorrowFirstStep && !options.tomorrowNudges && !restDates.has(window.PlushLifeCare.localDateString(new Date()))) {
+        if (todayIsComplete && tomorrowFirstStep && !restDates.has(window.PlushLifeCare.localDateString(new Date()))) {
           var latestEveningMinutes = -1;
           for (var previewIndex = 0; previewIndex < times.length; previewIndex += 1) {
             var previewParts = String(times[previewIndex]).split(":").map(Number);
@@ -415,9 +416,7 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
                 coveredTasks.add(dateKey + "::" + suggestedTask.taskKey);
               }
             }
-            var cozyCopy = options.virtualGuardian
-              ? virtualGuardianReminderCopy(options.guardianVoice, suggestedTask ? suggestedTask.label : "", options.guardianGuidance)
-              : cozyReminderCopy(options.cozyReminderStyle, suggestedTask ? suggestedTask.label : "");
+            var cozyCopy = cozyReminderCopy(options.cozyReminderStyle, suggestedTask ? suggestedTask.label : "");
             notifications.push({
               id: window.PlushLifeCare.notificationId("daily-" + dateKey + "-" + timeIndex),
               title: options.discreet ? "A gentle PlushLife reminder" : cozyCopy.title,
@@ -448,8 +447,8 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
             if (isQuietAt(date)) return;
             notifications.push({
               id: window.PlushLifeCare.notificationId("task-" + task.taskKey + "-" + dateKey),
-              title: options.discreet ? "A gentle PlushLife reminder" : (options.virtualGuardian ? virtualGuardianReminderCopy(options.guardianVoice, task.label, options.guardianGuidance) : cozyReminderCopy(options.cozyReminderStyle, task.label)).title,
-              body: options.discreet ? "You have something waiting in PlushLife." : (options.virtualGuardian ? virtualGuardianReminderCopy(options.guardianVoice, task.label, options.guardianGuidance) : cozyReminderCopy(options.cozyReminderStyle, task.label)).body,
+              title: options.discreet ? "A gentle PlushLife reminder" : cozyReminderCopy(options.cozyReminderStyle, task.label).title,
+              body: options.discreet ? "You have something waiting in PlushLife." : cozyReminderCopy(options.cozyReminderStyle, task.label).body,
               schedule: { at: date, allowWhileIdle: true },
               channelId: reminderChannelId,
               actionTypeId: "PLUSHLIFE_REMINDER",
@@ -457,58 +456,6 @@ import { virtualGuardianReminderCopy, guardianRoutineCopy, guardianTomorrowCopy,
               extra: { plushlifeKind: "task-reminder", taskKey: task.taskKey, taskLabel: task.label },
             });
           });
-        }
-        // Two optional, rule-based Guardian nudges, scheduled locally and only
-        // for today. The existing app opt-in, rest dates, quiet hours and discreet
-        // lock-screen setting apply. Never include a routine step in discreet text.
-        if (options.virtualGuardian && !restDates.has(window.PlushLifeCare.localDateString(new Date()))) {
-          var special = [
-            {
-              enabled: options.routineNudges && options.guardianRoutine && options.guardianRoutine.nextStep,
-              clock: options.routineReminderTime,
-              kind: "guardian-routine",
-              copy: guardianRoutineCopy(options.guardianRoutine && options.guardianRoutine.name, options.guardianRoutine && options.guardianRoutine.nextStep, options.guardianVoice, options.guardianGuidance),
-            },
-            {
-              enabled: options.tomorrowNudges && Number(options.tomorrowTasksCount) > 0,
-              clock: options.tomorrowReminderTime,
-              kind: "guardian-tomorrow",
-              copy: guardianTomorrowCopy(options.guardianVoice, options.guardianGuidance),
-            },
-          ];
-          if (options.careReminders) {
-            special.push({
-              enabled: true, clock: options.careMorningTime, kind: "guardian-care",
-              copy: guardianCaretakerCopy("morning", options.careStyle)
-            });
-            special.push({
-              enabled: true, clock: options.careBedtimeTime, kind: "guardian-care",
-              copy: guardianCaretakerCopy("bedtime", options.careStyle)
-            });
-          }
-          for (var candidate of special) {
-            if (!candidate.enabled) continue;
-            var minute = parseClockMinutes(candidate.clock, -1);
-            if (minute < 0) continue;
-            var at = new Date();
-            at.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
-            if (at.getTime() <= Date.now() || isQuietAt(at)) continue;
-            // One useful nudge is better than two notifications back-to-back.
-            if (times.some(function (time) {
-              var other = parseClockMinutes(time, -999);
-              return other >= 0 && Math.abs(other - minute) < 30;
-            })) continue;
-            notifications.push({
-              id: window.PlushLifeCare.notificationId(candidate.kind + "-" + candidate.clock + "-" + window.PlushLifeCare.localDateString(at)),
-              title: options.discreet ? "A gentle PlushLife reminder" : candidate.copy.title,
-              body: options.discreet ? "You have something waiting in PlushLife." : candidate.copy.body,
-              schedule: { at: at, allowWhileIdle: true },
-              channelId: reminderChannelId,
-              actionTypeId: "PLUSHLIFE_REMINDER",
-              autoCancel: true,
-              extra: { plushlifeKind: candidate.kind },
-            });
-          }
         }
         // Reminders from the calendar: bills, appointments and other dated
         // things. Quiet hours apply; rest days don't, because a bill is still

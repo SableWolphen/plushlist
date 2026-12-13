@@ -16,7 +16,6 @@ Statuses: AUTOMATED = unit/regression coverage, MANUAL REQUIRED = not executed, 
 | Habit and progress | Complete a habit; save, refresh, reopen yesterday, verify history | History preserved without duplicates; correct timezone/day boundaries | MANUAL REQUIRED |
 | Guardian | Invite A's Guardian; accept; share only progress; revoke while Guardian is viewing | Immediately lose revoked access, never expose private reflections or B | MANUAL REQUIRED |
 | Rewards | Earn task reward, see in Cozy wallet, redeem, reopen, delete completed task | Only one reward earned/redeemed; redemption persists; no delete-based award | MANUAL REQUIRED |
-| Bot Guardian | No human Guardian; enable care; advance time/day; disable; check rewards | Respect all care settings, award once when eligible, never auto-edit tasks | MANUAL REQUIRED |
 | Themes and Baby Mode | Change every theme and mode, force-close/relaunch, rotate, increase font scale | Correct unique theme assets, persisted choice, no clipped controls, screen reader labels | MANUAL REQUIRED |
 | Account isolation | A saves private reflection/task/reward; sign out and into B on same device; direct authenticated API attempts for A resource using B token | B cannot see or mutate A; RLS denies cross-account reads/writes; local caches cleared/scoped | MANUAL REQUIRED |
 | Payments | Test mode checkout, rejected/duplicate webhooks, renew, failed charge, grace, cancel, refund, restore | Signed verified events, idempotent, correct server entitlement, no silent charges | BLOCKED: checkout/webhooks not implemented |
