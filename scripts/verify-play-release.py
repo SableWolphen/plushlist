@@ -29,6 +29,24 @@ def verify_track(track, version):
     raise ValueError("Expected Android version is missing from the requested Play track")
 
 
+def with_retries(call, attempts=4, wait=5.0, sleep=None):
+    """Retry a Play API call when Google answers 5xx/429 for a moment.
+
+    A read-back that fails only because Google was briefly unavailable must
+    not mark a good upload as failed. Other errors are raised at once.
+    """
+    import time
+    sleep = sleep or time.sleep
+    for attempt in range(1, attempts + 1):
+        response = call()
+        if response.status_code < 500 and response.status_code != 429:
+            response.raise_for_status()
+            return response
+        if attempt == attempts:
+            response.raise_for_status()
+        sleep(wait * attempt)
+
+
 def main():
     sha = os.environ["RELEASE_SHA"]
     verify_bundle("android/app/build/outputs/bundle/release/app-release.aab", sha)
@@ -44,15 +62,17 @@ def main():
         scopes=["https://www.googleapis.com/auth/androidpublisher"])
     session = AuthorizedSession(credentials)
     base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.PlushLife/edits"
-    response = session.post(base, json={}, timeout=45)
-    response.raise_for_status()
+    response = with_retries(lambda: session.post(base, json={}, timeout=45))
     edit = response.json()["id"]
     try:
-        response = session.get(f"{base}/{edit}/tracks/{track}", timeout=45)
-        response.raise_for_status()
+        response = with_retries(lambda: session.get(f"{base}/{edit}/tracks/{track}", timeout=45))
         release = verify_track(response.json(), version)
     finally:
-        session.delete(f"{base}/{edit}", timeout=45).raise_for_status()
+        # Closing a read-only edit is tidy-up; Google discards unused edits anyway.
+        try:
+            with_retries(lambda: session.delete(f"{base}/{edit}", timeout=45))
+        except Exception as error:  # noqa: BLE001
+            print(f"::warning::Could not close the read-only Play edit: {type(error).__name__}")
     message = f"Verified Android {version} on Play track '{track}' ({release['status']}), source {sha}."
     print(message)
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
