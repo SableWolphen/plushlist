@@ -1,60 +1,54 @@
 import { CozyScene, DesignIcon } from "./theme-world.jsx";
 
-export const GUARDIAN_SPACE_PAGES = [["home","Overview"],["tasks","Tasks"],["checkins","Check-ins"],["behavior","Behavior"],["reference","Reference"],["agreement","Agreement"]];
-// The main Guardian rows open the same workspace pages as the tabs.
-export const GUARDIAN_HOME_ROWS = [["tasks","Shared tasks","Your routines together","tasks"],["reference","Shared notebook","Notes and memories","book"],["checkins","Feelings","Share how you’re doing","heart"],["agreement","Agreements","Boundaries and preferences","shield"]];
+// Both people in a Guardian connection get the same four tabs.
+export const GUARDIAN_TABS = [["home","Home"],["tasks","To-dos"],["rewards","Rewards"],["care","Care"]];
+// The Care tab lists the quieter shared pages. Each row says what it is for.
+export const GUARDIAN_HOME_ROWS = [
+  ["checkins","Feelings","Write how you feel. Share only the ones you pick.","heart"],
+  ["reference","Shared notes","Notes you can both read and edit.","book"],
+  ["together","Time together","Do a small thing together, even from far away.","guardian"],
+  ["agreement","Our agreement","How you both want support to work.","shield"],
+  ["behavior","Behavior notes","Only used if you both chose accountability.","tasks"],
+];
+const CARE_PAGES = GUARDIAN_HOME_ROWS.map(([id]) => id);
+// A title and one plain line for every page that is not Home.
+const PAGES = {
+  tasks: ["Shared to-dos", "Small things you agree on. Only the person doing one can accept it or tick it off."],
+  rewards: ["Rewards", "Treats that unlock when progress reaches a goal."],
+  support: ["Help and notes", ""],
+  care: ["Care", "Quieter things you share."],
+  ...Object.fromEntries(GUARDIAN_HOME_ROWS.map(([id, title, line]) => [id, [title, line]])),
+};
 
-export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected, quote }) {
-  if (caretaker) {
-    const carePages = ["care","checkins","behavior","reference","together"];
-    const current = carePages.includes(area) ? "care" : area === "support" ? "home" : area;
-    const items = [["home","Overview"],["tasks","Tasks"],["rewards","Rewards"],["care","Care"]];
-    const rows = [["checkins","Mood check-ins","See shared feelings and check in together","heart"],["reference","Care Notebook","Shared notes and preferences","book"],["behavior","Reflections","Optional, agreed feedback","tasks"],["together","Together space","Spend a little time together","guardian"]];
-    return <>
-      <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
-        <div><span className="pl-calm-eyebrow">A little care, together</span><h1>Guardian</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
-        <button type="button" className="pl-calm-sharing-link" onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>Settings</button>
-      </header>
-      <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
-        {items.map(([id,label])=><button key={id} type="button" aria-pressed={current===id} onClick={()=>id==="rewards"?onRewards():onSelect(id)}>{label}</button>)}
-      </nav>
-      {area==="home" && <section className="pl-calm-guardian-hero" aria-label="Guardian quick actions">
-        <CozyScene title="Here for each other." subtitle="Small steps, shared care, and encouragement."/>
-        <nav className="pl-mockup-guardian-rows" aria-label="Quick actions">
-          <button type="button" onClick={()=>onSelect("tasks")}><DesignIcon name="tasks"/><span><strong>Shared tasks</strong><small>Plan routines and commitments</small></span><DesignIcon name="chevron"/></button>
-          <button type="button" onClick={onRewards}><DesignIcon name="progress"/><span><strong>Rewards</strong><small>Celebrate their progress</small></span><DesignIcon name="chevron"/></button>
-          <button type="button" onClick={onSupport}><DesignIcon name="care"/>Offer support<DesignIcon name="chevron"/></button>
-          <button type="button" onClick={()=>onSelect("checkins")}><DesignIcon name="heart"/><span><strong>Check in</strong><small>See how your Cozy is doing</small></span><DesignIcon name="chevron"/></button>
-        </nav>
-      </section>}
-      {current==="care" && <nav className="pl-mockup-guardian-rows" aria-label="Care sections">
-        {rows.map(([id,title,subtitle,icon])=><button key={id} type="button" aria-pressed={area===id} onClick={()=>onSelect(id)}><DesignIcon name={icon}/><span><strong>{title}</strong><small>{subtitle}</small></span><DesignIcon name="chevron"/></button>)}
-      </nav>}
-      {area==="overview" && <nav className="pl-mockup-guardian-rows" aria-label="Relationship settings"><button type="button" onClick={()=>onSelect("agreement")}><DesignIcon name="shield"/><span><strong>Shared agreements</strong><small>Manage expectations and boundaries together</small></span><DesignIcon name="chevron"/></button></nav>}
-    </>;
-  }
-  const header = <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
-      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>{caretaker ? "Supporting your Cozy" : "My Guardian"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
-      <button type="button" className="pl-calm-sharing-link" aria-pressed={area==="overview"} onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>Sharing & permissions</button>
-  </header>;
-  const tabs = <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
-    {GUARDIAN_SPACE_PAGES.map(([id,label])=><button key={id} type="button" aria-pressed={area===id} onClick={()=>onSelect(id)}>{label}</button>)}
-  </nav>;
+export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected, quote, name, children }) {
+  const who = name || "they";
+  const Who = name || "They";
+  const tab = CARE_PAGES.includes(area) ? "care" : area === "support" ? "home" : area;
+  const [title, line] = PAGES[area] || [];
+  const back = CARE_PAGES.includes(area) ? "care" : ["support", "overview"].includes(area) ? "home" : "";
+  const steps = caretaker
+    ? [`You only see what ${who} chose to share.`, `${Who} can change that or pause it anytime.`, `Your to-do ideas wait for ${name || "them"} to accept.`]
+    : ["Your Guardian only sees what you turn on.", "Their to-do ideas wait for your yes.", "You can pause or remove them anytime."];
   return <>
-    {header}
-    {area !== "home" && tabs}
+    <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
+      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>{caretaker ? "Guardian" : "My Guardian"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
+      <button type="button" className="pl-calm-sharing-link" aria-pressed={area==="overview"} onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>{caretaker ? "What I can see" : "What they can see"}</button>
+    </header>
+    <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
+      {GUARDIAN_TABS.map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>id==="rewards"?onRewards():onSelect(id)}>{label}</button>)}
+    </nav>
+    {back && <button type="button" className="pl-calm-text-button pl-calm-return" onClick={()=>onSelect(back)}>‹ {back === "care" ? "Care" : "Home"}</button>}
+    {title && <div className="pl-guardian-page-title"><h2>{title}</h2>{line && <p>{line}</p>}</div>}
     {area === "home" && <>
-      {connected === false && <section className="pl-design-card"><h2>Invite your Guardian</h2><p>Connect with someone you trust, or keep using PlushLife on your own.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("overview")}>Invite your Guardian</button></section>}
-      {connected !== false && quote && <section className="pl-design-card"><h2>From your Guardian</h2><blockquote>{quote}</blockquote></section>}
-      <nav className="pl-mockup-guardian-rows" aria-label="Your shared spaces">
-        {GUARDIAN_HOME_ROWS.map(([id,title,subtitle,icon])=><button key={id} type="button" onClick={()=>onSelect(id)}><DesignIcon name={icon}/><span><strong>{title}</strong><small>{subtitle}</small></span><DesignIcon name="chevron" className="pl-mockup-chevron"/></button>)}
-      </nav>
-      <div className="pl-calm-guardian-hero">
-        {caretaker && <CozyScene title="Here for each other." subtitle="Honest check-ins. Small steps. Always on your terms."/>}
-        <div className="pl-calm-hero-actions"><button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>{caretaker ? "Offer support" : "Ask for support"}</button><button type="button" className="pl-calm-text-button" onClick={()=>onSelect("checkins")}>Check in →</button></div>
-      </div>
-      <div className="pl-calm-secondary-actions"><button type="button" onClick={()=>onSelect("together")}><DesignIcon name="guardian"/>Together space</button><button type="button" onClick={onRewards}><DesignIcon name="progress"/>Rewards & suggestions</button></div>
-      {tabs}
+      {!caretaker && connected === false && <section className="pl-design-card"><h2>Invite a Guardian</h2><p>A Guardian is someone you trust who can cheer you on. You don’t need one to use PlushLife.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("overview")}>Invite someone</button></section>}
+      {caretaker && <CozyScene title="Here for each other." subtitle="Small steps and kind words."/>}
+      {children}
+      {(caretaker || connected) && <section className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><h2>How it works</h2><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></section>}
+      {!caretaker && connected && quote && <section className="pl-design-card"><h2>Latest note from your Guardian</h2><blockquote>{quote}</blockquote></section>}
+      {!caretaker && connected && <div className="pl-calm-hero-actions"><button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button></div>}
     </>}
+    {area === "care" && <nav className="pl-mockup-guardian-rows" aria-label="Care pages">
+      {GUARDIAN_HOME_ROWS.map(([id,rowTitle,subtitle,icon])=><button key={id} type="button" onClick={()=>onSelect(id)}><DesignIcon name={icon}/><span><strong>{rowTitle}</strong><small>{subtitle}</small></span><DesignIcon name="chevron" className="pl-mockup-chevron"/></button>)}
+    </nav>}
   </>;
 }
