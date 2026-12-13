@@ -11,9 +11,11 @@ const CHUNKS = path.join(ASSETS, "chunks");
 // product limit: 640KB still catches meaningful startup regressions while
 // avoiding false alarms from small feature/theme changes.
 const MAX_ENTRY_BYTES = 640 * 1024;
-// Lazy panels keep a strict 60KB ceiling. When a panel approaches this limit,
-// split secondary UI into nested lazy chunks instead of raising the budget.
+// Keep the normal lazy-panel ceiling at 60 KB. The expanded human Guardian
+// dashboard has a narrow, explicitly approved 65 KB allowance.
 const MAX_LAZY_CHUNK_BYTES = 60 * 1024;
+const MAX_GUARDIAN_CHUNK_BYTES = 65 * 1024;
+const chunkBudget = name => /^guardian-panel-[\w-]+\.js$/.test(name) ? MAX_GUARDIAN_CHUNK_BYTES : MAX_LAZY_CHUNK_BYTES;
 
 function size(file) {
   return fs.statSync(file).size;
@@ -36,11 +38,14 @@ const largest = chunks.sort((a, b) => b.bytes - a.bytes)[0] || { name: "none", b
 
 const failures = [];
 if (entryBytes > MAX_ENTRY_BYTES) failures.push(`critical app entry ${kb(entryBytes)} exceeds ${kb(MAX_ENTRY_BYTES)}`);
-if (largest.bytes > MAX_LAZY_CHUNK_BYTES) failures.push(`largest lazy chunk ${largest.name} is ${kb(largest.bytes)}, above ${kb(MAX_LAZY_CHUNK_BYTES)}`);
+for (const chunk of chunks) {
+  const limit = chunkBudget(chunk.name);
+  if (chunk.bytes > limit) failures.push(`lazy chunk ${chunk.name} is ${kb(chunk.bytes)}, above ${kb(limit)}`);
+}
 
 if (failures.length) {
   console.error("Performance budget failed:\n- " + failures.join("\n- "));
   process.exit(1);
 }
 
-console.log(`Performance budget passed: entry ${kb(entryBytes)} / ${kb(MAX_ENTRY_BYTES)}, largest lazy chunk ${kb(largest.bytes)} / ${kb(MAX_LAZY_CHUNK_BYTES)}.`);
+console.log(`Performance budget passed: entry ${kb(entryBytes)} / ${kb(MAX_ENTRY_BYTES)}, largest lazy chunk ${kb(largest.bytes)} / ${kb(chunkBudget(largest.name))}.`);

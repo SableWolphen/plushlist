@@ -2,13 +2,11 @@ import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
 import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-guardian-model.mjs";
-import { guardianMode } from "./guardian-mode.mjs";
 import { awardEligibleRewards, autoGuardianGifts, trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
 import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
 import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
 import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, acknowledgeThemeSelection, restoreThemePreferences } from "./theme-selection-storage.mjs";
-import { PlushGuardianHost } from "./components/plush-guardian.jsx";
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
 import { createStartupClient } from "./startup-client.js";
@@ -5449,8 +5447,7 @@ function GlowUpTracker() {
     if (!user?.id || isHistoricalView || supportLinksLoadedFor !== user.id) return;
     const stored = readGuardian(deviceStorage(), user.id);
     const tracked = trackRewardProgress(stored.rewardProgress, rows, viewDone, period.date);
-    const enabled = stored.prefs.automaticReminders &&
-      guardianMode(supportLinks, user.id, supportLinksLoadedFor, true) === "automatic";
+    const enabled = false;
     const progress = { ...tracked, total: tracked.snapshot.total };
     const result = enabled
       ? awardEligibleRewards(stored.rewards, rows, viewDone, period.date, progress)
@@ -5479,12 +5476,11 @@ function GlowUpTracker() {
     });
   }, [user?.id, period.date, isHistoricalView, guardianReminderRevision, supportLinksLoadedFor, JSON.stringify(supportLinks.map(link=>[link.owner_user_id,link.active,link.accepted_at])), JSON.stringify(rows.map(row=>[row.key,row.isBonus,row.sourceTask?.archived_at])), JSON.stringify(viewDone)]);
   const guardianLinksReady = !!user && supportLinksLoadedFor === user.id;
-  const activeGuardianMode = guardianMode(supportLinks, user?.id, supportLinksLoadedFor, readGuardian(deviceStorage(), user?.id).prefs.automaticReminders);
-  useEffect(() => {
+    useEffect(() => {
     // A connected person supersedes local automatic guidance. This is an
     // explicit one-way handoff: removal of the relationship never silently
     // reactivates old bot notifications. Keep the saved Guardian name/style.
-    if (!user?.id || guardianMode(supportLinks, user.id, supportLinksLoadedFor) !== "person") return;
+    if (!user?.id) return;
     const stored = readGuardian(deviceStorage(), user.id);
     if (!stored.prefs.automaticReminders && !stored.prefs.routineNudges && !stored.prefs.tomorrowNudges) return;
     const next = {
@@ -5531,7 +5527,7 @@ function GlowUpTracker() {
     }
     const guardianState = readGuardian(deviceStorage(), user.id);
     const virtualGuardian = guardianState.prefs;
-    const automaticGuardian = guardianMode(supportLinks, user.id, supportLinksLoadedFor, virtualGuardian.automaticReminders) === "automatic";
+    const automaticGuardian = false;
     const activeGuardianRoutine = guardianState.activeRoutine;
     const guardianRoutine = activeGuardianRoutine && !activeGuardianRoutine.paused && activeGuardianRoutine.index < activeGuardianRoutine.steps?.length
       ? { name: activeGuardianRoutine.name, nextStep: activeGuardianRoutine.steps[activeGuardianRoutine.index]?.text || "" }
@@ -8087,7 +8083,6 @@ function GlowUpTracker() {
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
                 {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
-        <PlushGuardianHost user={user} guardianLinksReady={guardianLinksReady} humanGuardianConnected={activeGuardianMode === "person"} client={supabase} rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} toggle={toggle} onQuickAdd={quickAddTrackerTask} onDayType={selectDayType} onSupport={text => { if(typeof text === "string") setSupportRequestText(text.slice(0,500)); goToDashboard("guardian"); }} onJournal={openTodayJournal} onEditTask={row => { openTaskManager(); if(row.sourceTask) startEditingTask(row.sourceTask); }} />
         <ProfilePanel open={profileOpen} onClose={() => setProfileOpen(false)} pendingSupportInvites={pendingSupportInvites} hasOwnGuardian={hasOwnGuardian} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} setSafetyOpen={setSafetyOpen} setHelpOpen={setHelpOpen} goToFeedback={goToFeedback} isAdminUser={isAdminUser} setAdminOpen={setAdminOpen} loadAdminData={loadAdminData} nativeBuildInfo={nativeBuildInfo} />
 
         <MoodViewer checkInViewerDate={checkInViewerDate} onClose={() => setCheckInViewerDate(null)} dailyCheckInHistory={dailyCheckInHistory} reflectionDateSet={reflectionDateSet} setReflectionViewerDate={setReflectionViewerDate} deleteDailyCheckIn={deleteDailyCheckIn} CHECKIN_MOODS={CHECKIN_MOODS} ENERGY_LEVELS={ENERGY_LEVELS} DAY_TYPES={DAY_TYPES} SUPPORT_PREFERENCES={SUPPORT_PREFERENCES} />

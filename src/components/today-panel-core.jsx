@@ -12,7 +12,6 @@ import { CompletedTaskArea, useCompletedTaskFlow } from "./completed-task-flow.j
 import { startFocusTimer } from "./focus-timer.jsx";
 import { CozyDayHome } from "./cozy-day-experience.jsx";
 import { StorybookHome } from "./storybook-home.jsx";
-import { openPlushGuardian } from "./plush-guardian.jsx";
 
 /*
  * Reference-home compatibility markers kept deliberately:

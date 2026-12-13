@@ -21,7 +21,7 @@ assert(fs.existsSync("assets/figma/icon-guardian.svg"), "Real Guardian tab icon 
 assert(fs.readFileSync("assets/figma/icon-guardian.svg", "utf8").includes("<svg"), "Guardian icon must have valid SVG content");
 
 assert(guardian.includes('aria-label="Optional human Guardian"'), "Guardian needs a clear, unified support card");
-assert(guardian.includes("useGuardianState(user?.id)"), "Legacy support engine keeps account-scoped preferences");
+assert(!guardian.includes("useGuardianState(user?.id)"), "Human Guardian does not load bot preferences");
 assert(guardian.includes("You don\'t need a Guardian to use PlushLife"), "Daily support is provided without a human Guardian");
 assert(guardian.indexOf('aria-label="Optional human Guardian"') < guardian.indexOf('aria-label="Guardian sections"'), "Optional human Guardian card remains prominent above advanced sections");
 assert(guardian.includes('mode === "person"') && guardian.includes('setGuardianArea("support")'), "Human Guardian invitation and permissions are accessible");
