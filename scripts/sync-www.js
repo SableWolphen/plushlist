@@ -319,6 +319,7 @@ function prepareHtml(file, source, buildSha) {
       throw new Error("index.html is missing the fast-start session bridge");
     }
 
+    content = combineIndexStylesheets(content);
     if (!content.includes('id="plush-boot-style"')) content = content.replace("</head>", `  ${BOOT_SHELL_STYLE}\n</head>`);
     content = content.replace('<div id="root"></div>', `<div id="root">${BOOT_SHELL_HTML}</div>`);
     // Arm recovery before any blocking SDK script. A stalled script must not
@@ -337,6 +338,32 @@ function prepareHtml(file, source, buildSha) {
 
   return content;
 }
+
+// Styling cleanup (Dec 2026): index.html links many stylesheets that load one
+// by one before anything shows. The build joins them, in the same order, into
+// one minified file. Same rules, same cascade order, so the page looks the
+// same; the source files stay separate for editing. Other pages keep their
+// own links, and the separate files still ship for them.
+const STYLESHEET_LINK = /<link rel="stylesheet" href="\.\/assets\/([a-z0-9-]+\.css)"\s*\/?>\s*\n?/g;
+function combineIndexStylesheets(content) {
+  const names = [...content.matchAll(STYLESHEET_LINK)].map((match) => match[1]);
+  if (names.length < 2) return content;
+  const joined = names.map((name) => `/* ${name} */\n` + fs.readFileSync(path.join(ROOT, "assets", name), "utf8")).join("\n");
+  const css = esbuild.transformSync(joined, { loader: "css", minify: true, legalComments: "none" }).code;
+  const hash = require("crypto").createHash("sha256").update(css).digest("hex").slice(0, 10);
+  const file = `app-styles.${hash}.css`;
+  fs.mkdirSync(path.join(WWW, "assets"), { recursive: true });
+  fs.writeFileSync(path.join(WWW, "assets", file), css);
+  let first = true;
+  const result = content.replace(STYLESHEET_LINK, () => {
+    if (!first) return "";
+    first = false;
+    return `<link rel="stylesheet" href="./assets/${file}">\n`;
+  });
+  combinedStylesheet = { file, count: names.length, bytes: Buffer.byteLength(css), sourceBytes: Buffer.byteLength(joined) };
+  return result;
+}
+let combinedStylesheet = null;
 
 function formatKb(bytes) {
   return `${Math.round((Number(bytes || 0) / 1024) * 10) / 10} KB`;
@@ -414,6 +441,7 @@ async function main() {
 
   console.log(`www/ synced (${copiedFiles} files, ${copiedDirectories} directories, ${VENDOR_FILES.length} vendored scripts, ${bundleStats.emittedFiles} app outputs, ${bundleStats.chunkCount} lazy chunks, ${bundleStats.prefetchCount} idle-prefetch chunks). Build: ${buildSha.slice(0, 12)}.`);
   console.log(`Critical app entry: ${formatKb(bundleStats.entryBytes)}; largest lazy chunk: ${formatKb(bundleStats.largestChunkBytes)}.`);
+  if (combinedStylesheet) console.log(`Stylesheets: ${combinedStylesheet.count} joined into ${combinedStylesheet.file}, ${formatKb(combinedStylesheet.sourceBytes)} → ${formatKb(combinedStylesheet.bytes)}.`);
 }
 
 if (require.main === module) main().catch((error) => {

@@ -16,7 +16,14 @@ assert.equal(links.at(-2), "./assets/plushlife-fresh.css", "the fresh look loads
 assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the cozy mockup layer loads last");
 assert.equal(links.filter((href) => href.endsWith("plushlife-fresh.css")).length, 1);
 if (fs.existsSync(new URL("../www/index.html", import.meta.url))) {
-  assert.ok(read("www/index.html").includes("plushlife-fresh.css"), "www copy links the fresh look (run npm run web:sync)");
+  // The build joins the page's stylesheets into one file in the same order (sync-www.js).
+  const built = read("www/index.html");
+  const joined = built.match(/href="\.\/assets\/(app-styles\.[0-9a-f]+\.css)"/);
+  assert.ok(built.includes("plushlife-fresh.css") || joined, "www copy links the fresh look (run npm run web:sync)");
+  if (joined) {
+    const bundle = read("www/assets/" + joined[1]);
+    assert.ok(bundle.includes(".pl3-row-next") && bundle.includes("pl-calm-shell"), "the joined stylesheet carries the fresh and mockup layers");
+  }
 }
 
 // Every theme that has a scene shows that same scene in the page headers and on Today.
