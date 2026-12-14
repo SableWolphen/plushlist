@@ -253,3 +253,15 @@
  * as one simple switch instead of a 2x2 block of tabs. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl3-plan .pl-workspace-tabs.pl-workspace-tabs.pl-workspace-tabs,.pl-care-section-nav.pl-workspace-tabs.pl-workspace-tabs){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:4px!important;border-radius:999px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl3-plan .pl-workspace-tabs.pl-workspace-tabs.pl-workspace-tabs,.pl-care-section-nav.pl-workspace-tabs.pl-workspace-tabs)>button:not(.pl-x){min-height:40px!important;min-width:0!important;padding:4px 2px!important;padding-inline:2px!important;border-radius:999px!important;font-size:12.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Gentle one-time asks on Today (Dec 2026). */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask{display:grid;gap:8px;padding:16px;border-radius:20px;background:var(--plm-rose-soft);color:var(--pl-theme-ink);font-family:Nunito,system-ui,sans-serif}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask h2{margin:0;font-size:17px;font-weight:800}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask p{margin:0;font-size:14px;line-height:1.45}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask p span{display:block;font-size:12.5px;color:var(--pl-theme-muted)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask button{min-height:44px;padding:6px 10px;border-radius:14px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);font:700 13.5px Nunito,system-ui,sans-serif;cursor:pointer}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask .pl3-ask-yes{background:var(--pl-theme-accent);border-color:transparent;color:var(--pl-theme-on-accent,#fff)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask .pl3-ask-skip{background:transparent;border-color:transparent;color:var(--pl-theme-muted)}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-note{display:grid;gap:4px;font-size:12.5px;font-weight:700}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-note input{min-height:44px;border-radius:12px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);padding:0 10px;font:16px Nunito,system-ui,sans-serif}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-actions{display:flex;gap:8px;flex-wrap:wrap}

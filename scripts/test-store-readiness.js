@@ -41,7 +41,7 @@ if (!/habit tracker/i.test(fullDescription)) failures.push("Full description mus
 if (!/\n• /.test(fullDescription)) failures.push("Full description should remain scannable with bullet lists");
 if (!listing.includes("## Screenshot sequence")) failures.push("Screenshot conversion plan is missing");
 if (!completion.includes("Rate PlushLife") || !completion.includes("play.google.com/store/apps/details?id=com.PlushLife")) failures.push("Positive-moment Play Store rating entry is missing");
-if (!completion.includes("completedCount >= 3")) failures.push("Rating prompt should only appear after a positive completion moment");
+if (!completion.includes("completedCount >= 1 && caringDays >= 3")) failures.push("Rating prompt should only appear after a positive completion moment, from the third caring day");
 if (!completion.includes("30 * 24 * 60 * 60 * 1000")) failures.push("Rating prompt should back off for 30 days after Maybe later");
 
 if (failures.length) {
