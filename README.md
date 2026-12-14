@@ -4,13 +4,13 @@ PlushLife is a gentle, private routine, habit, self-care, workout, and progress 
 
 ## Current status
 
-PlushLife is independently owned and is currently in Google Play closed testing. The web app version lives in `package.json`. Android version codes are not tracked here: `auto-play-release.yml` picks the next unused Play version code at release time, so check the Play Console for the current build.
+PlushLife is independently owned and live on Google Play production. Every green merge to `main` publishes automatically as a staged rollout to 20% of people, which `finish-play-rollout.yml` sends to everyone after 48 hours unless it was halted (see `docs/release-process.md`). The web app version lives in `package.json`. Android version codes are not tracked here: `auto-play-release.yml` picks the next unused Play version code at release time, so check the Play Console for the current build.
 
-All current care, routine, Guardian, accessibility, and personalization features remain free, with no feature paywalls.
+Everything is free today. PlushLife Plus (extra themes, deeper Progress insights, Guardian extras) is built but switched off until the Play Console subscription exists; everyday care stays free for good. See `docs/plushplus-billing-plan.md`.
 
-## Business launch preview
+## Business pages
 
-A draft business landing page (`business.html`), plans preview (`plans-preview.html`) and launch checklist (`BUSINESS_LAUNCH.md`) are proposed in the business launch PR. All paid plans are hypothetical; existing beta features remain free and payments are not enabled. Run `node scripts/test-business-launch.cjs` to check messaging and basic page integrity.
+`business.html`, `plans-preview.html` and `BUSINESS_LAUNCH.md` describe plans and the launch checklist. Payments are not enabled yet. Run `node scripts/test-business-launch.cjs` to check messaging and basic page integrity.
 
 ## Hosting
 
@@ -52,7 +52,7 @@ Do not rerun migrations blindly against production. Review the SQL and current m
 
 ## Android releases
 
-Android uses the package name `com.PlushLife`. Closed-testing workflows build signed Android App Bundles using repository secrets and publish them to the Google Play closed-testing track. Do not change the package name, signing identity, production database, or Google Play production release as part of routine web-hosting work.
+Android uses the package name `com.PlushLife`. `auto-play-release.yml` builds, signs, verifies and publishes each green `main` revision to production as a 20% staged rollout. To stop a bad release, run **Promote Android to production** with action `halt` and the version code. Do not change the package name, signing identity or production database as part of routine web-hosting work.
 
 Historical one-off release workflows remain in `.github/workflows/` for auditability. They should not be reused without checking the target version code and release track.
 

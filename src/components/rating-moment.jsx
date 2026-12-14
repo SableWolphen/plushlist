@@ -1,3 +1,4 @@
+import { RoomContext } from "./room-context.jsx";
 const RATING_PROMPT_KEY = "plushlife:rating-prompt:v1";
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.PlushLife";
 
@@ -10,14 +11,18 @@ function readRatingPromptState() {
   }
 }
 
-export function RatingMoment({ completedCount = 0 }) {
+// Asked on a happy moment: right after a tick, once someone has had at least
+// three caring days (Dec 2026; it used to ask on day one after three ticks).
+export function RatingMoment({ completedCount = 0, caringDays: caringDaysProp }) {
+  const room = React.useContext(RoomContext);
+  const caringDays = caringDaysProp ?? room?.stats?.dates?.length ?? 0;
   const [state, setState] = React.useState(readRatingPromptState);
   const now = Date.now();
   const dismissedUntil = Number(state.dismissedUntil || 0);
   // The Play Store link only makes sense inside the Android app.
   let android = false;
   try { android = window.Capacitor?.getPlatform?.() === "android"; } catch (_error) {}
-  const eligible = android && completedCount >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
+  const eligible = android && completedCount >= 1 && caringDays >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
   if (!eligible) return null;
 
   const save = (next) => {

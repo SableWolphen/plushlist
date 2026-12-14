@@ -1,3 +1,4 @@
+import { CareDoor } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
@@ -207,6 +208,7 @@ function OpenCarePanel(props) {
       `}</style>
 
       <CalmLink/>
+      <CareDoor/>
       {breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
@@ -299,15 +301,15 @@ function OpenCarePanel(props) {
           {props.careSection === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
       </section>}
+      {/* Redesign (Dec 2026): Guardian is always visible here, not folded away. */}
+      <section className="pl3-care-people" aria-label="Your people" style={{ marginBottom: 12 }}>
+        <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
+        <span className="pl3-care-people-copy">{props.hasGuardian ? <><strong>Your Guardian</strong><small>Notes, help requests and gentle updates</small></> : <><strong>Add a Guardian</strong><small>Someone you trust can cheer you on. Optional.</small></>}</span>
+        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.hasGuardian ? "Open" : "Invite"}</button>
+      </section>
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
-        <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 Your person & My Cozy Space</summary>
-        {/* Less on screen: your trusted person and the Cozy Space share one tap-to-open row. */}
+        <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
         <div style={{ paddingTop: 8, display: "grid", gap: 10 }}>
-        <section className="pl3-care-people" aria-label="Your people">
-          <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
-          <span className="pl3-care-people-copy"><strong>Your trusted person</strong><small>Guardian · share gentle updates with someone you choose</small></span>
-          <button type="button" onClick={() => props.onOpenSupport?.()}>Open</button>
-        </section>
           <CozySpace startOpen comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
         </div>
       </details>

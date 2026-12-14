@@ -51,7 +51,10 @@ jobs:
       # Owner decision (Dec 12, 2026, later the same day): no internal or closed testing step.
       # Every green main revision publishes straight to public Google Play production.
       # promote-android-release.yml stays for halting, resuming or completing a rollout.
+      # Owner decision (Dec 13, 2026): each release first reaches 20% of people.
+      # finish-play-rollout.yml sends it to everyone after 48 hours unless it was halted.
       PLAY_TRACK: production
+      PLAY_ROLLOUT_FRACTION: "0.2"
       PLAY_RELEASE_MODE: automatic
     steps:
       - name: Checkout trusted repository revision
@@ -164,7 +167,8 @@ jobs:
           packageName: com.PlushLife
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ env.PLAY_TRACK }}
-          status: completed
+          status: inProgress
+          userFraction: ${{ env.PLAY_ROLLOUT_FRACTION }}
 
       - name: Remove decoded keystore
         if: always()
@@ -180,4 +184,4 @@ jobs:
         run: |
           echo "Uploaded and verified PlushLife ${RELEASE_VERSION_NAME} (${RELEASE_VERSION_CODE}) on Google Play track '${PLAY_TRACK}'." >> "$GITHUB_STEP_SUMMARY"
           echo "Source commit: ${RELEASE_SHA}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Live on Google Play production for everyone." >> "$GITHUB_STEP_SUMMARY"
+          echo "Rolling out on Google Play production to 20% of people. It reaches everyone after 48 hours unless halted with Promote Android to production (action: halt)." >> "$GITHUB_STEP_SUMMARY"

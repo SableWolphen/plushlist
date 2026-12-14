@@ -76,11 +76,12 @@ assert.equal(planFromEntitlementRows([{ ...row, provider: "made_up" }], now), "f
 assert.equal(planFromEntitlementRows([{ ...row, status: "expired" }, row], now), "plushplus");
 assert.equal(planFromEntitlementRows(null, now), "free");
 
-// Plus feature split: support stays free, smart extras are Plus.
-for (const id of ["guardian_together", "recovery_intelligence", "priority_history_protection"]) {
+// Plus feature split (owner decision Dec 13, 2026): support and everyday care
+// stay free; Plus is extra themes, deeper Progress insights and Guardian extras.
+for (const id of ["guardian_together", "recovery_intelligence", "priority_history_protection", "smart_next_step", "adaptive_habit_coaching", "advanced_reminders", "habit_experiments", "advanced_planning", "guided_gold_paths"]) {
   assert.equal(goldFeatureTier(id), "free", id + " stays free");
 }
-for (const id of ["advanced_growth_insights", "expanded_growth_history", "smart_next_step", "adaptive_habit_coaching", "advanced_reminders", "habit_experiments", "advanced_planning", "guided_gold_paths"]) {
+for (const id of ["advanced_growth_insights", "expanded_growth_history", "extra_themes", "guardian_extras"]) {
   assert.equal(goldFeatureTier(id), "plus", id + " is in Plus");
 }
 for (const [id, feature] of Object.entries(PLUSH_GOLD_FEATURES)) {

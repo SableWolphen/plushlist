@@ -1,0 +1,51 @@
+name: Finish Google Play rollout
+
+# Each automatic release starts at 20% of people (auto-play-release.yml).
+# Twice a day this checks whether the release in progress has been out for
+# 48 hours and, if nobody halted it, sends it to everyone. A halted rollout is
+# never touched. To stop a bad release, run "Promote Android to production"
+# with action "halt" before the 48 hours are up.
+
+on:
+  schedule:
+    - cron: "17 3,15 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: google-play-publish
+  cancel-in-progress: false
+
+jobs:
+  finish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@v6
+
+      - name: Check Play credentials
+        id: creds
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "Play credentials are not configured; nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Play client
+        if: steps.creds.outputs.ready == 'true'
+        run: python -m pip install 'google-auth==2.40.3' 'requests==2.32.4'
+
+      - name: Finish a settled rollout
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/finish-play-rollout.py

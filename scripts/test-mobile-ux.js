@@ -90,7 +90,7 @@ const checks = [
   [growthMoments.includes("<details data-growth-plush-moments") && growthMoments.includes("<summary>") && !growthMoments.includes("borderRadius: 15, background: \"linear-gradient(145deg,#FFF9FD,#F7FCFA)\""), "empty PlushMoments guidance does not consume a full card"],
   [!care.includes("MamasCorner") && care.includes('aria-label="Care history"'), "Care removes the private corner and keeps history directly reachable"],
   [settings.includes('placeholder="Search settings"') && settings.includes("Privacy & Data") && settings.includes("Experience") && settings.includes("Notifications & Reminders"), "Settings keeps high-complexity options organized and discoverable"],
-  [care.includes('summary style={{ minHeight: 44') && care.includes('>🧸 Your person & My Cozy Space</summary>'), "Care keeps the secondary Cozy Space collapsed until requested"],
+  [care.includes('summary style={{ minHeight: 44') && care.includes('>🧸 My Cozy Space</summary>'), "Care keeps the secondary Cozy Space collapsed until requested"],
   [read("src/components/progress-panel-core.jsx").includes('display: progressDetailsOpen ? undefined : "none"') && read("src/components/progress-panel-core.jsx").includes("Show insights & monthly trends"), "Progress keeps charts and deeper insights behind one reveal"],
   [settings.includes("primaryCategoryIds") && settings.includes("pl-settings-related") && settings.includes('label="Settings sections"'), "Settings groups related options under four directly switchable categories"],
   [read("src/components/guardian-panel.jsx").includes("shared with you</summary>") && read("src/components/guardian-panel.jsx").includes('aria-label="Ways to help"'), "Guardian keeps private detail optional and support actions directly reachable"],
@@ -125,7 +125,7 @@ const storybookSource = read("src/components/storybook-home.jsx");
 checks.push(
   [storybookSource.includes("const [simpleToday, setSimpleToday] = React.useState(() =>") && storybookSource.includes("aria-pressed={simpleToday}"), "Today offers a reversible simple one-step view"],
   [storybookSource.includes("plushlife:today-simple:") && storybookSource.includes("window.localStorage.setItem"), "Today simplicity preference is saved per account"],
-  [storybookSource.includes('dayType === "rest" ? 0 : simpleToday && !expanded ? 1 :'), "Rest days remain free of tasks even in simple mode"],
+  [storybookSource.includes('const previewSize = dayType === "rest" ? 0 :'), "Rest days remain free of tasks even in simple mode"],
   [read("assets/mobile-screen-fit.css").includes(".pl-storybook-simplicity button"), "Today simplicity toggle has a phone-sized touch target"]
 );
 
