@@ -7,7 +7,7 @@ import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-gu
 import { trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
 import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
-import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
+import { HABIT_COACH_KEY, readAccountDeviceRaw, writeAccountDeviceRaw, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
 import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, acknowledgeThemeSelection, restoreThemePreferences } from "./theme-selection-storage.mjs";
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
@@ -199,17 +199,14 @@ const {
 } = window.PlushLifeSchedule;
 const { getBillingProvider } = window.PlushLifeBilling;
 
-// The Monday weekly-kickoff popup must not nag: once the user has engaged
-// with it for a given Monday (rated last week, went to write this week's
-// intention, or dismissed it), it stays quiet until next Monday. The
-// check-in row alone isn't enough — "Write my intention" and "Not right now"
-// never wrote one, so the popup kept reappearing on every navigation.
-const weeklyKickoffDoneKey = (weekStart) => `plushlife:weekly-kickoff-done:${weekStart}`;
-function isWeeklyKickoffDone(weekStart) {
-  try { return window.localStorage.getItem(weeklyKickoffDoneKey(weekStart)) === "1"; } catch { return false; }
+// Acknowledgement follows the account, never the other people using the phone.
+// The storage helper adopts an older, unscoped dismissal once on upgrade.
+const weeklyKickoffDoneKey = weekStart => `plushlife:weekly-kickoff-done:${weekStart}`;
+function isWeeklyKickoffDone(weekStart, userId) {
+  return readAccountDeviceRaw(weeklyKickoffDoneKey(weekStart), undefined, userId) === "1";
 }
-function markWeeklyKickoffDone(weekStart) {
-  try { window.localStorage.setItem(weeklyKickoffDoneKey(weekStart), "1"); } catch { /* private mode */ }
+function markWeeklyKickoffDone(weekStart, userId) {
+  writeAccountDeviceRaw(weeklyKickoffDoneKey(weekStart), "1", undefined, userId);
 }
 
 
@@ -2273,7 +2270,7 @@ function GlowUpTracker() {
   useEffect(() => {
     if (!user || !preferences.onboarding_complete || !weeklyIntentionsLoaded) return;
     const today = new Date(`${period.date}T12:00:00`);
-    if (today.getDay() !== 1 || isWeeklyKickoffDone(period.weekStart)) {
+    if (today.getDay() !== 1 || isWeeklyKickoffDone(period.weekStart, user.id)) {
       setWeeklyKickoffOpen(false);
       return;
     }
@@ -2291,6 +2288,7 @@ function GlowUpTracker() {
     }, { onConflict: "user_id,week_start" });
     if (intentionScopeRef.current !== intentionScope) return;
     if (error) return false;
+    markWeeklyKickoffDone(period.weekStart, user.id);
     setWeeklyIntentionText(text);
     setWeeklyIntentionHistory((entries) => {
       if (!text) return entries.filter((entry) => entry.week_start !== period.weekStart);
@@ -2730,7 +2728,7 @@ function GlowUpTracker() {
   };
 
   const dismissWeeklyKickoff = () => {
-    markWeeklyKickoffDone(period.weekStart);
+    markWeeklyKickoffDone(period.weekStart, user?.id);
     setWeeklyKickoffOpen(false);
     setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
@@ -2767,6 +2765,7 @@ function GlowUpTracker() {
       feeling,
     }, { onConflict: "user_id,week_start" });
     if (intentionScopeRef.current !== intentionScope) return;
+    if (!error) markWeeklyKickoffDone(period.weekStart, user.id);
     return !error;
   };
 

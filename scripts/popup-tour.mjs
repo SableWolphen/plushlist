@@ -358,6 +358,11 @@ async function main() {
       await tab.getByRole("button",{name:"Save intention",exact:true}).click();
       await tab.getByRole("dialog",{name:"Intention saved"}).waitFor({timeout:5000});
       if (!(await tab.locator('.pl-app-bottom-nav [data-tab="today"][aria-current="page"]').count())) throw new Error("Intention entry left Today");
+      const ack = await tab.evaluate(([week,id])=>{
+        const key = "plushlife:weekly-kickoff-done:" + week;
+        return localStorage.getItem(key+":"+id) === "1" && !localStorage.getItem(key);
+      },[monday,USER_ID]);
+      if (!ack) throw new Error("A successful save must acknowledge this Monday only for this account before Done");
       await watch("save this week’s intention", 900);
       for (let i = 1; i <= 3; i += 1) {
         if (!(await closeTop(`close pop-up ${i}`))) break;

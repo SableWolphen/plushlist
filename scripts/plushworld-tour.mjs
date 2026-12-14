@@ -251,6 +251,11 @@ try {
     await tab.keyboard.press("Escape");
     await tab.getByRole("button",{name:"Care",exact:true}).first().click();
     await invite.waitFor({state:"detached"});
+    const acknowledged = await tab.evaluate(id=>{
+      const key="plushlife:weekly-kickoff-done:2026-12-14";
+      return [localStorage.getItem(key),localStorage.getItem(key+":"+id)];
+    },USER_ID);
+    assert.deepEqual(acknowledged,[null,"1"]);
     await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
     await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
     assert.equal(await invite.count(),0);
