@@ -207,7 +207,7 @@
 
 /* Version 2 of the design. */
 /* Bottom bar: floats inside the nav lane (80px plus the system button bar), with five destinations; task creation stays in Today and Plan. */
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav{grid-template-columns:repeat(var(--pl-nav-count,4),minmax(0,1fr))!important;align-items:center!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-quick-add{width:48px;height:48px;min-height:48px;justify-self:center;align-self:center;display:grid;place-items:center;padding:0!important;border:0!important;border-radius:16px!important;background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:none!important;font:800 26px/1 Nunito,system-ui,sans-serif!important;cursor:pointer}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"]{background:var(--plf-soft)!important;color:var(--pl-theme-ink)!important;font-weight:800!important;border-radius:18px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] :is(span,svg){color:var(--pl-theme-ink)!important}

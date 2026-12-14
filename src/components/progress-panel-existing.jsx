@@ -74,6 +74,15 @@ function CompactGrowthOverview(props) {
   const [monthlyOpen, setMonthlyOpen] = React.useState(false);
   const [insightsOpen, setInsightsOpen] = React.useState(false);
   const [morePatterns, setMorePatterns] = React.useState(false);
+  // "Write my intention" from elsewhere opens this fold so the box can be seen.
+  const [directionOpen, setDirectionOpen] = React.useState(Boolean(props.weeklyIntentionEditing));
+  const directionRef = React.useRef(null);
+  React.useEffect(() => {
+    if (!props.weeklyIntentionEditing) return;
+    setDirectionOpen(true);
+    const timer = window.setTimeout(() => directionRef.current?.querySelector?.("textarea")?.focus?.(), 60);
+    return () => window.clearTimeout(timer);
+  }, [props.weeklyIntentionEditing]);
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const highlights = props.weeklyHighlights || {};
   const takeaways = buildTakeaways(props);
@@ -139,7 +148,7 @@ function CompactGrowthOverview(props) {
 
 
       {/* What PlushLife noticed and the week's direction share one tap-to-open row, so Progress opens on your numbers. */}
-      <details className="pl-growth-card pl-growth-fold" style={{ padding: 0, overflow: "hidden" }}>
+      <details ref={directionRef} open={directionOpen} onToggle={(event) => setDirectionOpen(event.currentTarget.open)} className="pl-growth-card pl-growth-fold" style={{ padding: 0, overflow: "hidden" }}>
         <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5C4067)" }}>🧸 Patterns & this week's direction</summary>
         <div className="pl-growth-fold-body" style={{ display: "grid", gap: 10, padding: "0 10px 10px" }}>
       <section className="pl-growth-card">

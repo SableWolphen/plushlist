@@ -7,7 +7,7 @@ const app = fs.readFileSync("src/app-source.jsx", "utf8");
 const guardian = fs.readFileSync("src/components/guardian-panel.jsx", "utf8") + fs.readFileSync("src/components/guardian-space-header.jsx", "utf8");
 const progress = fs.readFileSync("src/components/progress-panel-core.jsx", "utf8");
 const docs = fs.readFileSync("docs/plushlife-ui-source-of-truth.md", "utf8");
-const nav = app.split('<nav className="pl-app-bottom-nav" aria-label="Main navigation">')[1]?.split("</nav>")[0];
+const nav = app.split('<nav className="pl-app-bottom-nav" aria-label="Main navigation"')[1]?.split("</nav>")[0];
 assert(nav, "Guardian and other destinations must use the actual mobile bottom navigation");
 
 assert.deepEqual(MAIN_DESTINATIONS.map(item=>item.label), ["Today","Plan","Care","Progress","Guardian"], "Five consistent destinations; Guardian has its own tab");

@@ -879,6 +879,7 @@ function GlowUpTracker() {
   const [weeklyIntentionEditing, setWeeklyIntentionEditing] = useState(false);
   const [weeklyIntentionDraft, setWeeklyIntentionDraft] = useState("");
   const [weeklyIntentionMessage, setWeeklyIntentionMessage] = useState("");
+  const [weeklyKickoffWriting, setWeeklyKickoffWriting] = useState(false);
   const [weeklyKickoffOpen, setWeeklyKickoffOpen] = useState(false);
   const [weeklyKickoffNote, setWeeklyKickoffNote] = useState("");
   const [weeklyKickoffMessage, setWeeklyKickoffMessage] = useState("");
@@ -2258,7 +2259,7 @@ function GlowUpTracker() {
   }, [user?.id, preferences.onboarding_complete, weeklyIntentionsLoaded, period.date, period.weekStart]);
 
   const saveWeeklyIntentionEdit = async () => {
-    if (!user) return;
+    if (!user) return false;
     setWeeklyIntentionMessage("Saving…");
     const text = weeklyIntentionDraft.trim();
     const { error } = await supabase.from("weekly_intentions").upsert({
@@ -2269,7 +2270,7 @@ function GlowUpTracker() {
     }, { onConflict: "user_id,week_start" });
     if (error) {
       setWeeklyIntentionMessage("Couldn't save that just now. Please try again.");
-      return;
+      return false;
     }
     setWeeklyIntentionText(text);
     setWeeklyIntentionHistory((entries) => {
@@ -2279,6 +2280,7 @@ function GlowUpTracker() {
     });
     setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
+    return true;
   };
 
 
@@ -2708,10 +2710,28 @@ function GlowUpTracker() {
     }, 80);
   };
 
+  // "A new week begins" lets you write the intention right in the pop-up.
+  const startKickoffIntention = () => {
+    setWeeklyIntentionMessage("");
+    setWeeklyIntentionDraft(weeklyIntentionText || "");
+    setWeeklyKickoffWriting(true);
+  };
+  const closeWeeklyKickoff = () => {
+    markWeeklyKickoffDone(period.weekStart);
+    setWeeklyKickoffWriting(false);
+    setWeeklyKickoffOpen(false);
+  };
+  const saveKickoffIntention = async () => {
+    if (!weeklyIntentionDraft.trim()) return;
+    if (await saveWeeklyIntentionEdit()) closeWeeklyKickoff();
+  };
+
   const goWriteWeeklyIntention = () => {
     markWeeklyKickoffDone(period.weekStart);
     setWeeklyKickoffOpen(false);
     setDashboard("progress");
+    setProgressView("overview");
+    setWeeklyIntentionDraft(weeklyIntentionText || "");
     setWeeklyIntentionEditing(true);
   };
 
@@ -7346,46 +7366,59 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <div role="region" className="pl-calm-inline-page" aria-labelledby="weekly-kickoff-title" tabIndex={-1}>
-          <div style={{ width: "min(100%, 420px)", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
-            <PopupCloseButton label="Close weekly check-in" onClick={() => { markWeeklyKickoffDone(period.weekStart); setWeeklyKickoffOpen(false); }} />
-            <div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#A65DC1", fontWeight: 900 }}>📮 A NEW WEEK BEGINS</div>
-            <div id="weekly-kickoff-title" style={{ marginTop: 5, fontSize: 20, fontWeight: 900, color: "#75428C" }}>What you wrote last week</div>
-            <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.7)", border: "1px solid #E6D0F0" }}>
-              {weeklyKickoffNote ? (
-                <div style={{ fontSize: 13.5, lineHeight: 1.55, color: "#5B4B6B", whiteSpace: "pre-wrap" }}>{weeklyKickoffNote}</div>
-              ) : (
-                <div style={{ fontSize: 13, lineHeight: 1.5, color: "#8C6B9E" }}>You didn't write one last week — that's okay. Today's a good day to start. 💛</div>
-              )}
-            </div>
-            {weeklyKickoffNote && (
+        <div role="dialog" aria-modal="true" className="pl-weekly-kickoff-popup" aria-labelledby="weekly-kickoff-title" style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
+          <div style={{ position: "relative", boxSizing: "border-box", width: "min(100%, 420px)", maxHeight: "calc(100dvh - 36px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "var(--pl-theme-surface,#FFFCF8)", border: "1px solid var(--pl-theme-line,#EAD6DA)", boxShadow: "0 24px 80px rgba(61,35,78,.3)", color: "var(--pl-theme-ink,#5B4B6B)" }}>
+            <PopupCloseButton label="Close weekly check-in" onClick={closeWeeklyKickoff} />
+            <div style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--pl-theme-accent,#B5677A)", fontWeight: 900 }}>📮 A NEW WEEK BEGINS</div>
+            {weeklyKickoffWriting ? (
               <>
-                <div style={{ marginTop: 16, fontSize: 14, fontWeight: 800, color: "#6B5A7D", textAlign: "center" }}>
-                  Did you complete your intention from last week?
+                <div id="weekly-kickoff-title" style={{ marginTop: 5, fontSize: 20, fontWeight: 900 }}>Your intention for this week</div>
+                <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8C6B7E)" }}>Just one small thing you want to carry with you.</div>
+                <textarea aria-label="Weekly intention" autoFocus value={weeklyIntentionDraft} onChange={(event) => setWeeklyIntentionDraft(event.target.value)} maxLength={2000} placeholder="Example: Be a little gentler with myself this week." style={{ width: "100%", boxSizing: "border-box", minHeight: 96, marginTop: 12, padding: 12, borderRadius: 14, border: "1px solid var(--pl-theme-line,#EAD6DA)", background: "var(--pl-theme-surface-2,#FFF7F4)", color: "var(--pl-theme-ink,#5B4B6B)", font: "inherit", fontSize: 14, resize: "vertical" }} />
+                {weeklyIntentionMessage && <div role="status" style={{ marginTop: 8, fontSize: 12, color: "var(--pl-theme-muted,#8C6B7E)" }}>{weeklyIntentionMessage}</div>}
+                <button type="button" onClick={saveKickoffIntention} disabled={!weeklyIntentionDraft.trim() || weeklyIntentionMessage === "Saving…"} style={{ marginTop: 12, width: "100%", minHeight: 46, padding: "11px 14px", borderRadius: 999, border: 0, background: "var(--pl-theme-accent,#B5677A)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer", opacity: weeklyIntentionDraft.trim() ? 1 : 0.55 }}>Save my intention</button>
+                <button type="button" onClick={() => setWeeklyKickoffWriting(false)} style={{ marginTop: 8, width: "100%", minHeight: 44, padding: "9px 14px", borderRadius: 999, border: "1px solid var(--pl-theme-line,#EAD6DA)", background: "transparent", color: "var(--pl-theme-muted,#8C6B7E)", fontWeight: 800, cursor: "pointer" }}>Back</button>
+              </>
+            ) : (
+              <>
+                <div id="weekly-kickoff-title" style={{ marginTop: 5, fontSize: 20, fontWeight: 900 }}>What you wrote last week</div>
+                <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "var(--pl-theme-surface-2,#FFF7F4)", border: "1px solid var(--pl-theme-line,#EAD6DA)" }}>
+                  {weeklyKickoffNote ? (
+                    <div style={{ fontSize: 13.5, lineHeight: 1.55, whiteSpace: "pre-wrap" }}>{weeklyKickoffNote}</div>
+                  ) : (
+                    <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--pl-theme-muted,#8C6B7E)" }}>You didn't write one last week, and that's okay. Today's a good day to start. 💛</div>
+                  )}
                 </div>
-                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                  {[
-                    ["not_really", "😔", "Not really"],
-                    ["a_little", "😕", "A little"],
-                    ["okay", "😐", "It was okay"],
-                    ["pretty_good", "🙂", "Pretty good"],
-                    ["yes", "🎉", "Yes!"],
-                  ].map(([value, emoji, label]) => (
-                    <button key={value} type="button" onClick={() => saveWeeklyKickoffFeeling(value)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "10px 8px", borderRadius: 14, border: "1px solid #E6D0F0", background: "white", cursor: "pointer", minWidth: 62 }}>
-                      <span style={{ fontSize: 26 }}>{emoji}</span>
-                      <span style={{ fontSize: 9.5, fontWeight: 800, color: "#8C6B9E" }}>{label}</span>
-                    </button>
-                  ))}
+                {weeklyKickoffNote && (
+                  <>
+                    <div style={{ marginTop: 16, fontSize: 14, fontWeight: 800, textAlign: "center" }}>
+                      Did you complete your intention from last week?
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                      {[
+                        ["not_really", "😔", "Not really"],
+                        ["a_little", "😕", "A little"],
+                        ["okay", "😐", "It was okay"],
+                        ["pretty_good", "🙂", "Pretty good"],
+                        ["yes", "🎉", "Yes!"],
+                      ].map(([value, emoji, label]) => (
+                        <button key={value} type="button" onClick={() => saveWeeklyKickoffFeeling(value)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "10px 8px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#EAD6DA)", background: "var(--pl-theme-surface,#FFFCF8)", cursor: "pointer", minWidth: 62 }}>
+                          <span style={{ fontSize: 26 }}>{emoji}</span>
+                          <span style={{ fontSize: 10, fontWeight: 800, color: "var(--pl-theme-muted,#8C6B7E)" }}>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--pl-theme-line,#EAD6DA)", textAlign: "center" }}>
+                  <div style={{ fontSize: 14, fontWeight: 800 }}>Ready for this week?</div>
+                  <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.45, color: "var(--pl-theme-muted,#8C6B7E)" }}>Write down one intention for the week ahead, just one small thing you want to carry with you.</div>
+                  <button type="button" onClick={startKickoffIntention} style={{ marginTop: 10, width: "100%", minHeight: 46, padding: "11px 14px", borderRadius: 999, border: 0, background: "var(--pl-theme-accent,#B5677A)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>📝 Write my intention for the week</button>
                 </div>
+                {weeklyKickoffMessage && <div style={{ marginTop: 10, fontSize: 11.5, color: "var(--pl-theme-muted,#8C6B7E)", textAlign: "center" }}>{weeklyKickoffMessage}</div>}
+                <button type="button" onClick={closeWeeklyKickoff} style={{ marginTop: 10, width: "100%", minHeight: 44, padding: "9px 14px", borderRadius: 999, border: "1px solid var(--pl-theme-line,#EAD6DA)", background: "transparent", color: "var(--pl-theme-muted,#8C6B7E)", fontWeight: 800, cursor: "pointer" }}>Not right now</button>
               </>
             )}
-            <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid #E6D0F0", textAlign: "center" }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#6B5A7D" }}>Ready for this week?</div>
-              <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.45, color: "#8C6B9E" }}>Write down one intention for the week ahead — just one small thing you want to carry with you.</div>
-              <button type="button" onClick={goWriteWeeklyIntention} style={{ marginTop: 10, width: "100%", padding: "11px 14px", borderRadius: 999, border: 0, background: "linear-gradient(135deg,#C75EDB,#D97DDC)", color: "white", fontWeight: 900, cursor: "pointer", boxShadow: "0 3px 0 #A34DB4" }}>📝 Write my intention for the week</button>
-            </div>
-            {weeklyKickoffMessage && <div style={{ marginTop: 10, fontSize: 11.5, color: "#8C6B9E", textAlign: "center" }}>{weeklyKickoffMessage}</div>}
-            <button type="button" onClick={() => { markWeeklyKickoffDone(period.weekStart); setWeeklyKickoffOpen(false); }} style={{ marginTop: 10, width: "100%", padding: "9px 14px", borderRadius: 999, border: "1px solid #D8C8E2", background: "transparent", color: "#8C6B9E", fontWeight: 800, cursor: "pointer" }}>Not right now</button>
           </div>
         </div>
       )}
@@ -8051,7 +8084,7 @@ function GlowUpTracker() {
 
         </>
         </div>
-        <nav className="pl-app-bottom-nav" aria-label="Main navigation">
+        <nav className="pl-app-bottom-nav" aria-label="Main navigation" style={{ "--pl-nav-count": MAIN_DESTINATIONS.length }}>
           {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && (collectionOpen ? id === "plush" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
         </nav>
           </>

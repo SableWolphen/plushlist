@@ -49,7 +49,7 @@ assert(settings.includes('new Set(["personalize", "notifications", "privacy", "a
 for(const id of ["experience","recommendations","devices","rest","support","gold"]) {
   assert(settings.includes('["'+id+'",'),"Advanced settings missing: "+id);
 }
-assert(app.includes('<nav className="pl-app-bottom-nav" aria-label="Main navigation">'),"The existing five-tab navigation remains unchanged");
+assert(app.includes('<nav className="pl-app-bottom-nav" aria-label="Main navigation"'),"The existing five-tab navigation remains unchanged");
 assert(tasks.includes("<QuickCapture key="), "Fast task creation remains available");
 assert(styles.includes("grid-template-columns:repeat(4,minmax(0,1fr))"),"Daily actions must fit four across");
 assert(styles.includes("#main-content .pl-home-tool-links"),"Explore tools must be easy to tap");
