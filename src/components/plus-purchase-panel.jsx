@@ -1,4 +1,5 @@
 import { planFromEntitlementRows } from '../subscription-policy.mjs';
+import { plusBuyingOpen } from '../plush-gold.js';
 
 // Buying, restoring and managing PlushLife Plus. Rendered only when
 // PLUSH_GOLD_BILLING_ENABLED is true (src/plush-gold.js), which it is not
@@ -14,7 +15,8 @@ function periodWord(period) {
 
 export function PlusPurchasePanel({ user, supabaseClient }) {
   const billing = window.PlushLifeBilling?.getBillingProvider?.();
-  const deps = { supabase: supabaseClient, userId: user?.id };
+  // Shown only when buying is open for this account (everyone, or a tester).
+  const deps = { supabase: supabaseClient, userId: user?.id, enabled: plusBuyingOpen(user) };
   const [plans, setPlans] = React.useState([]);
   const [plan, setPlan] = React.useState('free');
   const [busy, setBusy] = React.useState('');

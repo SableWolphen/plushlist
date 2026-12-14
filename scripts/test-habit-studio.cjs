@@ -14,7 +14,7 @@ const entries=new Map();let fail=false;
 window.localStorage={getItem:key=>entries.get(key),setItem:(key,value)=>{if(fail)throw Error('full');entries.set(key,value);}};
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'habit-studio-'));
 const file=path.join(temp,'studio.cjs');
-esbuild.buildSync({stdin:{contents:"export * from './src/habit-studio-model.js';export * from './src/components/habit-studio.jsx';export * from './src/components/habit-studio-core.jsx';export * from './src/components/plush-gold-preview.jsx';",resolveDir:process.cwd(),loader:'jsx'},outfile:file,bundle:true,platform:'node',format:'cjs'});
+esbuild.buildSync({stdin:{contents:"export * from './src/habit-studio-model.js';export * from './src/components/habit-studio.jsx';export * from './src/components/habit-studio-core.jsx';export * from './src/components/plush-gold-preview.jsx';export { plusBuyingOpen } from './src/plush-gold.js';",resolveDir:process.cwd(),loader:'jsx'},outfile:file,bundle:true,platform:'node',format:'cjs'});
 const m=require(file);
 const task={task_key:'read',task:'Read',habit_type:'build'};
 const rows=[{key:'read',label:'Read',sourceTask:task}];
@@ -73,7 +73,7 @@ assert.equal(purchases.props.disabled,true,'Paid preview cannot start a purchase
 assert.equal(tree.root.findAllByType('details').length,1,'Secondary plan information is folded away');
 assert.ok(tree.root.findAllByType('details').every(node=>!node.props.open));
 assert.equal(tree.root.findAllByType('button').filter(node=>node.props.className==='pl-plus-tool-row').length,3,'Plus starts with three clear benefits');
-for (const name of ['Try smarter next step','Try find what works','Try understand your week']) {
+for (const name of ['Try extra themes','Try deeper progress insights','Try guardian extras']) {
   await act(async()=>tree.root.findByProps({'aria-label':name}).props.onClick());
   assert.equal(tree.root.findAllByProps({className:'pl-plus-tool-row'}).length,0,'A tool replaces the overview instead of extending an endless page');
   const back=tree.root.findAllByType('button').find(node=>node.children.join('')==='← Back to Plus');
@@ -81,6 +81,11 @@ for (const name of ['Try smarter next step','Try find what works','Try understan
   await act(async()=>back.props.onClick());
 }
 await act(async()=>tree.unmount());
+// Tester launch: the buy panel shows only for listed tester accounts until buying opens for everyone.
+const gold=m;
+assert.equal(gold.plusBuyingOpen({email:'Johnston.Alexander.K@gmail.com'}),true,'the owner account can test buying');
+assert.equal(gold.plusBuyingOpen({email:'someone@example.com'}),false,'everyone else keeps the free preview');
+assert.equal(gold.plusBuyingOpen(null),false);
 fs.rmSync(temp,{recursive:true,force:true});
 console.log('Habit Studio checks passed: goals, cut-back limits, anchor cycles, honest reviews, trials, account isolation, save failures, guided completion and inactive billing.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
