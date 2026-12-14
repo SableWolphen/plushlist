@@ -66,6 +66,20 @@ for(const name of ['pendingSupportInvites','supportPeople','invitedSupportLinks'
 let guardian;
 act(()=>{guardian=create(React.createElement(GuardianPanel,props));});
 assert(!button(guardian,'Send support request'),'Home does not open a composer automatically');
+// Every Guardian is listed on Home, with a way to add another.
+const people=guardian.root.findAllByProps({className:'pl-guardian-person-row'});
+assert.equal(people.length,1,'Home lists each Guardian');
+assert(JSON.stringify(people[0].children.map(c=>c.children)).includes('Connected'),'Each Guardian shows whether they are connected');
+act(()=>button(guardian,'＋ Add a Guardian').props.onClick());
+assert(guardian.root.findAllByProps({'aria-label':'Guardian email address'}).length===1,'Add a Guardian opens the invite form');
+assert.equal(guardian.root.findAllByType('details').filter(d=>d.props.open).length>=1,true,'The invite form is open, not folded away');
+act(()=>button(guardian,'Home').props.onClick());
+assert.equal(guardian.root.findAllByProps({className:'pl-guardian-person-row'}).length,1,'Home tab returns to the list');
+act(()=>guardian.update(React.createElement(GuardianPanel,{...props,ownedSupportLinks:[link,{...link,id:'link2',label:'Grandma',caregiver_email:'gran@example.invalid',accepted_at:null}]})));
+const two=guardian.root.findAllByProps({className:'pl-guardian-person-row'});
+assert.equal(two.length,2,'More than one Guardian shows as more than one row');
+assert(JSON.stringify(two[1].children.map(c=>c.children)).includes('Invite sent'),'An unanswered invite says so');
+act(()=>guardian.update(React.createElement(GuardianPanel,props)));
 act(()=>button(guardian,'Rewards').props.onClick());
 assert.equal(guardian.root.findAllByProps({className:'pl-human-guardian-rewards'}).length,1);
 assert(!button(guardian,'Send support request'),'Rewards page holds rewards, not the help composer');
