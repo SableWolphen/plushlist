@@ -16,6 +16,10 @@ try {
     const dark=width===320;
     const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:dark?"reduce":"no-preference"});
     const data=fixtures({dark_mode:dark,appearance_theme:dark?"ocean":null,reduced_motion:dark});
+    if(dark)data.caregiver_links=[1,2].map(n=>({
+      id:"link-"+n,owner_user_id:USER_ID,caregiver_email:"friend"+n+"@example.invalid",
+      label:"Friend "+n,active:true,accepted_at:"2026-07-01",can_use_together:true
+    }));
     const errors=[],writes=[];
     await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
     await context.route("https://"+SUPABASE_HOST+"/**",route=>{
@@ -41,6 +45,26 @@ try {
       await tab.goto(base+"?view=today");
       await btn(/Explore PlushWorld/).first().waitFor();
       await shot("today");
+      if(!dark){
+        const change=()=>tab.locator(".pl3-energy-change").click();
+        await click("Tiny");
+        await heading("Tiny Day complete");
+        assert.equal(await tab.locator(".pl-storybook-check").count(),1);
+        await click(/Show all 5 tasks/);
+        assert.equal(await tab.locator(".pl-storybook-check").count(),5);
+        await click("Show fewer tasks");
+        await change();
+        await click("Soft");
+        await tab.getByText("1 of 2",{exact:true}).waitFor();
+        await change();
+        await click("Rest");
+        await heading("Today is for rest");
+        assert.equal(await tab.locator(".pl-storybook-check").count(),0);
+        assert.ok(Object.values((await room()).days).some(d=>d.rest));
+        await change();
+        await click("Full");
+        await tab.getByText("1 of 5",{exact:true}).waitFor();
+      }
       await click(/Try 2 minutes/);
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
@@ -125,6 +149,21 @@ try {
       await click("Together Park");
       await click("Open Guardian");
       await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+      if(dark){
+        await click("+ Add");
+        await click(/Garden quest/);
+        await tab.getByLabel("Cozy Corner with").selectOption("link-2");
+        await click("+ Add");
+        assert.equal(await tab.locator('textarea[aria-label^="Write a"]').inputValue(),"");
+        await click(/Forest quest/);
+        await click("Add to corner");
+        await tab.getByText(/Added to your Cozy Corner/).waitFor();
+        const sent=writes.filter(w=>w.url.includes("/rest/v1/together_items"));
+        assert.equal(sent.length,1);
+        const msg=JSON.parse(sent[0].body);
+        assert.equal(msg.caregiver_link_id,"link-2");
+        assert.match(msg.body,/Forest quest/);
+      }
       await shot("guardian");
       await tab.goto(base+"?view=care");
       await click("Guided programs");

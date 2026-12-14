@@ -97,7 +97,6 @@ const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.lengt
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
 assert(expanded.slice(-2).every(row=>row.done),'Completed tasks stay visible at the end of the expanded list');
 assert.equal(storybookRows([{key:'bonus',label:'Bonus',isBonus:true},{key:'old',label:'Old',sourceTask:{archived_at:'2026-10-13'}}],{},100,720,true).length,0);
-window.PlushLifeThemeCopy.worlds.soft = {asset:"soft"};
 let dailyMarkup;
 try { dailyMarkup = renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},schedulePreview:React.createElement('p',null,'09:00 Test schedule')})); } catch(error) { throw new Error('Today render failed: '+error.message); }
 assert(dailyMarkup.includes('Show all 16 tasks here'),'Today offers inline expansion');

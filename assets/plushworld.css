@@ -82,5 +82,5 @@ details.pw-review{display:block;padding-block:4px}
 #main-content:has(.pl-calm-inline-page[role=region],.pl-reward-moment) .pl3-ask{display:none!important}
 #main-content .pl3-home .pl3-next-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #main-content .pl3-home .pl3-next-actions button{min-height:44px;white-space:normal;margin:0}
-#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot .pw-friend{width:100%;height:100%;max-height:none;max-width:none;min-height:0}
+#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot .pw-friend{transform:none!important;width:100%;height:100%;max-height:none;max-width:none;min-height:0}
 #main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot .pw-friend .lp-character{max-width:none!important;max-height:none!important}
