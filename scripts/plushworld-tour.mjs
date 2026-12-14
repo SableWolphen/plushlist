@@ -4,7 +4,7 @@ import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import {fixtures, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY, USER_ID} from "./screen-tour.mjs";
+import {fixtures, returningSession, verifyTabBar, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY, USER_ID} from "./screen-tour.mjs";
 import {trails} from "../src/plushworld.mjs";
 import {companionAccountKey} from "../src/companion-account-storage.mjs";
 const out=path.resolve(process.argv[3]||"plushworld-tour");
@@ -21,7 +21,7 @@ try {
       label:"Friend "+n,active:true,accepted_at:"2026-07-01",can_use_together:true
     }));
     const errors=[],writes=[];
-    await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
+    await returningSession(context);
     await context.route("https://"+SUPABASE_HOST+"/**",route=>{
       const req=route.request();
       if(["PUT","POST","PATCH","DELETE"].includes(req.method()))writes.push({url:req.url(),body:req.postData()});
@@ -45,6 +45,7 @@ try {
       await tab.goto(base+"?view=today");
       await btn(/Explore PlushWorld/).first().waitFor();
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
+      await verifyTabBar(tab,4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
@@ -152,6 +153,14 @@ try {
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
+      await tab.locator(".tr-packs summary").click();
+      await click("Tide pool");
+      await click("Remove room pack");
+      const before=await room();
+      await click("Star cabin");
+      await tab.locator(".tr-packs button[aria-pressed=true]").waitFor();
+      await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
+      await shot("pack");
       await tab.reload();
       await btn(/Explore PlushWorld/).first().waitFor();
       const saved=await room();
@@ -159,6 +168,10 @@ try {
       assert.equal(saved.patches[0],0);
       assert.equal(saved.accessory,"cloth-1-0");
       assert.equal(saved.sky,"Rain");
+      assert.equal(saved.roomPacks.A,"stars");
+      assert.deepEqual(saved.owned,before.owned);
+      assert.deepEqual(saved.layout,before.layout);
+      assert.equal(saved.spent,before.spent);
       await tab.goto(base+"?view=progress");
       await tab.getByText(/My world ·/).first().click();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
@@ -200,7 +213,7 @@ try {
   // A private note may be quite long. It only appears on request, never on a
   // Guardian or Care screen. The editor has to be usable with Progress folded.
   const context=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"America/Chicago"});
-  const data=fixtures({reduced_motion:true});
+  const data=fixtures({reduced_motion:true,nickname_style:"baby",baby_voice:"motherly"});
   data.caregiver_links=[{id:"week-link",owner_user_id:USER_ID,caregiver_email:"friend@example.invalid",
     label:"Friend",active:true,accepted_at:"2026-07-01",can_use_together:true}];
   const previous="My private plan for last week", current="Pack a sketchbook";
@@ -218,6 +231,7 @@ try {
     if(req.url().includes("/rest/v1/weekly_intentions?")&&req.method()==="POST"){
       notes.push(req.postDataJSON());
       if(failSave)return route.fulfill({status:403,json:{message:"Offline fixture"}});
+      data.weekly_intentions[1]=req.postDataJSON();
     }
     return answerSupabase(route,data);
   });
@@ -227,12 +241,14 @@ try {
   tab.on("pageerror",e=>errors.push(e.message));
   try{
     await tab.goto(base+"?view=today");
-    const invite=tab.locator("#weekly-kickoff-title");
+    const invite=tab.getByRole("dialog",{name:"A new week begins"});
     await invite.waitFor();
     const note=tab.getByText(previous,{exact:true}).first();
     assert.equal(await note.isVisible(),false);
-    await invite.click();
+    assert.ok(await invite.evaluate(el=>el.matches(":modal")));
+    await tab.getByText("Read last week’s intention").click();
     await note.waitFor();
+    await tab.keyboard.press("Escape");
     await tab.getByRole("button",{name:"Care",exact:true}).first().click();
     await invite.waitFor({state:"detached"});
     await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
@@ -240,10 +256,11 @@ try {
     assert.equal(await invite.count(),0);
     assert.equal(await note.isVisible(),false);
     await tab.getByRole("button",{name:"Today",exact:true}).first().click();
-    await invite.waitFor();
+    await tab.getByRole("button",{name:/Explore PlushWorld/}).first().waitFor();
     assert.equal(await note.isVisible(),false);
-    await invite.click();
-    await tab.getByRole("button",{name:"Edit my intention for the week"}).click();
+    assert.equal(await invite.count(),0);
+    await tab.getByRole("button",{name:"Progress",exact:true}).first().click();
+    await tab.getByRole("button",{name:"My weekly intention",exact:true}).click();
     const field=tab.getByRole("textbox",{name:"Weekly intention",exact:true});
     await field.waitFor();
     assert.equal(await field.inputValue(),current);
@@ -252,11 +269,26 @@ try {
     await field.fill(next);
     const save=tab.getByRole("button",{name:"Save intention",exact:true});
     await save.click();
-    await tab.locator(".pl-week-editor [role=status]").filter({hasText:/try again/i}).waitFor();
+    await tab.getByRole("alert").filter({hasText:/try again/i}).waitFor();
     assert.equal(await field.inputValue(),next);
     failSave=false;
     await save.click();
     await field.waitFor({state:"hidden"});
+    await tab.getByRole("dialog",{name:"Intention saved"}).getByRole("button",{name:"Done"}).click();
+    await tab.reload();
+    await tab.getByRole("button",{name:"Progress",exact:true}).first().click();
+    await tab.getByRole("button",{name:"My weekly intention",exact:true}).click();
+    await field.waitFor();
+    assert.equal(await field.inputValue(),next);
+    await field.fill("Unfinished draft");
+    await tab.keyboard.press("Escape");
+    await tab.getByRole("button",{name:"Keep writing"}).click();
+    assert.equal(await field.inputValue(),"Unfinished draft");
+    const handled=await tab.evaluate(()=>{
+      const e=new KeyboardEvent("keydown",{key:"Escape"}); document.dispatchEvent(e); return e.plushlifeHandled;
+    });
+    assert.ok(handled);
+    await tab.getByRole("button",{name:"Discard draft"}).click();
     assert.equal(notes.length,2);
     for(const item of notes){
       assert.equal(item.body,next);assert.equal(item.user_id,USER_ID);assert.equal(item.week_start,"2026-12-14");

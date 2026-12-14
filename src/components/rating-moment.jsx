@@ -13,17 +13,26 @@ function readRatingPromptState() {
 
 // Asked on a happy moment: right after a tick, once someone has had at least
 // three caring days (Dec 2026; it used to ask on day one after three ticks).
+function ratingEligible(state, completedCount, caringDays, now = Date.now()) {
+  const dismissedUntil = Number(state.dismissedUntil || 0);
+  // The Play Store link only makes sense inside the Android app.
+  let android = false;
+  try { android = window.Capacitor?.getPlatform?.() === "android"; } catch (_error) {}
+  return android && completedCount >= 1 && caringDays >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
+}
+
+// Lets other good-day prompts stay out of the way while this one is showing,
+// so a person never sees two asks at once.
+export function ratingPromptVisible(completedCount = 0, caringDays = 0) {
+  return ratingEligible(readRatingPromptState(), completedCount, caringDays);
+}
+
 export function RatingMoment({ completedCount = 0, caringDays: caringDaysProp }) {
   const room = React.useContext(RoomContext);
   const caringDays = caringDaysProp ?? room?.stats?.dates?.length ?? 0;
   const [state, setState] = React.useState(readRatingPromptState);
   const now = Date.now();
-  const dismissedUntil = Number(state.dismissedUntil || 0);
-  // The Play Store link only makes sense inside the Android app.
-  let android = false;
-  try { android = window.Capacitor?.getPlatform?.() === "android"; } catch (_error) {}
-  const eligible = android && completedCount >= 1 && caringDays >= 3 && !state.rated && (!dismissedUntil || dismissedUntil <= now);
-  if (!eligible) return null;
+  if (!ratingEligible(state, completedCount, caringDays, now)) return null;
 
   const save = (next) => {
     setState(next);

@@ -344,12 +344,21 @@ async function main() {
     },
     play: async ({ tab, watch, closeTop }) => {
       await watch("open the app", 12000);
-      const invite = tab.locator("#weekly-kickoff-title");
+      const invite = tab.getByRole("dialog",{name:"A new week begins"});
       await invite.waitFor({ timeout: 5000 });
       if (await tab.getByText("A private Monday note").first().isVisible()) throw new Error("Private weekly text appeared before a tap");
-      await invite.click();
+      if (!(await invite.evaluate(el=>el.matches(":modal")))) throw new Error("Weekly kickoff must be a modal");
+      await invite.getByText("Read last week’s intention").click();
       await tab.getByText("A private Monday note").first().waitFor({ timeout: 5000 });
       await watch("read the previous intention", 900);
+      await invite.getByRole("button",{name:"Write my intention"}).click();
+      const editor = tab.getByRole("textbox",{name:"Weekly intention",exact:true});
+      if (!(await editor.evaluate(el=>el===document.activeElement))) throw new Error("Intention editor did not receive focus");
+      await editor.fill("Visit the garden");
+      await tab.getByRole("button",{name:"Save intention",exact:true}).click();
+      await tab.getByRole("dialog",{name:"Intention saved"}).waitFor({timeout:5000});
+      if (!(await tab.locator('.pl-app-bottom-nav [data-tab="today"][aria-current="page"]').count())) throw new Error("Intention entry left Today");
+      await watch("save this week’s intention", 900);
       for (let i = 1; i <= 3; i += 1) {
         if (!(await closeTop(`close pop-up ${i}`))) break;
         await watch(`after closing pop-up ${i}`, 9000);

@@ -8,6 +8,7 @@ import {courses,moments,suggestedMoment} from "../src/wellness-activities.mjs";
 import {companionLetter,seasonFor} from "../src/world-friend.mjs";
 import {companionAccountKey} from "../src/companion-account-storage.mjs";
 import {score} from "../src/room-model.mjs";
+import {roomPacks, chooseRoomPack, decorateRoom} from "../src/room-packs.mjs";
 import {createRequire} from "node:module";
 
 const today="2026-12-13";
@@ -20,6 +21,20 @@ assert.equal(dayGoal(rows,{old:true,bonus:true},"tiny").reached,false);
 assert.equal(dayGoal(rows.slice(0,1),done,"soft").total,1);
 const original={days:{[today]:{hello:1}},owned:["fern"],layout:{A:{"Left shelf":"fern"}},extra:"preserved"};
 const old=JSON.stringify(original);
+const baseRoom={...original,spent:30,sky:"Rain",design:{B:{floor:"Pine",wall:"Puppy"}}};
+assert.equal(new Set(roomPacks.map(p=>p.id)).size,4);
+for(const pack of roomPacks){
+  assert.ok(fs.existsSync("assets/worlds/"+pack.scene+".svg"));
+  assert.deepEqual(chooseRoomPack(baseRoom,"A",pack.id,false),{});
+  const look={...baseRoom,...chooseRoomPack(baseRoom,"B",pack.id,true)};
+  assert.deepEqual(decorateRoom(look,"B","ocean"),{floor:"Pine",wall:"Puppy",rug:pack.rug,motif:pack.icon,scene:"ocean"});
+  assert.deepEqual(decorateRoom(look,"A","ocean"),decorateRoom(baseRoom,"A","ocean"));
+  const reset={...look,...chooseRoomPack(look,"B",null,false)};
+  assert.deepEqual(decorateRoom(reset,"B","ocean"),decorateRoom(baseRoom,"B","ocean"));
+  for(const k of Object.keys(baseRoom))assert.deepEqual(reset[k],baseRoom[k]);
+}
+assert.deepEqual(chooseRoomPack(original,"D","library",true),{});
+assert.deepEqual(chooseRoomPack(original,"A","unknown",true),{});
 let saved={...original,...recordFocus(original,today,60,"start")};
 assert.deepEqual(recordFocus(saved,today,60,"start"),{});
 assert.deepEqual(recordFocus(saved,today,NaN,"a"),{});

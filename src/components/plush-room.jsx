@@ -5,6 +5,8 @@ import {CozyComfortContext} from "./cozy-space.jsx";
 import {WeeklyKeepsake} from "./weekly-keepsake.jsx";
 import {ThemeWorldContext} from "./theme-world.jsx";
 import {Bedroom,wallNames} from "./room-art.jsx";
+import {RoomPacks} from "./room-packs.jsx";
+import {decorateRoom} from "../room-packs.mjs";
 import LivingPlush from "./living-plush.jsx";
 import {chime} from "./companion-today.jsx";
 import {validDate,stickerFor, weeklyDates, summarize} from "../companion-journey.mjs";
@@ -161,7 +163,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     {stage&&<>
     <div className="tr-row"><strong>Lv {stats.level} · {stats.title}</strong><span role="status">{balance} stitches</span></div>
     <div className="tr-scene">
-      <Bedroom {...(saved.design?.[slot]||{})} night={night} lit={saved.lights??night} scene={scene} month={month}/>
+      <Bedroom {...decorateRoom(saved,slot,scene)} emptyShelves={positions.slice(0,2).map(pos=>!layout[pos])} night={night} lit={saved.lights??night} month={month}/>
       {[3,4,2].map(n=>saved.owned.includes(saved["decor"+n])?<Textile key={n} id={saved["decor"+n]}/>:null)}
       {saved.sky==="Rain"&&<span aria-hidden="true" className="pw-rain"/>}
       {positions.map((pos,i)=>{
@@ -186,6 +188,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm name={petName} saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
     {tab==="Room"&&<>
       <small>{skyNotes[saved.sky]||seasonFor(today).message}</small>
+      <RoomPacks saved={saved} slot={slot} update={update} failed={failed} accountStart={accountStart}/>
       {active&&<div className="tr-row"><span>{stickerFor(today)} Today’s sticker</span><button type="button" onClick={()=>setTab("Journey")}>My album</button></div>}
       {previous&&!active&&<small>{Date.parse(today)-Date.parse(lastDay)>=3*86400000?"Welcome back. Choose any activity to get 10 extra stitches.":previous.journal?"You wrote a reflection last time. Want another quiet minute?":"Last time you showed up for yourself. We can start small again."}</small>}
       {saved.capsule?.date<=today&&<button type="button" onClick={()=>setTab("Journey")}>Your letter is ready in Journey</button>}

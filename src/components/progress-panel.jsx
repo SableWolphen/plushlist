@@ -72,29 +72,6 @@ function WeekSummary({ weekDays, joinedAt, today = "" }) {
   </section>;
 }
 
-// Keep the editor in view even when More progress and its nested rows are folded.
-function WeeklyIntentionEditor({ weeklyIntentionDraft, setWeeklyIntentionDraft, weeklyIntentionMessage, saveWeeklyIntentionEdit, setWeeklyIntentionEditing }) {
-  const field = React.useRef(null);
-  const saving = weeklyIntentionMessage === "Saving…";
-  React.useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      field.current?.focus({ preventScroll: true });
-      field.current?.scrollIntoView({ block: "center" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return <section className="pl-growth-card pl-week-editor" aria-label="Weekly intention">
-    <label htmlFor="weekly-intention-draft">Weekly intention</label>
-    <textarea id="weekly-intention-draft" ref={field} value={weeklyIntentionDraft} readOnly={saving}
-      placeholder="One small thing I’d like to try…" maxLength={2000} onChange={event => setWeeklyIntentionDraft(event.target.value)}/>
-    {weeklyIntentionMessage && <p role="status">{weeklyIntentionMessage}</p>}
-    <div>
-      <button type="button" className="pl-growth-primary" disabled={saving} onClick={saveWeeklyIntentionEdit}>Save intention</button>
-      <button type="button" className="pl-growth-soft-btn" disabled={saving} onClick={() => setWeeklyIntentionEditing(false)}>Not now</button>
-    </div>
-  </section>;
-}
-
 // Product-quality contract lives in progress-panel-existing.jsx and remains active:
 // <GrowthNextMove /> · Why PlushLife thinks this: · insightsOpen
 // LazyWeeklyHabitReview was retired: Habit Studio › My week (inside "This month, habits & memories") is the one weekly review.
@@ -109,7 +86,15 @@ export function ProgressPanel(props) {
       </div>} />;
   return <div className="pl-progress-page">
     <header className="pl-workspace-heading"><p>Your story</p><h1>Look how far you’ve come</h1><PageScene /></header>
-    {props.weeklyIntentionEditing && <WeeklyIntentionEditor {...props}/>}
+    {props.progressView === "overview" && <div className="pl-week-progress">
+      {props.weeklyIntentionsLoaded
+        ? <button type="button" onClick={props.goWriteWeeklyIntention}>
+            <DesignIcon name="calendar"/><span>{props.weeklyIntentionText ? "My weekly intention" : "Write my intention"}</span><span aria-hidden="true">›</span>
+          </button>
+        : props.weeklyIntentionMessage
+          ? <button type="button" onClick={() => props.retryIntentions?.()}>Try loading my intention again</button>
+          : <span role="status">Loading your intention…</span>}
+    </div>}
     <JourneyLink/>
     <WorldReview/>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />

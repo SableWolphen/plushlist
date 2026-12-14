@@ -25,7 +25,7 @@ export const PLUSH_GOLD_FEATURES = Object.freeze({
   gold_reports: { label: "Plus reports", status: "reserved", tier: "plus" },
   extra_themes: { label: "Extra themes", status: "available", tier: "plus" },
   guardian_extras: { label: "Guardian extras", status: "reserved", tier: "plus" },
-  advanced_personalization: { label: "Advanced personalization controls", status: "reserved", tier: "plus" },
+  advanced_personalization: { label: "Room packs", status: "available", tier: "plus" },
   smart_next_step: { label: "Smarter Next Step", status: "available", tier: "free" },
   adaptive_habit_coaching: { label: "Adaptive habit coaching", status: "available", tier: "free" },
   advanced_reminders: { label: "Advanced reminder intelligence", status: "available", tier: "free" },
