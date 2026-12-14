@@ -8,11 +8,11 @@ This is the ready-to-paste default English store listing for `com.PlushLife`. Th
 
 ## Short description
 
-**A gentle habit tracker that adapts to the kind of day you’re actually having.**
+**A habit tracker that bends on bad days, with a real person in your corner.**
 
 ## Full description
 
-PlushLife is a gentle, adaptive habit tracker for people whose energy, focus, and capacity do not look the same every day.
+PlushLife is a gentle habit tracker that bends on bad days, with an optional real person in your corner. Your energy, focus and capacity don't look the same every day, so your routine shouldn't have to either.
 
 Instead of forcing the same routine no matter how you feel, PlushLife lets you choose the kind of day you are actually having and gives you one manageable Next Step.
 
@@ -99,9 +99,11 @@ Retake every screenshot in the December 2026 look: cream and rose, four tabs (To
 
 The first three screenshots should tell a problem → adaptation → success story rather than list features.
 
-1. **“Too overwhelmed for your whole routine?”** — show a busy-looking normal day before the capacity choice.
-2. **“Make today Tiny.”** — show Full / Soft / Tiny with Tiny selected and the plan reduced immediately.
-3. **“Get one doable Next Step.”** — show the Next Step card plus its short “Why this” explanation.
+Lead with what no other cute habit app has: day types that shrink your plan, and a real person who can cheer you on.
+
+1. **“Bad day? Make it Tiny.”**: Today with Full / Soft / Tiny / Rest, Tiny selected, the list down to one step and the plush saying something kind.
+2. **“A real person in your corner.”**: Care's Guardian card and a Guardian's encouraging note. Say plainly it is optional and a real person you invite.
+3. **“One step at a time.”** — show the Next Step card plus its short “Why this” explanation.
 4. **“Keep progress without punishment.”** — show a completed Tiny/Soft-day win and the manageable feedback prompt.
 5. **“See how you adapted this week.”** — show the weekly reflection with a line such as “You adapted 4 days instead of giving up.”
 6. **“Share the win, keep the private stuff private.”** — show the privacy-safe weekly share card with only Full / Soft / Tiny totals.
