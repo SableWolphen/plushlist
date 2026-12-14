@@ -58,18 +58,30 @@ function clockText(seconds) {
   return `${min}:${String(sec).padStart(2, "0")}`;
 }
 
-export function TogetherCorner({
-  client,
-  user,
-  supportOwnerId,
-  isSupportAdult,
-  activeSupportLink,
-  ownedSupportLinks = [],
-  selectedSupportName,
-}) {
-  const activeOwned = ownedSupportLinks.filter((link) => link.active && link.accepted_at);
-  const defaultLinkId = isSupportAdult ? activeSupportLink?.id : activeOwned[0]?.id;
-  const [selectedLinkId, setSelectedLinkId] = React.useState(defaultLinkId || "");
+export function TogetherCorner(props) {
+  const {user, isSupportAdult, supportOwnerId, activeSupportLink, ownedSupportLinks=[]}=props;
+  const [selectedLinkId, setSelectedLinkId] = React.useState("");
+  const ownerId = isSupportAdult ? supportOwnerId : user?.id;
+  const accepted = link => !!(ownerId && link?.id && link.active === true && link.accepted_at && link.owner_user_id === ownerId);
+  const activeOwned = ownedSupportLinks.filter(accepted);
+  const selectedLink = isSupportAdult ? activeSupportLink :
+    activeOwned.find(link => link.id === selectedLinkId) || activeOwned[0];
+  if (!user?.id || !accepted(selectedLink)) return null;
+  if (isSupportAdult && (ownerId === user.id || !user.email ||
+      String(selectedLink.caregiver_email||"").toLowerCase() !== user.email.toLowerCase())) return null;
+  const plusEnabled = hasGoldFeature("guardian_together");
+  const togetherEnabled = plusEnabled && !!selectedLink.can_use_together;
+  // Discard the entire session, including unsent text, before showing a different person.
+  const session = JSON.stringify([user.id, ownerId, selectedLink.id, togetherEnabled]);
+  return <CornerSession key={session} {...props} {...{selectedLink, ownerId, activeOwned,
+    setSelectedLinkId, plusEnabled, togetherEnabled}}/>;
+}
+
+function CornerSession({user, client, isSupportAdult, selectedSupportName, selectedLink,
+    ownerId, activeOwned, setSelectedLinkId, plusEnabled, togetherEnabled}) {
+  const canWrite=togetherEnabled;
+  const request=React.useRef(0);
+  const busy=React.useRef(false);
   const [open, setOpen] = React.useState(false);
   const [typeId, setTypeId] = React.useState("activity");
   const [draft, setDraft] = React.useState("");
@@ -83,54 +95,33 @@ export function TogetherCorner({
   const [message, setMessage] = React.useState("");
   const [nowMs, setNowMs] = React.useState(Date.now());
 
-  React.useEffect(() => {
-    const next = isSupportAdult ? activeSupportLink?.id : activeOwned[0]?.id;
-    if (next && (!selectedLinkId || (isSupportAdult && selectedLinkId !== next))) setSelectedLinkId(next);
-  }, [isSupportAdult, activeSupportLink?.id, activeOwned.map((link) => link.id).join("|")]);
-
-  const selectedLink = isSupportAdult
-    ? activeSupportLink
-    : activeOwned.find((link) => link.id === selectedLinkId) || activeOwned[0] || null;
-  const ownerId = isSupportAdult ? supportOwnerId : user?.id;
-  const plusEnabled = hasGoldFeature("guardian_together");
-  const togetherEnabled = plusEnabled && !!selectedLink?.can_use_together;
-  const showCorner = isSupportAdult ? !!activeSupportLink : activeOwned.length > 0;
-  const canWrite = !!user?.id && !!ownerId && !!selectedLink?.id && togetherEnabled;
-
   const load = React.useCallback(async () => {
-    if (!selectedLink?.id || !togetherEnabled) {
+    if (!togetherEnabled) return;
+    const generation=++request.current;
+    setLoading(true);
+    try {
+      const {data,error}=await client.from("together_items").select("*")
+        .eq("caregiver_link_id",selectedLink.id).order("created_at",{ascending:false}).limit(12);
+      if (request.current!==generation) return;
+      if (error) throw error;
+      const next=(data||[]).filter(row=>row.caregiver_link_id===selectedLink.id && row.owner_user_id===ownerId);
+      const ids=next.map(item=>item.id);
+      const entries=ids.length ? await client.from("together_item_participation").select("*").in("item_id",ids) : {data:[]};
+      if (request.current!==generation) return;
+      if (entries.error) throw entries.error;
+      setItems(next);
+      setParticipation((entries.data||[]).filter(row=>ids.includes(row.item_id)));
+    } catch {
+      if (request.current!==generation) return;
       setItems([]);
       setParticipation([]);
-      return;
+      setMessage("Couldn’t load this shared space. Check your connection or sharing settings.");
+    } finally {
+      if (request.current===generation) setLoading(false);
     }
-    setLoading(true);
-    const { data, error } = await client
-      .from("together_items")
-      .select("*")
-      .eq("caregiver_link_id", selectedLink.id)
-      .order("created_at", { ascending: false })
-      .limit(12);
-    if (error) {
-      setMessage("Couldn't load your Cozy Corner yet.");
-      setLoading(false);
-      return;
-    }
-    const nextItems = data || [];
-    setItems(nextItems);
-    if (nextItems.length) {
-      const ids = nextItems.map((item) => item.id);
-      const { data: rows } = await client
-        .from("together_item_participation")
-        .select("*")
-        .in("item_id", ids);
-      setParticipation(rows || []);
-    } else {
-      setParticipation([]);
-    }
-    setLoading(false);
-  }, [client, selectedLink?.id, togetherEnabled]);
+  }, [client, selectedLink.id, ownerId, togetherEnabled]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => { load(); return ()=>{request.current++;}; }, [load]);
 
   React.useEffect(() => {
     const timerRunning = (now) => items.some((item) => {
@@ -146,13 +137,16 @@ export function TogetherCorner({
     return () => clearInterval(timer);
   }, [items]);
 
-  if (!showCorner) return null;
+
 
   const selectedType = TYPES.find((item) => item.id === typeId) || TYPES[0];
 
   const save = async () => {
     const text = draft.trim();
-    if (!text || !canWrite || saving) return;
+    if (!text || !canWrite || saving || busy.current) return;
+    const when=selectedType.coOp && scheduledFor ? new Date(scheduledFor) : null;
+    if(when && !Number.isFinite(when.getTime())){setMessage("Check the date and time.");return;}
+    busy.current=true;
     setSaving(true);
     setMessage("");
     const payload = {
@@ -162,10 +156,13 @@ export function TogetherCorner({
       created_by_role: isSupportAdult ? "guardian" : "cozy",
       kind: typeId,
       body: text,
-      scheduled_for: scheduledFor ? new Date(scheduledFor).toISOString() : null,
-      recurrence: recurrence || null,
+      scheduled_for: when ? when.toISOString() : null,
+      recurrence: selectedType.coOp && recurrence || null,
     };
-    const { error } = await client.from("together_items").insert(payload);
+    let error;
+    try { ({error}=await client.from("together_items").insert(payload)); }
+    catch { error=true; }
+    busy.current=false;
     setSaving(false);
     if (error) {
       setMessage("Couldn't add that right now.");
@@ -196,7 +193,7 @@ export function TogetherCorner({
   };
 
   const startTimer = async (item) => {
-    const minutes = Math.max(1, Math.min(120, Number(timerMinutes) || 10));
+    const minutes = Math.max(1, Math.min(120, Math.round(Number(timerMinutes)) || 10));
     const { error } = await client.rpc("start_together_timer", {
       p_item_id: item.id,
       p_minutes: minutes,
@@ -232,7 +229,7 @@ export function TogetherCorner({
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🤝 Do It Together <span style={{ fontSize: 10.5, fontWeight: 900, padding: "2px 6px", borderRadius: 999, background: "var(--pl-theme-surface-2,#F7F1FF)", color: "var(--pl-theme-muted,#8D5CA5)" }}>PLUS</span></div>
+          <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🤝 Do It Together</div>
           <div style={{ marginTop: 2, fontSize: 13, lineHeight: 1.35, color: "var(--pl-theme-muted,#806B8D)" }}>
             {isSupportAdult ? `Do little things side by side with ${selectedSupportName || "your Cozy"}.` : "Plan little things with your Guardian and do them side by side."}
           </div>
@@ -242,7 +239,7 @@ export function TogetherCorner({
             type="button"
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
-            style={{ flex: "0 0 auto", minHeight: 38, padding: "7px 11px", borderRadius: 12, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 900, cursor: "pointer" }}
+            style={{ flex: "0 0 auto", minHeight: 44, padding: "7px 11px", borderRadius: 12, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 900, cursor: "pointer" }}
           >
             {open ? "Close" : "+ Add"}
           </button>
@@ -278,7 +275,11 @@ export function TogetherCorner({
                 ))}
               </div>
               <div role="group" aria-label="Easy shared activity ideas" style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:9}}>
-                {[["note","🫂 A hug for you, whenever you want one."],["note","⭐ I noticed your effort today. Proud of you!"],["note","🌙 Rest well. Tomorrow can wait."],["activity","Try five quiet minutes of focus together"],["activity","Take a ten-minute walk together"],["checkin","What's one thing that felt good today?"],["promise","Send each other one kind reminder this week"],["task","Pick one tiny shared goal and cheer each other on"],["activity","Try a ten-minute tidy together"]].map(([kind,idea])=>
+                {[["note","🫂 A hug for you, whenever you want one."],["note","⭐ I noticed your effort today. Proud of you!"],["note","🌙 Rest well. Tomorrow can wait."],["activity","Try five quiet minutes of focus together"],["activity","Take a ten-minute walk together"],["checkin","What's one thing that felt good today?"],["promise","Send each other one kind reminder this week"],["task","Pick one tiny shared goal and cheer each other on"],["activity","Try a ten-minute tidy together"],
+                  ["task","Garden quest · Each choose one tiny habit and share a win."],
+                  ["activity","Forest quest · Start a two-minute shared timer."],
+                  ["checkin","Beach quest · Would you like company or a quiet moment?"],
+                  ["promise","Cottage quest · Leave a kind bedtime note for each other."]].map(([kind,idea])=>
                   <button type="button" key={idea} onClick={()=>{setTypeId(kind);setDraft(idea);}} style={{minHeight:40,padding:"8px 10px",borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface-2)",color:"var(--pl-theme-ink)",fontSize:12,fontWeight:800,cursor:"pointer"}}>{kind==="activity"?"🚶":kind==="checkin"?"🌷":"💛"} {idea}</button>)}
               </div>
               <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder={selectedType.hint} aria-label={`Write a ${selectedType.label.toLowerCase()}`} style={{ width: "100%", boxSizing: "border-box", minHeight: 68, marginTop: 8, padding: 10, borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF)", color: "var(--pl-theme-ink,#5B4B6B)", resize: "vertical" }} />
@@ -296,8 +297,8 @@ export function TogetherCorner({
                 </details>
               )}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 7 }}>
-                <span style={{ fontSize: 12, color: "var(--pl-theme-muted,#8C6B9E)" }}>Both of you can add things here.</span>
-                <button type="button" onClick={save} disabled={!draft.trim() || saving} style={{ minHeight: 38, padding: "7px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 900, opacity: !draft.trim() || saving ? 0.55 : 1, cursor: !draft.trim() || saving ? "default" : "pointer" }}>
+                <span style={{ fontSize: 12, color: "var(--pl-theme-muted,#8C6B9E)" }}>Shares this with {isSupportAdult ? selectedSupportName || "your Cozy" : selectedLink.label || selectedLink.caregiver_email || "your Guardian"}. Only send what you choose.</span>
+                <button type="button" onClick={save} disabled={!draft.trim() || saving} style={{ minHeight: 44, padding: "7px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 900, opacity: !draft.trim() || saving ? 0.55 : 1, cursor: !draft.trim() || saving ? "default" : "pointer" }}>
                   {saving ? "Adding…" : "Add to corner"}
                 </button>
               </div>
@@ -341,9 +342,9 @@ export function TogetherCorner({
                               {bothDone && <span style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFF4D8)", fontSize: 11.5, fontWeight: 900 }}>✨ Did it together</span>}
                             </div>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 7 }}>
-                              {!mine?.joined_at && <button type="button" onClick={() => setParticipationState(item, true, false)} style={{ minHeight: 34, padding: "5px 9px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, fontSize: 12.5 }}>I’m doing this too</button>}
-                              {mine?.joined_at && !mine?.done_at && <button type="button" onClick={() => setParticipationState(item, true, true)} style={{ minHeight: 34, padding: "5px 9px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 850, fontSize: 12.5 }}>Done with mine ✓</button>}
-                              {mine?.done_at && <button type="button" onClick={() => setParticipationState(item, true, false)} style={{ minHeight: 34, padding: "5px 9px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#806B8D)", fontWeight: 800, fontSize: 12 }}>Undo my check</button>}
+                              {!mine?.joined_at && <button type="button" onClick={() => setParticipationState(item, true, false)} style={{ minHeight: 44, padding: "5px 9px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 850, fontSize: 12.5 }}>I’m doing this too</button>}
+                              {mine?.joined_at && !mine?.done_at && <button type="button" onClick={() => setParticipationState(item, true, true)} style={{ minHeight: 44, padding: "5px 9px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFF)", fontWeight: 850, fontSize: 12.5 }}>Done with mine ✓</button>}
+                              {mine?.done_at && <button type="button" onClick={() => setParticipationState(item, true, false)} style={{ minHeight: 44, padding: "5px 9px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#806B8D)", fontWeight: 800, fontSize: 12 }}>Undo my check</button>}
                             </div>
                             <details style={{ marginTop: 7 }}>
                               <summary style={{ cursor: "pointer", fontSize: 12, fontWeight: 800, color: "var(--pl-theme-muted,#806B8D)" }}>{seconds != null && seconds > 0 ? `⏱ Together timer · ${clockText(seconds)}` : "⏱ Start a together timer"}</summary>

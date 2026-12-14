@@ -84,9 +84,9 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-progress>div{background:var(--plm-sage)!important;border-radius:999px!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li{min-height:60px!important;padding:8px 0!important;gap:12px!important;border-bottom:1px solid var(--pl-theme-line)!important;border-radius:0!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li:last-child{border-bottom:0!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li .pl-storybook-check{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important;border-radius:50%!important;background:transparent!important;border:2px solid color-mix(in srgb,var(--pl-theme-muted) 55%,var(--pl-theme-surface))!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li .pl-storybook-check{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;border-radius:50%!important;background:transparent!important;border:2px solid color-mix(in srgb,var(--pl-theme-muted) 55%,var(--pl-theme-surface))!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li .pl-storybook-check[aria-pressed="true"]{background:transparent!important;border-color:var(--plm-sage-strong)!important;color:var(--plm-sage-strong)!important;font-weight:900}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-complete{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--pl-theme-muted)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-complete{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--pl-theme-ink)!important;opacity:1}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-list li>.pl-mockup-row-time{flex:0 0 auto!important;font:600 14px Nunito,system-ui,sans-serif;color:var(--pl-theme-muted);white-space:nowrap;overflow-wrap:normal}
 
 /* Comfort me and My rewards: two soft cards side by side. */
@@ -265,3 +265,6 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-note{display:grid;gap:4px;font-size:12.5px;font-weight:700}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-note input{min-height:44px;border-radius:12px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);padding:0 10px;font:16px Nunito,system-ui,sans-serif}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* The message under the weekly heading was painted translucent white in every theme. */
+#main-content.pl-calm-shell .pl-calm-inline-page #weekly-kickoff-title+div{padding:14px 18px!important;background:var(--pl-theme-surface-2)!important;border-color:var(--pl-theme-line)!important}

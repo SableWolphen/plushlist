@@ -5,6 +5,10 @@ const base={period:"2026-11",source:"Play aggregate report",paidAccounts:3500,si
 const report=computeReport(base);
 assert.equal(report.activationRate,0.6);
 assert.equal(report.d7RetentionRate,0.4);
+assert.equal(report.d30RetentionRate,null);
+assert.equal(computeReport({...base,d30Eligible:40,d30Retained:10}).d30RetentionRate,.25);
+assert.equal(computeReport({...base,d30Eligible:0,d30Retained:0}).d30RetentionRate,null);
+assert.throws(()=>computeReport({...base,d30Eligible:30,d30Retained:40}),/exceeds eligible/);
 assert.equal(report.operatingProfitCents,1014300);
 assert.equal(report.targetReached,true);
 assert.equal(report.incompleteCostFields.length,0);

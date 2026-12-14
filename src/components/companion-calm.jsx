@@ -1,4 +1,7 @@
 // All activities stay local and available immediately, regardless of level.
+import { ReadAloud } from "./read-aloud.jsx";
+import { CareGuide } from "./wellness-guide.jsx";
+import { RoomContext } from "./companion-contexts.js";
 import LivingPlush from "./living-plush.jsx";
 const needs=[
   ["I need comfort","Pull the quilt up around your plush. You can take a minute here.","Blanket"],
@@ -20,11 +23,12 @@ const tales=[
   ["The late train","heard a tiny whistle under the pillow. A train of walnut shells waited on a ribbon track.","The conductor punched two holes in a leaf. “One ticket to the quietest place I know.” Out the window, sleepy houses turned into fields of stars.","When the train stopped, the platform felt soft and familiar. It was the other side of the pillow, still cool and waiting."],
   ["A pocket of rain","found a rain cloud curled up in a coat pocket. It had been trying to make a rainbow all day.","They sat by the window, sharing a blanket and listening to the taps on the glass. The taps grew farther and farther apart.","Just before the last drop fell, a streetlamp shone through it. Seven tiny colors appeared on the wall. The little cloud was already asleep."]
 ];
-function Story({name}){
+export function Story({name}){
   const [index,setIndex]=React.useState(0);
   const [page,setPage]=React.useState(1);
   return <div className="tr-card">
     <label>Choose a story <select value={index} onChange={e=>{setPage(1);setIndex(Number(e.target.value))}}>{tales.map(([title],i)=><option key={title} value={i}>{title}</option>)}</select></label>
+    <ReadAloud text={"Your plush "+tales[index].slice(1).join(" ")}/>
     <p aria-live="polite">{page===1?name+" ":""}{tales[index][page]}</p>
     <div className="tr-row"><button type="button" disabled={page===1} onClick={()=>setPage(page-1)}>Back</button><span>{page} / 3</span><button type="button" onClick={()=>setPage(page%3+1)}>{page===3?"Read again":"Next"}</button></div>
   </div>;
@@ -74,7 +78,7 @@ function Color({saved,update}){
 }
 // Synthesized ambience. Nodes are scoped to this view, even if navigation or
 // account changes while sound is playing. Audio only starts on a user gesture.
-function Mixer(){
+export function Mixer(){
   const audio=React.useRef(null);
   const [vol,setVol]=React.useState([20,12,0]);
   const [status,setStatus]=React.useState("");
@@ -138,12 +142,13 @@ function Breathing({quiet}){
   </div>;
 }
 export default function Calm({name,saved,update,quiet,go,calm}){
+  const room=React.useContext(RoomContext);
   const [selected,setSelected]=React.useState(null);
   const [word,setWord]=React.useState(0);
   const [blanket,setBlanket]=React.useState(false);
   const [stretch,setStretch]=React.useState(0);
   const action=needs[selected]?.[2];
-  if(selected===null)return <div className="tr-grid">{needs.map(([need],i)=><button key={need} type="button" onClick={()=>setSelected(i)}>{need}</button>)}</div>;
+  if(selected===null)return <>{room&&<CareGuide room={room} compact/>}<div className="tr-grid">{needs.map(([need],i)=><button key={need} type="button" onClick={()=>setSelected(i)}>{need}</button>)}</div></>;
   return <section className="tr-card" aria-label={needs[selected][0]}>
     <button type="button" onClick={()=>setSelected(null)}>‹ Choose another feeling</button>
     <strong>{needs[selected][0]}</strong><span>{needs[selected][1]}</span>

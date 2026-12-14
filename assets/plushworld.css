@@ -1,0 +1,86 @@
+/* A stitched atlas. All controls use the active theme, illustrations keep their fabric dyes. */
+.pw,.pw-today,.pw-row,.pw-launch{--paper:var(--pl-theme-surface,#fffaf5);--wash:var(--pl-theme-surface-2,#f8eee9);--edge:var(--pl-theme-line,#ebcfc6);--ink:var(--pl-theme-ink,#412f46);--stitch:var(--pl-theme-accent,#914c66);color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.pw,.pw-section,.pw-letter,.pw-display,.pw-review[open]>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pw{font:650 15px/1.5 Nunito,system-ui,sans-serif;width:100%;text-align:start}
+.pw *,.pw-today *{box-sizing:border-box;min-width:0}
+.pw :is(h1,h3,p){margin:0;line-height:1.48;color:inherit}
+.pw h1{font-size:1.36em;scroll-margin-top:76px}
+.pw h3{font-size:1.14em}
+.pw small,.pw-door small,.pw-ritual span{display:block;font-size:.91em;line-height:1.45;font-weight:650}
+.pw strong,.pw-door strong{display:block;font-weight:900}
+.pw label{display:grid;gap:4px;font-weight:780}
+.pw progress{width:100%;accent-color:var(--stitch);height:12px}
+.pw summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:800}
+.pw-section,.pw-letter,.pw-display,.pw-review{background:var(--paper);border-radius:20px;border:1px solid var(--edge);padding:clamp(10px,3vw,17px)}
+details.pw-review{display:block;padding-block:4px}
+.pw-review[open]>.pw-section{border:none;padding:6px 0 12px}
+.pw-letter{background:linear-gradient(155deg,var(--wash),var(--paper));outline:1px dashed var(--edge);outline-offset:-6px;padding:17px;line-height:1.65}
+.pw-grid,.pw-three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pw-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pw-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.pw-row>:is(label,button+button){flex:1 1 95px}
+.pw-row>button:has(+button){flex:1 1 95px}
+#main-content .pw :is(button,select),#main-content button:is(.pw-door,.pw-launch),.pw-row button{
+  min-height:46px;max-width:100%;padding:10px 12px;background:var(--paper);color:var(--ink);font:800 15px/1.35 Nunito,system-ui,sans-serif;
+  border:1px solid var(--edge);border-radius:16px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;box-sizing:border-box
+}
+.pw select{width:100%}
+#main-content .pw .pw-cta,#main-content .pw button[aria-pressed=true],#main-content button.pw-launch{background:#75405f!important;color:white!important;border-color:transparent}
+#main-content[data-pl-dark=true] :is(.pw .pw-cta,button.pw-launch,.pw button[aria-pressed=true]){background:#ffdcda!important;color:#46223f!important}
+#main-content .pw :disabled{opacity:.65;cursor:default}
+#main-content :is(.pw,.pw-today,.pw-row) :focus-visible{outline:3px solid var(--stitch);outline-offset:2px}
+#main-content .pw .pw-ritual,#main-content button.pw-door{width:100%;text-align:left;padding:12px 14px;border-radius:19px;background:linear-gradient(117deg,var(--paper),var(--wash));color:var(--ink);box-shadow:0 3px 10px #5f343a0c}
+#main-content button.pw-door{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px}
+.pw-door b{font-size:1.55em}
+.pw-today{width:100%}
+.pw-today [role=alert],.pw-status{font-size:14px}
+#main-content .pw .pw-safety{border-style:dashed}
+.pw-map{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 8px;border-radius:24px;padding:14px 6px;border:1px solid #b5cbb9;outline:2px dashed #ffffffab;outline-offset:-6px;
+ background:radial-gradient(ellipse 40% 18% at 18% 61%,#a3dce5 65%,#fce2bb 68% 75%,transparent 77%),radial-gradient(ellipse 75% 31% at 100% 0,#f8c6ba 48%,transparent 49%),radial-gradient(ellipse 70% 36% at 95% 105%,#b5c7e8 64%,transparent 65%),linear-gradient(163deg,#e4efcf,#bde1cb 47%,#ffd4bc)}
+[data-pl-dark=true] .pw-map{background:radial-gradient(ellipse at 5% 10%,#514568,#334368 54%,#316166);outline-color:#ffffff6b}
+.pw-path{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#main-content .pw .pw-map button{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent!important;border:0;box-shadow:none!important;padding:3px 1px;justify-content:center}
+#main-content .pw-map button span{background:#fffaf2!important;color:#3f3346!important;font:850 clamp(13px,3.5vw,16px)/1.25 Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:18px;box-shadow:0 2px 0 #5a354331;max-width:100%}
+.pw-icon{width:clamp(56px,17vw,88px);height:auto;filter:drop-shadow(0 4px 0 #7959681f)}
+.pw-banner{position:relative;display:grid;place-items:center;isolation:isolate;height:108px;border-radius:20px;overflow:hidden}
+.pw-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.pw-landscape,.pw-woods,.pw-sprout{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;border-radius:18px;background:var(--wash,#dbeee2);padding:9px}
+.pw-landscape span,.pw-woods span{font-size:32px}
+.pw-sprout{font-size:25px;margin:10px auto;gap:14px}
+.pw-sprout [data-grown=false]{filter:grayscale(1);opacity:.35}
+.pl-storybook-mascot>.pw-friend{position:absolute;inset:0}
+.pw-friend{display:block;position:relative;width:100%;height:100%;max-width:165px;margin:auto;pointer-events:none}
+.threadroom .tr-scene .tr-pat>.pw-friend{aspect-ratio:1;height:auto;max-height:164px}
+.pw-display{justify-items:center;background:var(--wash)}
+.pw-display>.pw-friend,.pw-display>.pw-fabric{width:132px;height:132px}
+.pw-grid .pw-fabric{display:block;width:min(72px,100%);margin:auto}
+.pw-fabric{pointer-events:none;filter:drop-shadow(0 2px 1px #5736472c)}
+.pw-friend .pw-fabric,.tr-scene>.pw-fabric,.pw-pal{position:absolute;height:auto;z-index:1}
+.pw-friend .pw-cut0{width:40%;left:30%;top:64%}
+.pw-friend .pw-cut1{width:29%;top:11%;left:10%;transform:rotate(-19deg)}
+.pw-friend .pw-pal{right:-6%;bottom:0;font-size:28px;line-height:1}
+.tr-scene>.pw-cut2{width:19%;bottom:13%;right:8%;transform:rotate(9deg)}
+.tr-scene>.pw-cut3{width:63%;bottom:-17%;left:18%;transform:scaleY(.41);z-index:0}
+.tr-scene>.pw-cut4{width:30%;top:-7px;left:1%}
+.pw-rain{position:absolute;inset:0 0 24%;pointer-events:none;background:repeating-linear-gradient(114deg,transparent 0 22px,#d2f2ff70 23px 24px)}
+.pw-quilt,.pw-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border-radius:13%;border:3px solid #ffefdf;box-shadow:0 2px 6px #512c4c36;overflow:hidden;transform:rotate(-5deg)}
+.pw-three .pw-swatch{width:32px;margin:0 auto 5px;border-radius:9px}
+.pw-swatch,.pw-mini i{aspect-ratio:1;display:grid;place-items:center;background:#d3c6c0;outline:1px dashed #71424a59;outline-offset:-2px;font-style:normal;line-height:1}
+.pw-mini i[data-sewn=true]{background:#e59299}
+.pw-mini i[data-sewn=true]:nth-child(even){background:#70bfae}
+.pw-mini i[data-sewn=true]:nth-child(3n){background:#f5c24e}
+.pw-quilt-preview{width:min(195px,87%);margin:12px auto;font-size:16px;text-align:center}
+.pw-quilt-preview>.pw-quilt{margin-bottom:13px;font-size:30px}
+.pw-friend .pw-quilt{position:absolute;inset:auto 17% -4%;width:66%;font-size:14px;transform:scaleY(.69);transform-origin:bottom;z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ .pw-map .pw-icon{transition:transform .24s ease}
+ .pw-map button:is(:hover,:focus-visible) .pw-icon{transform:translateY(-4px) rotate(4deg)}
+}
+@media(max-width:360px){#main-content .pw :is(button,select){font-size:14px;padding:9px 6px}.pw-three{grid-template-columns:1fr}.pw-section{padding:9px}.pw-letter{padding:14px}}
+
+/* Let the active moment finish before inviting feedback or a new connection. */
+#main-content:has(.pl-calm-inline-page[role=region],.pl-reward-moment) .pl3-ask{display:none!important}
+#main-content .pl3-home .pl3-next-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#main-content .pl3-home .pl3-next-actions button{min-height:44px;white-space:normal;margin:0}
+#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot .pw-friend{transform:none!important;width:100%;height:100%;max-height:none;max-width:none;min-height:0}
+#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot .pw-friend .lp-character{max-width:none!important;max-height:none!important}
