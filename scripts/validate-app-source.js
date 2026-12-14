@@ -55,7 +55,7 @@ const requiredRegressionMarkers = [
   'const isGuardianAccount = !!user && trackerProfile?.account_type === "caretaker";',
   'Change what they can see',
   'adjacentDestination(dashboard, direction)',
-  '>My Guardian</button>',
+  '>My Guardians</button>',
   '>People I support</button>',
   'Nothing is shared until they accept.',
   // The starter-pack section heading moved to src/components/tasks-panel.jsx

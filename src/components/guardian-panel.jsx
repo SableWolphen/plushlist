@@ -116,7 +116,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           <div className="pl-guardian-content pl-calm-guardian">
           {canUseCaretakerDashboard && (
             <div className="pl-guardian-person-switcher" role="group" aria-label="Guardian views">
-              <button type="button" aria-pressed={supportViewMode === "mine"} onClick={() => { setSupportViewMode("mine"); loadSupportOwner(user?.id); }}>My Guardian</button>
+              <button type="button" aria-pressed={supportViewMode === "mine"} onClick={() => { setSupportViewMode("mine"); loadSupportOwner(user?.id); }}>My Guardians</button>
               <button type="button" aria-pressed={supportViewMode === "caretaker"} onClick={() => { setSupportViewMode("caretaker"); if (invitedSupportLinks[0]) loadSupportOwner(invitedSupportLinks[0].owner_user_id); }}>People I support</button>
             </div>
           )}
@@ -129,6 +129,12 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             name={supportViewMode === "caretaker" ? selectedSupportName : ""}
             connected={mode === "person"}
             quote={mode === "person" && supportViewMode === "mine" && supportOwnerId === user?.id ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a,b)=>String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}>
+          {supportViewMode === "mine" && guardianLinksReady && ownedSupportLinks.length > 0 && <section className="pl-design-card pl-guardian-people" aria-label="My Guardians">
+            <h2>My Guardians</h2>
+            {ownedSupportLinks.map(link=><button key={link.id} type="button" className="pl-guardian-person-row" onClick={()=>setGuardianArea("overview")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,width:"100%",minHeight:44,marginBottom:6,overflowWrap:"anywhere",textAlign:"left"}}><strong>{guardianPersonName(link)}</strong><span>{!link.accepted_at ? "Invite sent" : link.active ? "Connected" : "Paused"} ›</span></button>)}
+            <button type="button" className="pl-calm-primary" onClick={()=>setGuardianArea("invite")}>＋ Add a Guardian</button>
+            <p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>Tap a name to choose what that person can see and do.</p>
+          </section>}
           {supportViewMode === "caretaker" && <section className="pl-design-card" aria-label="Today's shared progress">
             <h2>Today with {selectedSupportName || "them"}</h2>
             {isSupportAdult && activeSupportLink?.active && activeSupportLink?.accepted_at ? <>
@@ -143,11 +149,11 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           {["home","tasks","checkins","behavior","reference","agreement"].includes(guardianArea) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
             <LazyGuardianAgreements embedded area={({home:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
           </React.Suspense>}
-                    {guardianArea === "overview" && <section aria-label="Guardian sharing" className="pl-design-card">
+                    {["overview","invite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card">
             {supportViewMode === "mine" ? <>
                 <p className="pl-guardian-intro">Pick who your Guardian is and what they can see. Nothing is shared until they accept.</p>
-                <details open={ownedSupportLinks.length === 0} style={{padding:12,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface-2)"}}>
-                  <summary style={{minHeight:44,cursor:"pointer",fontWeight:800,color:"var(--pl-theme-ink)"}}>Invite a Guardian</summary>
+                <details open={guardianArea === "invite" || ownedSupportLinks.length === 0} style={{padding:12,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface-2)"}}>
+                  <summary style={{minHeight:44,cursor:"pointer",fontWeight:800,color:"var(--pl-theme-ink)"}}>Add a Guardian</summary>
                 <div className="pl-guardian-invite" style={{ display: "flex", gap: 7, marginTop: 10 }}>
                   <input type="email" aria-label="Guardian email address" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="guardian@example.com" style={{ flex: 1, minWidth: 0, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
                   <button onClick={inviteSupportAdult} style={{ padding: "8px 11px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Send invite</button>
@@ -184,7 +190,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                     return (
                     <div key={link.id} style={{ padding: "10px", marginTop: 6, borderRadius: 10, background: link.active ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere", minWidth: 0 }}>{link.caregiver_email}</span>
+                        <span style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere", minWidth: 0 }}>{guardianPersonName(link)}{guardianPersonName(link) !== link.caregiver_email && <><br/><small style={{ fontWeight: 400 }}>{link.caregiver_email}</small></>}</span>
                         <span style={{ padding: "3px 7px", borderRadius: 999, background: statusBg, color: statusColor, fontSize: 14, fontWeight: 900 }}>{statusLabel}</span>
                       </div>
                       {mutual && (

@@ -17,21 +17,22 @@ const PAGES = {
   rewards: ["Rewards", "Treats that unlock when progress reaches a goal."],
   support: ["Help and notes", ""],
   care: ["Care", "Quieter things you share."],
+  invite: ["Add a Guardian", "Invite someone you trust. Nothing is shared until they accept."],
   ...Object.fromEntries(GUARDIAN_HOME_ROWS.map(([id, title, line]) => [id, [title, line]])),
 };
 
 export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected, quote, name, children }) {
   const who = name || "they";
   const Who = name || "They";
-  const tab = CARE_PAGES.includes(area) ? "care" : area === "support" ? "home" : area;
+  const tab = CARE_PAGES.includes(area) ? "care" : ["support", "overview", "invite"].includes(area) ? "home" : area;
   const [title, line] = PAGES[area] || [];
-  const back = CARE_PAGES.includes(area) ? "care" : ["support", "overview"].includes(area) ? "home" : "";
+  const back = CARE_PAGES.includes(area) ? "care" : ["support", "overview", "invite"].includes(area) ? "home" : "";
   const steps = caretaker
     ? [`You only see what ${who} chose to share.`, `${Who} can change that or pause it anytime.`, `Your to-do ideas wait for ${name || "them"} to accept.`]
     : ["Your Guardian only sees what you turn on.", "Their to-do ideas wait for your yes.", "You can pause or remove them anytime."];
   return <>
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
-      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>{caretaker ? "Guardian" : "My Guardian"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
+      <div><span className="pl-calm-eyebrow">A little care, together</span><h1>{caretaker ? "Guardian" : "My Guardians"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
       <button type="button" className="pl-calm-sharing-link" aria-pressed={area==="overview"} onClick={()=>onSelect("overview")}><DesignIcon name="gear"/>{caretaker ? "What I can see" : "What they can see"}</button>
     </header>
     <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
