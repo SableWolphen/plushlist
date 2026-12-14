@@ -49,6 +49,7 @@ const TESTS = [
   "test-play-promotion.py",
   "test-play-rollout.py",
   "test-plush-voice.mjs",
+  "test-gentle-asks.mjs",
   "test-play-release.py",
   "test-care-guardian-workspaces.cjs",
   "test-streamlined-navigation.mjs",
