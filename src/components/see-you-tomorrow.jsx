@@ -37,7 +37,7 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
     </div>}
     {tomorrowFirst && <p className="pl3-return-tomorrow"><strong>Tomorrow starts with:</strong> {tomorrowFirst}</p>}
     {offerOpen && typeof onEnableReminder === "function" && <div className="pl3-return-offer">
-      <p><strong>Want a gentle nudge tomorrow?</strong> Just one a day, never during quiet hours.</p>
+      <p><strong>Want me to remind you tomorrow?</strong> Just once a day, never during quiet hours.</p>
       <label className="pl3-return-time">Remind me at <input type="time" value={time} onChange={(event) => { edited.current = true; setTime(event.target.value || suggestedTime); }} aria-label="Daily reminder time" /></label>
       <div className="pl3-return-actions">
         <button type="button" className="pl3-return-yes" disabled={busy || !time} onClick={enable}>{busy ? "Setting up…" : `Remind me at ${formatReminderTime(time)}`}</button>

@@ -39,9 +39,36 @@ export function TodayFriend({complete,outfit}){
   return <><LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit}/>
     {!!win&&!quiet&&<span className="tr-spark" aria-hidden="true">✦　✧　✦</span>}</>;
 }
+// What the plush says right after you tick a step, in its chosen voice,
+// naming the step you actually did. Labels are trimmed so the line stays short.
+export function cheerLine(voice, label=""){
+  const task=String(label||"").replace(/\s+/g," ").trim().slice(0,40)||"That step";
+  return ({
+    Playful:`${task}: done! High five!`,
+    Nurturing:`${task}. That counts, and I’m proud of you.`,
+    Encouraging:`You did it: ${task}. Look at you go!`,
+    Sleepy:`${task}… done. Cozy nap earned.`,
+    Silly:`${task}! I did a little spin for you.`,
+    Structured:`${task}: done. Next one when you’re ready.`,
+  })[voice]||`${task}, done. That really counts!`;
+}
 export function GreetingLine({rest}){
   const profile=React.useContext(CozyComfortContext)?.profile;
   const room=React.useContext(RoomContext);
+  const [cheer,setCheer]=React.useState("");
+  const voice=room?.saved?.voice;
+  React.useEffect(()=>{
+    if(!window.addEventListener)return;
+    let timer;
+    function heard(event){
+      if(!event.detail?.completed)return;
+      setCheer(cheerLine(voice,event.detail.label));
+      clearTimeout(timer);
+      timer=setTimeout(()=>setCheer(""),6000);
+    }
+    window.addEventListener("plushlife:task-completion-feedback",heard);
+    return ()=>{clearTimeout(timer);window.removeEventListener("plushlife:task-completion-feedback",heard)};
+  },[voice]);
   if(!room)return null;
   const {saved,stats,today}=room;
   const name=profile?.pet_name||"Your plush";
@@ -53,5 +80,5 @@ export function GreetingLine({rest}){
     !saved.days[today]&&past&&!repeat?"Welcome back. Pick any tiny step.":
     hour>=20?"Ready to tuck me in?":repeat&&prior?.steps&&!saved.days[today]?"Yesterday we took "+prior.steps+(prior.steps===1?" step.":" steps.")+" One more?":
     ({Playful:"Race you to our first little win!",Nurturing:"Let's take one little step together.",Encouraging:"Look how far we've come.",Sleepy:"One little stretch?",Silly:"I saved you a seat on my pillow.",Structured:"Pick a step, then take a break."})[saved.voice]||"One thing at a time, together.";
-  return <>{name} · {line}</>;
+  return <>{name} · {cheer||line}</>;
 }
