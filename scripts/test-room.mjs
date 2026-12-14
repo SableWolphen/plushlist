@@ -4,6 +4,8 @@ const day='2026-12-12';
 const history=[{progress_date:day,completed_keys:['a','a']},{progress_date:'2026-12-13',completed_keys:['later']}];
 const first=earn({},day,history,[],[],new Set(['a']),false);
 assert.equal(score(first,day).earned,30);
+assert.equal(score(first,day,2).earned,60,'each badge adds 15 stitches');
+assert.equal(score(first,day,-3).earned,30,'no negative badge counts');
 assert.deepEqual(earn(first,day,[],[],[],new Set(),false),first);
 const next=earn(first,day,history,[{check_date:day}],[day],new Set('abcdef'),true);
 assert.equal(score(next,day).earned,85);

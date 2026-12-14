@@ -7,7 +7,7 @@ export function RoomPanel(){
   const room=React.useContext(RoomContext);
   return room ? <React.Suspense fallback={<p>Opening your room…</p>}><Room {...room}/></React.Suspense> : null;
 }
-export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,children}){
+export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
   const [failed,setFailed]=React.useState(false);
   const [tab,setTab]=React.useState("Room");
@@ -29,7 +29,7 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
   },[quietStart,quietEnd]);
   const doneCount=done.size;
   const days=React.useMemo(()=>earn(saved.days,today,history,checks,reflections,done,checked,care),[saved.days,today,history,checks,reflections,doneCount,checked,care]);
-  const stats=React.useMemo(()=>score(days,today),[days,today]);
+  const stats=React.useMemo(()=>score(days,today,badges),[days,today,badges]);
   const balance=stats.earned-(saved.spent||0);
   React.useEffect(()=>{
     if(days!==saved.days){
