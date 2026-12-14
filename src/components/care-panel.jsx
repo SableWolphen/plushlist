@@ -1,3 +1,4 @@
+const CareStory=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.CareStory})));
 import { CareDoor } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
@@ -301,6 +302,7 @@ function OpenCarePanel(props) {
           {props.careSection === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
       </section>}
+    <React.Suspense fallback={null}><CareStory/></React.Suspense>
       {/* Redesign (Dec 2026): Guardian is always visible here, not folded away. */}
       <section className="pl3-care-people" aria-label="Your people" style={{ marginBottom: 12 }}>
         <span className="pl3-care-people-icon" aria-hidden="true">💛</span>

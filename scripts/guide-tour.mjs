@@ -30,7 +30,14 @@ try {
     const button=name=>p.getByRole("button",{name,exact:true}).first();
     try {
       await button("Help me decide").waitFor();
-      await verifyTabBar(p,5);
+      await verifyTabBar(p,4);
+      assert.equal(await p.locator(".pl-storybook-check").count(),1);
+      await p.locator(".pl-storybook-more").click();
+      assert.equal(await p.locator(".pl-storybook-check").count(),5);
+      await p.locator(".pl-storybook-more").click();
+      await p.locator(".pl-quick-check > summary").click();
+      await button("Tiny").waitFor();
+      await p.locator(".pl-quick-check > summary").click();
       await button("Help me decide").click();
       const guide=p.getByRole("dialog",{name:"Help me decide"});
       for(const name of ["Overwhelmed","Low energy","Routines","Reschedule","Plan my day"]){
@@ -57,6 +64,9 @@ try {
       await p.getByText(/Current run/).waitFor();
       const tab=name=>p.locator(".pl-app-bottom-nav [data-tab="+name+"]").click();
       await tab("progress");
+      await p.locator(".pl-extra-progress > summary").click();
+      await p.locator(".pl-extra-progress").getByText("Monthly memory book").click();
+      await p.locator(".pl-extra-progress").getByText(/Current run/).waitFor();
       await p.getByText("My weekly review",{exact:true}).click();
       await button("Review in my intention").click();
       const field=p.getByRole("textbox",{name:"Weekly intention",exact:true});
@@ -68,7 +78,10 @@ try {
       assert.ok((await field.inputValue()).startsWith(initial+"\n\n"));
       await button("Cancel").click();
       await button("Discard draft").click();
-      await tab("guardian");
+      await tab("care");
+      await p.locator(".pl-extra-story summary").click();
+      await button("Another path").click();
+      await p.locator(".pl3-care-people button").click();
       await p.getByRole("navigation",{name:"Guardian sections"}).waitFor();
       await tab("care");
       await tab("tasks");

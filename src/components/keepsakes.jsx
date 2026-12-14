@@ -24,7 +24,7 @@ export function WeeklyReview({write}) {
   </details>;
 }
 
-export function StoryCorner() {
+export function StoryCorner({storyOnly=false}) {
   const {today,saved,stats,update,failed}=React.useContext(RoomContext);
   const [variant,change]=React.useState(0);
   const [voice,setVoice]=React.useState(saved.storyVoice||"Gentle");
@@ -32,12 +32,12 @@ export function StoryCorner() {
   const opened=saved.giftDate===today;
   const collection=charms.filter(c=>saved.charms?.includes(c));
   const day=saved.days[today];
-  return <div className="tr-card">
-    <strong>{story.greeting}</strong>
+  return <div className={storyOnly?"pl-extra-story":"tr-card"}>
+    {!storyOnly && <><strong>{story.greeting}</strong>
     <p>{day?.steps?"I saw your little steps today. Let’s follow the light to "+story.title.split(" · ")[1]+".":day?.calm?"Thank you for sharing a quiet moment with me.":"We can start with a story."}</p>
     {!opened?<button type="button" disabled={failed} onClick={()=>update(old=>({giftDate:today,charms:[...new Set([...(old.charms||[]),gift(today)])]}))}>Open today’s mystery gift</button>:
       <p role="status">{gift(today)} Today’s charm · {collection.length} of {charms.length} collected</p>}
-    <details><summary>My charm collection</summary><p>{collection.join(" ")||"Open a gift to begin."}</p><small>Charms return every 12 days. You keep them even if you take a break.</small></details>
+    <details><summary>My charm collection</summary><p>{collection.join(" ")||"Open a gift to begin."}</p><small>Charms return every 12 days. You keep them even if you take a break.</small></details></>}
     <details><summary>Bedtime story</summary>
       <label>Story voice <select value={voice} onChange={e=>{setVoice(e.target.value);if(saved.storyVoice)update({storyVoice:e.target.value})}}>
         {["Gentle","Quiet","Playful"].map(v=><option key={v}>{v}</option>)}</select></label>
@@ -69,4 +69,13 @@ export function MemoryBook({today,saved}){
       })}
     </div>:<p>Your first shared moment will start a new page.</p>}
   </details>;
+}
+
+export function CareStory(){
+  const room=React.useContext(RoomContext);
+  return room?<StoryCorner key={room.userId} storyOnly/>:null;
+}
+export function ProgressMemories(){
+  const room=React.useContext(RoomContext);
+  return room?<MemoryBook key={room.userId} saved={room.saved} today={room.today}/>:null;
 }

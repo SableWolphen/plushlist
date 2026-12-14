@@ -43,12 +43,14 @@ try {
     };
     try{
       await tab.goto(base+"?view=today");
+      await tab.locator(".pl-extra-today > summary").click();
       await btn(/Explore PlushWorld/).first().waitFor();
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
-      await verifyTabBar(tab,5);
+      await verifyTabBar(tab,dark?5:4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
+        await tab.locator(".pl-quick-check > summary").click();
         await click("Tiny");
         await heading("Tiny Day complete");
         assert.equal(await tab.locator(".pl-storybook-check").count(),1);
@@ -162,6 +164,7 @@ try {
       await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
       await shot("pack");
       await tab.reload();
+      await tab.locator(".pl-extra-today > summary").click();
       await btn(/Explore PlushWorld/).first().waitFor();
       const saved=await room();
       assert.equal(saved.buddy,"nest");
@@ -173,6 +176,7 @@ try {
       assert.deepEqual(saved.layout,before.layout);
       assert.equal(saved.spent,before.spent);
       await tab.goto(base+"?view=progress");
+      await tab.locator(".pl-extra-progress > summary").click();
       await tab.getByText(/My world ·/).first().click();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
       await click("Visit PlushWorld");
@@ -256,12 +260,12 @@ try {
       return [localStorage.getItem(key),localStorage.getItem(key+":"+id)];
     },USER_ID);
     assert.deepEqual(acknowledged,[null,"1"]);
-    await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
+    await tab.locator(".pl3-care-people button").click();
     await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
     assert.equal(await invite.count(),0);
     assert.equal(await note.isVisible(),false);
     await tab.getByRole("button",{name:"Today",exact:true}).first().click();
-    await tab.getByRole("button",{name:/Explore PlushWorld/}).first().waitFor();
+    await tab.getByRole("button",{name:"Help me decide"}).first().waitFor();
     assert.equal(await note.isVisible(),false);
     assert.equal(await invite.count(),0);
     await tab.getByRole("button",{name:"Progress",exact:true}).first().click();

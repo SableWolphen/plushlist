@@ -1,3 +1,4 @@
+const ProgressMemories=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.ProgressMemories})));
 const WeeklyReview=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.WeeklyReview})));
 import { WorldReview } from "./world-review.jsx";
 import { JourneyLink } from "./room-context.jsx";
@@ -97,17 +98,20 @@ export function ProgressPanel(props) {
           : <span role="status">Loading your intention…</span>}
     </div>}
     {props.progressView==="overview" && props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
-    <JourneyLink/>
-    <WorldReview/>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && props.littleWinsTotal > 0 && <section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal === 1 ? "win" : "wins"}</strong><p>Every step counts.</p></div></section>}
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} today={props.period?.date} />}
+    <details className="pl-extra-progress"><summary>Memories, rewards &amp; adventures</summary>
+    <React.Suspense fallback={null}><ProgressMemories/></React.Suspense>
+    <JourneyLink/>
+    <WorldReview/>
     {props.progressView === "overview" && props.earnedBadges?.length > 0 && <section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map((item) => <div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
     <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
-    {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
+    </details>
     {/* Less on screen: the overview opens on the week, rings and routines; the numbers, patterns and month wait in one row. */}
     {props.progressView === "overview"
-      ? <details className="pl-progress-extras"><summary>More progress <span className="pl-progress-more-hint">Month, habits &amp; memories</span></summary><div className="pl-progress-extras-body"><React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>
+      ? <details className="pl-progress-extras"><summary>More progress <span className="pl-progress-more-hint">Month, habits &amp; memories</span></summary><div className="pl-progress-extras-body">    {props.progressView === "overview" && <React.Suspense fallback={null}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={() => props.openTaskManager?.(undefined, "habits")} /></React.Suspense>}
+<React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense></div></details>
       : <React.Suspense fallback={<GrowthFallback />}>{content}</React.Suspense>}
   </div>;
 }

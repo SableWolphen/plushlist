@@ -6381,7 +6381,8 @@ function GlowUpTracker() {
     }
   }, [user?.id, preferences.onboarding_complete, pendingSupportInvites.length, pendingInviteAutoOpenedFor]);
 
-  const MAIN_DESTINATIONS = isGuardianAccount ? GUARDIAN_DESTINATIONS : COZY_DESTINATIONS;
+  const guardianTabVisible = isGuardianAccount || hasOwnGuardian || myInboundLinks.length>0 || ownedSupportLinks.some(link=>link.active);
+  const MAIN_DESTINATIONS = guardianTabVisible ? GUARDIAN_DESTINATIONS : COZY_DESTINATIONS;
   const goToDashboard = (id) => {
     setCollectionOpen(id === "plush");
     setWhatsChangedOpen(false); setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false);
@@ -6408,7 +6409,7 @@ function GlowUpTracker() {
   }, [dashboard, collectionOpen]);
   const startCozyReset = async (profile) => { const available = rows.filter(row => !row.isBonus).map(row => row.key); const essentials = profile.essentials.filter(key => available.includes(key)); const okay = await saveDailyCheckIn({day_type:"tiny",soft_day:true,custom_essentials:essentials.length ? essentials : available.slice(0,3)}); if (okay && restDates.includes(period.date)) { const {error} = await supabase.from("rest_days").delete().eq("user_id",user.id).eq("rest_date",period.date); if(error) return false; setRestDates(dates=>dates.filter(date=>date!==period.date)); } if (okay && profile.reset_sound && soundscapePlaying !== profile.reset_sound) toggleSoundscape(profile.reset_sound); return okay; };
   const stepDashboard = (direction) => {
-    const nextId = isGuardianAccount ? adjacentDestination(dashboard, direction) : cozyNeighbor(collectionOpen ? "plush" : dashboard, direction);
+    const nextId = guardianTabVisible ? adjacentDestination(dashboard, direction) : cozyNeighbor(collectionOpen ? "plush" : dashboard, direction);
     if (nextId === (collectionOpen ? "plush" : mainDestination(dashboard))) return;
     setCollectionOpen(false);
     if (nextId === "tasks") openTaskManager(period.date, "today");
@@ -6951,7 +6952,7 @@ function GlowUpTracker() {
       <div className="pl-ambient-theme-layer" aria-hidden="true" />
       <aside className="pl-desktop-navigation" aria-label="Desktop navigation">
         <h2>PlushLife</h2>
-        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && (collectionOpen ? id === "plush" : mainDestination(dashboard) === id) ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
+        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && (collectionOpen ? id === "progress" : !guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
         <div className="pl-navigation-personal" aria-label="Personal settings">
           <button type="button" onClick={() => { setWhatsChangedOpen(false); setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(true); }}>My Plush</button>
           <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>
@@ -8066,7 +8067,7 @@ function GlowUpTracker() {
         </>
         </div>
         <nav className="pl-app-bottom-nav" aria-label="Main navigation">
-          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && (collectionOpen ? id === "plush" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
+          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && (collectionOpen ? id === "progress" : !guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
         </nav>
           </>
         )}
