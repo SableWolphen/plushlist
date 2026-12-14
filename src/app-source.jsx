@@ -4055,7 +4055,7 @@ function GlowUpTracker() {
       }
       return false;
     }
-    setCodeCooldown(30);
+    setCodeCooldown(60);
     setSignInMessage("Code sent! Enter the newest code from your email below.");
     return true;
   };
