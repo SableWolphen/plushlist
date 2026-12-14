@@ -8,13 +8,11 @@ whose production branch stays `main`). The phone screen tour still runs on
 every main revision but does not hold the release. **Promote Android to
 production** is kept only to halt, resume or complete a rollout.
 
-**Staged rollout (owner decision, Dec 13, 2026):** each automatic release
-starts at 20% of people. **Finish Google Play rollout**
-(`finish-play-rollout.yml`) checks twice a day and sends the release to
-everyone once it has been out for 48 hours. If Android vitals or error logs
-look bad in that window, run **Promote Android to production** with action
-`halt` and the version code; the finisher never touches a halted rollout. A
-newer merge replaces the release in progress with the new version at 20%. The rest of
+**Everyone at once (owner decision, Dec 14, 2026):** each automatic release
+goes to 100% of people as soon as it is published, replacing the Dec 13 staged
+rollout. A bad release cannot be paused, so it is fixed by merging a newer
+version. **Finish Google Play rollout** (`finish-play-rollout.yml`) stays only
+for a rollout someone starts by hand at a smaller share. The rest of
 this page describes the earlier internal-testing pipeline, kept for reference
 in case it is turned back on.
 

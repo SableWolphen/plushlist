@@ -44,7 +44,7 @@ for (const gate of ["REQUIRED_CODEQL_JOBS", "INTERNAL_PUBLISH_JOB", "SCREEN_TOUR
 }
 check(tour.includes("branches: [main]") && tour.includes("github.event_name == 'push' && github.sha"), "every main revision must get its own phone screen tour");
 const finisher = read(".github/workflows/finish-play-rollout.yml");
-check(auto.includes("status: inProgress") && auto.includes('PLAY_ROLLOUT_FRACTION: "0.2"') && !auto.includes("status: completed"), "automatic Play releases must start as a staged rollout (owner decision Dec 13, 2026)");
+check(auto.includes("status: completed") && !auto.includes("status: inProgress") && !auto.includes("userFraction"), "automatic Play releases go to everyone at once (owner decision Dec 14, 2026)");
 check(finisher.includes("group: google-play-publish") && finisher.includes("github.ref == 'refs/heads/main'") && finisher.includes("python scripts/finish-play-rollout.py") && !finisher.includes("upload-google-play@"), "the rollout finisher must share the Play lock, run from main and never upload a build");
 check(auto.includes("PLAY_RELEASE_MODE: automatic") && auto.includes("github.ref == 'refs/heads/main'"), "automatic Play publishing must run only for trusted main revisions");
 check(manual.includes('vars.PLAY_PRODUCTION_RELEASE_SHA == github.sha') && !manual.includes("PLAY_RELEASE_MODE"), "manual publishing must still require exact revision authorization");

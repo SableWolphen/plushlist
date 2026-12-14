@@ -104,6 +104,11 @@ def changed_track(track, code, action, fraction):
         updated = rollout_release(release, 1.0)
     else:
         raise GateError("Unknown action")
+    if action == "complete":
+        # Google Play keeps one finished release per track. A finished release
+        # replaces the one everyone had before, so the older entries are left
+        # out; sending them back alongside it gets a 400 from Play.
+        return {"track": "production", "releases": [updated]}
     others = [item for item in track.get("releases", []) if code not in codes_of(item)]
     return {"track": "production", "releases": [updated] + others}
 
@@ -178,7 +183,8 @@ class PlayEdit:
 
     def update(self, body):
         response = self.session.put(f"{self.base}/{self.id}/tracks/production", json=body, timeout=45)
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise RuntimeError(f"Google Play refused the track change ({response.status_code}): {response.text[:400]}")
 
     def commit(self):
         response = self.session.post(f"{self.base}/{self.id}:commit", timeout=90)

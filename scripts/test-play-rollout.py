@@ -27,10 +27,13 @@ class Rollout(unittest.TestCase):
         self.assertFalse(finish.settled(None, NOW))
 
     def test_complete_sends_to_everyone(self):
-        track = {"releases": [{"versionCodes": ["12"], "status": "inProgress", "userFraction": 0.2}]}
+        track = {"releases": [
+            {"versionCodes": ["12"], "status": "inProgress", "userFraction": 0.2},
+            {"versionCodes": ["10"], "status": "completed"},
+        ]}
         body = finish.promote.changed_track(track, 12, "complete", 1.0)
-        self.assertEqual(body["releases"][0]["status"], "completed")
-        self.assertNotIn("userFraction", body["releases"][0])
+        # Play allows one finished release per track, so the old one is not sent back.
+        self.assertEqual(body["releases"], [{"versionCodes": ["12"], "status": "completed"}])
 
     def test_parse_time(self):
         self.assertEqual(finish.parse_time("2026-12-13T10:00:00Z"), datetime(2026, 12, 13, 10, tzinfo=timezone.utc))
