@@ -7394,7 +7394,7 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <WeeklyKickoff key={intentionScope} week={period.weekStart}
+        <WeeklyKickoff client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
           editing={weeklyIntentionEditing} previous={weeklyKickoffNote} current={weeklyIntentionText}
           onSave={saveWeeklyIntentionEdit} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/>
       )}

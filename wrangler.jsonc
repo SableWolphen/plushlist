@@ -3,6 +3,7 @@
   "name": "plushlife",
   "main": "src/worker.js",
   "compatibility_date": "2026-08-06",
+  "ratelimits": [{"name":"PLAN_LIMIT","namespace_id":"1001","simple":{"limit":3,"period":60}},{"name":"PLAN_TOTAL","namespace_id":"1002","simple":{"limit":15,"period":60}}],
   "assets": {
     "directory": "./www"
   }

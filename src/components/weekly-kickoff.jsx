@@ -1,3 +1,4 @@
+import { WeekSuggestion } from "./week-suggestion.jsx";
 import { ThemeScene } from "./theme-world.jsx";
 
 const ratings = [
@@ -7,7 +8,7 @@ const ratings = [
 
 // One native modal keeps the keyboard and taps inside the check-in. The
 // editor is rendered here too, so opening it never requires finding a panel.
-export function WeeklyKickoff({ previous, current, week, editing, onSave, onRate, onDismiss }) {
+export function WeeklyKickoff({ client, account, previous, current, week, editing, onSave, onRate, onDismiss }) {
   const dialog = React.useRef(null);
   const title = React.useRef(null);
   const field = React.useRef(null);
@@ -119,6 +120,7 @@ export function WeeklyKickoff({ previous, current, week, editing, onSave, onRate
           <textarea ref={field} aria-label="Weekly intention" id="weekly-intention-draft" rows={3} maxLength={2000} placeholder="I’d like to…" value={draft}
             readOnly={busy} onChange={event => { setDraft(event.target.value); setMessage(""); }}/>
           <button type="button" className="pl-week-action" disabled={busy} onClick={() => submit()}>Save intention</button>
+          <WeekSuggestion client={client} account={account} draft={draft} apply={setDraft} disabled={busy}/>
           <button type="button" disabled={busy} onClick={close}>Cancel</button>
         </>}
         {discard && <>
