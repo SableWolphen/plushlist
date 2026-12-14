@@ -1,6 +1,7 @@
 name: Finish Google Play rollout
 
-# Each automatic release starts at 20% of people (auto-play-release.yml).
+# Automatic releases now go to everyone at once (owner decision Dec 14, 2026).
+# This only finishes a rollout that was started by hand at a smaller share.
 # Twice a day this checks whether the release in progress has been out for
 # 48 hours and, if nobody halted it, sends it to everyone. A halted rollout is
 # never touched. To stop a bad release, run "Promote Android to production"
