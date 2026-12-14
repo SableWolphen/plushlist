@@ -45,6 +45,9 @@ try {
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
       await click("Pause");
+      await click(/Try 2 minutes/);
+      await btn("Open paused timer").waitFor();
+      await click("Close timer");
       await click(/Explore PlushWorld/);
       await heading("PlushWorld");
       await tab.locator(".pw-map").waitFor();
@@ -115,6 +118,21 @@ try {
       assert.equal(saved.patches[0],0);
       assert.equal(saved.accessory,"cloth-1-0");
       assert.equal(saved.sky,"Rain");
+      await tab.goto(base+"?view=progress");
+      await tab.getByText(/My world ·/).first().click();
+      await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
+      await click("Visit PlushWorld");
+      await click("Together Park");
+      await click("Open Guardian");
+      await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+      await shot("guardian");
+      await tab.goto(base+"?view=care");
+      await click("Guided programs");
+      await click(/Build confidence/);
+      await tab.getByText(/Practice 2 of 5/).waitFor();
+      await shot("care");
+      await click("Urgent help & crisis resources");
+      await tab.getByText("PlushLife is a gentle self-care tool.",{exact:false}).first().waitFor();
       assert.deepEqual(errors,[]);
       console.log(width,"saved progress, timer, care, Studio and 8 places passed");
     }catch(error){

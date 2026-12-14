@@ -39,7 +39,8 @@ function formatClock(totalSeconds) {
   return `${m}:${String(rest).padStart(2, "0")}`;
 }
 
-export {startFocusTimer} from "../focus-event.js";
+import {startFocusTimer} from "../focus-event.js";
+export {startFocusTimer};
 
 export function FocusTimer({ userId } = {}) {
   const room=React.useContext(RoomContext);
@@ -47,6 +48,7 @@ export function FocusTimer({ userId } = {}) {
   const finishedId=React.useRef(null);
   const [error,setError]=React.useState(false);
   const focusKey = companionAccountKey("focus-resume:v1", userId);
+  const [prior, setPrior] = React.useState(null);
   const [task, setTask] = React.useState({});
   const [sessionOwner, setSessionOwner] = React.useState(null);
   const [sound, setSound] = React.useState(false);
@@ -71,8 +73,25 @@ export function FocusTimer({ userId } = {}) {
       setSessionOwner(userId || null);
       setError(false);
       const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-      if(event.detail?.resume && focusKey){
-        try {const saved=JSON.parse(localStorage.getItem(focusKey)||'null');if(saved&&saved.remaining>0&&TIMER_DURATIONS.includes(saved.minutes)){setDurationMin(saved.minutes);setTask({...saved.task,id:saved.task?.id||id});setRemaining(Math.min(saved.remaining,saved.minutes*60));setRunning(false);setFinished(false);setOpen(true);return;}}catch(_){}
+      setPrior(null);
+      if(focusKey){
+        try {
+          const saved=JSON.parse(localStorage.getItem(focusKey)||"null");
+          if(saved && Number.isFinite(saved.remaining) && saved.remaining>0 &&
+            TIMER_DURATIONS.includes(saved.minutes) && saved.remaining<saved.minutes*60){
+            if(event.detail?.resume){
+              setDurationMin(saved.minutes);
+              setTask({...saved.task,id:saved.task?.id||id});
+              setRemaining(saved.remaining);
+              setRunning(false);
+              setFinished(false);
+              setOpen(true);
+              return;
+            }
+            // Browsing a new timer must never overwrite a pause.
+            setPrior(saved);
+          }
+        }catch{setError(true);}
       }
       const minutes = TIMER_DURATIONS.includes(event.detail?.minutes) ? event.detail.minutes : durationMin;
       setDurationMin(minutes);
@@ -90,8 +109,8 @@ export function FocusTimer({ userId } = {}) {
   }, [durationMin, focusKey]);
 
   React.useEffect(() => () => clearTimer(), []);
-  React.useEffect(()=>{clearTimer();setOpen(false);setRunning(false);setTask({});setSessionOwner(null);},[focusKey]);
-  React.useEffect(()=>{if(!focusKey||!open||sessionOwner!==userId)return;try{if(finished)localStorage.removeItem(focusKey);else localStorage.setItem(focusKey,JSON.stringify({task,minutes:durationMin,remaining,updatedAt:Date.now()}));setError(false);}catch(_){setError(true);}},[focusKey,open,task,durationMin,remaining,finished,sessionOwner,userId]);
+  React.useEffect(()=>{clearTimer();setOpen(false);setRunning(false);setTask({});setPrior(null);setSound(false);setSessionOwner(null);},[focusKey]);
+  React.useEffect(()=>{if(!focusKey||!open||sessionOwner!==userId||prior)return;try{if(finished)localStorage.removeItem(focusKey);else localStorage.setItem(focusKey,JSON.stringify({task,minutes:durationMin,remaining,updatedAt:Date.now()}));setError(false);}catch(_){setError(true);}},[focusKey,open,task,durationMin,remaining,finished,sessionOwner,userId,prior]);
 
   React.useEffect(()=>{
     if(!open || !finished || !room || sessionOwner!==userId || !task.id || finishedId.current===task.id)return;
@@ -103,6 +122,7 @@ export function FocusTimer({ userId } = {}) {
   const start = () => {
     clearTimer();
     setFinished(false);
+    setPrior(null);
     setRunning(true);
     const endAt = Date.now() + (remaining > 0 ? remaining : durationMin * 60) * 1000;
     timerRef.current = window.setInterval(() => {
@@ -112,7 +132,7 @@ export function FocusTimer({ userId } = {}) {
         clearTimer();
         setRunning(false);
         setFinished(true);
-        if(soundRef.current) playGentleChime();
+        if(soundRef.current && (!room?.canChime || room.canChime())) playGentleChime();
       }
     }, 500);
   };
@@ -122,7 +142,7 @@ export function FocusTimer({ userId } = {}) {
     setRunning(false);
     if (done) {
       setFinished(true);
-      if(soundRef.current) playGentleChime();
+      if(soundRef.current && (!room?.canChime || room.canChime())) playGentleChime();
     } else {
       setOpen(false);
     }
@@ -163,6 +183,10 @@ export function FocusTimer({ userId } = {}) {
             <button type="button" aria-label="Close timer" onClick={close} style={{ position: "absolute", top: 10, right: 10, width: 48, height: 48, borderRadius: 999, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>
             <div style={{display:"flex",justifyContent:"center"}}><ThemeScene focus decorative mood={finished ? "happy" : "neutral"} /></div>
             {error&&<p role="alert">Timer progress could not be saved on this device.</p>}
+            {prior&&<div className="pw pw-section">
+              <p>A paused timer has {formatClock(prior.remaining)} left. Starting a new one replaces it.</p>
+              <button type="button" onClick={()=>startFocusTimer({resume:true})}>Open paused timer</button>
+            </div>}
             {task.label&&<p style={{fontWeight:800,overflowWrap:"anywhere"}}>{task.label}</p>}
             {task.step&&<p>{task.step}</p>}
             <label style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,minHeight:44}}><input type="checkbox" checked={sound} onChange={event=>setSound(event.target.checked)}/>A soft chime when I finish</label>
@@ -175,8 +199,8 @@ export function FocusTimer({ userId } = {}) {
                 </div>
                 <p style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--pl-theme-muted,#7B6888)" }}>
                   {running
-                    ? "No rush — the timer is just keeping you company. Stopping early is always okay."
-                    : "Pick a little pocket of time. The timer won\u2019t scold you; it\u2019s just here to sit with you while you start."}
+                    ? "Stopping early is always okay. Pause to continue later in Focus Forest."
+                    : "Pick a little pocket of time. You can stop whenever you like."}
                 </p>
                 <div className="pw-sprout" aria-label="Growing a tree with your focus time">
                   {["🌰","🌱","🌿","🌳"].map((leaf,i)=><span key={leaf} data-grown={progress>=i/4}>{leaf}</span>)}

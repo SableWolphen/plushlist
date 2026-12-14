@@ -21,7 +21,7 @@ export function QuiltBook({room}){
   const name=quiltNames[index%6]+" quilt";
   const text=tales[index%6].map(line=>line.replace("MARK",patchNames[patch]?.toLowerCase()));
   return <section className="pw-section" aria-label="Memory Quilt">
-    <div className="pw-row"><h3>Memory Quilt</h3><small>{stats.dates.length} caring days</small></div>
+    <div className="pw-row"><strong>My quilt book</strong><small>{stats.dates.length} caring days</small></div>
     <div className="pw-quilt-preview">
       <Quilt index={index} patternId={patch} size={index>=count?progress:patch==null?5:6}/>
       <div><strong>{name}</strong><p>{index>=count?left+" more "+(left===1?"day":"days")+" to finish.":patch==null?"Choose the last patch.":patchNames[patch]+" patch · Yours to keep"}</p></div>
@@ -56,7 +56,7 @@ export function Tailor({room}){
   const worn=saved[slot]===id;
   const collection=saved.owned.map(textile).filter(Boolean);
   return <section className="pw-section">
-    <div className="pw-row"><h3>Stitch workshop</h3><strong>{balance} stitches</strong></div>
+    <div className="pw-row"><strong>My supplies</strong><strong>{balance} stitches</strong></div>
     <div className="pw-display">
       {cut<2?<span className="pw-friend"><LivingPlush/><Textile id={id}/></span>:<Textile id={id}/>}
       <strong>{item.title}</strong>
