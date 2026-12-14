@@ -1,7 +1,10 @@
 name: Manual Android bundle and optional Play publish
 
-# Manual dispatch. auto-play-release.yml owns automatic internal-testing releases after green CodeQL.
-# Production is reached only through promote-android-release.yml.
+# Manual dispatch, for recovery only. Production releases are automatic: every
+# green main revision is published straight to Google Play production by
+# auto-play-release.yml after CodeQL (owner decision, Dec 12, 2026). This
+# workflow never publishes to production; with exact revision authorization it
+# can only upload to internal testing.
 # This builds app-release.aab and
 # always uploads it as a workflow artifact for you to download yourself.
 #
