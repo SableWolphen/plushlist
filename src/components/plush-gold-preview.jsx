@@ -4,9 +4,9 @@ import { ThemeScene } from './theme-world.jsx';
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
-  {id:'themes',icon:'🎨',title:'Extra themes',text:'Five extra worlds for your plush: Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any of them first','Your whole app follows the world you pick','Switch back anytime']},
-  {id:'insights',icon:'🌷',title:'Deeper Progress insights',text:'See what helps you most, over a longer stretch of time.',steps:['Your mood next to your steps','Your best time of day','A longer history of your progress']},
-  {id:'guardian',icon:'💛',title:'Guardian extras',text:'Little extras for you and the person in your corner. More arrive as Plus grows.',steps:['Guardian help itself always stays free','Extras build on what you already share','You stay in control of what they see']},
+  {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
+  {id:'insights',icon:'🌷',title:'Deeper Progress insights',text:'See what helps you most, over longer.',steps:['Mood next to your steps','Your best time of day']},
+  {id:'guardian',icon:'💛',title:'Guardian extras',text:'Extras for you and your Guardian. Guardian help stays free.',steps:['You choose what they see']},
 ];
 
 export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
@@ -52,7 +52,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">Everything remains unlocked. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everything you need every day: tasks and habits, Next up and smarter suggestions, calendar and planning, reminders, care tools, Guardian support and Do It Together, comeback help after a slip, privacy, backups, the regular themes, and plush rewards.</p></details>
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday care: tasks, habits, Next up, planning, reminders, care tools, Guardian support, comeback help, privacy, backups, regular themes and plush rewards.</p></details>
       </>
     )}
   </section>;
