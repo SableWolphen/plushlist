@@ -57,4 +57,16 @@ const plushContent = require("../assets/plush-content.js");
 const pathIds = plushContent.PLUSH_PATHS.map((path) => path.id);
 assert.ok(pathIds.includes(schedule.pathOfTheWeekId("2026-08-10")));
 
+// msUntilNextLocalMidnight wakes the app just after the next local midnight.
+{
+  const late = new Date(2026, 11, 14, 23, 59, 30, 0);
+  assert.equal(schedule.msUntilNextLocalMidnight(late), 30_250);
+  const after = new Date(late.getTime() + schedule.msUntilNextLocalMidnight(late));
+  assert.equal(schedule.trackerPeriod(after).date, "2026-12-15", "the wake-up lands on the new day");
+  const morning = new Date(2026, 11, 14, 9, 0, 0, 0);
+  assert.equal(schedule.msUntilNextLocalMidnight(morning), 15 * 60 * 60 * 1000 + 250);
+  const atMidnight = new Date(2026, 11, 15, 0, 0, 0, 0);
+  assert.ok(schedule.msUntilNextLocalMidnight(atMidnight) > 23 * 60 * 60 * 1000, "right at midnight it waits for the next one");
+}
+
 console.log("plush-schedule tests passed");
