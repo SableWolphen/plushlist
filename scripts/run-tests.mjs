@@ -44,6 +44,7 @@ const TESTS = [
   "test-task-add-once.mjs",
   "test-edge-function-guards.mjs",
   "test-google-pkce.mjs",
+  "test-email-code-send.mjs",
   "test-calendar-sync.mjs",
   "test-adaptive-day.mjs",
   "test-short-task-flow.cjs",
