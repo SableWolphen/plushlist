@@ -1,6 +1,17 @@
 export const PLUSH_GOLD_ACCESS_MODE = "free_preview";
 export const PLUSH_GOLD_BILLING_ENABLED = false;
 
+// Tester launch (Dec 2026): before buying opens for everyone, only these
+// accounts see the Plus buy buttons, so a Google Play license tester can
+// make a free test purchase end to end. Everyone else keeps the free preview.
+export const PLUS_TESTER_EMAILS = Object.freeze(["johnston.alexander.k@gmail.com"]);
+
+export function plusBuyingOpen(user, testers = PLUS_TESTER_EMAILS) {
+  if (PLUSH_GOLD_BILLING_ENABLED) return true;
+  const email = String(user?.email || "").trim().toLowerCase();
+  return !!email && testers.includes(email);
+}
+
 // tier "plus": part of PlushLife Plus once buying is switched on.
 // tier "free": stays free for everyone, always.
 // Owner decision (Dec 13, 2026): Plus is extra themes, deeper Progress
