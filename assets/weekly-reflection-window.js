@@ -45,17 +45,19 @@
     catch (_error) { return fallback; }
   }
 
-  // The habit coach copy is kept per signed-in account ("<key>:<user id>").
-  function habitStateKey() {
+  // Match the account device keys used by the habit coach and Monday dialog.
+  function accountKey(base) {
     try {
       const saved = JSON.parse(window.localStorage.getItem("sb-pvitdhixycegmcovapyh-auth-token") || "null");
       const session = saved && (saved.currentSession || saved);
       const userId = session && session.access_token && session.user && session.user.id;
-      return typeof userId === "string" && /^[0-9a-z-]{12,}$/i.test(userId) ? HABIT_STATE_KEY + ":" + userId : null;
+      return typeof userId === "string" && /^[0-9a-z-]{12,}$/i.test(userId) ? base + ":" + userId : null;
     } catch (_error) {
       return null;
     }
   }
+
+  function habitStateKey() { return accountKey(HABIT_STATE_KEY); }
 
   function nurseryModeVisible() {
     return Boolean(document.querySelector('.baby-arrival-ritual,.mamas-corner,[aria-label="Little space arrival"]'));
@@ -207,7 +209,8 @@
     // the look-back waits for a later visit (it stays available through Tuesday).
     if (now.getDay() === 1) {
       let kickoffDone = false;
-      try { kickoffDone = window.localStorage.getItem(`plushlife:weekly-kickoff-done:${localDateKey(mondayOfWeek(now))}`) === "1"; } catch (_error) {}
+      const key = accountKey(`plushlife:weekly-kickoff-done:${localDateKey(mondayOfWeek(now))}`);
+      try { kickoffDone = key && window.localStorage.getItem(key) === "1"; } catch (_error) {}
       if (!kickoffDone) return;
     }
     if (!findGrowthControl()) return;

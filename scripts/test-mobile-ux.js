@@ -7,6 +7,7 @@ function read(relativePath) {
 
 const index = read("index.html");
 const app = read("src/app-source.jsx");
+const kickoff = read("src/components/weekly-kickoff.jsx");
 const ui = read("assets/plushlife-ui.css");
 const finalMobile = read("assets/final-mobile-ui.css");
 const shared = read("src/components/shared.jsx");
@@ -94,7 +95,7 @@ const checks = [
   [read("src/components/progress-panel-core.jsx").includes('display: progressDetailsOpen ? undefined : "none"') && read("src/components/progress-panel-core.jsx").includes("Show insights & monthly trends"), "Progress keeps charts and deeper insights behind one reveal"],
   [settings.includes("primaryCategoryIds") && settings.includes("pl-settings-related") && settings.includes('label="Settings sections"'), "Settings groups related options under four directly switchable categories"],
   [read("src/components/guardian-panel.jsx").includes("shared with you</summary>") && read("src/components/guardian-panel.jsx").includes('aria-label="Ways to help"'), "Guardian keeps private detail optional and support actions directly reachable"],
-  [app.includes("function PopupCloseButton") && app.includes('label="Close delete task"') && app.includes('label="Close task editor"') && app.includes('label="Close weekly check-in"'), "app popups expose visible close buttons"],
+  [app.includes("function PopupCloseButton") && app.includes('label="Close delete task"') && app.includes('label="Close task editor"') && app.includes("<WeeklyKickoff ") && kickoff.includes('aria-label="Close weekly check-in"') && kickoff.includes("onClick={close}") && kickoff.includes("el.showModal()"), "app popups expose visible close buttons"],
   [(app.match(/MAIN_DESTINATIONS.map/g)||[]).length === 2 && read('src/navigation.mjs').includes('label: "Plan"'), "Desktop and bottom navigation share the same destinations"],
   [ui.includes("Shared navigation layout lock") && ui.includes("grid-template-columns:repeat(4,minmax(0,1fr))") && ui.includes(".pl-header-add-button"), "every theme shares the same four-destination bottom navigation geometry"],
   [read("src/components/guardian-panel.jsx").includes("pl-guardian-action-switcher") && read("src/components/guardian-panel.jsx").includes("supportAction"), "Guardian support tools switch in place instead of stacking every form"],

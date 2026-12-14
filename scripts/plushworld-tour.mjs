@@ -4,7 +4,7 @@ import {chromium} from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import {fixtures, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY, USER_ID} from "./screen-tour.mjs";
+import {fixtures, returningSession, verifyTabBar, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY, USER_ID} from "./screen-tour.mjs";
 import {trails} from "../src/plushworld.mjs";
 import {companionAccountKey} from "../src/companion-account-storage.mjs";
 const out=path.resolve(process.argv[3]||"plushworld-tour");
@@ -21,7 +21,7 @@ try {
       label:"Friend "+n,active:true,accepted_at:"2026-07-01",can_use_together:true
     }));
     const errors=[],writes=[];
-    await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
+    await returningSession(context);
     await context.route("https://"+SUPABASE_HOST+"/**",route=>{
       const req=route.request();
       if(["PUT","POST","PATCH","DELETE"].includes(req.method()))writes.push({url:req.url(),body:req.postData()});
@@ -44,6 +44,8 @@ try {
     try{
       await tab.goto(base+"?view=today");
       await btn(/Explore PlushWorld/).first().waitFor();
+      await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
+      await verifyTabBar(tab,4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
@@ -75,6 +77,7 @@ try {
       await click(/Explore PlushWorld/);
       await heading("PlushWorld");
       await tab.locator(".pw-map").waitFor();
+      assert.equal(await tab.locator("#weekly-kickoff-title").count(),0);
       await shot("map");
       const back=async()=>{await click("‹ Map");await heading("PlushWorld");};
       for(const place of trails){
@@ -131,10 +134,33 @@ try {
       await tab.getByLabel("Make a piece").selectOption("1");
       await click(/Craft for/);
       await click("Wear this");
+      // Text on the selected button must stay readable during the switch,
+      // including the first frame after putting an item on.
+      const contrast=await btn("Put away").evaluate(el=>{
+        const css=getComputedStyle(el);
+        const luminance=value=>{
+          const [r,g,b]=value.match(/[0-9.]+/g).slice(0,3).map(channel=>{
+            const v=Number(channel)/255;
+            return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);
+          });
+          return .2126*r+.7152*g+.0722*b;
+        };
+        const a=luminance(css.color),b=luminance(css.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert.ok(contrast>=4.5,"Workshop selected state contrast "+contrast);
       await shot("craft");
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
+      await tab.locator(".tr-packs summary").click();
+      await click("Tide pool");
+      await click("Remove room pack");
+      const before=await room();
+      await click("Star cabin");
+      await tab.locator(".tr-packs button[aria-pressed=true]").waitFor();
+      await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
+      await shot("pack");
       await tab.reload();
       await btn(/Explore PlushWorld/).first().waitFor();
       const saved=await room();
@@ -142,6 +168,10 @@ try {
       assert.equal(saved.patches[0],0);
       assert.equal(saved.accessory,"cloth-1-0");
       assert.equal(saved.sky,"Rain");
+      assert.equal(saved.roomPacks.A,"stars");
+      assert.deepEqual(saved.owned,before.owned);
+      assert.deepEqual(saved.layout,before.layout);
+      assert.equal(saved.spent,before.spent);
       await tab.goto(base+"?view=progress");
       await tab.getByText(/My world ·/).first().click();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
@@ -180,4 +210,98 @@ try {
       throw error;
     }finally{await context.close();}
   }
+  // A private note may be quite long. It only appears on request, never on a
+  // Guardian or Care screen. The editor has to be usable with Progress folded.
+  const context=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"America/Chicago"});
+  const data=fixtures({reduced_motion:true,nickname_style:"baby",baby_voice:"motherly"});
+  data.caregiver_links=[{id:"week-link",owner_user_id:USER_ID,caregiver_email:"friend@example.invalid",
+    label:"Friend",active:true,accepted_at:"2026-07-01",can_use_together:true}];
+  const previous="My private plan for last week", current="Pack a sketchbook";
+  data.weekly_intentions=[
+    {user_id:USER_ID,week_start:"2026-12-07",body:previous},
+    {user_id:USER_ID,week_start:"2026-12-14",body:current}
+  ];
+  await context.clock.install({time:new Date("2026-12-14T10:00:00-06:00")});
+  await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
+  await keepRealtimeLocal(context);
+  let failSave=true;
+  const notes=[];
+  await context.route("https://"+SUPABASE_HOST+"/**",route=>{
+    const req=route.request();
+    if(req.url().includes("/rest/v1/weekly_intentions?")&&req.method()==="POST"){
+      notes.push(req.postDataJSON());
+      if(failSave)return route.fulfill({status:403,json:{message:"Offline fixture"}});
+      data.weekly_intentions[1]=req.postDataJSON();
+    }
+    return answerSupabase(route,data);
+  });
+  const tab=await context.newPage();
+  tab.setDefaultTimeout(8000);
+  const errors=[];
+  tab.on("pageerror",e=>errors.push(e.message));
+  try{
+    await tab.goto(base+"?view=today");
+    const invite=tab.getByRole("dialog",{name:"A new week begins"});
+    await invite.waitFor();
+    const note=tab.getByText(previous,{exact:true}).first();
+    assert.equal(await note.isVisible(),false);
+    assert.ok(await invite.evaluate(el=>el.matches(":modal")));
+    await tab.getByText("Read last week’s intention").click();
+    await note.waitFor();
+    await tab.keyboard.press("Escape");
+    await tab.getByRole("button",{name:"Care",exact:true}).first().click();
+    await invite.waitFor({state:"detached"});
+    const acknowledged = await tab.evaluate(id=>{
+      const key="plushlife:weekly-kickoff-done:2026-12-14";
+      return [localStorage.getItem(key),localStorage.getItem(key+":"+id)];
+    },USER_ID);
+    assert.deepEqual(acknowledged,[null,"1"]);
+    await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
+    await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+    assert.equal(await invite.count(),0);
+    assert.equal(await note.isVisible(),false);
+    await tab.getByRole("button",{name:"Today",exact:true}).first().click();
+    await tab.getByRole("button",{name:/Explore PlushWorld/}).first().waitFor();
+    assert.equal(await note.isVisible(),false);
+    assert.equal(await invite.count(),0);
+    await tab.getByRole("button",{name:"Progress",exact:true}).first().click();
+    await tab.getByRole("button",{name:"My weekly intention",exact:true}).click();
+    const field=tab.getByRole("textbox",{name:"Weekly intention",exact:true});
+    await field.waitFor();
+    assert.equal(await field.inputValue(),current);
+    await tab.waitForFunction(()=>document.activeElement?.id==="weekly-intention-draft");
+    const next="Draw a little after lunch";
+    await field.fill(next);
+    const save=tab.getByRole("button",{name:"Save intention",exact:true});
+    await save.click();
+    await tab.getByRole("alert").filter({hasText:/try again/i}).waitFor();
+    assert.equal(await field.inputValue(),next);
+    failSave=false;
+    await save.click();
+    await field.waitFor({state:"hidden"});
+    await tab.getByRole("dialog",{name:"Intention saved"}).getByRole("button",{name:"Done"}).click();
+    await tab.reload();
+    await tab.getByRole("button",{name:"Progress",exact:true}).first().click();
+    await tab.getByRole("button",{name:"My weekly intention",exact:true}).click();
+    await field.waitFor();
+    assert.equal(await field.inputValue(),next);
+    await field.fill("Unfinished draft");
+    await tab.keyboard.press("Escape");
+    await tab.getByRole("button",{name:"Keep writing"}).click();
+    assert.equal(await field.inputValue(),"Unfinished draft");
+    const handled=await tab.evaluate(()=>{
+      const e=new KeyboardEvent("keydown",{key:"Escape"}); document.dispatchEvent(e); return e.plushlifeHandled;
+    });
+    assert.ok(handled);
+    await tab.getByRole("button",{name:"Discard draft"}).click();
+    assert.equal(notes.length,2);
+    for(const item of notes){
+      assert.equal(item.body,next);assert.equal(item.user_id,USER_ID);assert.equal(item.week_start,"2026-12-14");
+    }
+    assert.deepEqual(errors,[]);
+    console.log("Monday privacy, direct editor, failed save and retry passed");
+  }catch(error){
+    await tab.screenshot({path:path.join(out,"week-failure.png")});
+    console.error(errors,(await tab.locator("body").innerText()).slice(0,550));throw error;
+  }finally{await context.close();}
 }finally{await browser.close();server.close();}

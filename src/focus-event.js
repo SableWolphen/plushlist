@@ -4,4 +4,3 @@
 export function startFocusTimer(detail = {}) {
   window.dispatchEvent(new CustomEvent("plushlife:start-focus-timer", {detail}));
 }
-

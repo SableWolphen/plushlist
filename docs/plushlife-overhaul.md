@@ -14,9 +14,12 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 - [x] Connect Cozy Cottage, Growing Garden, Focus Forest, Dreamland, Serenity Beach, Memory Library, Adventure Camp and Together Park to functioning tools.
 - [x] Grow a garden, build a forest, finish quests, craft with stitches and sew a six-day Memory Quilt with a bedtime story.
 - [x] Provide seasonal chapters, companion friends and collectible decoration and outfit options. Keep earned items after absences.
+- [x] Provide four reversible room packs in the existing free preview. Respect custom choices and never spend stitches to try a pack.
 
 ## 4. Today
 - [x] Count Tiny as one step and Soft as two at most. Show full progress on Full and no obligations on Rest. Allow expanding and undoing without changing stored history.
+- [x] Open “A new week begins” once on Monday as a dismissible modal on Today. Reveal last week’s text only by request. Write and save in place, retry a failed save, and reopen from Progress.
+- [x] Size the bottom bar to fit four Cozy destinations or five Guardian destinations. Verify the space after Progress matches the inset before Today, including Mommy Mode.
 - [x] Put a two-minute start beside the next step, retain a partial start and keep task completion explicit.
 
 ## 5. Mental wellness
@@ -42,9 +45,10 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 - [x] Check small-screen navigation, light and dark themes, reduced motion and bundle limits in the web build.
 - [ ] Complete physical-device and TalkBack testing, including larger text, Android audio interruptions and overnight resume.
 - [x] Run the automated suite, release quality gate and web build.
-- [ ] Confirm pull request checks, including the Android emulator runs, on the exact revision.
-- [ ] Confirm the website deployment for the main revision.
-- [ ] Confirm Android production upload, version code, track verification and the initial 20% rollout.
+- [x] [PR #485](https://github.com/SableWolphen/plushlist/pull/485) passed [app and Guardian database tests](https://github.com/SableWolphen/plushlist/actions/runs/49203986537), [CodeQL and Android emulators](https://github.com/SableWolphen/plushlist/actions/runs/49203986589) and [phone checks](https://github.com/SableWolphen/plushlist/actions/runs/49203986640) on revision `e371546`.
+- [x] Verify [website deployment](https://github.com/SableWolphen/plushlist/actions/runs/49205531081) and [main screen tour](https://github.com/SableWolphen/plushlist/actions/runs/49205531155) for `a0c31e2`. All 36 themed screens, seven pop-up scenarios and 141 button checks passed. The dark-mode audit flagged a light-colored breathing icon.
+- [x] Verify [Android production upload](https://github.com/SableWolphen/plushlist/actions/runs/49205531117/job/151376433926) for `a0c31e2`. The Play check returned version 2242 (1.0.2242), in progress on the production track with a configured 20% rollout.
+- [x] [Follow-up #487](https://github.com/SableWolphen/plushlist/pull/487) covers workshop contrast, private narration, the Monday dialog, weekly editing, the navigation bar and room packs. The pull request carries the follow-up release evidence.
 - [ ] Verify full rollout separately after the observation period. Check real-device behavior and live permission enforcement with test accounts.
 - [x] Leave pricing and paid entitlements unchanged. Live transaction testing belongs to a separate billing launch.
 

@@ -163,17 +163,9 @@ function CompactGrowthOverview(props) {
             <div style={{ fontSize: 11, fontWeight: 950, color: "var(--pl-theme-ink,#744A80)" }}>A gentle direction for the week</div>
             <div className="pl-growth-copy" style={{ marginTop: 2 }}>{props.weeklyIntentionText || "Choose one tiny thing you want this week to feel like."}</div>
           </div>
-          <button type="button" className="pl-growth-soft-btn" onClick={() => { props.setWeeklyIntentionDraft(props.weeklyIntentionText || ""); props.setWeeklyIntentionEditing(true); }}>{props.weeklyIntentionText ? "Edit" : "Add"}</button>
+          <button type="button" className="pl-growth-soft-btn" disabled={!props.weeklyIntentionsLoaded} onClick={props.goWriteWeeklyIntention}>{props.weeklyIntentionText ? "Edit" : "Add"}</button>
         </div>
-        {props.weeklyIntentionEditing && (
-          <div style={{ marginTop: 9 }}>
-            <textarea aria-label="Weekly intention" value={props.weeklyIntentionDraft} onChange={(event) => props.setWeeklyIntentionDraft(event.target.value)} maxLength={2000} style={{ width: "100%", boxSizing: "border-box", minHeight: 68, padding: 10, borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFFDFE)", color: "var(--pl-theme-ink,#5F4868)", resize: "vertical" }} />
-            <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
-              <button type="button" className="pl-growth-primary" onClick={props.saveWeeklyIntentionEdit}>Save</button>
-              <button type="button" className="pl-growth-soft-btn" onClick={() => props.setWeeklyIntentionEditing(false)}>Not now</button>
-            </div>
-          </div>
-        )}
+        {!props.weeklyIntentionsLoaded && <p role="status">{props.weeklyIntentionMessage || "Loading your intention…"}</p>}
       </section>
         </div>
       </details>
