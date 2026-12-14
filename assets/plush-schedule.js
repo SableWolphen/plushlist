@@ -84,6 +84,14 @@
     return { date, weekStart: monday.toISOString().slice(0, 10) };
   }
 
+  // Milliseconds until just after the next local midnight (a quarter second
+  // late, so the new date is already showing when the app checks).
+  function msUntilNextLocalMidnight(now = new Date()) {
+    const next = new Date(now.getTime());
+    next.setHours(24, 0, 0, 250);
+    return Math.min(26 * 60 * 60 * 1000, Math.max(1000, next.getTime() - now.getTime()));
+  }
+
   function dayIdForDate(date) {
     return WEEKDAY_IDS[new Date(`${date}T12:00:00Z`).getUTCDay()];
   }
@@ -234,6 +242,7 @@
     scheduleLabelForTask,
     reflectionPromptForDay,
     trackerPeriod,
+    msUntilNextLocalMidnight,
     dayIdForDate,
     pathOfTheWeekId,
     dateForDayId,

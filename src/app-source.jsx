@@ -176,6 +176,7 @@ const {
   scheduleLabelForTask,
   reflectionPromptForDay,
   trackerPeriod,
+  msUntilNextLocalMidnight,
   dayIdForDate,
   pathOfTheWeekId,
   dateForDayId,
@@ -1359,16 +1360,39 @@ function GlowUpTracker() {
     };
     const onVisible = () => { if (document.visibilityState === "visible") refreshPeriod(); };
     const timer = setInterval(refreshPeriod, 60_000);
+    // Wake right after midnight too, so the minute-long check can't leave a
+    // just-after-midnight tick on yesterday.
+    let midnightTimer = 0;
+    const scheduleMidnight = () => {
+      midnightTimer = window.setTimeout(() => { refreshPeriod(); scheduleMidnight(); }, msUntilNextLocalMidnight());
+    };
+    scheduleMidnight();
+    // A tap re-checks the date before its click runs, so it always counts for the day it happens.
+    const onPointer = () => refreshPeriod();
     document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("pointerdown", onPointer, true);
     window.addEventListener("focus", refreshPeriod);
     window.addEventListener("pageshow", refreshPeriod);
     return () => {
       clearInterval(timer);
+      window.clearTimeout(midnightTimer);
       document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("pointerdown", onPointer, true);
       window.removeEventListener("focus", refreshPeriod);
       window.removeEventListener("pageshow", refreshPeriod);
     };
   }, []);
+
+  // When the day changes while someone is looking at today, Today moves to the
+  // new day with them instead of turning into yesterday's history page.
+  const periodDateRef = React.useRef(period.date);
+  useEffect(() => {
+    const previous = periodDateRef.current;
+    periodDateRef.current = period.date;
+    if (previous === period.date) return;
+    setSelectedProgressDate((current) => current === previous ? period.date : current);
+    setActive((current) => current === dayIdForDate(previous) ? dayIdForDate(period.date) : current);
+  }, [period.date]);
 
   useEffect(() => {
     let active = true;
