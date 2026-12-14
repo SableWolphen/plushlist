@@ -44,6 +44,7 @@ try {
     try{
       await tab.goto(base+"?view=today");
       await btn(/Explore PlushWorld/).first().waitFor();
+      await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
@@ -131,6 +132,21 @@ try {
       await tab.getByLabel("Make a piece").selectOption("1");
       await click(/Craft for/);
       await click("Wear this");
+      // Text on the selected button must stay readable during the switch,
+      // including the first frame after putting an item on.
+      const contrast=await btn("Put away").evaluate(el=>{
+        const css=getComputedStyle(el);
+        const luminance=value=>{
+          const [r,g,b]=value.match(/[0-9.]+/g).slice(0,3).map(channel=>{
+            const v=Number(channel)/255;
+            return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);
+          });
+          return .2126*r+.7152*g+.0722*b;
+        };
+        const a=luminance(css.color),b=luminance(css.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert.ok(contrast>=4.5,"Workshop selected state contrast "+contrast);
       await shot("craft");
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
