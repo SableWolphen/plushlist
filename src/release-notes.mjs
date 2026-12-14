@@ -1,15 +1,20 @@
-export const CURRENT_CHANGELOG_VERSION = "2026-12-12-my-plush";
-export const CHANGELOG_EYEBROW = "A room of your own";
-export const CHANGELOG_HEADLINE = "Meet your plush on Today.";
+export const CURRENT_CHANGELOG_VERSION = "2026-12-13-plushworld";
+export const CHANGELOG_EYEBROW = "A little world of your own";
+export const CHANGELOG_HEADLINE = "Explore PlushWorld on Today.";
 export const CHANGELOG_ITEMS = [
+  "Visit eight places with your plush. Grow a tree with focus time, earn a friend on a quest or make a new outfit.",
+  "Every six caring days, sew a quilt and unlock a story. Breaks are welcome.",
+  "On Today, Tiny means one step and Soft means up to two. Start with two minutes or take a rest day.",
+  "Open Care for short guided practices, optional private feedback and bedtime stories. In Habit Studio, try a weekly goal or a new routine.",
+  "Your room, new keepsakes, practice ratings and habit plans stay on this device for your account. Choose what you send to a human Guardian.",
+];
+export const PREVIOUS_CHANGELOG_ITEMS = [
   "Tap your plush to visit its room. Choose a personality, try on outfits and decorate three spaces.",
   "Check-ins, little steps and quiet moments earn stitches. Spend them in Shop or save for something special. Days away never take rewards away.",
   "Tap I need help on Today or Care for stories, coloring, gentle sounds and more. These are always free.",
   "Open Journey for stickers, monthly stories and a private scrapbook. Room items, stitches, photos and letters stay on this device for your account.",
-  "Personal accounts have a My Plush tab. Find Guardian at the top or in Care. Guardian accounts keep their Guardian tab.",
   "Swipe between months in Plan and tap a date for the day’s reminders.",
-];
-export const PREVIOUS_CHANGELOG_ITEMS = [
+
   "Every page now follows your chosen theme, with its own scenery, softer cards and rounded buttons.",
   "Five new worlds to pick from in Settings: Ocean, Autumn, Snow Day, Galaxy and Lemonade. Baby Mode has a softer new look too.",
   "Your home-screen widget and Home sky match your world.",

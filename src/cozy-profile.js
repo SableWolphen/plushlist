@@ -72,8 +72,9 @@ export function cozyNextStep(profile, rows = [], done = {}, dayType = 'full') {
 // Reminder wording never includes comfort details, mood, or the private passport.
 export function cozyReminderCopy(style, task = '', comeback = false) {
   const copy = {
-    Gentle: ['A little room for you', comeback ? 'Glad you’re here whenever you’re ready. Your usual day or a softer one is waiting.' : task ? `One small step, when you’re ready: ${task}` : 'Your comforts and one caring step are here when you want them.'],
-    Playful: ['A tiny cozy moment ✨', comeback ? 'A fresh little start is waiting. Pick your usual day or a softer one.' : task ? `Tiny step time: ${task}` : 'Pick a tiny step or visit your Comfort Kit.'],
+    // Gentle and Playful speak as the plush; Direct and Quiet stay plain for people who prefer that.
+    Gentle: ['Your plush is thinking of you', comeback ? 'I missed you. Your usual day or a softer one is waiting, whenever you’re ready.' : task ? `Want to do one small step together? ${task}` : 'I saved you a spot. One caring step is here when you want it.'],
+    Playful: ['Your plush says hi ✨', comeback ? 'You’re back?! Let’s pick a fresh little start together.' : task ? `Tiny step time: ${task}. I’ll cheer!` : 'Pick a tiny step and I’ll do a happy dance.'],
     Direct: ['Your PlushLife reminder', comeback ? 'Open PlushLife to choose your usual day or your Soft Plan.' : task ? `Next step: ${task}` : 'Open Today or your Comfort Kit.'],
     Quiet: ['PlushLife', 'Open when it suits you.'],
   };

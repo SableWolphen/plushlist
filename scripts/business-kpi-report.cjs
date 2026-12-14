@@ -1,8 +1,8 @@
 "use strict";
 // Aggregate-only, local reporting. No network requests, persistence or personal records.
 const fs=require("node:fs");
-const INPUT_KEYS=new Set(["period","source","paidAccounts","signups","firstTaskIn24h","d7Eligible","d7Retained","recognizedRevenueCents","refundsCents","storeFeesCents","variableCostsCents","fixedCostsCents","marketingCents"]);
-const COUNTS=["paidAccounts","signups","firstTaskIn24h","d7Eligible","d7Retained"];
+const INPUT_KEYS=new Set(["period","source","paidAccounts","signups","firstTaskIn24h","d7Eligible","d7Retained","d30Eligible","d30Retained","recognizedRevenueCents","refundsCents","storeFeesCents","variableCostsCents","fixedCostsCents","marketingCents"]);
+const COUNTS=["paidAccounts","signups","firstTaskIn24h","d7Eligible","d7Retained","d30Eligible","d30Retained"];
 const MONEY=["recognizedRevenueCents","refundsCents","storeFeesCents","variableCostsCents","fixedCostsCents","marketingCents"];
 function isCount(n){return Number.isSafeInteger(n)&&n>=0;}
 function computeReport(data){
@@ -13,6 +13,7 @@ function computeReport(data){
  for(const key of [...COUNTS,...MONEY])if(data[key]!==undefined&&data[key]!==null&&!isCount(data[key]))throw new Error(key+" must be a nonnegative integer");
  if(data.firstTaskIn24h!=null&&data.signups!=null&&data.firstTaskIn24h>data.signups)throw new Error("first task count exceeds signups");
  if(data.d7Retained!=null&&data.d7Eligible!=null&&data.d7Retained>data.d7Eligible)throw new Error("D7 retained exceeds eligible");
+ if(data.d30Retained!=null&&data.d30Eligible!=null&&data.d30Retained>data.d30Eligible)throw new Error("D30 retained exceeds eligible");
  const requiredMoney=MONEY.filter(k=>data[k]===undefined||data[k]===null);
  const profit=requiredMoney.length?null:data.recognizedRevenueCents-data.refundsCents-data.storeFeesCents-data.variableCostsCents-data.fixedCostsCents-data.marketingCents;
  const result={
@@ -20,6 +21,7 @@ function computeReport(data){
   paidAccounts:data.paidAccounts??null,
   activationRate:(data.signups>0&&data.firstTaskIn24h!=null)?data.firstTaskIn24h/data.signups:null,
   d7RetentionRate:(data.d7Eligible>0&&data.d7Retained!=null)?data.d7Retained/data.d7Eligible:null,
+  d30RetentionRate:(data.d30Eligible>0&&data.d30Retained!=null)?data.d30Retained/data.d30Eligible:null,
   revenueCents:data.recognizedRevenueCents??null,
   operatingProfitCents:profit,
   targetProfitCents:1000000,

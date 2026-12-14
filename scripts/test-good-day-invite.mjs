@@ -8,7 +8,7 @@ const rating = read("src/components/rating-moment.jsx");
 const flow = read("src/components/completed-task-flow.jsx");
 
 assert.ok(invite.includes("export function GoodDayInvite"), "GoodDayInvite exists");
-assert.ok(invite.includes("ratingPromptVisible(completedCount)"), "invite yields to the rating prompt");
+assert.ok(invite.includes("ratingPromptVisible(completedCount, caringDays)"), "invite yields to the rating prompt");
 assert.ok(rating.includes("export function ratingPromptVisible"), "rating module exposes its visibility check");
 assert.ok(/completedCount < 3/.test(invite), "invite needs at least three completions");
 assert.ok(/21 \* DAY_MS/.test(invite) && /60 \* DAY_MS/.test(invite), "invite has Not now and post-share quiet periods");

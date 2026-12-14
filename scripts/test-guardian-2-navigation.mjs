@@ -5,7 +5,7 @@ const get = name => readFileSync(new URL("../"+name, import.meta.url),"utf8");
 const guardian = MAIN_DESTINATIONS.filter(item => item.id === "guardian");
 assert.equal(guardian.length,1,"Guardian is a dedicated primary tab");
 assert.equal(mainDestination("guardian"),"guardian","Guardian stays selected while Guardian is open");
-assert.match(get("src/components/care-panel.jsx"),/Your trusted person[\s\S]*props\.onOpenSupport\?\.\(\)/,"Care's trusted person card opens Guardian");
+assert.match(get("src/components/care-panel.jsx"),/Add a Guardian[\s\S]*props\.onOpenSupport\?\.\(\)/,"Care's trusted person card opens Guardian");
 assert.match(get("src/app-source.jsx"),/className="pl3-back-to-care"/,"Guardian offers a way back to Care");
 const app=get("src/app-source.jsx");
 assert.match(app,/MAIN_DESTINATIONS\.map\(\(\{id, label, icon\}\)/,"Bottom nav must render each destination");

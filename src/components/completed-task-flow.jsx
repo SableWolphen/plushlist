@@ -79,7 +79,7 @@ export function CompletedTaskArea({ rows = [], viewDone = {}, lingerKeys = [], t
               </button>
             ))}
           </div>
-          {completed.length >= 3 && <React.Suspense fallback={null}><LazyRatingMoment completedCount={completed.length} /><LazyGoodDayInvite completedCount={completed.length} /></React.Suspense>}
+          {completed.length >= 1 && <React.Suspense fallback={null}><LazyRatingMoment completedCount={completed.length} /><LazyGoodDayInvite completedCount={completed.length} /></React.Suspense>}
         </section>
       )}
     </>

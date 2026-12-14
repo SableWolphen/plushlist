@@ -1,0 +1,183 @@
+// Run after web:sync with the same Playwright dependency as screen-tour.mjs.
+// Local fixtures only. Exercise the shipped lazy chunks with no real account.
+import {chromium} from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {fixtures, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY, USER_ID} from "./screen-tour.mjs";
+import {trails} from "../src/plushworld.mjs";
+import {companionAccountKey} from "../src/companion-account-storage.mjs";
+const out=path.resolve(process.argv[3]||"plushworld-tour");
+fs.mkdirSync(out,{recursive:true});
+const server=await serveWww(), base="http://127.0.0.1:"+server.address().port+"/";
+const browser=await chromium.launch();
+try {
+  for (const width of [390,320]) {
+    const dark=width===320;
+    const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:dark?"reduce":"no-preference"});
+    const data=fixtures({dark_mode:dark,appearance_theme:dark?"ocean":null,reduced_motion:dark});
+    if(dark)data.caregiver_links=[1,2].map(n=>({
+      id:"link-"+n,owner_user_id:USER_ID,caregiver_email:"friend"+n+"@example.invalid",
+      label:"Friend "+n,active:true,accepted_at:"2026-07-01",can_use_together:true
+    }));
+    const errors=[],writes=[];
+    await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
+    await context.route("https://"+SUPABASE_HOST+"/**",route=>{
+      const req=route.request();
+      if(["PUT","POST","PATCH","DELETE"].includes(req.method()))writes.push({url:req.url(),body:req.postData()});
+      return answerSupabase(route,data);
+    });
+    await keepRealtimeLocal(context);
+    const tab=await context.newPage();
+    tab.setDefaultTimeout(8500);
+    tab.on("pageerror",error=>errors.push(error.message));
+    const btn=name=>tab.getByRole("button",{name,exact:typeof name==="string"});
+    const click=name=>btn(name).first().click();
+    const heading=name=>tab.getByRole("heading",{name,exact:true}).first().waitFor();
+    const room=()=>tab.evaluate(key=>JSON.parse(localStorage.getItem(key)),companionAccountKey("room:v1",USER_ID));
+    const shot=async title=>{
+      const overflow=await tab.evaluate(()=>document.scrollingElement.scrollWidth-document.documentElement.clientWidth);
+      assert.ok(overflow<=1,title+" overflow "+overflow);
+      assert.deepEqual(errors,[]);
+      await tab.screenshot({path:path.join(out,width+"-"+title+".png"),fullPage:true});
+    };
+    try{
+      await tab.goto(base+"?view=today");
+      await btn(/Explore PlushWorld/).first().waitFor();
+      await shot("today");
+      if(!dark){
+        const change=()=>tab.locator(".pl3-energy-change").click();
+        await click("Tiny");
+        await heading("Tiny Day complete");
+        assert.equal(await tab.locator(".pl-storybook-check").count(),1);
+        await click(/Show all 5 tasks/);
+        assert.equal(await tab.locator(".pl-storybook-check").count(),5);
+        await click("Show fewer tasks");
+        await change();
+        await click("Soft");
+        await tab.getByText("1 of 2",{exact:true}).waitFor();
+        await change();
+        await click("Rest");
+        await heading("Today is for rest");
+        assert.equal(await tab.locator(".pl-storybook-check").count(),0);
+        assert.ok(Object.values((await room()).days).some(d=>d.rest));
+        await change();
+        await click("Full");
+        await tab.getByText("1 of 5",{exact:true}).waitFor();
+      }
+      await click(/Try 2 minutes/);
+      await click(/Start softly/);
+      await tab.waitForTimeout(1600);
+      await click("Pause");
+      await click(/Try 2 minutes/);
+      await btn("Open paused timer").waitFor();
+      await click("Close timer");
+      await click(/Explore PlushWorld/);
+      await heading("PlushWorld");
+      await tab.locator(".pw-map").waitFor();
+      await shot("map");
+      const back=async()=>{await click("‹ Map");await heading("PlushWorld");};
+      for(const place of trails){
+        console.log(width,place.id);
+        await click(place.title);
+        await heading(place.title);
+        await shot(place.id);
+        if(place.id==="cottage"){
+          await tab.getByLabel("Favorite snack").selectOption("Warm toast");
+          await tab.getByLabel("Weather outside our window").selectOption("Rain");
+          assert.equal((await room()).snack,"Warm toast");
+        }
+        if(place.id==="garden"){
+          await click(/My Habit Studio/);
+          await click("Together");
+          await click("Evening routine");
+          await click("Pause routine");
+          await click("Continue routine");
+          await click("Next or skip");
+          await shot("routine");
+        }
+        if(place.id==="forest"){
+          await click("Continue saved timer");
+          await click("Resume");
+          await click(/I’m done/);
+          await click("I made a start");
+          assert.ok(Object.values((await room()).days).some(d=>d.focus>0));
+          assert.ok(!writes.some(w=>w.url.includes("/daily_progress")&&w.body?.includes("tour-teeth")));
+        }
+        if(place.id==="beach"){
+          await click("Overwhelmed");
+          await click("I took a moment");
+          await click("Yes");
+          await click("Choose another moment");
+          await click("Browse guided programs");
+          await click(/Build confidence/);
+          await click("I tried it");
+          await click("Skip");
+          await click("Next practice");
+          await shot("guide");
+          assert.equal((await room()).courses.confidence.count,1);
+          assert.deepEqual(Object.values((await room()).helpfulness),["yes"]);
+          assert.ok(!writes.some(w=>/helpfulness|confidence|settle|Warm toast/.test(w.body||"")));
+        }
+        if(place.id==="camp")await click("Meet Robin");
+        await back();
+      }
+      await click(/Memory Quilt/);
+      await click("Moon");
+      await btn("Fold this blanket").waitFor();
+      await shot("quilt");
+      await back();
+      await click(/Stitch workshop/);
+      await tab.getByLabel("Make a piece").selectOption("1");
+      await click(/Craft for/);
+      await click("Wear this");
+      await shot("craft");
+      await click("Visit my room");
+      await tab.locator(".tr-scene .pw-cut1").waitFor();
+      await shot("room");
+      await tab.reload();
+      await btn(/Explore PlushWorld/).first().waitFor();
+      const saved=await room();
+      assert.equal(saved.buddy,"nest");
+      assert.equal(saved.patches[0],0);
+      assert.equal(saved.accessory,"cloth-1-0");
+      assert.equal(saved.sky,"Rain");
+      await tab.goto(base+"?view=progress");
+      await tab.getByText(/My world ·/).first().click();
+      await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
+      await click("Visit PlushWorld");
+      await click("Together Park");
+      await click("Open Guardian");
+      await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+      if(dark){
+        await click("+ Add");
+        await click(/Garden quest/);
+        await tab.getByLabel("Cozy Corner with").selectOption("link-2");
+        await click("+ Add");
+        assert.equal(await tab.locator('textarea[aria-label^="Write a"]').inputValue(),"");
+        await click(/Forest quest/);
+        await click("Add to corner");
+        await tab.getByText(/Added to your Cozy Corner/).waitFor();
+        const sent=writes.filter(w=>w.url.includes("/rest/v1/together_items"));
+        assert.equal(sent.length,1);
+        const msg=JSON.parse(sent[0].body);
+        assert.equal(msg.caregiver_link_id,"link-2");
+        assert.match(msg.body,/Forest quest/);
+      }
+      await shot("guardian");
+      await tab.goto(base+"?view=care");
+      await click("Guided programs");
+      await click(/Build confidence/);
+      await tab.getByText(/Practice 2 of 5/).waitFor();
+      await shot("care");
+      await click("Urgent help & crisis resources");
+      await tab.getByText("PlushLife is a gentle self-care tool.",{exact:false}).first().waitFor();
+      assert.deepEqual(errors,[]);
+      console.log(width,"saved progress, timer, care, Studio and 8 places passed");
+    }catch(error){
+      await tab.screenshot({path:path.join(out,width+"-failure.png"),fullPage:true});
+      console.error(errors,(await tab.locator("body").innerText()).slice(-700));
+      throw error;
+    }finally{await context.close();}
+  }
+}finally{await browser.close();server.close();}

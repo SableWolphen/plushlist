@@ -17,7 +17,11 @@ export function earn(previous, today, history, checks, reflections, done, checke
   return days;
 }
 
-export function score(days, today) {
+// One reward loop (Dec 2026): everything earns stitches. Each badge is a
+// milestone that adds BADGE_STITCHES once, so nothing earned elsewhere is lost.
+export const BADGE_STITCHES = 15;
+
+export function score(days, today, badges = 0) {
   const monday = new Date(today+"T12:00:00Z");
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay()+6)%7);
   const start = monday.toISOString().slice(0,10);
@@ -37,6 +41,7 @@ export function score(days, today) {
     if(d.slice(0,7)===today.slice(0,7)) month++;
     if(d.slice(0,4)===today.slice(0,4)) year++;
   }
+  earned += Math.max(0, Math.floor(Number(badges) || 0)) * BADGE_STITCHES;
   const level=1+Math.floor(dates.length/3);
   const title=[[100,"PlushLife Legend"],[50,"Cozy Family"],[30,"Forever Friends"],[20,"Best Buddies"],[15,"Little Explorers"],[10,"Cozy Companions"],[5,"Snuggle Buddies"],[1,"New Friends"]].find(([n])=>level>=n)[1];
   return {earned,week,month,year,level,title,dates};

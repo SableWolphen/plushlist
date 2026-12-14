@@ -1,12 +1,12 @@
-import { PLUSH_GOLD_BILLING_ENABLED, PLUSH_GOLD_FEATURES } from '../plush-gold.js';
+import { PLUSH_GOLD_BILLING_ENABLED, PLUSH_GOLD_FEATURES, plusBuyingOpen } from '../plush-gold.js';
 import { ThemeScene } from './theme-world.jsx';
 // Loaded only when buying is switched on, so the Settings chunk stays small.
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
-  {id:'next',icon:'✨',title:'Smarter next step',text:'Get a next step and reminders that fit how your habits are going.',steps:['See one next step picked for today','Get reminders at times that suit you','Change or skip it any time']},
-  {id:'try',icon:'🌱',title:'Find what works',text:'Try one change for seven days.',steps:['Choose one small change','Try it for 7 days','Keep it, change it, or drop it']},
-  {id:'week',icon:'🌷',title:'Understand your week',text:'See your progress. Pick one adjustment.',steps:['See one simple weekly summary','Notice what helped','Choose one adjustment']},
+  {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
+  {id:'insights',icon:'🌷',title:'Deeper Progress insights',text:'See what helps you most, over longer.',steps:['Mood next to your steps','Your best time of day']},
+  {id:'guardian',icon:'💛',title:'Guardian extras',text:'Extras for you and your Guardian. Guardian help stays free.',steps:['You choose what they see']},
 ];
 
 export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
@@ -16,8 +16,8 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     <header className="pl-plus-hero">
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
-        <p>A little help with planning and progress.</p>
-        <span className="pl-plus-preview-badge">{PLUSH_GOLD_BILLING_ENABLED ? "Plans & benefits" : "Free preview · no subscription"}</span>
+        <p>Extra themes, deeper insights and Guardian extras.</p>
+        <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Free preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
     </header>
@@ -37,12 +37,12 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     ) : (
       <>
         <section className="pl-plus-benefits" aria-label="What you get">
-          <h3>Three ways Plus can help</h3><p className="pl-studio-muted">Explore each feature before deciding what fits your day.</p>
+          <h3>What Plus adds</h3><p className="pl-studio-muted">Explore each feature before deciding what fits your day.</p>
           <div className="pl-plus-tool-list">
             {tools.map(item=><button type="button" className="pl-plus-tool-row" key={item.id} onClick={()=>setPreview(item.id)} aria-label={"Try " + item.title.toLowerCase()}><span className="pl-plus-tool-icon" aria-hidden="true">{item.icon}</span><span><strong>{item.title}</strong><small>{item.text}</small></span><span aria-hidden="true">›</span></button>)}
           </div>
         </section>
-        {PLUSH_GOLD_BILLING_ENABLED ? (
+        {plusBuyingOpen(user) ? (
           <React.Suspense fallback={<div className="pl-plus-availability"><p role="status">Loading plans…</p></div>}>
             <PlusPurchasePanel user={user} supabaseClient={supabaseClient} />
           </React.Suspense>
@@ -52,7 +52,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">Everything remains unlocked. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday tasks and habits, calendar, reminders, care tools, Guardian support and Do It Together, comeback help after a slip, privacy, backups, themes, and plush rewards.</p></details>
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday care: tasks, habits, Next up, planning, reminders, care tools, Guardian support, comeback help, privacy, backups, regular themes and plush rewards.</p></details>
       </>
     )}
   </section>;

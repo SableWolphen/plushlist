@@ -265,7 +265,10 @@ async function main() {
         const items = await tab.evaluate(readScreen, [POPUPS, CHROME, FRAMES]);
         const top = items.filter((item) => item.popup).pop();
         if (!top) return false;
-        const closer = tab.locator([
+        // Restrict dismissal to the moment itself. A "Not now" inside an
+        // unrelated invitation further down Today must never get clicked.
+        const moments = tab.locator(POPUPS.map(selector=>selector+":visible").join(", "));
+        const closer = moments.locator([
           'button[aria-label^="Close"]:visible', 'button[aria-label^="Dismiss"]:visible',
           'button:visible:text-is("Later")', 'button:visible:text-is("Not now")', 'button:visible:text-is("Maybe later")',
           'button:visible:text-is("Close")', 'button:visible:text-is("Done")', 'button:visible:text-is("Skip")',
@@ -273,7 +276,9 @@ async function main() {
         const count = await closer.count();
         if (!count) { timeline.push({ ms: Date.now() - started, step, note: `no close button found for ${top.what}` }); return false; }
         const label = await closer.last().evaluate((el) => el.getAttribute("aria-label") || el.innerText).catch(() => "");
-        await closer.last().click({ timeout: 5000 }).catch(() => {});
+        await closer.last().click({ timeout: 5000 });
+        const region=top.what.match(/"(weekly-kickoff-title|day-complete-title)"/)?.[1];
+        if(region)await tab.locator('[aria-labelledby="'+region+'"]').waitFor({state:"hidden",timeout:4500});
         timeline.push({ ms: Date.now() - started, step, note: `pressed "${label}"` });
         return true;
       },

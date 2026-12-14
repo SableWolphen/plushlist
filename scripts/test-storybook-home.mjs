@@ -13,7 +13,7 @@ const app=fs.readFileSync("src/app-source.jsx","utf8");
 const theme=fs.readFileSync("src/components/theme-world.jsx","utf8");
 const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:true,write:false,format:"esm",platform:"browser",target:"es2022",loader:{".jsx":"jsx"}});
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
-assert.ok(page.includes("<StorybookHome world="),"Real Home must render storyboard");
+assert.ok(page.includes("<StorybookHome ") && page.includes(" world={babyMode"),"Real Home must render storyboard");
 assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
 assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]]'),"Soft / Tiny / Rest modes must remain reachable");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
@@ -83,11 +83,20 @@ for(const [world,atmosphere] of scenes){
 }
 console.log("Teddy Storybook Home and startup-recovery regressions passed.");
 
+window.PlushLifeThemeCopy.worlds.soft = {asset:"soft"};
+for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
+  const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
+  const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
+  assert.ok(full.includes(count+" of "+count+" done"));
+  assert.ok(full.includes("Day complete") && full.includes("Show all 16 tasks"));
+  assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,count);
+  assert.ok(!full.includes("Try 2 minutes"));
+  assert.ok(home({}).includes("Try 2 minutes"),"undo restores a start, with no phantom completion");
+}
 const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.length, 720, true);
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
 assert(expanded.slice(-2).every(row=>row.done),'Completed tasks stay visible at the end of the expanded list');
 assert.equal(storybookRows([{key:'bonus',label:'Bonus',isBonus:true},{key:'old',label:'Old',sourceTask:{archived_at:'2026-10-13'}}],{},100,720,true).length,0);
-window.PlushLifeThemeCopy.worlds.soft = {asset:"soft"};
 let dailyMarkup;
 try { dailyMarkup = renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},schedulePreview:React.createElement('p',null,'09:00 Test schedule')})); } catch(error) { throw new Error('Today render failed: '+error.message); }
 assert(dailyMarkup.includes('Show all 16 tasks here'),'Today offers inline expansion');
@@ -101,11 +110,12 @@ const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProp
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
 for(const label of ['Tiny','Soft','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
-assert(pickMarkup.includes('NEXT UP') && pickMarkup.includes('Make it easier'),'Home shows one Next up card with a way to shrink it');
-assert(pickMarkup.indexOf('NEXT UP') >= 0 && pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('NEXT UP') < pickMarkup.indexOf('class="pl-storybook-today"'),'Next up comes before the full checklist');
+assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Make it easier'),'Home highlights Next up in the list with a way to shrink it');
+assert(pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('pl3-row-next') > pickMarkup.indexOf('class="pl-storybook-today"'),'Next up sits inside the checklist (redesign option A)');
+assert.equal((pickMarkup.match(/pl3-row-next"/g)||[]).length,1,'Only one step is marked Next up');
 const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,nextStepTask:{key:'task-3',label:'Task 3'},nextStepHint:{key:'task-3',text:'Just open the app'}}));
 assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('Try 2 minutes'),'A smaller step replaces the Next up suggestion');
 const restMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,dayType:'rest'}));
-assert(pickMarkup.includes('NEXT UP') && !restMarkup.includes('NEXT UP'),'Rest days show no Next up nudge');
+assert(pickMarkup.includes('pl3-row-next') && !restMarkup.includes('pl3-row-next'),'Rest days show no Next up nudge');
 assert(!dailyMarkup.includes('How much do you have today?'),'Without a way to save, the energy picker stays hidden');
 console.log('Today hub passed: energy picker, Next up, inline task list, retained completions, compact capture and schedule.');

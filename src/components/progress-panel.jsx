@@ -1,3 +1,4 @@
+import { WorldReview } from "./world-review.jsx";
 import { JourneyLink } from "./room-context.jsx";
 import { DesignIcon } from "./design-icon.jsx";
 import { WorkspaceNavigation } from "./workspace-navigation.jsx";
@@ -86,6 +87,7 @@ export function ProgressPanel(props) {
   return <div className="pl-progress-page">
     <header className="pl-workspace-heading"><p>Your story</p><h1>Look how far you’ve come</h1><PageScene /></header>
     <JourneyLink/>
+    <WorldReview/>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && props.littleWinsTotal > 0 && <section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal === 1 ? "win" : "wins"}</strong><p>Every step counts.</p></div></section>}
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} joinedAt={props.user?.created_at} today={props.period?.date} />}

@@ -1,4 +1,5 @@
 import { ratingPromptVisible } from "./rating-moment.jsx";
+import { RoomContext } from "./room-context.jsx";
 
 // A quiet, optional way to tell a friend about PlushLife. It shares only a
 // short line and the Play Store link: no name, tasks or progress.
@@ -40,11 +41,13 @@ function readGoodDayInviteState() {
 // it for three weeks and sharing quiets it for two months. Only the invite
 // line and link are shared: no name, tasks or progress.
 export function GoodDayInvite({ completedCount = 0 }) {
+  const room = React.useContext(RoomContext);
+  const caringDays = room?.stats?.dates?.length ?? 0;
   const [state, setState] = React.useState(readGoodDayInviteState);
   const [status, setStatus] = React.useState("");
   const now = Date.now();
   const quietUntil = Number(state.quietUntil || 0);
-  if (!status && (completedCount < 3 || quietUntil > now || ratingPromptVisible(completedCount))) return null;
+  if (!status && (completedCount < 3 || quietUntil > now || ratingPromptVisible(completedCount, caringDays))) return null;
 
   const save = (next) => {
     setState(next);

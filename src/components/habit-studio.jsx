@@ -1,6 +1,7 @@
 import { deviceStorage } from '../private-save.js';
-import { readStudio, writeStudio, defaultGoal, validateGoal, goalResult, shiftDate } from '../habit-studio-model.js';
-export const HabitStudioContext = React.createContext(null);
+import { readStudio, writeStudio, defaultGoal, validateGoal, goalResult, shiftDate, habitPattern } from '../habit-studio-model.js';
+import { HabitStudioContext } from "./companion-contexts.js";
+export { HabitStudioContext };
 const Core=React.lazy(()=>import('./habit-studio-core.jsx').then(module=>({default:module.HabitStudioCore})));
 export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],date,editableDay=true,onToggle,children}) {
   const key=`plushlife:habit-studio:${userId}:v1`;
@@ -13,7 +14,7 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   const logGoal=(taskKey,amount,note='')=>{if(!editableDay||!rows.some(row=>row.key===taskKey)){setMessage('Log goals from today’s scheduled list.');return false;}const value=Number(amount);if(amount===''||!Number.isFinite(value)||value<0||value>100000){setMessage('Enter an amount between 0 and 100,000.');return false;}const goal=state.goals[taskKey]||defaultGoal(active.find(t=>t.task_key===taskKey));return save({...state,logs:{...state.logs,[date]:{...state.logs[date],[taskKey]:{amount:value,...goalResult(goal,value),unit:goal.unit,note,at:new Date().toISOString()}}}});};
   const beginExperiment=(taskKey,change)=>{if(!change.trim()){setMessage('Choose one change to try.');return false;}if(state.experiments.some(e=>e.taskKey===taskKey&&e.status==='active')){setMessage('Finish or stop the current experiment for this habit first.');return false;}return save({...state,experiments:[{id:crypto.randomUUID(),taskKey,change:change.trim(),start:date,end:shiftDate(date,6),status:'active'},...state.experiments]});};
   const scheduled=(task,date)=>window.PlushLifeSchedule.taskIsScheduledForDate(task,date)&&!(task.paused_since&&date>=task.paused_since&&(!task.paused_until||date<=task.paused_until));
-  const currentHistory=[...history.filter(h=>h.progress_date!==date),{progress_date:date,completed_keys:Object.keys(done).filter(key=>done[key])}];
+  const currentHistory=!editableDay?history:[...history.filter(h=>h.progress_date!==date),{progress_date:date,completed_keys:Object.keys(done).filter(key=>done[key])}];
   const value={state,message,save,saveGoal,logGoal,beginExperiment,tasks:active,rows,done,history:currentHistory,date,editableDay,scheduled,onToggle};
   return <HabitStudioContext.Provider value={value}>{children}</HabitStudioContext.Provider>;
 }
@@ -28,7 +29,8 @@ export function HabitGoalCaption({taskKey,fallbackGoal}) {
     if(!fallbackGoal || fallbackGoal.target == null || !Number.isFinite(Number(fallbackGoal.target)))return null;
     return <small className="pl-goal-caption">Goal: {fallbackGoal.target} {fallbackGoal.unit}{fallbackGoal.value != null && Number.isFinite(Number(fallbackGoal.value)) ? ` · Progress: ${fallbackGoal.value}` : ''}</small>;
   }
+  const weekly=goal.weeklyTarget&&studio.editableDay?habitPattern(taskKey,studio.state,studio.history,studio.date):null;
   const anchor=studio.tasks.find(task=>task.task_key===goal.afterTask)?.task;
   const log=studio.editableDay !== false ? studio.state.logs[studio.date]?.[taskKey] : null;
-  return <small className="pl-goal-caption">{goal.direction==='at_most'?'Limit':'Goal'}: {goal.minimum} {goal.unit}{log?.amount != null && Number.isFinite(Number(log.amount)) ? ` · Logged: ${log.amount}` : ''}{goal.cue?` · ${goal.cue}`:anchor?` · After ${anchor}`:''}</small>;
+  return <small className="pl-goal-caption">{goal.direction==='at_most'?'Limit':'Goal'}: {goal.minimum} {goal.unit}{log?.amount != null && Number.isFinite(Number(log.amount)) ? ` · Logged: ${log.amount}` : ''}{goal.cue?` · ${goal.cue}`:anchor?` · After ${anchor}`:''}{goal.replacement?' · Try '+goal.replacement:''}{weekly?' · '+weekly.days+'/'+goal.weeklyTarget+' days this past week':''}</small>;
 }

@@ -43,5 +43,31 @@ class PlayVerification(unittest.TestCase):
             verify.verify_track({"releases": [{"versionCodes": ["1692"], "status": "completed"}]}, "1872")
 
 
+class _Response:
+    def __init__(self, code):
+        self.status_code = code
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+class Retries(unittest.TestCase):
+    def test_brief_google_outages_are_retried(self):
+        answers = iter([_Response(503), _Response(429), _Response(200)])
+        waits = []
+        self.assertEqual(verify.with_retries(lambda: next(answers), sleep=waits.append).status_code, 200)
+        self.assertEqual(len(waits), 2)
+
+    def test_other_errors_fail_at_once(self):
+        waits = []
+        with self.assertRaises(RuntimeError):
+            verify.with_retries(lambda: _Response(404), sleep=waits.append)
+        self.assertEqual(waits, [])
+
+    def test_lasting_outage_still_fails(self):
+        with self.assertRaises(RuntimeError):
+            verify.with_retries(lambda: _Response(503), attempts=2, sleep=lambda _s: None)
+
+
 if __name__ == "__main__":
     unittest.main()
