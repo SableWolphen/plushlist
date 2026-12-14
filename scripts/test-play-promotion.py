@@ -66,7 +66,9 @@ class Tracks(unittest.TestCase):
         resumed = promote.changed_track({"releases": [dict(rolling, status="halted"), old]}, 2140, "resume", 0.5)
         self.assertEqual((resumed["releases"][0]["status"], resumed["releases"][0]["userFraction"]), ("inProgress", 0.5))
         done = promote.changed_track({"releases": [rolling, old]}, 2140, "complete", 0.2)
-        self.assertEqual(done["releases"][0]["status"], "completed")
+        self.assertEqual(done["releases"], [{"versionCodes": ["2140"], "status": "completed"}])
+        halted_done = promote.changed_track({"releases": [old, dict(rolling, status="halted")]}, 2140, "complete", 1.0)
+        self.assertEqual(halted_done["releases"], [{"versionCodes": ["2140"], "status": "completed"}])
         with self.assertRaises(promote.GateError):
             promote.changed_track({"releases": [old]}, 2132, "halt", 1.0)
         with self.assertRaises(promote.GateError):
