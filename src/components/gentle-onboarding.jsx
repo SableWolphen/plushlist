@@ -1,6 +1,38 @@
 import { WelcomeRoom } from "./room-context.jsx";
 const fieldStyle = {width:'100%',boxSizing:'border-box',minHeight:48,padding:'10px 12px',borderRadius:14,border:'1px solid var(--pl-theme-line,#e9ddf6)',background:'var(--pl-theme-surface-2,#f7f1fb)',color:'inherit',font:'inherit'};
 
+// Up to three starter steps, kept as one line each in the existing first-task text.
+export const STARTER_STEPS = ["Drink water","Brush my teeth","Make my bed","Take three breaths","Short walk","Stretch for 2 minutes"];
+export function starterList(value) {
+  return String(value || "").split("\n").map(item => item.trim()).filter(Boolean).slice(0, 3);
+}
+function StarterPicks({ value, onChange, busy }) {
+  const picks = starterList(value);
+  const [own, setOwn] = React.useState("");
+  const toggle = task => {
+    const next = picks.includes(task) ? picks.filter(item => item !== task) : picks.length < 3 ? [...picks, task] : picks;
+    onChange?.(next.join("\n"));
+  };
+  const addOwn = () => {
+    const task = own.trim().replace(/\s+/g, " ").slice(0, 140);
+    if (!task || picks.includes(task) || picks.length >= 3) return;
+    onChange?.([...picks, task].join("\n"));
+    setOwn("");
+  };
+  const options = [...STARTER_STEPS, ...picks.filter(task => !STARTER_STEPS.includes(task))];
+  return <div style={{marginTop:14,padding:12,border:"1px solid var(--pl-theme-line)",borderRadius:14,background:"var(--pl-theme-surface-2)"}}>
+    <strong style={{fontSize:14}}>🌱 Pick up to three little things for today</strong>
+    <p style={{fontSize:12,margin:"5px 0 8px",color:"var(--pl-theme-muted)",lineHeight:1.4}}>Small is perfect. You can change these anytime. <span aria-live="polite">{picks.length} of 3 picked.</span></p>
+    <div role="group" aria-label="Choose your first tasks" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6}}>
+      {options.map(task=><button type="button" key={task} disabled={busy || (!picks.includes(task) && picks.length >= 3)} aria-pressed={picks.includes(task)} onClick={()=>toggle(task)} style={{minHeight:48,borderRadius:12,padding:"8px 10px",textAlign:"left",border:picks.includes(task)?"2px solid var(--pl-theme-accent)":"1px solid var(--pl-theme-line)",background:picks.includes(task)?"color-mix(in srgb,var(--pl-theme-accent) 12%,var(--pl-theme-surface))":"var(--pl-theme-surface)",color:"var(--pl-theme-ink)",font:"inherit",fontSize:14,fontWeight:picks.includes(task)?800:600,cursor:"pointer"}}>{task}</button>)}
+    </div>
+    <div style={{display:"flex",gap:6,marginTop:9}}>
+      <input value={own} disabled={busy || picks.length >= 3} onChange={event=>setOwn(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();addOwn();}}} maxLength={140} placeholder="Or write your own" aria-label="Write your own first task" style={{...fieldStyle,minHeight:44,flex:1}}/>
+      <button type="button" disabled={busy || !own.trim() || picks.length >= 3} onClick={addOwn} style={{minHeight:44,minWidth:64,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface)",color:"var(--pl-theme-ink)",font:"inherit",fontWeight:800,cursor:"pointer"}}>Add</button>
+    </div>
+  </div>;
+}
+
 export function GentleOnboarding({ name, onName, reason, onReason, mode, onMode, onFinish, onClose, busy, message, invitationCount=0, firstTask="Drink water", onFirstTask }) {
   const guardian = mode === 'supporter';
   return <div role="dialog" aria-modal="true" aria-labelledby="gentle-welcome-title" style={{position:'fixed',inset:0,zIndex:70,display:'grid',placeItems:'center',padding:18,background:'rgba(45,32,56,.42)',backdropFilter:'blur(5px)'}}>
@@ -18,14 +50,7 @@ export function GentleOnboarding({ name, onName, reason, onReason, mode, onMode,
         <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>{[['focus','Getting started'],['burnout','A gentler day'],['general','Daily routines']].map(([value,label])=><button key={value} type="button" disabled={busy} aria-pressed={reason===value} onClick={()=>onReason(reason===value?null:value)} style={{minHeight:44,padding:'8px 12px',borderRadius:14,border:'1px solid var(--pl-theme-line,#e9ddf6)',background:reason===value?'var(--pl-theme-accent,#775298)':'var(--pl-theme-surface-2,#f7f1fb)',color:reason===value?'var(--pl-theme-on-accent,#fff)':'inherit',font:'inherit',fontSize:14}}>{label}</button>)}</div>
       </fieldset>}
       <p style={{fontSize:13,lineHeight:1.5,color:'var(--pl-theme-muted,#8d7898)',margin:'14px 0'}}>{guardian ? "Nothing is shared until the Cozy chooses it." : "You can change your tasks and explore other tools whenever you’re ready."}</p>
-      {!guardian && <div style={{marginTop:14,padding:12,border:"1px solid var(--pl-theme-line)",borderRadius:14,background:"var(--pl-theme-surface-2)"}}>
-        <strong style={{fontSize:14}}>🌱 Pick your first little step</strong>
-        <p style={{fontSize:12,margin:"5px 0 8px",color:"var(--pl-theme-muted)",lineHeight:1.4}}>We’ll put just this one on your list. You can change it or add more anytime.</p>
-        <div role="group" aria-label="Choose your first task" style={{display:"flex",flexWrap:"wrap",gap:6}}>
-          {["Drink water","Brush my teeth","Make my bed","Take three breaths"].map(task=><button type="button" key={task} disabled={busy} aria-pressed={firstTask===task} onClick={()=>onFirstTask?.(task)} style={{minHeight:48,borderRadius:12,padding:"8px 10px",border:"1px solid var(--pl-theme-line)",borderWidth:firstTask===task?2:1,background:firstTask===task?"var(--pl-theme-surface)":"transparent",color:"var(--pl-theme-ink)",font:"inherit",fontSize:12,fontWeight:800}}>{task}</button>)}
-        </div>
-        <label style={{fontSize:12,fontWeight:800,display:"block",marginTop:9}}>Or make it your own<input value={firstTask} disabled={busy} onChange={e=>onFirstTask?.(e.target.value)} maxLength={140} style={{...fieldStyle,marginTop:5,minHeight:43}} aria-label="My first little task"/></label>
-      </div>}
+      {!guardian && <StarterPicks value={firstTask} onChange={onFirstTask} busy={busy}/>}
       {message&&<p role="status" style={{fontSize:14,lineHeight:1.5}}>{message}</p>}
       {!guardian && <WelcomeRoom/>}
       <button type="submit" disabled={busy||!name.trim()} style={{width:'100%',minHeight:48,padding:12,border:0,borderRadius:16,background:'var(--pl-theme-accent,#775298)',color:'var(--pl-theme-on-accent,#fff)',font:'inherit',fontWeight:800,opacity:(busy||!name.trim())?0.5:1}}>{busy?'Opening your space…':guardian?'Open Guardian invitations':'Let’s begin'}</button>

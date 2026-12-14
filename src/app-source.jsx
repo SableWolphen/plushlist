@@ -4340,7 +4340,9 @@ function GlowUpTracker() {
       return;
     }
     if (onboardingMode !== "supporter" && trackerTasks.length === 0 && onboardingFirstTask.trim()) {
-      const pack = {tasks:[{task:onboardingFirstTask.trim().slice(0,140),section:"Every day"}]};
+      // Up to three starter steps, one per line (the welcome screen's picks).
+      const picks = onboardingFirstTask.split("\n").map(item => item.trim().slice(0,140)).filter(Boolean).slice(0,3);
+      const pack = {tasks:picks.map(task => ({task,section:"Every day"}))};
       if (pack.tasks.length > 0) {
         const starterTasks = pack.tasks.map((item, index) => ({
           user_id: user.id, task_key: `starter-${Date.now()}-${index}`, day_id: "daily", section: item.section,

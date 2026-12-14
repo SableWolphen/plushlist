@@ -53,6 +53,6 @@ assert.ok(!today.includes("<CozyDayHome userId={userId}"),"Today does not repeat
 assert.ok(progress.includes("<CozyWeeklyStory userId={user?.id}"),"Progress should show the weekly story");
 assert.ok(tasks.includes("<RoutineStarter onChoose="),"Templates must be wired to safe task import");
 assert.ok(onboarding.includes("onFirstTask"),"Onboarding must allow a first choice");
-assert.ok(app.includes("task:onboardingFirstTask.trim()"),"First task must be persisted on onboarding");
+assert.ok(app.includes("const picks = onboardingFirstTask.split(") && app.includes("tasks:picks.map(task => ({task,section:\"Every day\"}))"),"First tasks must be persisted on onboarding");
 assert.ok((app.match(/MAIN_DESTINATIONS.map/g)||[]).length === 2,"Desktop and bottom navigation share one destination list");
 console.log("Cozy day experience tests passed: adaptive daily plan, focus wiring, privacy-safe story, routine preview and first-use onboarding.");
