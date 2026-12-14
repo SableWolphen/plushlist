@@ -45,7 +45,7 @@ try {
       await tab.goto(base+"?view=today");
       await btn(/Explore PlushWorld/).first().waitFor();
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
-      await verifyTabBar(tab,4);
+      await verifyTabBar(tab,5);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();

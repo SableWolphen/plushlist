@@ -1,0 +1,82 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import {fixtures,returningSession,verifyTabBar,serveWww,answerSupabase,keepRealtimeLocal,SUPABASE_HOST} from "./screen-tour.mjs";
+const server=await serveWww();
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+try {
+  for(const width of [320,390]){
+    const context=await browser.newContext({viewport:{width,height:760},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+    const data=fixtures({dark_mode:width===320});
+    const once=data.tracker_tasks.at(-1);
+    once.schedule_type="once";
+    once.one_time_date=data.daily_progress.at(-1).progress_date;
+    let moves=0;
+    await returningSession(context);
+    await context.route("https://"+SUPABASE_HOST+"/**",r=>{
+      const req=r.request();
+      if(req.method()==="PATCH" && req.url().includes("/tracker_tasks?") && req.postDataJSON().one_time_date){
+        moves++;
+        assert.ok(req.url().includes("schedule_type=eq.once"));
+        return r.fulfill({json:[{task_key:once.task_key}],headers:{"access-control-allow-origin":"*"}});
+      }
+      return answerSupabase(r,data);
+    });
+    await keepRealtimeLocal(context);
+    await context.route("https://plushlife.plushlife-app.workers.dev/api/week-plan**",r=>r.fulfill({json:{enabled:false},headers:{"access-control-allow-origin":"*"}}));
+    const p=await context.newPage(), errors=[];
+    p.setDefaultTimeout(5000);
+    p.on("pageerror",e=>errors.push(e.message));
+    await p.goto("http://127.0.0.1:"+server.address().port+"/?view=today");
+    const button=name=>p.getByRole("button",{name,exact:true}).first();
+    try {
+      await button("Help me decide").waitFor();
+      await verifyTabBar(p,5);
+      await button("Help me decide").click();
+      const guide=p.getByRole("dialog",{name:"Help me decide"});
+      for(const name of ["Overwhelmed","Low energy","Routines","Reschedule","Plan my day"]){
+        await guide.getByRole("button",{name,exact:true}).click();
+        assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      }
+      await guide.getByText("Break it down").first().click();
+      await guide.getByRole("button",{name:"Reschedule"}).click();
+      await button("Move to tomorrow").click();
+      await button("Keep today").click();
+      assert.equal(moves,0);
+      await button("Move to tomorrow").click();
+      await button("Confirm move").click();
+      await guide.getByText(/moved to tomorrow/).waitFor();
+      assert.equal(moves,1);
+      await guide.getByRole("button",{name:"Close"}).click();
+      await button("Open your plush room").click();
+      await button("Open today’s mystery gift").click();
+      await p.getByText("Bedtime story",{exact:true}).first().click();
+      await button("Another path").click();
+      await p.getByText("Remember my voice choice on this device").click();
+      await button("My album").click();
+      await p.getByText("Monthly memory book",{exact:true}).click();
+      await p.getByText(/Current run/).waitFor();
+      const tab=name=>p.locator(".pl-app-bottom-nav [data-tab="+name+"]").click();
+      await tab("progress");
+      await p.getByText("My weekly review",{exact:true}).click();
+      await button("Review in my intention").click();
+      const field=p.getByRole("textbox",{name:"Weekly intention",exact:true});
+      const initial=await field.inputValue();
+      assert.ok(initial);
+      await p.getByText("Help me plan my week",{exact:true}).click();
+      await button("Suggest on this device").click();
+      await button("Add to my draft").click();
+      assert.ok((await field.inputValue()).startsWith(initial+"\n\n"));
+      await button("Cancel").click();
+      await button("Discard draft").click();
+      await tab("guardian");
+      await p.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+      await tab("care");
+      await tab("tasks");
+      await tab("today");
+      await button("Help me decide").waitFor();
+      assert.deepEqual(errors,[]);
+      console.log(width,"passed");
+    } catch(e){console.log(errors,(await p.locator("body").innerText()).slice(0,650)); throw e}
+    await context.close();
+  }
+} finally {await browser.close();server.close()}

@@ -1,3 +1,4 @@
+const WeeklyReview=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.WeeklyReview})));
 import { WorldReview } from "./world-review.jsx";
 import { JourneyLink } from "./room-context.jsx";
 import { DesignIcon } from "./design-icon.jsx";
@@ -95,6 +96,7 @@ export function ProgressPanel(props) {
           ? <button type="button" onClick={() => props.retryIntentions?.()}>Try loading my intention again</button>
           : <span role="status">Loading your intention…</span>}
     </div>}
+    {props.progressView==="overview" && props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
     <JourneyLink/>
     <WorldReview/>
     <WorkspaceNavigation label="Progress sections" items={[["overview","Overview"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />

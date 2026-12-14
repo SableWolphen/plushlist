@@ -881,6 +881,7 @@ function GlowUpTracker() {
   const weeklyIntentionText = weeklyIntentionsLoaded ? intentionText : "";
   const weeklyIntentionHistory = weeklyIntentionsLoaded ? intentionHistory : [];
   const [weeklyIntentionHistoryExpanded, setWeeklyIntentionHistoryExpanded] = useState(false);
+  const [reviewIdea,setReviewIdea]=useState(null);
   const [editingIntention, setWeeklyIntentionEditing] = useState(false);
   const weeklyIntentionEditing = weeklyIntentionsLoaded && editingIntention;
   const [weeklyIntentionDraft, setWeeklyIntentionDraft] = useState("");
@@ -2609,12 +2610,14 @@ function GlowUpTracker() {
 
   const moveTaskToTomorrow = async (taskKey, fromDate) => {
     const tomorrow = offsetDate(fromDate, 1);
-    const { error } = await supabase.from("tracker_tasks").update({ one_time_date: tomorrow }).eq("user_id", user.id).eq("task_key", taskKey);
-    if (!error) {
+    const { data, error } = await supabase.from("tracker_tasks").update({ one_time_date: tomorrow }).eq("user_id", user.id).eq("task_key", taskKey).eq("schedule_type","once").eq("one_time_date",fromDate).select("task_key").maybeSingle();
+    if (!error && data?.task_key === taskKey) {
       setTrackerTasks((tasks) => tasks.map((task) => task.task_key === taskKey ? { ...task, one_time_date: tomorrow } : task));
       setTaskMessage("Moved to tomorrow 🌙");
+      return true;
     } else {
       setTaskMessage("Couldn't move that task yet.");
+      return false;
     }
   };
 
@@ -2752,13 +2755,15 @@ function GlowUpTracker() {
   };
 
   const dismissWeeklyKickoff = () => {
+    setReviewIdea(null);
     markWeeklyKickoffDone(period.weekStart, user?.id);
     setWeeklyKickoffOpen(false);
     setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
   };
 
-  const goWriteWeeklyIntention = () => {
+  const goWriteWeeklyIntention = (idea) => {
+    setReviewIdea(typeof idea==="string" ? {scope:intentionScope,idea} : null);
     if (!weeklyIntentionsLoaded) { retryIntentions(); return; }
     setWeeklyIntentionMessage("");
     setWeeklyIntentionEditing(true);
@@ -7394,7 +7399,7 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <WeeklyKickoff client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
+        <WeeklyKickoff idea={reviewIdea?.scope===intentionScope?reviewIdea.idea:""} client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
           editing={weeklyIntentionEditing} previous={weeklyKickoffNote} current={weeklyIntentionText}
           onSave={saveWeeklyIntentionEdit} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/>
       )}

@@ -8,12 +8,12 @@ const ratings = [
 
 // One native modal keeps the keyboard and taps inside the check-in. The
 // editor is rendered here too, so opening it never requires finding a panel.
-export function WeeklyKickoff({ client, account, previous, current, week, editing, onSave, onRate, onDismiss }) {
+export function WeeklyKickoff({ idea, client, account, previous, current, week, editing, onSave, onRate, onDismiss }) {
   const dialog = React.useRef(null);
   const title = React.useRef(null);
   const field = React.useRef(null);
   const [step, setStep] = React.useState(editing ? "write" : "invite");
-  const [draft, setDraft] = React.useState(current);
+  const [draft, setDraft] = React.useState(()=>idea && current.length+idea.length+2<=2000 ? [current,idea].filter(Boolean).join("\n\n") : current);
   const [message, setMessage] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [rated, setRated] = React.useState(false);
@@ -120,6 +120,7 @@ export function WeeklyKickoff({ client, account, previous, current, week, editin
           <textarea ref={field} aria-label="Weekly intention" id="weekly-intention-draft" rows={3} maxLength={2000} placeholder="I’d like to…" value={draft}
             readOnly={busy} onChange={event => { setDraft(event.target.value); setMessage(""); }}/>
           <button type="button" className="pl-week-action" disabled={busy} onClick={() => submit()}>Save intention</button>
+          {idea && !draft.includes(idea) && <p>Review idea · {idea}</p>}
           <WeekSuggestion client={client} account={account} draft={draft} apply={setDraft} disabled={busy}/>
           <button type="button" disabled={busy} onClick={close}>Cancel</button>
         </>}

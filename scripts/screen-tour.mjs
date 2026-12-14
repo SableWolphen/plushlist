@@ -195,7 +195,7 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
-        await verifyTabBar(tab, 4);
+        await verifyTabBar(tab,5);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "room") {
           const room = tab.getByRole("region", {name:"My plush room"});

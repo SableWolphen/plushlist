@@ -22,14 +22,10 @@ export function guardianLanding(viewMode, hasInvitations = false) {
   return "support";
 }
 
-// Guardians keep their dedicated destination. Cozy accounts reach Guardian
-// from Care (and the shortcut above their pages once they have one).
-// Redesign (Dec 2026): four tabs. My Plush opens by tapping your plush on
-// Today or "My Plush & Rewards" on Progress, so it counts as part of Today.
-export const COZY_DESTINATIONS = MAIN_DESTINATIONS.slice(0,4);
+export const COZY_DESTINATIONS = MAIN_DESTINATIONS;
 
 export function cozyNeighbor(page, direction) {
-  const current = page === "guardian" ? "care" : page === "plush" ? "today" : mainDestination(page);
+  const current = page === "plush" ? "today" : mainDestination(page);
   const position = COZY_DESTINATIONS.findIndex(item=>item.id===current);
   return COZY_DESTINATIONS[position+direction]?.id || current;
 }

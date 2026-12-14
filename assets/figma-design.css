@@ -82,7 +82,7 @@ html:has(#main-content[data-pl-world="baby-night"]),body:has(#main-content[data-
 #main-content#main-content[data-pl-world] .pl-task-edit{width:44px;background:transparent;color:var(--pl-theme-muted);border:0;border-radius:10px;}
 #main-content#main-content[data-pl-world] :is(.pl-task-composer,.pl-task-management){padding:12px;border-radius:18px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);}
 #main-content#main-content[data-pl-world] :is(.pl-task-composer,.pl-task-management)>summary{font-size:14px;font-weight:700;cursor:pointer;line-height:44px;}
-#main-content#main-content[data-pl-world] .pl-app-bottom-nav{position:fixed!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;left:50%!important;right:auto!important;bottom:0!important;transform:translateX(-50%)!important;width:min(760px,100%)!important;min-height:72px!important;padding:8px 0 max(12px,var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;border:0!important;border-top:1px solid var(--pl-theme-line)!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box;z-index:1000!important;}
+#main-content#main-content[data-pl-world] .pl-app-bottom-nav{position:fixed!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;left:50%!important;right:auto!important;bottom:0!important;transform:translateX(-50%)!important;width:min(760px,100%)!important;min-height:72px!important;padding:8px 0 max(12px,var(--pl-safe-bottom,0px))!important;background:var(--pl-theme-surface)!important;border:0!important;border-top:1px solid var(--pl-theme-line)!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box;z-index:1000!important;}
 #main-content#main-content[data-pl-world] .pl-app-nav-btn{font-size:11px!important;font-weight:400!important;line-height:1.35;gap:3px!important;min-height:44px!important;background:transparent!important;color:var(--pl-theme-muted)!important;padding:0!important;box-shadow:none!important;}
 #main-content#main-content[data-pl-world] .pl-app-nav-btn[aria-current=page]{color:var(--pl-theme-accent)!important;font-weight:700!important;background:transparent!important;}
 #main-content#main-content[data-pl-world] .pl-theme-picker button{box-shadow:none!important;border-radius:14px!important;}
@@ -460,3 +460,22 @@ body[data-login-world] button:not(.mobile-email-toggle){border-radius:18px!impor
 .pl-plus-availability{display:grid;gap:4px}.pl-plus-availability p{margin:0;text-align:center;font-size:12px;color:var(--pl-theme-muted)}
 .pl-plus-simple :is(.pl-plus-free,.pl-plus-roadmap){padding:0 12px;border-radius:16px}.pl-plus-simple summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:800}.pl-plus-simple details p{font-size:13px}.pl-plus-back{justify-self:start}.pl-plus-preview-title{margin:0!important}
 @media(max-width:360px){#main-content#main-content[data-pl-world] .pl-collection-grid:has(.pl-outfit-preview){grid-template-columns:1fr}.pl-plus-simple .pl-plus-hero{flex-direction:row;align-items:center}.pl-plus-simple .pl-plus-hero h2{font-size:20px}.pl-plus-simple .pl-plus-hero p{font-size:12px}}
+
+.pl-guide-sheet {
+  box-sizing:border-box; width:min(92vw,430px); max-height:85dvh; overflow:auto;
+  margin:auto; padding:20px; border:0; border-radius:24px; overflow-wrap:anywhere;
+  background:var(--pl-theme-surface,#fff); color:var(--pl-theme-ink,#372943);
+  font:500 15px/1.5 Nunito,system-ui,sans-serif; overscroll-behavior:contain;
+}
+.pl-guide-sheet::backdrop {background:rgba(28,19,46,.54)}
+.pl-guide-head,.pl-guide-options {display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.pl-guide-head {justify-content:space-between;font-size:19px}
+.pl-guide-item {display:grid;gap:7px;padding:14px;margin-block:12px;border-radius:18px;background:color-mix(in srgb,currentColor 6%,transparent)}
+.pl-guide-sheet :is(button,select),.pl-guide-launch {
+  border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:var(--pl-theme-surface,#fff);
+  font:700 14px/1.35 Nunito,system-ui,sans-serif; color:inherit;min-height:44px;border-radius:15px;padding:9px 12px;cursor:pointer
+}
+.pl-guide-sheet button[aria-pressed=true],button.pl-guide-launch {background:#614482;color:#fff}
+.pl-guide-sheet summary {min-height:44px;cursor:pointer;padding-top:8px}
+.pl-guide-sheet li {margin-bottom:9px}
+button.pl-guide-launch {width:100%;margin:8px 0}

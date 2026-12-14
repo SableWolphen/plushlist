@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import {readFileSync} from "node:fs";
 const limit = async () => ({success:true});
-const env = {OPENAI_API_KEY:"test", PLAN_LIMIT:{limit}, PLAN_TOTAL:{limit}};
+let reserved={day:"2026-12-14"};
+const ledger={idFromName:n=>n,get:()=>({fetch:async()=>Response.json(reserved,{status:reserved?200:429})})};
+const env = {PLAN_BUDGET:ledger, PLAN_DAILY_REQUESTS:"20", OPENAI_API_KEY:"test", PLAN_LIMIT:{limit}, PLAN_TOTAL:{limit}};
 const input = {goal:"Move more", minutes:10, journal:"private"};
 function call(body=input, config=env, authorization="Bearer session", path="") {
   return worker.fetch(new Request("https://example.org/api/week-plan"+path,{
@@ -32,4 +34,8 @@ assert.ok(readFileSync(".codex/config.toml","utf8").includes(sent.model));
 assert.doesNotMatch(JSON.stringify(sent),/private|account|session/);
 status="incomplete";
 assert.equal((await call()).status,502);
+reserved=null;
+assert.equal((await call()).status,409);
+reserved={plan:"Cached suggestion"};
+assert.deepEqual(await (await call()).json(),reserved);
 console.log("Weekly planning privacy, authentication, model, limits and incomplete responses passed.");

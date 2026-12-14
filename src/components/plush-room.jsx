@@ -1,3 +1,4 @@
+const StoryCorner=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.StoryCorner})));
 import { DressedPlush, Textile } from "./textiles.jsx";
 import { skyNotes, seasonFor } from "../world-friend.mjs";
 const World=React.lazy(()=>import("./plushworld.jsx"));
@@ -188,6 +189,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm name={petName} saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
     {tab==="Room"&&<>
       <small>{skyNotes[saved.sky]||seasonFor(today).message}</small>
+      <React.Suspense fallback={null}><StoryCorner/></React.Suspense>
       <RoomPacks saved={saved} slot={slot} update={update} failed={failed} accountStart={accountStart}/>
       {active&&<div className="tr-row"><span>{stickerFor(today)} Today’s sticker</span><button type="button" onClick={()=>setTab("Journey")}>My album</button></div>}
       {previous&&!active&&<small>{Date.parse(today)-Date.parse(lastDay)>=3*86400000?"Welcome back. Choose any activity to get 10 extra stitches.":previous.journal?"You wrote a reflection last time. Want another quiet minute?":"Last time you showed up for yourself. We can start small again."}</small>}
