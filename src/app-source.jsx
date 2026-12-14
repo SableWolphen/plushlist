@@ -1,4 +1,5 @@
 import { RoomProvider } from "./components/room-context.jsx";
+import { WeeklyKickoff } from "./components/weekly-kickoff.jsx";
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
@@ -6,7 +7,7 @@ import { guardianKey, readGuardian, saveGuardian, STATE_EVENT } from "./plush-gu
 import { trackRewardProgress } from "./guardian-auto-rewards.mjs";
 import { companionAccountKey } from "./companion-account-storage.mjs";
 import { calendarReminderPlan, readCalendarForAccount } from "./calendar-notifications.mjs";
-import { HABIT_COACH_KEY, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
+import { HABIT_COACH_KEY, readAccountDeviceRaw, writeAccountDeviceRaw, readAccountDeviceJson, writeAccountDeviceJson, clearAccountDeviceData } from "./account-device-storage.mjs";
 import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, acknowledgeThemeSelection, restoreThemePreferences } from "./theme-selection-storage.mjs";
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
@@ -198,17 +199,14 @@ const {
 } = window.PlushLifeSchedule;
 const { getBillingProvider } = window.PlushLifeBilling;
 
-// The Monday weekly-kickoff popup must not nag: once the user has engaged
-// with it for a given Monday (rated last week, went to write this week's
-// intention, or dismissed it), it stays quiet until next Monday. The
-// check-in row alone isn't enough — "Write my intention" and "Not right now"
-// never wrote one, so the popup kept reappearing on every navigation.
-const weeklyKickoffDoneKey = (weekStart) => `plushlife:weekly-kickoff-done:${weekStart}`;
-function isWeeklyKickoffDone(weekStart) {
-  try { return window.localStorage.getItem(weeklyKickoffDoneKey(weekStart)) === "1"; } catch { return false; }
+// Acknowledgement follows the account, never the other people using the phone.
+// The storage helper adopts an older, unscoped dismissal once on upgrade.
+const weeklyKickoffDoneKey = weekStart => `plushlife:weekly-kickoff-done:${weekStart}`;
+function isWeeklyKickoffDone(weekStart, userId) {
+  return readAccountDeviceRaw(weeklyKickoffDoneKey(weekStart), undefined, userId) === "1";
 }
-function markWeeklyKickoffDone(weekStart) {
-  try { window.localStorage.setItem(weeklyKickoffDoneKey(weekStart), "1"); } catch { /* private mode */ }
+function markWeeklyKickoffDone(weekStart, userId) {
+  writeAccountDeviceRaw(weeklyKickoffDoneKey(weekStart), "1", undefined, userId);
 }
 
 
@@ -872,16 +870,23 @@ function GlowUpTracker() {
   const [calmQuickOpen, setCalmQuickOpen] = useState(false);
   const [privateNoteDraft, setPrivateNoteDraft] = useState("");
   const [lastWeekReflection, setLastWeekReflection] = useState("");
-  const [weeklyIntentionText, setWeeklyIntentionText] = useState("");
-  const [weeklyIntentionHistory, setWeeklyIntentionHistory] = useState([]);
-  const [weeklyIntentionsLoaded, setWeeklyIntentionsLoaded] = useState(false);
+  const intentionScope = user?.id ? user.id + "/" + period.weekStart : "";
+  const intentionScopeRef = React.useRef(intentionScope);
+  intentionScopeRef.current = intentionScope;
+  const [loadedIntentionScope, setLoadedIntentionScope] = useState(null);
+  const weeklyIntentionsLoaded = !!intentionScope && loadedIntentionScope === intentionScope;
+  const [intentionText, setWeeklyIntentionText] = useState("");
+  const [intentionHistory, setWeeklyIntentionHistory] = useState([]);
+  const weeklyIntentionText = weeklyIntentionsLoaded ? intentionText : "";
+  const weeklyIntentionHistory = weeklyIntentionsLoaded ? intentionHistory : [];
   const [weeklyIntentionHistoryExpanded, setWeeklyIntentionHistoryExpanded] = useState(false);
-  const [weeklyIntentionEditing, setWeeklyIntentionEditing] = useState(false);
+  const [editingIntention, setWeeklyIntentionEditing] = useState(false);
+  const weeklyIntentionEditing = weeklyIntentionsLoaded && editingIntention;
   const [weeklyIntentionDraft, setWeeklyIntentionDraft] = useState("");
   const [weeklyIntentionMessage, setWeeklyIntentionMessage] = useState("");
-  const [weeklyKickoffOpen, setWeeklyKickoffOpen] = useState(false);
+  const [weeklyKickoffPending, setWeeklyKickoffOpen] = useState(false);
   const [weeklyKickoffNote, setWeeklyKickoffNote] = useState("");
-  const [weeklyKickoffMessage, setWeeklyKickoffMessage] = useState("");
+  const [intentionLoadAttempt, retryIntentions] = React.useReducer(n => n + 1, 0);
   const [introIntentionOpen, setIntroIntentionOpen] = useState(false);
   const [introIntentionDraft, setIntroIntentionDraft] = useState("");
   const [introIntentionMessage, setIntroIntentionMessage] = useState("");
@@ -2231,54 +2236,67 @@ function GlowUpTracker() {
   }, [user, selectedProgressDate]);
 
   useEffect(() => {
-    if (!user) { setWeeklyIntentionText(""); setWeeklyIntentionHistory([]); setWeeklyKickoffNote(""); setWeeklyIntentionsLoaded(false); return; }
+    setLoadedIntentionScope(null);
+    setWeeklyIntentionText("");
+    setWeeklyIntentionHistory([]);
+    setWeeklyIntentionDraft("");
+    setWeeklyIntentionEditing(false);
+    setWeeklyIntentionHistoryExpanded(false);
+    setWeeklyIntentionMessage("");
+    setWeeklyKickoffNote("");
+    setWeeklyKickoffOpen(false);
+    if (!user?.id) return;
     let alive = true;
-    setWeeklyIntentionsLoaded(false);
     supabase
       .from("weekly_intentions")
       .select("week_start, body, updated_at")
       .eq("user_id", user.id)
       .order("week_start", { ascending: false })
-      .then(({ data }) => {
-        if (!alive) return;
+      .then(({ data, error }) => {
+        if (!alive || intentionScopeRef.current !== intentionScope) return;
+        if (error) {
+          setWeeklyIntentionMessage("Couldn’t load your intention. Please try again.");
+          return;
+        }
         const entries = (data || []).filter((entry) => entry.body?.trim());
         setWeeklyIntentionHistory(entries);
         setWeeklyIntentionText(entries.find((entry) => entry.week_start === period.weekStart)?.body || "");
         setWeeklyKickoffNote(entries.find((entry) => entry.week_start === offsetDate(period.weekStart, -7))?.body || "");
-        setWeeklyIntentionsLoaded(true);
+        setLoadedIntentionScope(intentionScope);
       });
     return () => { alive = false; };
-  }, [user, period.weekStart]);
+  }, [intentionScope, intentionLoadAttempt]);
 
   useEffect(() => {
     if (!user || !preferences.onboarding_complete || !weeklyIntentionsLoaded) return;
     const today = new Date(`${period.date}T12:00:00`);
-    if (today.getDay() !== 1 || isWeeklyKickoffDone(period.weekStart)) return;
+    if (today.getDay() !== 1 || isWeeklyKickoffDone(period.weekStart, user.id)) {
+      setWeeklyKickoffOpen(false);
+      return;
+    }
     setWeeklyKickoffOpen(true);
   }, [user?.id, preferences.onboarding_complete, weeklyIntentionsLoaded, period.date, period.weekStart]);
 
-  const saveWeeklyIntentionEdit = async () => {
-    if (!user) return;
-    setWeeklyIntentionMessage("Saving…");
-    const text = weeklyIntentionDraft.trim();
+  const saveWeeklyIntentionEdit = async (draft) => {
+    if (!user || !weeklyIntentionsLoaded) return false;
+    const text = (typeof draft === "string" ? draft : weeklyIntentionDraft).trim();
     const { error } = await supabase.from("weekly_intentions").upsert({
       user_id: user.id,
       week_start: period.weekStart,
       body: text,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
-    if (error) {
-      setWeeklyIntentionMessage("Couldn't save that just now. Please try again.");
-      return;
-    }
+    if (intentionScopeRef.current !== intentionScope) return;
+    if (error) return false;
+    markWeeklyKickoffDone(period.weekStart, user.id);
     setWeeklyIntentionText(text);
     setWeeklyIntentionHistory((entries) => {
       if (!text) return entries.filter((entry) => entry.week_start !== period.weekStart);
       const nextEntry = { week_start: period.weekStart, body: text, updated_at: new Date().toISOString() };
       return [nextEntry, ...entries.filter((entry) => entry.week_start !== period.weekStart)].sort((a, b) => b.week_start.localeCompare(a.week_start));
     });
-    setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
+    return true;
   };
 
 
@@ -2302,6 +2320,7 @@ function GlowUpTracker() {
       body: text,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
+    if (intentionScopeRef.current !== intentionScope) return;
     if (error) {
       setIntroIntentionMessage("Couldn't save that just now. Please try again.");
       return;
@@ -2708,10 +2727,16 @@ function GlowUpTracker() {
     }, 80);
   };
 
-  const goWriteWeeklyIntention = () => {
-    markWeeklyKickoffDone(period.weekStart);
+  const dismissWeeklyKickoff = () => {
+    markWeeklyKickoffDone(period.weekStart, user?.id);
     setWeeklyKickoffOpen(false);
-    setDashboard("progress");
+    setWeeklyIntentionEditing(false);
+    setWeeklyIntentionMessage("");
+  };
+
+  const goWriteWeeklyIntention = () => {
+    if (!weeklyIntentionsLoaded) { retryIntentions(); return; }
+    setWeeklyIntentionMessage("");
     setWeeklyIntentionEditing(true);
   };
 
@@ -2732,7 +2757,6 @@ function GlowUpTracker() {
   };
 
   const saveWeeklyKickoffFeeling = async (feeling) => {
-    setWeeklyKickoffMessage("Saving…");
     // This rates the week that just closed, not the new week the popup
     // opened on — same reasoning as the kickoff lookup above.
     const { error } = await supabase.from("weekly_intention_checkins").upsert({
@@ -2740,13 +2764,9 @@ function GlowUpTracker() {
       week_start: offsetDate(period.weekStart, -7),
       feeling,
     }, { onConflict: "user_id,week_start" });
-    if (error) {
-      setWeeklyKickoffMessage("Couldn't save that just now. Please try again.");
-      return;
-    }
-    markWeeklyKickoffDone(period.weekStart);
-    setWeeklyKickoffOpen(false);
-    setWeeklyKickoffMessage("");
+    if (intentionScopeRef.current !== intentionScope) return;
+    if (!error) markWeeklyKickoffDone(period.weekStart, user.id);
+    return !error;
   };
 
   useEffect(() => {
@@ -6673,6 +6693,11 @@ function GlowUpTracker() {
   // then small toasts. Toasts also wait while a task editor, delete prompt
   // or Undo bar is on screen so they never cover it.
   const popupBlockingModalOpen = !!(editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen || manageSchedule);
+  const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
+  // The automatic invitation belongs to Today. Progress can open the same
+  // editor directly, even after this week's invitation has been dismissed.
+  const weeklyKickoffOpen = weeklyIntentionsLoaded && !inlineUtilityOpen && !popupBlockingModalOpen && !manageTasks
+    && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && !isGuardianAccount && !isHistoricalView));
   const autoPopupToShow = (() => {
     if (onboardingStep > 0) return "onboarding";
     if (checkInPopupOpen) return "check_in";
@@ -6688,10 +6713,10 @@ function GlowUpTracker() {
     return null;
   })();
 
-  // In-page moments (finished day, weekly kickoff, check-in) render at the top
+  // In-page moments (finished day and check-in) render at the top
   // of the page; bring them into view so they never wait unseen below the fold.
   useEffect(() => {
-    if (!["celebration", "weekly_kickoff", "intro_intention", "notification_nudge", "check_in"].includes(autoPopupToShow)) return undefined;
+    if (!["celebration", "intro_intention", "notification_nudge", "check_in"].includes(autoPopupToShow)) return undefined;
     const frame = window.requestAnimationFrame(() => {
       const region = document.querySelector(".pl-calm-inline-page[role=region]");
       if (!region) return;
@@ -6841,7 +6866,6 @@ function GlowUpTracker() {
   } : baseVoice;
   const comfortItemName = trackerProfile?.comfort_item_name?.trim() || "a comfort item";
   const currentCopingOption = COPING_OPTIONS[copingPick].replace(/Tigger/gi, comfortItemName);
-  const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
 
   return (
     <RoomProvider key={user.id} badges={earnedBadgeIdSet.size} userId={user.id} today={period.date} history={habitHistory} checks={dailyCheckInHistory} reflections={reflectionDates} done={completedKeysForToday} checked={!!dailyCheckIn?.mood} quiet={preferences.reduced_motion} quietStart={preferences.quiet_start} quietEnd={preferences.quiet_end} care={careSessionHistory} accountStart={user.created_at?.slice(0,10)} go={goToDashboard} onJournal={()=>{setCollectionOpen(false);openTodayJournal();}} onCheck={()=>{setCollectionOpen(false);setCheckInPopupOpen(true);}}>
@@ -7346,48 +7370,9 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <div role="region" className="pl-calm-inline-page" aria-labelledby="weekly-kickoff-title" tabIndex={-1}>
-          <div style={{ width: "min(100%, 420px)", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
-            <PopupCloseButton label="Close weekly check-in" onClick={() => { markWeeklyKickoffDone(period.weekStart); setWeeklyKickoffOpen(false); }} />
-            <div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#A65DC1", fontWeight: 900 }}>📮 A NEW WEEK BEGINS</div>
-            <div id="weekly-kickoff-title" style={{ marginTop: 5, fontSize: 20, fontWeight: 900, color: "#75428C" }}>What you wrote last week</div>
-            <div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.7)", border: "1px solid #E6D0F0" }}>
-              {weeklyKickoffNote ? (
-                <div style={{ fontSize: 13.5, lineHeight: 1.55, color: "#5B4B6B", whiteSpace: "pre-wrap" }}>{weeklyKickoffNote}</div>
-              ) : (
-                <div style={{ fontSize: 13, lineHeight: 1.5, color: "#8C6B9E" }}>You didn't write one last week — that's okay. Today's a good day to start. 💛</div>
-              )}
-            </div>
-            {weeklyKickoffNote && (
-              <>
-                <div style={{ marginTop: 16, fontSize: 14, fontWeight: 800, color: "#6B5A7D", textAlign: "center" }}>
-                  Did you complete your intention from last week?
-                </div>
-                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                  {[
-                    ["not_really", "😔", "Not really"],
-                    ["a_little", "😕", "A little"],
-                    ["okay", "😐", "It was okay"],
-                    ["pretty_good", "🙂", "Pretty good"],
-                    ["yes", "🎉", "Yes!"],
-                  ].map(([value, emoji, label]) => (
-                    <button key={value} type="button" onClick={() => saveWeeklyKickoffFeeling(value)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "10px 8px", borderRadius: 14, border: "1px solid #E6D0F0", background: "white", cursor: "pointer", minWidth: 62 }}>
-                      <span style={{ fontSize: 26 }}>{emoji}</span>
-                      <span style={{ fontSize: 9.5, fontWeight: 800, color: "#8C6B9E" }}>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid #E6D0F0", textAlign: "center" }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#6B5A7D" }}>Ready for this week?</div>
-              <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.45, color: "#8C6B9E" }}>Write down one intention for the week ahead — just one small thing you want to carry with you.</div>
-              <button type="button" onClick={goWriteWeeklyIntention} style={{ marginTop: 10, width: "100%", padding: "11px 14px", borderRadius: 999, border: 0, background: "linear-gradient(135deg,#C75EDB,#D97DDC)", color: "white", fontWeight: 900, cursor: "pointer", boxShadow: "0 3px 0 #A34DB4" }}>📝 Write my intention for the week</button>
-            </div>
-            {weeklyKickoffMessage && <div style={{ marginTop: 10, fontSize: 11.5, color: "#8C6B9E", textAlign: "center" }}>{weeklyKickoffMessage}</div>}
-            <button type="button" onClick={() => { markWeeklyKickoffDone(period.weekStart); setWeeklyKickoffOpen(false); }} style={{ marginTop: 10, width: "100%", padding: "9px 14px", borderRadius: 999, border: "1px solid #D8C8E2", background: "transparent", color: "#8C6B9E", fontWeight: 800, cursor: "pointer" }}>Not right now</button>
-          </div>
-        </div>
+        <WeeklyKickoff key={intentionScope} week={period.weekStart}
+          editing={weeklyIntentionEditing} previous={weeklyKickoffNote} current={weeklyIntentionText}
+          onSave={saveWeeklyIntentionEdit} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/>
       )}
       {shareCardOpen && (
         <div role="dialog" aria-modal="true" aria-labelledby="share-card-title" onClick={() => setShareCardOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
@@ -8047,7 +8032,7 @@ function GlowUpTracker() {
 
         {dashboard === "week" && <div className="pl-unified-page-content"><WeekPanel open={dashboard === "week"} openTodayJournal={openTodayJournal} weekCardIndex={weekCardIndex} setWeekCardIndex={setWeekCardIndex} weekSwipeStartX={weekSwipeStartX} weekSwipeStartY={weekSwipeStartY} reflectionCalendarMonth={reflectionCalendarMonth} setReflectionCalendarMonth={setReflectionCalendarMonth} reflectionMonthDate={reflectionMonthDate} reflectionMonthStart={reflectionMonthStart} reflectionMonthDays={reflectionMonthDays} reflectionDateSet={reflectionDateSet} dailyCheckInHistory={dailyCheckInHistory} restDatesSet={restDatesSet} selectedProgressDate={selectedProgressDate} setSelectedProgressDate={setSelectedProgressDate} dayCompletionPct={dayCompletionPct} setDayViewDate={setDayViewDate} setActive={setActive} setReflectionViewerDate={setReflectionViewerDate} setCheckInViewerDate={setCheckInViewerDate} reflectionHistory={reflectionHistory} journalHistoryExpanded={journalHistoryExpanded} setJournalHistoryExpanded={setJournalHistoryExpanded} weeklyIntentionHistory={weeklyIntentionHistory} weeklyIntentionHistoryExpanded={weeklyIntentionHistoryExpanded} setWeeklyIntentionHistoryExpanded={setWeeklyIntentionHistoryExpanded} period={period} calendarWeekOffset={calendarWeekOffset} setCalendarWeekOffset={setCalendarWeekOffset} calendarWeekPreviewDate={calendarWeekPreviewDate} setCalendarWeekPreviewDate={setCalendarWeekPreviewDate} trackerTasks={trackerTasks} dayViewDate={dayViewDate} dayViewExpanded={dayViewExpanded} setDayViewExpanded={setDayViewExpanded} longHistoryByDate={longHistoryByDate} isTaskPausedOnDate={isTaskPausedOnDate} markPastTasksDone={markPastTasksDone} done={done} toggle={toggle} isHistoricalView={isHistoricalView} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} CHECKIN_MOODS={CHECKIN_MOODS} /></div>}
 
-        {dashboard === "progress" && <div className="pl-unified-page-content"><ProgressPanel open={dashboard === "progress"} user={user} progressView={progressView} setProgressView={setProgressView} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} hasWeeklyActivity={hasWeeklyActivity} goToDashboard={goToDashboard} onOpenPlush={() => setCollectionOpen(true)} weeklyOverallPct={weeklyOverallPct} weekOverWeekDelta={weekOverWeekDelta} preferences={preferences} weeklyEssentialPct={weeklyEssentialPct} weeklyOverallDone={weeklyOverallDone} weeklyOverallPossible={weeklyOverallPossible} weeklyBonusDone={weeklyBonusDone} caringDays={caringDays} weekDays={weekDays} weeklyEssentialDone={weeklyEssentialDone} careStory={careStory} careAreas={careAreas} openTaskManager={openTaskManager} patternInsightCards={patternInsightCards} insightCardIndex={insightCardIndex} setInsightCardIndex={setInsightCardIndex} weeklyHighlights={weeklyHighlights} period={period} goWriteWeeklyIntention={goWriteWeeklyIntention} setShareCardOpen={setShareCardOpen} progressDetailsOpen={progressDetailsOpen} setProgressDetailsOpen={setProgressDetailsOpen} TREND_WEEKS={TREND_WEEKS} TREND_MONTHS={TREND_MONTHS} currentMonthKey={currentMonthKey} monthlyOverallPct={monthlyOverallPct} monthOverMonthDelta={monthOverMonthDelta} monthlyTrendPoints={monthlyTrendPoints} tappedTrendMonth={tappedTrendMonth} setTappedTrendMonth={setTappedTrendMonth} monthlyMostConsistent={monthlyMostConsistent} currentMonthDates={currentMonthDates} weeklyTrendPoints={weeklyTrendPoints} tappedTrendWeek={tappedTrendWeek} setTappedTrendWeek={setTappedTrendWeek} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} littleWinHistory={habitHistory} littleWinsTotal={[...habitHistoryByDate.values()].reduce((sum, keys) => sum + keys.size, 0)} earnedBadges={BADGE_DEFS.filter((item) => earnedBadgeIdSet.has(item.id)).slice(-3).map(({ id, badge, name }) => ({ id, badge, name }))} littleWinCheckIns={dailyCheckInHistory} restDates={restDates} trackerTasks={trackerTasks} habitRewards={HABIT_REWARDS} /></div>}
+        {dashboard === "progress" && <div className="pl-unified-page-content"><ProgressPanel open={dashboard === "progress"} user={user} retryIntentions={retryIntentions} weeklyIntentionsLoaded={weeklyIntentionsLoaded} weeklyIntentionMessage={weeklyIntentionMessage} progressView={progressView} setProgressView={setProgressView} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} hasWeeklyActivity={hasWeeklyActivity} goToDashboard={goToDashboard} onOpenPlush={() => setCollectionOpen(true)} weeklyOverallPct={weeklyOverallPct} weekOverWeekDelta={weekOverWeekDelta} preferences={preferences} weeklyEssentialPct={weeklyEssentialPct} weeklyOverallDone={weeklyOverallDone} weeklyOverallPossible={weeklyOverallPossible} weeklyBonusDone={weeklyBonusDone} caringDays={caringDays} weekDays={weekDays} weeklyEssentialDone={weeklyEssentialDone} careStory={careStory} careAreas={careAreas} openTaskManager={openTaskManager} patternInsightCards={patternInsightCards} insightCardIndex={insightCardIndex} setInsightCardIndex={setInsightCardIndex} weeklyHighlights={weeklyHighlights} period={period} goWriteWeeklyIntention={goWriteWeeklyIntention} setShareCardOpen={setShareCardOpen} progressDetailsOpen={progressDetailsOpen} setProgressDetailsOpen={setProgressDetailsOpen} TREND_WEEKS={TREND_WEEKS} TREND_MONTHS={TREND_MONTHS} currentMonthKey={currentMonthKey} monthlyOverallPct={monthlyOverallPct} monthOverMonthDelta={monthOverMonthDelta} monthlyTrendPoints={monthlyTrendPoints} tappedTrendMonth={tappedTrendMonth} setTappedTrendMonth={setTappedTrendMonth} monthlyMostConsistent={monthlyMostConsistent} currentMonthDates={currentMonthDates} weeklyTrendPoints={weeklyTrendPoints} tappedTrendWeek={tappedTrendWeek} setTappedTrendWeek={setTappedTrendWeek} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} littleWinHistory={habitHistory} littleWinsTotal={[...habitHistoryByDate.values()].reduce((sum, keys) => sum + keys.size, 0)} earnedBadges={BADGE_DEFS.filter((item) => earnedBadgeIdSet.has(item.id)).slice(-3).map(({ id, badge, name }) => ({ id, badge, name }))} littleWinCheckIns={dailyCheckInHistory} restDates={restDates} trackerTasks={trackerTasks} habitRewards={HABIT_REWARDS} /></div>}
 
         </>
         </div>

@@ -119,7 +119,10 @@ for (const [world, palette] of Object.entries(DARK_THEME_PALETTES)) check(palett
   assert.ok(floating, "phone bottom bar rule exists");
   assert.ok(floating.includes("bottom:calc(8px + var(--pl-safe-bottom"), "phone bottom bar sits above the system buttons");
   assert.ok(floating.includes("max-height:64px"), "phone bottom bar fits inside the 80px nav lane");
-  assert.ok(css.includes("repeat(5,minmax(0,1fr))"), "bottom bar keeps five equal destinations");
+  const tracks = css.split("\n").find(line => line.includes(".pl-app-bottom-nav{grid-template-columns:"));
+  assert.ok(tracks?.includes("grid-template-columns:none!important") &&
+    tracks.includes("grid-auto-flow:column!important") && tracks.includes("grid-auto-columns:minmax(0,1fr)!important"),
+    "each of four Cozy or five Guardian destinations has one equal column and no space is reserved after the final tab");
 }
 
 console.log("fresh look tests passed");

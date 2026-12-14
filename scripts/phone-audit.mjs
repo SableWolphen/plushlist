@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { fixtures, session, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, STORAGE_KEY } from "./screen-tour.mjs";
+import { fixtures, returningSession, verifyTabBar, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST } from "./screen-tour.mjs";
 
 const WWW = path.resolve(process.argv[2] || "www");
 const OUT = path.resolve(process.argv[3] || "phone-audit");
@@ -46,7 +46,7 @@ const SKIP_BUTTON = /sign out|log out|delete|remove my|erase|reset|subscribe|buy
 async function openScreen(browser, base, look, phone, page) {
   const context = await browser.newContext({ viewport: phone.viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-US" });
   const data = fixtures(look.prefs);
-  await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+  await returningSession(context);
   await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
   await keepRealtimeLocal(context);
   const tab = await context.newPage();
@@ -65,6 +65,7 @@ async function openScreen(browser, base, look, phone, page) {
     await tab.locator(selector).first().click({ timeout: 10000 });
   }
   await tab.waitForTimeout(2000);
+  await verifyTabBar(tab, 4);
   return { context, tab, errors };
 }
 

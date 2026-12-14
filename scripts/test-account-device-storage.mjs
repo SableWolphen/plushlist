@@ -27,6 +27,20 @@ assert.equal(accountDeviceKey(HABIT_COACH_KEY, ALICE), `plushlife:habit-coach:v1
 assert.equal(accountDeviceKey(HABIT_COACH_KEY, null), null);
 assert.equal(accountDeviceKey(HABIT_COACH_KEY, "x"), null);
 
+// A Monday dismissal from an earlier version applies once. A new dismissal
+// stays with its owner and does not hide another account's Monday greeting.
+{
+  const week = "plushlife:weekly-kickoff-done:2026-12-14";
+  const next = "plushlife:weekly-kickoff-done:2026-12-21";
+  const store = memoryStorage({ [week]: "1" });
+  assert.equal(readAccountDeviceRaw(week, store, ALICE), "1");
+  assert.equal(readAccountDeviceRaw(week, store, BOB), null);
+  assert.equal(readAccountDeviceRaw(next, store, ALICE), null);
+  assert.equal(writeAccountDeviceRaw(next, "1", store, BOB), true);
+  assert.equal(readAccountDeviceRaw(next, store, ALICE), null);
+  assert.equal(readAccountDeviceRaw(next, store, BOB), "1");
+}
+
 // One-time move of the shared copy to the account signed in when it is first read.
 {
   const store = memoryStorage({ [HABIT_COACH_KEY]: JSON.stringify({ goals: { walk: 3 } }), [AUTH]: session(ALICE) });
