@@ -104,6 +104,7 @@ const TESTS = [
   "audit-interactive-wiring.js",
   "test-product-quality.js",
   "test-share-win.mjs",
+  "test-good-day-invite.mjs",
   "test-backup-recovery.js",
   "test-release-readiness.js",
   "test-release-quality-gate.cjs",

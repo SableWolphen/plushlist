@@ -1,15 +1,11 @@
 name: Promote Android to production
 
-# The only way a build reaches the public Google Play store.
-#
-# Every green main revision goes to Google Play internal testing automatically
-# (auto-play-release.yml). After it has been tried on a phone from internal
-# testing, run this workflow with that version code. It checks that the build
-# came from main, passed the full checks, was published to internal testing by
-# the automatic pipeline and passed the phone screen tour, then starts a
-# production rollout, deploys the website from the same source revision and
-# moves the `live` branch to it (Cloudflare's production branch should be
-# `live`, so Cloudflare also deploys only promoted revisions).
+# Owner decision (Dec 12, 2026): every green main revision is published
+# straight to Google Play production by auto-play-release.yml, with no
+# internal or closed testing step. Use this workflow to halt, resume or
+# complete a production rollout. The `promote` action belongs to the earlier
+# internal-testing pipeline: it only works for a version that is on internal
+# testing, so new builds never need it.
 #
 # The same workflow halts, resumes or completes a staged rollout.
 # See docs/release-process.md.

@@ -150,8 +150,7 @@ export function StorybookHome({reward,userId,world="soft",rows=[],viewDone={},pe
   const quilt=room?quilts(room.stats.dates,room.saved):null;
   const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
   const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
-  // On Mondays the "A new week begins" card already sits above Today, so the
-  // weekly story waits in "Coming up" until that card is closed.
+  // The weekly story waits for the Monday dialog to close.
   const weekStoryOnToday=hasWeeklyStory && isWeeklyStoryDay(period?.date || "") && !weeklyKickoffShowing;
   const progress=total?Math.round(completed/total*100):0;
   const habitCount=rows.filter(row=>row && row.key && row.label && !row.isBonus && !row.sourceTask?.archived_at && habitTypeForRow(row)!=="regular").length;

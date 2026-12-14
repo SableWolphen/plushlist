@@ -78,6 +78,30 @@ export function fixtures(prefs) {
   };
 }
 
+// These walks exercise the pages after the weekly greeting. The fixed-clock
+// popup and PlushWorld tours exercise the actual first open and dismissal.
+export async function returningSession(context) {
+  await context.addInitScript(([key,value])=>{
+    localStorage.setItem(key,value);
+    const now=new Date();
+    const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
+    localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
+  },[STORAGE_KEY,JSON.stringify(session())]);
+}
+
+export async function verifyTabBar(tab, count) {
+  const bar=tab.locator(".pl-app-bottom-nav");
+  const layout=await bar.evaluate(nav=>{
+    const bounds=nav.getBoundingClientRect();
+    const boxes=Array.from(nav.querySelectorAll("button"),el=>el.getBoundingClientRect());
+    const widths=boxes.map(box=>box.width);
+    return {count:boxes.length, left:boxes[0].left-bounds.left, right:bounds.right-boxes.at(-1).right,
+      narrowest:Math.min(...widths), spread:Math.max(...widths)-Math.min(...widths)};
+  });
+  if(layout.count!==count || Math.abs(layout.left-layout.right)>1 || layout.right>14 || layout.narrowest<44 || layout.spread>1)
+    throw Error("Uneven or missing bottom tabs "+JSON.stringify(layout));
+}
+
 export function session() {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24;
   const user = { id: USER_ID, aud: "authenticated", role: "authenticated", email: "tour@example.invalid", app_metadata: { provider: "email" }, user_metadata: {}, created_at: `${localDate(-40)}T12:00:00Z` };
@@ -147,7 +171,7 @@ async function main() {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {
       const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block" });
-      await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+      await returningSession(context);
       await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
       await keepRealtimeLocal(context);
       const tab = await context.newPage();
@@ -171,6 +195,7 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
+        await verifyTabBar(tab, 4);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "room") {
           const room = tab.getByRole("region", {name:"My plush room"});
