@@ -1,5 +1,6 @@
 import { RoomContext } from "./room-context.jsx";
 import { CozyComfortContext } from "./cozy-space.jsx";
+import { DressedPlush } from "./textiles.jsx";
 import LivingPlush from "./living-plush.jsx";
 
 export function chime(){
@@ -21,7 +22,7 @@ export function chime(){
   }catch{}
 }
 export function TodayFriend({complete,outfit}){
-  const {saved,quiet,canChime}=React.useContext(RoomContext)||{};
+  const {saved={},today,quiet,canChime}=React.useContext(RoomContext)||{};
   const [win,setWin]=React.useState(0);
   React.useEffect(()=>{
     if(!window.addEventListener)return;
@@ -36,7 +37,7 @@ export function TodayFriend({complete,outfit}){
     window.addEventListener("plushlife:task-completion-feedback",cheer);
     return ()=>{clearTimeout(timer);window.removeEventListener("plushlife:task-completion-feedback",cheer)};
   },[saved?.sound,canChime]);
-  return <><LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit}/>
+  return <><DressedPlush saved={saved} bedtime={!!today&&saved.tuckedDate===today}><LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit}/></DressedPlush>
     {!!win&&!quiet&&<span className="tr-spark" aria-hidden="true">✦　✧　✦</span>}</>;
 }
 // What the plush says right after you tick a step, in its chosen voice,
@@ -78,7 +79,7 @@ export function GreetingLine({rest}){
   const hour=new Date().getHours();
   const line=rest?"We can just rest together.":saved.birthday===today.slice(5)?"Happy birthday! A hug is waiting in your room.":
     !saved.days[today]&&past&&!repeat?"Welcome back. Pick any tiny step.":
-    hour>=20?"Ready to tuck me in?":repeat&&prior?.steps&&!saved.days[today]?"Yesterday we took "+prior.steps+(prior.steps===1?" step.":" steps.")+" One more?":
+    saved.tuckedDate===today?"All tucked in for today.":hour>=20?"Ready to tuck me in?":typeof saved.favorite==="string"&&saved.favorite&&hour>=12&&hour<18?saved.favorite+" together?":repeat&&prior?.steps&&!saved.days[today]?"Yesterday we took "+prior.steps+(prior.steps===1?" step.":" steps.")+" One more?":
     ({Playful:"Race you to our first little win!",Nurturing:"Let's take one little step together.",Encouraging:"Look how far we've come.",Sleepy:"One little stretch?",Silly:"I saved you a seat on my pillow.",Structured:"Pick a step, then take a break."})[saved.voice]||"One thing at a time, together.";
   return <>{name} · {cheer||line}</>;
 }

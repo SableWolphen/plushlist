@@ -83,6 +83,16 @@ for(const [world,atmosphere] of scenes){
 }
 console.log("Teddy Storybook Home and startup-recovery regressions passed.");
 
+window.PlushLifeThemeCopy.worlds.soft = {asset:"soft"};
+for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
+  const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
+  const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
+  assert.ok(full.includes(count+" of "+count+" done"));
+  assert.ok(full.includes("Day complete") && full.includes("Show all 16 tasks"));
+  assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,count);
+  assert.ok(!full.includes("Try 2 minutes"));
+  assert.ok(home({}).includes("Try 2 minutes"),"undo restores a start, with no phantom completion");
+}
 const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.length, 720, true);
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
 assert(expanded.slice(-2).every(row=>row.done),'Completed tasks stay visible at the end of the expanded list');

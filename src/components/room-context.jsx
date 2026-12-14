@@ -1,7 +1,9 @@
+import { roomLoad, roomPurchase, recordFocus } from "../plushworld.mjs";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { isQuietMinute } from "../daily-return.mjs";
 import { earn, score } from "../room-model.mjs";
-export const RoomContext = React.createContext(null);
+import { RoomContext } from "./companion-contexts.js";
+export { RoomContext };
 const Room = React.lazy(()=>import("./plush-room.jsx"));
 export function RoomPanel(){
   const room=React.useContext(RoomContext);
@@ -9,15 +11,17 @@ export function RoomPanel(){
 }
 export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
-  const [failed,setFailed]=React.useState(false);
+  const [initial]=React.useState(()=>roomLoad({getItem:k=>localStorage.getItem(k)},key));
+  const [failed,setFailed]=React.useState(!!initial.blocked);
+  const togetherRequest=React.useRef(false);
+  function visitTogether(){
+    togetherRequest.current=true;
+    go("guardian");
+  }
   const [tab,setTab]=React.useState("Room");
-  const [saved,setSaved]=React.useState(()=>{
-    try {
-      const data=JSON.parse(key && localStorage.getItem(key));
-      if(data?.days && typeof data.days==="object" && data.layout && typeof data.layout==="object" && Array.isArray(data.owned))return data;
-    }catch{}
-    return {days:{},owned:[],layout:{}};
-  });
+  const [saved,setSaved]=React.useState(initial.value);
+  const persisted=React.useRef(initial.raw??null);
+  const [conflict,setConflict]=React.useState(false);
   React.useEffect(()=>{
     const root=document.documentElement;
     if(saved.haptics===false)root.dataset.taskVibration="off";
@@ -36,7 +40,15 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
       setSaved(old=>({...old,days:earn(old.days,today,history,checks,reflections,done,checked,care)}));
       return;
     }
-    try{if(!key)throw Error();localStorage.setItem(key,JSON.stringify(saved));setFailed(false)}catch{setFailed(true)}
+    if (initial.blocked || conflict) return;
+    try {
+      const current=localStorage.getItem(key);
+      if(current!==persisted.current){setConflict(true);setFailed(true);return;}
+      const next=JSON.stringify(saved);
+      if(next!==current) localStorage.setItem(key,next);
+      persisted.current=next;
+      setFailed(false);
+    }catch{setFailed(true)}
   },[key,saved,days]);
   function update(change){setSaved(old=>({...old,...(typeof change==="function"?change(old):change)}))}
   function open(name="Room"){setTab(name);go("plush")}
@@ -44,12 +56,15 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
     update(old=>({days:{...old.days,[today]:{...old.days[today],calm:1}}}));
   }
   function buy(id,cost){
-    setSaved(old=>{
-      if(old.owned.includes(id)||stats.earned-(old.spent||0)<cost)return old;
-      return {...old,owned:[...old.owned,id],spent:(old.spent||0)+cost,goal:old.goal===id?null:old.goal};
-    });
+    if(!failed)setSaved(old=>roomPurchase(old,stats.earned,id,cost));
   }
-  return <RoomContext.Provider value={{saved,stats,balance,update,buy,failed,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
+  function finishFocus(seconds,id){
+    update(old=>recordFocus(old,today,seconds,id));
+  }
+  function rest(){
+    update(old=>({days:{...old.days,[today]:{...old.days[today],rest:1}}}));
+  }
+  return <RoomContext.Provider value={{saved,stats,balance,togetherRequest,visitTogether,update,buy,failed,conflict,finishFocus,rest,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
 }
 export function RoomLink({open}){
   const room=React.useContext(RoomContext);

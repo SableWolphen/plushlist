@@ -1,3 +1,4 @@
+import { RoomContext, HabitStudioContext } from "./companion-contexts.js";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { ThemeScene } from "./theme-world.jsx";
 // A gentle "do it with me" timer.
@@ -38,14 +39,13 @@ function formatClock(totalSeconds) {
   return `${m}:${String(rest).padStart(2, "0")}`;
 }
 
-// The timer dialog is opened by dispatching this event (home header button,
-// Shape-my-day card, …). Keeping the trigger as an event means the floating
-// button never has to overlap page content.
-export function startFocusTimer(detail = {}) {
-  window.dispatchEvent(new CustomEvent("plushlife:start-focus-timer", {detail}));
-}
+export {startFocusTimer} from "../focus-event.js";
 
 export function FocusTimer({ userId } = {}) {
+  const room=React.useContext(RoomContext);
+  const studio=React.useContext(HabitStudioContext);
+  const finishedId=React.useRef(null);
+  const [error,setError]=React.useState(false);
   const focusKey = companionAccountKey("focus-resume:v1", userId);
   const [task, setTask] = React.useState({});
   const [sessionOwner, setSessionOwner] = React.useState(null);
@@ -69,12 +69,14 @@ export function FocusTimer({ userId } = {}) {
     const onStart = event => {
       clearTimer();
       setSessionOwner(userId || null);
+      setError(false);
+      const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
       if(event.detail?.resume && focusKey){
-        try {const saved=JSON.parse(localStorage.getItem(focusKey)||'null');if(saved&&saved.remaining>0&&TIMER_DURATIONS.includes(saved.minutes)){setDurationMin(saved.minutes);setTask(saved.task||{});setRemaining(Math.min(saved.remaining,saved.minutes*60));setRunning(false);setFinished(false);setOpen(true);return;}}catch(_){}
+        try {const saved=JSON.parse(localStorage.getItem(focusKey)||'null');if(saved&&saved.remaining>0&&TIMER_DURATIONS.includes(saved.minutes)){setDurationMin(saved.minutes);setTask({...saved.task,id:saved.task?.id||id});setRemaining(Math.min(saved.remaining,saved.minutes*60));setRunning(false);setFinished(false);setOpen(true);return;}}catch(_){}
       }
       const minutes = TIMER_DURATIONS.includes(event.detail?.minutes) ? event.detail.minutes : durationMin;
       setDurationMin(minutes);
-      setTask({label:event.detail?.taskLabel || "",step:event.detail?.step || ""});
+      setTask({id,key:event.detail?.taskKey,date:event.detail?.date,label:event.detail?.taskLabel || "",step:event.detail?.step || ""});
       setFinished(false);
       setRunning(false);
       setRemaining(minutes * 60);
@@ -89,8 +91,15 @@ export function FocusTimer({ userId } = {}) {
 
   React.useEffect(() => () => clearTimer(), []);
   React.useEffect(()=>{clearTimer();setOpen(false);setRunning(false);setTask({});setSessionOwner(null);},[focusKey]);
-  React.useEffect(()=>{if(!focusKey||!open||sessionOwner!==userId)return;try{if(finished)localStorage.removeItem(focusKey);else localStorage.setItem(focusKey,JSON.stringify({task,minutes:durationMin,remaining,updatedAt:Date.now()}));}catch(_){}},[focusKey,open,task,durationMin,remaining,finished,sessionOwner,userId]);
+  React.useEffect(()=>{if(!focusKey||!open||sessionOwner!==userId)return;try{if(finished)localStorage.removeItem(focusKey);else localStorage.setItem(focusKey,JSON.stringify({task,minutes:durationMin,remaining,updatedAt:Date.now()}));setError(false);}catch(_){setError(true);}},[focusKey,open,task,durationMin,remaining,finished,sessionOwner,userId]);
 
+  React.useEffect(()=>{
+    if(!open || !finished || !room || sessionOwner!==userId || !task.id || finishedId.current===task.id)return;
+    finishedId.current=task.id;
+    room.finishFocus(durationMin*60-remaining,task.id);
+  },[room,finished,task.id,sessionOwner,userId,open,durationMin,remaining]);
+  const canTick=task.key && task.date===studio?.date && studio?.editableDay &&
+    !studio.done?.[task.key] && studio.rows.some(r=>r.key===task.key && !r.sourceTask?.archived_at);
   const start = () => {
     clearTimer();
     setFinished(false);
@@ -148,11 +157,12 @@ export function FocusTimer({ userId } = {}) {
 
   return (
     <>
-      {open && (
+      {open && sessionOwner===(userId||null) && (
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Gentle timer" style={{ position: "fixed", inset: 0, zIndex: 200, display: "grid", placeItems: "center", padding: 20, boxSizing: "border-box", background: "rgba(43,29,52,.5)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}>
           <div style={{ position: "relative", width: "min(400px, 100%)", boxSizing: "border-box", maxHeight: "calc(100dvh - 40px)", overflowY: "auto", borderRadius: 24, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", boxShadow: "0 24px 70px rgba(42,26,52,.35)", padding: 24, textAlign: "center", color: "var(--pl-theme-ink,#5B4B6B)" }}>
             <button type="button" aria-label="Close timer" onClick={close} style={{ position: "absolute", top: 10, right: 10, width: 48, height: 48, borderRadius: 999, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontSize: 20, fontWeight: 900, cursor: "pointer" }}>×</button>
             <div style={{display:"flex",justifyContent:"center"}}><ThemeScene focus decorative mood={finished ? "happy" : "neutral"} /></div>
+            {error&&<p role="alert">Timer progress could not be saved on this device.</p>}
             {task.label&&<p style={{fontWeight:800,overflowWrap:"anywhere"}}>{task.label}</p>}
             {task.step&&<p>{task.step}</p>}
             <label style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,minHeight:44}}><input type="checkbox" checked={sound} onChange={event=>setSound(event.target.checked)}/>A soft chime when I finish</label>
@@ -168,7 +178,10 @@ export function FocusTimer({ userId } = {}) {
                     ? "No rush — the timer is just keeping you company. Stopping early is always okay."
                     : "Pick a little pocket of time. The timer won\u2019t scold you; it\u2019s just here to sit with you while you start."}
                 </p>
-                {!running && (
+                <div className="pw-sprout" aria-label="Growing a tree with your focus time">
+                  {["🌰","🌱","🌿","🌳"].map((leaf,i)=><span key={leaf} data-grown={progress>=i/4}>{leaf}</span>)}
+                </div>
+                {!running && remaining===durationMin*60 && (
                   <div style={{ display: "flex", gap: 7, justifyContent: "center", marginTop: 14, flexWrap: "wrap" }}>
                     {TIMER_DURATIONS.map((mins) => (
                       <button
@@ -185,9 +198,9 @@ export function FocusTimer({ userId } = {}) {
                 )}
                 <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
                   {!running
-                    ? <button type="button" onClick={start} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Start softly ⏱</button>
+                    ? <button type="button" onClick={start} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>{remaining===durationMin*60?"Start softly ⏱":"Resume"}</button>
                     : <button type="button" onClick={() => stop(true)} style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>I&rsquo;m done ✓</button>}
-                  <button type="button" onClick={close} style={{ minHeight: 48, padding: "0 18px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{running ? "Stop" : "Close"}</button>
+                  <button type="button" onClick={()=>running?stop(false):close()} style={{ minHeight: 48, padding: "0 18px", borderRadius: 14, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{running ? "Pause" : "Close"}</button>
                 </div>
               </>
             ) : (
@@ -195,6 +208,11 @@ export function FocusTimer({ userId } = {}) {
                 <div style={{ fontSize: 44 }} aria-hidden="true">🌷</div>
                 <div style={{ marginTop: 8, fontSize: 19, fontWeight: 950, color: "var(--pl-theme-ink,#3E2458)" }}>Done for now</div>
                 <p style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--pl-theme-muted,#7B6888)" }}>You showed up — that&rsquo;s what counts. The rest of the day can wait.</p>
+                {room && <p className="pw-status">{room.failed?"Your forest could not save on this device.":durationMin*60>remaining?formatClock(durationMin*60-remaining)+" added to Focus Forest.": "Your forest is ready for another day."}</p>}
+                {canTick && <div className="pw-row">
+                  <button type="button" onClick={()=>{studio.onToggle(task.key,task.date);close();}}>Mark task done</button>
+                  <button type="button" onClick={close}>I made a start</button>
+                </div>}
                 <button type="button" onClick={close} autoFocus style={{ marginTop: 16, width: "100%", minHeight: 48, borderRadius: 14, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Back to my day 💜</button>
               </>
             )}

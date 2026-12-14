@@ -41,7 +41,7 @@ const client={
   },
   rpc(name,args){rpcCalls.push({name,args});return Promise.resolve({data:{},error:null});}
 };
-const cozyLink={id:'link-1',active:true,accepted_at:'yes',can_use_together:true,label:'Guardian'};
+const cozyLink={id:'link-1',owner_user_id:'cozy-id',active:true,accepted_at:'yes',can_use_together:true,label:'Guardian'};
 const base={
   client,
   user:{id:'cozy-id'},
@@ -67,8 +67,36 @@ const base={
   assert.equal(writes.at(-1).payload.created_by_role,'cozy');
   assert.equal(writes.at(-1).payload.body,'Movie night at 8');
 
-  const guardianLink={id:'link-1',active:true,accepted_at:'yes',can_use_together:true,owner_user_id:'cozy-id'};
-  const guardianProps={...base,user:{id:'guardian-id'},supportOwnerId:'cozy-id',isSupportAdult:true,activeSupportLink:guardianLink,ownedSupportLinks:[],selectedSupportName:'Sam'};
+  const two={...base,ownedSupportLinks:[cozyLink,{...cozyLink,id:'link-2',label:'Casey'}]};
+  await act(async()=>{tree.update(React.createElement(TogetherCorner,two))});
+  const click=async name=>act(async()=>tree.root.findAllByType('button').find(b=>b.children.join('').includes(name)).props.onClick());
+  await click('+ Add');
+  await click('Garden quest');
+  assert.match(tree.root.findByType('textarea').props.value,/Garden quest/);
+  await act(async()=>tree.root.findAllByType('select')[0].props.onChange({target:{value:'link-2'}}));
+  assert.equal(tree.root.findAllByType('textarea').length,0);
+  await click('+ Add');
+  assert.equal(tree.root.findByType('textarea').props.value,'','no previous recipient draft');
+  await act(async()=>tree.root.findByType('input').props.onChange({target:{value:'2026-12-01T12:30'}}));
+  await click('Rest well');
+  assert.equal(writes.length,1,'a template never sends');
+  await click('Add to corner');
+  assert.equal(writes.at(-1).payload.caregiver_link_id,'link-2');
+  assert.equal(writes.at(-1).payload.scheduled_for,null);
+  assert.equal(writes.at(-1).payload.recurrence,null);
+  let resolveOld;
+  const slow={...base,client:{from(){const q={select(){return q},eq(){return q},order(){return q},limit(){return new Promise(r=>{resolveOld=r})}};return q}}};
+  await act(async()=>tree.update(React.createElement(TogetherCorner,slow)));
+  await act(async()=>tree.update(React.createElement(TogetherCorner,{...base,ownedSupportLinks:[two.ownedSupportLinks[1]]})));
+  await act(async()=>resolveOld({data:[{id:'stale',owner_user_id:'cozy-id',caregiver_link_id:'link-1',body:'private old message'}]}));
+  assert.doesNotMatch(JSON.stringify(tree.toJSON()),/private old message/);
+  for(const change of [{active:false},{accepted_at:null},{owner_user_id:'different-id'}]){
+    await act(async()=>tree.update(React.createElement(TogetherCorner,{...base,ownedSupportLinks:[{...cozyLink,...change}]})));
+    assert.equal(tree.toJSON(),null,'inactive, pending or wrong owner');
+  }
+
+  const guardianLink={id:'link-1',caregiver_email:'guardian@example.com',active:true,accepted_at:'yes',can_use_together:true,owner_user_id:'cozy-id'};
+  const guardianProps={...base,user:{id:'guardian-id',email:'guardian@example.com'},supportOwnerId:'cozy-id',isSupportAdult:true,activeSupportLink:guardianLink,ownedSupportLinks:[],selectedSupportName:'Sam'};
   await act(async()=>{tree.update(React.createElement(TogetherCorner,guardianProps));await new Promise(r=>setImmediate(r));});
   assert.ok(tree.root.findAllByType('button').some(b=>b.children.join('')==='+ Add'),'Guardian with Together permission can add');
 

@@ -13,9 +13,11 @@ function habitTypeOf(task = {}) {
 }
 export function defaultGoal(task = {}) {
   const reduce = habitTypeOf(task || {}) === 'reduce';
-  return {minimum:reduce?2:1,stretch:reduce?1:5,unit:'times',direction:reduce?'at_most':'at_least',cue:'',afterTask:'',reason:''};
+  return {minimum:reduce?2:1,stretch:reduce?1:5,unit:'times',direction:reduce?'at_most':'at_least',cue:'',afterTask:'',reason:'',replacement:'',weeklyTarget:0};
 }
 export function validateGoal(goal, taskKey, goals = {}) {
+  const weekly=Number(goal.weeklyTarget||0);
+  if(!Number.isInteger(weekly)||weekly<0||weekly>7)return "Choose up to seven days.";
   const min=Number(goal.minimum), stretch=Number(goal.stretch);
   if(!Number.isFinite(min)||!Number.isFinite(stretch)||min<0||stretch<0||min>100000||stretch>100000)return 'Use goal amounts between 0 and 100,000.';
   if(goal.direction==='at_most'?stretch>min:stretch<min)return goal.direction==='at_most'?'A stretch limit should be no higher than your achievable limit.':'A stretch goal should be at least your minimum goal.';
@@ -32,7 +34,7 @@ export function goalResult(goal, amount) {
 }
 export function normalizeStudio(value = {}) {
   const source=value&&typeof value==='object'?value:{};
-  const goals=Object.fromEntries(Object.entries(source.goals || {}).slice(0,250).filter(([key,g])=>key&&g&&typeof g==='object').map(([key,g])=>[key.slice(0,100),{minimum:Math.max(0,Math.min(100000,Number(g.minimum)||0)),stretch:Math.max(0,Math.min(100000,Number(g.stretch)||0)),unit:text(g.unit,30)||'times',direction:g.direction==='at_most'?'at_most':'at_least',cue:text(g.cue),afterTask:text(g.afterTask,100),reason:text(g.reason),created:text(g.created,10)}]));
+  const goals=Object.fromEntries(Object.entries(source.goals || {}).slice(0,250).filter(([key,g])=>key&&g&&typeof g==='object').map(([key,g])=>[key.slice(0,100),{minimum:Math.max(0,Math.min(100000,Number(g.minimum)||0)),stretch:Math.max(0,Math.min(100000,Number(g.stretch)||0)),unit:text(g.unit,30)||'times',direction:g.direction==='at_most'?'at_most':'at_least',cue:text(g.cue),afterTask:text(g.afterTask,100),reason:text(g.reason),replacement:text(g.replacement,120),weeklyTarget:Number.isInteger(Number(g.weeklyTarget))&&g.weeklyTarget>=1&&g.weeklyTarget<=7?Number(g.weeklyTarget):0,created:text(g.created,10)}]));
   const logs=Object.fromEntries(Object.entries(source.logs || {}).filter(([date,items])=>datePattern.test(date)&&items&&typeof items==='object').sort(([a],[b])=>b.localeCompare(a)).slice(0,180).map(([date,items])=>[date,Object.fromEntries(Object.entries(items).slice(0,250).filter(([,v])=>v&&typeof v==='object').map(([key,v])=>[key.slice(0,100),{amount:Number.isFinite(Number(v.amount))?Math.max(0,Math.min(100000,Number(v.amount))):0,minimum:v.minimum===true,stretch:v.stretch===true,unit:text(v.unit,30),note:['timing','too_big','forgot','okay'].includes(v.note)?v.note:'',at:text(v.at,40)}]))]));
   const experiments=(Array.isArray(source.experiments)?source.experiments:[]).filter(e=>e&&datePattern.test(e.start)&&datePattern.test(e.end)).slice(0,60).map(e=>({id:text(e.id,100),taskKey:text(e.taskKey,100),change:text(e.change),start:e.start,end:e.end,status:['active','kept','stopped'].includes(e.status)?e.status:'active'}));
   return {version:1,goals,logs,experiments,reviews:Object.fromEntries(Object.entries(source.reviews || {}).slice(-60).filter(([key,v])=>datePattern.test(key)&&typeof v==='string').map(([key,v])=>[key,text(v,500)])),routine:(Array.isArray(source.routine)?source.routine:[]).filter(k=>typeof k==='string').slice(0,8)};
@@ -42,7 +44,16 @@ export function readStudio(storage, key) {
 }
 export function writeStudio(storage,key,value) {
   const clean=normalizeStudio(value);
-  try{if(!storage)return null;storage.setItem(key,JSON.stringify(clean));return clean;}catch(_){return null;}
+  try{
+    if(!storage)return null;
+    const raw=storage.getItem(key);
+    if(raw!=null){
+      const prior=JSON.parse(raw);
+      if(!prior||typeof prior!=="object"||Array.isArray(prior)||(prior.version!=null&&prior.version!==1))return null;
+    }
+    storage.setItem(key,JSON.stringify(clean));
+    return clean;
+  }catch(_){return null;}
 }
 export function habitObservations(task, state, history, from, to, scheduled) {
   const map=new Map(history.filter(h=>datePattern.test(h.progress_date)).map(h=>[h.progress_date,new Set(h.completed_keys || [])]));
@@ -76,4 +87,26 @@ export function returnMilestones(history) {
   const dates=[...new Set(history.filter(h=>h.completed_keys?.length).map(h=>h.progress_date))].sort();
   let returns=0;for(let i=1;i<dates.length;i++)if(shiftDate(dates[i-1],1)<dates[i])returns++;
   return {careDays:dates.length,returns,next:[1,3,7,14,30,60,100,365].find(n=>n>dates.length)||null};
+}
+
+// Count each local date once, whether checked off, logged at minimum or both.
+export function habitPattern(key,state,history,date) {
+  const from=shiftDate(date,-6), earliest=shiftDate(date,-27);
+  const days=new Set((history||[]).filter(row=>row.progress_date>=from&&row.progress_date<=date&&
+    row.completed_keys?.includes(key)).map(row=>row.progress_date));
+  const hours=[0,0,0,0];
+  let large=0;
+  for(const [day,logs] of Object.entries(state.logs)) {
+    const log=logs[key];
+    if(day>date||day<earliest||!log)continue;
+    if(day>=from && log.note==="too_big")large++;
+    if(!log.minimum)continue;
+    if(day>=from)days.add(day);
+    const hour=new Date(log.at).getHours();
+    if(Number.isFinite(hour))hours[hour<6?0:hour<12?1:hour<18?2:3]++;
+  }
+  const best=Math.max(...hours);
+  const period=best>=3 && best*2>hours.reduce((sum,n)=>sum+n,0)
+    ? ["early morning","morning","afternoon","evening"][hours.indexOf(best)] : null;
+  return {days:days.size,period,matching:best,smaller:large>=2};
 }

@@ -1,3 +1,4 @@
+import { RoomContext } from "./companion-contexts.js";
 import { GuardianSpaceHeader } from "./guardian-space-header.jsx";
 import { CozySharing, SharedCozyCard } from "./cozy-space.jsx";
 import { CozyRewardWishlist } from "./cozy-reward-wishlist.jsx";
@@ -26,6 +27,7 @@ const REQUEST_TYPES = [["encouragement","Encourage me"],["company","Stay with me
 
 export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwnGuardian, supportViewMode, setSupportViewMode, isSupportAdult, selectedSupportName, guardianSupportRequests, supportOwnerId, updateGuardianSupportRequest, pendingSupportInvites, supportPeople, acceptSupportInvitation, declineSupportInvitation, canUseCaretakerDashboard, invitedSupportLinks, loadSupportOwner, loadSupportData, user, supportAchievements, period, ownerIsRestingToday, restDatesSet, todayRequiredDone, supportProgress, activeSupportLink, canViewSupportProgress, canViewSupportTasks, canViewSupportSchedule, canViewSupportMood, supportTrackerTasks = [], supportSchedules = [], supportScheduleExceptions = [], supportMoodSummary, supportProgressView, setSupportProgressView, supportTodayDayLabel, supportProgressReady = true, supportProgressLoading = false, supportDailyEssentialCount, supportScheduledTodayCount, displayedSupportPercent, displayedSupportCompleted, displayedSupportPossible, supportDailyEssentialCompleted, supportDailyEssentialKeys, supportScheduledTodayCompleted, supportScheduledTodayKeys, canSendSupportNotes, newNote, setNewNote, addSupportNote, suggestComfortTool, canAddSupportRewards, rewardTitle, setRewardTitle, rewardDetails, setRewardDetails, rewardTarget, setRewardTarget, rewardTargetPeriod, setRewardTargetPeriod, rewardApprovalRequired, setRewardApprovalRequired, addSupportReward, suggestedTask, setSuggestedTask, suggestedTaskDay, setSuggestedTaskDay, submitTaskSuggestion, inviteEmail, setInviteEmail, inviteSupportAdult, GUARDIAN_ROLE_PRESETS, guardianRolePreset, setGuardianRolePreset, ownedSupportLinks, supportRelationships, setSupportAdultActive, removeSupportAdult, updateCaretakerPermission, updateCareAgreement, supportRequestGuardian, setSupportRequestGuardian, supportRequestType, setSupportRequestType, supportRequestText, setSupportRequestText, sendGuardianSupportRequest, taskSuggestions, suggestionSectionsById, setSuggestionSectionsById, taskSectionsForDay, decideTaskSuggestion, supportMessage, supportRewards, supportWeeklyPercent, supportPercent, updateRewardStatus, supportNotes, setComfortToolOpen, deleteSupportNote, onOpenSettings, guardianLinksReady = false, onRetryGuardian, onOpenTasks }) {
   const [checkInDelay, setCheckInDelay] = React.useState("0");
+  const room=React.useContext(RoomContext);
   const [chosenGuardianArea, setGuardianArea] = React.useState(null);
   const guardianArea = chosenGuardianArea || (pendingSupportInvites.length > 0 ? "support" : "home");
   React.useEffect(() => { setGuardianArea(null); setCheckInDelay("0"); setSupportAction("note"); }, [user?.id, supportViewMode]);
@@ -46,6 +48,12 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
   };
   const sendBusy = (id) => busySends.includes(id);
   const mode = guardianMode(ownedSupportLinks, user?.id, guardianLinksReady ? user?.id : null);
+  React.useEffect(()=>{
+    if (!open || !room?.togetherRequest?.current || room.userId!==user?.id || !guardianLinksReady) return;
+    room.togetherRequest.current=false;
+    if ((supportViewMode==="mine" && mode==="person") ||
+        (supportViewMode==="caretaker" && activeSupportLink?.active && activeSupportLink.accepted_at)) setGuardianArea("together");
+  },[open,guardianLinksReady,room?.togetherRequest,mode,supportViewMode,user?.id,activeSupportLink?.id]);
   const activePeople = (ownedSupportLinks || []).filter(link => link.active && !!link.accepted_at);
   const guardianDisplayName = mode === "person"
     ? guardianPersonName(activePeople[0]) + (activePeople.length > 1 ? ` +${activePeople.length - 1}` : "")
@@ -230,7 +238,8 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
               <SharedCozyCard client={client} ownerId={supportOwnerId} userId={user?.id} />
             </>}
           </section>}
-          {guardianArea === "together" && <React.Suspense fallback={<div role="status" style={{padding:14,color:"var(--pl-theme-muted)"}}>Opening Together…</div>}><LazyTogetherCorner
+          {guardianArea === "together" && !isSupportAdult && mode==="choose" && <button type="button" className="pl-calm-primary" onClick={()=>setGuardianArea("home")}>Invite a Guardian</button>}
+          {guardianArea === "together" && guardianLinksReady && <React.Suspense fallback={<div role="status" style={{padding:14,color:"var(--pl-theme-muted)"}}>Opening Together…</div>}><LazyTogetherCorner
             client={client}
             user={user}
             supportOwnerId={supportOwnerId}
