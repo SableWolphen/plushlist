@@ -17,6 +17,7 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 
 ## 4. Today
 - [x] Count Tiny as one step and Soft as two at most. Show full progress on Full and no obligations on Rest. Allow expanding and undoing without changing stored history.
+- [x] Keep Monday’s invitation folded on Today. Open a private intention in Progress with the current text, and preserve edits if the save needs a retry.
 - [x] Put a two-minute start beside the next step, retain a partial start and keep task completion explicit.
 
 ## 5. Mental wellness
@@ -45,6 +46,7 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 - [x] [PR #485](https://github.com/SableWolphen/plushlist/pull/485) passed [app and Guardian database tests](https://github.com/SableWolphen/plushlist/actions/runs/49203986537), [CodeQL and Android emulators](https://github.com/SableWolphen/plushlist/actions/runs/49203986589) and [phone checks](https://github.com/SableWolphen/plushlist/actions/runs/49203986640) on revision `e371546`.
 - [x] Verify [website deployment](https://github.com/SableWolphen/plushlist/actions/runs/49205531081) and [main screen tour](https://github.com/SableWolphen/plushlist/actions/runs/49205531155) for `a0c31e2`. All 36 themed screens, seven pop-up scenarios and 141 button checks passed. The dark-mode audit flagged a light-colored breathing icon.
 - [x] Verify [Android production upload](https://github.com/SableWolphen/plushlist/actions/runs/49205531117/job/151376433926) for `a0c31e2`. The Play check returned version 2242 (1.0.2242), in progress on the production track with a configured 20% rollout.
+- [x] [Follow-up #487](https://github.com/SableWolphen/plushlist/pull/487) covers workshop contrast, private narration, compact Monday check-ins and a visible weekly editor. The pull request carries the follow-up release evidence.
 - [ ] Verify full rollout separately after the observation period. Check real-device behavior and live permission enforcement with test accounts.
 - [x] Leave pricing and paid entitlements unchanged. Live transaction testing belongs to a separate billing launch.
 

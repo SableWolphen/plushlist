@@ -266,5 +266,20 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-note input{min-height:44px;border-radius:12px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);padding:0 10px;font:16px Nunito,system-ui,sans-serif}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl3-ask-actions{display:flex;gap:8px;flex-wrap:wrap}
 
-/* The message under the weekly heading was painted translucent white in every theme. */
-#main-content.pl-calm-shell .pl-calm-inline-page #weekly-kickoff-title+div{padding:14px 18px!important;background:var(--pl-theme-surface-2)!important;border-color:var(--pl-theme-line)!important}
+/* Apply the label and navigation surface palette in the same frame. */
+#main-content.pl-calm-shell .pl-app-bottom-nav :is(.pl-app-nav-btn, .pl-app-nav-btn span){transition-property:transform!important}
+
+/* A private, optional invitation. The close control stays outside the disclosure. */
+.pl-week-invite{padding:12px 16px;display:flow-root}
+.pl-week-invite>button{margin:0 0 0 8px!important}
+.pl-week-invite summary{cursor:pointer;font-size:16px;font-weight:850;min-height:44px;padding-block:10px;overflow-wrap:anywhere}
+.pl-week-invite .pl-week-note{clear:both;padding:14px 16px;background:var(--pl-theme-surface-2);border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pl-week-invite details button{padding:9px 12px;border:1px solid var(--pl-theme-line);border-radius:16px;font-size:15px;font-weight:800;cursor:pointer}
+.pl-week-invite details>button{width:100%;margin-top:10px}
+.pl-week-feelings{display:flex;gap:8px;flex-wrap:wrap}
+.pl-week-feelings button{flex:1 0 auto}
+.pl-week-editor{display:grid;gap:10px;border-radius:18px;padding:16px;margin-block:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:850}
+.pl-week-editor textarea{width:100%;box-sizing:border-box;min-height:96px;padding:12px;border-radius:14px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface-2);color:var(--pl-theme-ink);font-size:16px;resize:vertical}
+.pl-week-editor>div{display:flex;gap:8px;flex-wrap:wrap}
+.pl-week-editor button{min-height:44px;padding:10px 15px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800}
+.pl-week-editor button:first-child{background:var(--pl-theme-accent);color:var(--pl-theme-on-accent)}

@@ -76,6 +76,7 @@ try {
       await click(/Explore PlushWorld/);
       await heading("PlushWorld");
       await tab.locator(".pw-map").waitFor();
+      assert.equal(await tab.locator("#weekly-kickoff-title").count(),0);
       await shot("map");
       const back=async()=>{await click("‹ Map");await heading("PlushWorld");};
       for(const place of trails){
@@ -196,4 +197,74 @@ try {
       throw error;
     }finally{await context.close();}
   }
+  // A private note may be quite long. It only appears on request, never on a
+  // Guardian or Care screen. The editor has to be usable with Progress folded.
+  const context=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"America/Chicago"});
+  const data=fixtures({reduced_motion:true});
+  data.caregiver_links=[{id:"week-link",owner_user_id:USER_ID,caregiver_email:"friend@example.invalid",
+    label:"Friend",active:true,accepted_at:"2026-07-01",can_use_together:true}];
+  const previous="My private plan for last week", current="Pack a sketchbook";
+  data.weekly_intentions=[
+    {user_id:USER_ID,week_start:"2026-12-07",body:previous},
+    {user_id:USER_ID,week_start:"2026-12-14",body:current}
+  ];
+  await context.clock.install({time:new Date("2026-12-14T10:00:00-06:00")});
+  await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
+  await keepRealtimeLocal(context);
+  let failSave=true;
+  const notes=[];
+  await context.route("https://"+SUPABASE_HOST+"/**",route=>{
+    const req=route.request();
+    if(req.url().includes("/rest/v1/weekly_intentions?")&&req.method()==="POST"){
+      notes.push(req.postDataJSON());
+      if(failSave)return route.fulfill({status:403,json:{message:"Offline fixture"}});
+    }
+    return answerSupabase(route,data);
+  });
+  const tab=await context.newPage();
+  tab.setDefaultTimeout(8000);
+  const errors=[];
+  tab.on("pageerror",e=>errors.push(e.message));
+  try{
+    await tab.goto(base+"?view=today");
+    const invite=tab.locator("#weekly-kickoff-title");
+    await invite.waitFor();
+    const note=tab.getByText(previous,{exact:true}).first();
+    assert.equal(await note.isVisible(),false);
+    await invite.click();
+    await note.waitFor();
+    await tab.getByRole("button",{name:"Care",exact:true}).first().click();
+    await invite.waitFor({state:"detached"});
+    await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
+    await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
+    assert.equal(await invite.count(),0);
+    assert.equal(await note.isVisible(),false);
+    await tab.getByRole("button",{name:"Today",exact:true}).first().click();
+    await invite.waitFor();
+    assert.equal(await note.isVisible(),false);
+    await invite.click();
+    await tab.getByRole("button",{name:"Edit my intention for the week"}).click();
+    const field=tab.getByRole("textbox",{name:"Weekly intention",exact:true});
+    await field.waitFor();
+    assert.equal(await field.inputValue(),current);
+    await tab.waitForFunction(()=>document.activeElement?.id==="weekly-intention-draft");
+    const next="Draw a little after lunch";
+    await field.fill(next);
+    const save=tab.getByRole("button",{name:"Save intention",exact:true});
+    await save.click();
+    await tab.locator(".pl-week-editor [role=status]").filter({hasText:/try again/i}).waitFor();
+    assert.equal(await field.inputValue(),next);
+    failSave=false;
+    await save.click();
+    await field.waitFor({state:"hidden"});
+    assert.equal(notes.length,2);
+    for(const item of notes){
+      assert.equal(item.body,next);assert.equal(item.user_id,USER_ID);assert.equal(item.week_start,"2026-12-14");
+    }
+    assert.deepEqual(errors,[]);
+    console.log("Monday privacy, direct editor, failed save and retry passed");
+  }catch(error){
+    await tab.screenshot({path:path.join(out,"week-failure.png")});
+    console.error(errors,(await tab.locator("body").innerText()).slice(0,550));throw error;
+  }finally{await context.close();}
 }finally{await browser.close();server.close();}

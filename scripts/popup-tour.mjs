@@ -338,9 +338,18 @@ async function main() {
   });
 
   await scenario("monday-morning", {
-    at: `${monday}T08:30:00-06:00`, data: fixtures(monday, { doneToday: 0 }),
-    play: async ({ watch, closeTop }) => {
+    at: `${monday}T08:30:00-06:00`, data: {
+      ...fixtures(monday, { doneToday: 0 }),
+      weekly_intentions: [{ user_id: USER_ID, week_start: dateKey(monday,-7), body: "A private Monday note" }],
+    },
+    play: async ({ tab, watch, closeTop }) => {
       await watch("open the app", 12000);
+      const invite = tab.locator("#weekly-kickoff-title");
+      await invite.waitFor({ timeout: 5000 });
+      if (await tab.getByText("A private Monday note").first().isVisible()) throw new Error("Private weekly text appeared before a tap");
+      await invite.click();
+      await tab.getByText("A private Monday note").first().waitFor({ timeout: 5000 });
+      await watch("read the previous intention", 900);
       for (let i = 1; i <= 3; i += 1) {
         if (!(await closeTop(`close pop-up ${i}`))) break;
         await watch(`after closing pop-up ${i}`, 9000);
