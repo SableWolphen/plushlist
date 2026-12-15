@@ -44,7 +44,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
       {!caretaker && connected === false && <section className="pl-design-card"><h2>Invite a Guardian</h2><p>A Guardian is someone you trust who can cheer you on. You don’t need one to use PlushLife.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("overview")}>Invite someone</button></section>}
       {caretaker && <CozyScene title="Here for each other." subtitle="Small steps and kind words."/>}
       {children}
-      {(caretaker || connected) && <section className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><h2>How it works</h2><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></section>}
+      {(caretaker || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How it works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
       {!caretaker && connected && quote && <section className="pl-design-card"><h2>Latest note from your Guardian</h2><blockquote>{quote}</blockquote></section>}
       {!caretaker && connected && <div className="pl-calm-hero-actions"><button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button></div>}
     </>}

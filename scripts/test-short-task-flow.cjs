@@ -16,10 +16,15 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
  for(const habit of [false,true]) {
   let tree,saved=[],more=[];act(()=>{tree=create(React.createElement(QuickCapture,{habit,onQuickAdd:async(...a)=>{saved.push(a);return true;},onMoreOptions:(...a)=>more.push(a)}));});
   const label=habit?'Quickly add a habit':'Quickly add a task';
-  assert.equal(tree.root.findAllByType('input').length,1);
+  assert.equal(tree.root.findAllByType('input').filter(i=>i.props.type!=='time').length,1);
+  const time=byLabel(tree,'Reminder time');
+  assert.equal(time.props.type,'time');
+  assert.ok(tree.root.findByType('details').findByProps({'aria-label':'Reminder time'}));
+  act(()=>time.props.onChange({target:{value:'08:45'}}));
   assert.equal(button(tree,'Add').props.disabled,true);
   act(()=>byLabel(tree,label).props.onChange({target:{value:'  Drink water  '}}));
   await act(async()=>button(tree,'Add').props.onClick());
+  assert.equal(saved[0][2].reminder,'08:45');assert.equal(byLabel(tree,'Reminder time').props.value,'');
   assert.equal(saved[0][0],'Drink water');assert.equal(saved[0][1],'today');
   assert.equal(saved[0][2].kind,habit?'build':'regular');assert.equal(saved[0][2].repeat,habit?'daily':'once');
   assert.equal(byLabel(tree,label).props.value,'');
@@ -83,6 +88,9 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
   const result=await save(when);assert(result.ok);assert.equal(result.row.user_id,'cozy');assert.equal(result.row.task,'Test name');
   assert.equal(result.row.schedule_type,when==='someday'?'weekly':'once');assert.equal(result.row.one_time_date,when==='today'?'2026-10-20':when==='tomorrow'?'2026-10-21':null);assert.equal(result.invalidated,1);
  }
+ assert.equal((await save('tomorrow',{reminder:'08:45'})).row.reminder_time,'08:45');
+ assert.equal((await save('someday',{reminder:'08:45'})).row.reminder_time,null);
+ assert.equal((await save('today',{reminder:'27:99'})).row.reminder_time,null);
  for(const kind of ['build','reduce']) {
   const result=await save('today',{kind,repeat:'weekdays'});assert(result.ok);assert.equal(result.row.day_id,'daily');assert.equal(result.row.detail,kind);assert.equal(result.row.one_time_date,null);assert.equal(result.row.schedule_type,'weekly');assert.equal(result.row.schedule_days.join(','),'mon,tue,wed,thu,fri');assert.equal(result.state[0].task_key,result.row.task_key);
  }

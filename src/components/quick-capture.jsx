@@ -4,6 +4,7 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
   const [when, setWhen] = React.useState("today");
   const [repeat, setRepeat] = React.useState(habit ? "daily" : "once");
   const [kind, setKind] = React.useState(habit ? "build" : "regular");
+  const [reminder,setReminder]=React.useState("");
   const [busy, setBusy] = React.useState(false);
   const savingRef = React.useRef(false);
   const [justAdded, setJustAdded] = React.useState("");
@@ -18,8 +19,8 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
     setError("");
     setDeclined("");
     try {
-      const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat });
-      if (ok) { setText(""); setJustAdded(name); }
+      const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat, reminder: repeat==="once" && when==="someday" ? "" : reminder });
+      if (ok) { setReminder(""); setText(""); setJustAdded(name); }
       else { setJustAdded(""); setDeclined("Couldn’t save that yet. Your task is still here—please try again."); }
     } catch (_error) { setJustAdded(""); setError("Couldn't save. Your task is still here; please try again."); }
     finally { savingRef.current = false; setBusy(false); }
@@ -28,7 +29,7 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
     <div className={compact ? "pl-quick-capture-compact" : "pl-quick-capture"} style={{ marginBottom: 8 }}>
       <div style={{ display: "flex", gap: 7, marginTop: 10 }}>
         <input value={text} disabled={busy} onChange={event => { setText(event.target.value); setJustAdded(""); setError(""); setDeclined(""); }}
-          onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); add(); } }}
+          onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent?.isComposing) { event.preventDefault(); add(); } }}
           maxLength={240} placeholder={habit ? "e.g. Drink a glass of water" : "What needs doing?"} enterKeyHint="done"
           aria-label={habit ? "Quickly add a habit" : "Quickly add a task"}
           style={{ flex: 1, minWidth: 0, padding: "11px 12px", borderRadius: 12, border: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 16 }} />
@@ -36,18 +37,18 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
           {busy ? "Saving…" : "Add"}
         </button>
       </div>
-      {!compact && <>
         <details style={{ marginTop: 8 }}>
           <summary style={{ minHeight: 44, cursor: "pointer", alignContent: "center", fontSize: 13 }}>{repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today"} · Change schedule{habit ? " or habit type" : ""}</summary>
-          <div className="pl-quick-capture-options" style={{ display: "grid", gap: 10, padding: "8px 0" }}>
+          <fieldset disabled={busy} className="pl-quick-capture-options" style={{ display: "grid", gap: 10, border:0, margin:0, minWidth:0, padding: "8px 0" }}>
             <label>Repeat <select aria-label="Quick add repeat" value={repeat} onChange={event => setRepeat(event.target.value)}>
               {!habit && <option value="once">Just once</option>}<option value="daily">Every day</option><option value="weekdays">Weekdays</option>
             </select></label>
             {repeat === "once" && <label>When <select aria-label="Quick add day" value={when} onChange={event => setWhen(event.target.value)}><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="someday">Someday</option></select></label>}
             {habit && <label>Habit type <select aria-label="Quick add habit type" value={kind} onChange={event => setKind(event.target.value)}><option value="build">Build a habit</option><option value="reduce">Cut back on a habit</option></select></label>}
-          </div>
+            {(repeat!=="once" || when!=="someday") && <label>Reminder time <input type="time" aria-label="Reminder time" value={reminder} onChange={e=>setReminder(e.target.value)}/></label>}
+            {reminder && (repeat!=="once" || when!=="someday") && <small>Check notification permissions in Settings for alerts.</small>}
+          </fieldset>
         </details>
-      </>}
       {(justAdded || quickAddMessage) && <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 13 }}>{justAdded ? `Added “${justAdded}” ✓` : quickAddMessage}</div>}
       {(error || (declined && !quickAddMessage)) && <div role="alert">{error || declined}</div>}
     </div>

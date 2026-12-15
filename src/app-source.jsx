@@ -3344,7 +3344,7 @@ function GlowUpTracker() {
       end_date: null,
       one_time_date: quickSchedule.recurring || someday ? null : quickDate,
       schedule_days: quickSchedule.days,
-      reminder_time: null,
+      reminder_time: !someday && /^([01]\d|2[0-3]):[0-5]\d$/.test(options.reminder || "") ? options.reminder : null,
       why_note: "",
       soft_label: null,
       tiny_label: null,
@@ -7740,7 +7740,10 @@ function GlowUpTracker() {
           </div>
         </div>
       )}
-      {onboardingStep > 0 && <GentleOnboarding name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} firstTask={onboardingFirstTask} onFirstTask={setOnboardingFirstTask} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
+      {onboardingStep > 0 && <GentleOnboarding key={user.id} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
+        const saved=await cozyComfort.save({...cozyComfort.profile,pet_name});
+        return saved && currentAccountIdRef.current===user.id;
+      }:null} name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} firstTask={onboardingFirstTask} onFirstTask={setOnboardingFirstTask} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
       <div className="baby-shell" style={{ position: "relative", zIndex: 1, maxWidth: 760, margin: "0 auto" }}>
 
       <div
@@ -7761,7 +7764,7 @@ function GlowUpTracker() {
         }}
         className="plushlife-app-column"
         style={{ maxWidth: 640, margin: "0 auto", touchAction: "pan-y" }}>
-        <div className="pl-calm-mobile-top"><span>PlushLife</span>{/* Solo people find Guardian in Care; the top shortcut appears once there is a Guardian or an invitation. */}{!isGuardianAccount && (hasOwnGuardian || pendingSupportInvites.length > 0 || dashboard === "guardian") && <button className="tr-guardian" type="button" aria-current={dashboard==="guardian"&&!collectionOpen&&!inlineUtilityOpen?"page":undefined} onClick={()=>goToDashboard("guardian")}><DesignIcon name="guardian"/>Guardian</button>}{/* Shown only until the latest update is read; after that, What’s new lives in Settings › Account. */}{(preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION || whatsChangedOpen) && <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>}</div>
+        <div className="pl-calm-mobile-top" data-home={dashboard==="today"&&!collectionOpen?"yes":"no"}><span>PlushLife</span>{/* Solo people find Guardian in Care; the top shortcut appears once there is a Guardian or an invitation. */}{!isGuardianAccount && (hasOwnGuardian || pendingSupportInvites.length > 0 || dashboard === "guardian") && <button className="tr-guardian" type="button" aria-current={dashboard==="guardian"&&!collectionOpen&&!inlineUtilityOpen?"page":undefined} onClick={()=>goToDashboard("guardian")}><DesignIcon name="guardian"/>Guardian</button>}{/* Shown only until the latest update is read; after that, What’s new lives in Settings › Account. */}{(preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION || whatsChangedOpen) && <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>}</div>
       {autoPopupToShow === "check_in" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="checkin-popup-title" tabIndex={-1}>
           <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 520px)", maxHeight: "min(88vh,760px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>

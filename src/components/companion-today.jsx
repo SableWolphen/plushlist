@@ -62,7 +62,7 @@ export function GreetingLine({rest}){
     if(!window.addEventListener)return;
     let timer;
     function heard(event){
-      if(!event.detail?.completed)return;
+      if(!event.detail?.completed){clearTimeout(timer);setCheer("");return;}
       setCheer(cheerLine(voice,event.detail.label));
       clearTimeout(timer);
       timer=setTimeout(()=>setCheer(""),6000);

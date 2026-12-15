@@ -10,10 +10,11 @@ try {
     const once=data.tracker_tasks.at(-1);
     once.schedule_type="once";
     once.one_time_date=data.daily_progress.at(-1).progress_date;
-    let moves=0;
+    let moves=0, added;
     await returningSession(context);
     await context.route("https://"+SUPABASE_HOST+"/**",r=>{
       const req=r.request();
+      if(req.method()==="POST" && req.url().includes("/tracker_tasks"))added=req.postDataJSON();
       if(req.method()==="PATCH" && req.url().includes("/tracker_tasks?") && req.postDataJSON().one_time_date){
         moves++;
         assert.ok(req.url().includes("schedule_type=eq.once"));
@@ -87,6 +88,23 @@ try {
       await tab("tasks");
       await tab("today");
       await button("Help me decide").waitFor();
+      const check=p.locator(".pl-storybook-check").first();
+      const label=await check.getAttribute("aria-label");
+      await check.click();
+      await p.locator(".pl-finish-line button").click();
+      await button(label).waitFor();
+      await p.locator(".pl-storybook-capture summary").first().click();
+      const fieldTask=p.getByLabel("Quickly add a task",{exact:true}).first();
+      assert.ok(await fieldTask.evaluate(el=>document.activeElement===el));
+      await fieldTask.fill("Read a poem");
+      const capture=p.locator(".pl-storybook-capture");
+      await capture.locator("details summary").click();
+      await capture.getByLabel("Quick add repeat").selectOption("weekdays");
+      await capture.getByLabel("Reminder time").fill("09:15");
+      await capture.getByRole("button",{name:"Add",exact:true}).click();
+      await capture.getByText(/Added .*Read a poem/).waitFor();
+      assert.equal(added.reminder_time,"09:15");
+      assert.equal(added.schedule_type,"weekly");
       assert.deepEqual(errors,[]);
       console.log(width,"passed");
     } catch(e){console.log(errors,(await p.locator("body").innerText()).slice(0,650)); throw e}
