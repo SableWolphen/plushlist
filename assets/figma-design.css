@@ -508,7 +508,7 @@ button.pl-guide-launch {width:100%;margin:8px 0}
   & .pl-storybook-banner .pl-storybook-settings {width:44px!important;height:44px!important;top:4px!important;right:6px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;display:grid!important;place-items:center}
   & .pl-storybook-banner .pl-storybook-greeting h1 {font-size:clamp(20px,5.8vw,25px)!important;line-height:1.13!important;letter-spacing:-.4px!important;overflow-wrap:anywhere}
   & .pl-storybook-banner .pl-mockup-subtitle {font-size:13px!important;line-height:1.4!important}
-  & .pl-storybook-today {padding:14px!important}
+  & .pl-storybook-today {padding:14px 17px!important}
   & .pl-storybook-list li.pl3-row-next {display:grid!important;grid-template-columns:44px minmax(0,1fr) auto 44px!important;gap:4px!important;padding:10px!important;margin:6px 0!important;border-radius:18px!important}
   & .pl3-row-next .pl-storybook-task-copy {display:contents!important}
   & .pl3-row-next .pl-storybook-task-copy>span {grid-column:2/3;overflow-wrap:anywhere}
