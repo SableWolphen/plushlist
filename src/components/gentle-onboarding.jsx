@@ -57,7 +57,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
       <fieldset disabled={savingPet} style={{minWidth:0,border:0,padding:0,margin:0}}>
       <img src="./assets/plushlife-mascot.svg" width="80" height="80" alt="" style={{display:'block',margin:'0 auto 8px'}}/>
       <h2 id="gentle-welcome-title" style={{fontFamily:'Quicksand, sans-serif',fontSize:26,margin:'0 0 6px'}}>Let’s start small.</h2>
-      <p style={{fontSize:15,lineHeight:1.5,margin:'0 0 12px',color:'var(--pl-theme-muted,#8d7898)'}}>{guardian ? "A name is all you need." : "Choose a nickname and a small first step."}</p>
+      <p style={{fontSize:15,lineHeight:1.5,margin:'0 0 12px',color:'var(--pl-theme-muted,#8d7898)'}}>{guardian ? "A name is all you need." : "Choose a nickname and a small first step. You can explore everything else later."}</p>
       <label style={{display:'grid',gap:6,fontSize:14,fontWeight:800}}>What should we call you?
         <input required autoComplete="nickname" value={name} disabled={busy} onChange={event=>onName(event.target.value)} maxLength={40} placeholder="Your name or nickname" style={fieldStyle}/>
       </label>
@@ -77,7 +77,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
       {!guardian && petError && <p role="alert">{petError}</p>}
       <button type="submit" disabled={busy||savingPet||!name.trim()} style={{width:'100%',minHeight:48,padding:12,border:0,borderRadius:16,background:'var(--pl-theme-accent,#775298)',color:'var(--pl-theme-on-accent,#fff)',font:'inherit',fontWeight:800,opacity:(busy||!name.trim())?0.5:1}}>{busy?'Opening your space…':guardian?'Open Guardian invitations':'Let’s begin'}</button>
       <button type="button" disabled={busy} onClick={()=>onMode(guardian?'cozy':'supporter')} style={{display:'block',margin:'8px auto 0',minHeight:44,padding:8,border:0,background:'transparent',color:'inherit',font:'inherit',fontSize:13,textDecoration:'underline'}}>{guardian?'I’m here for myself':'Here to support someone? Guardian invitations'}</button>
-      {!guardian && <details style={{padding:12,borderRadius:16,background:'var(--pl-theme-surface-2,#f7f1fb)',border:'1px solid var(--pl-theme-line,#e9ddf6)',fontSize:13,lineHeight:1.45,marginBottom:14}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>How PlushLife works</summary><strong>You’re the Cozy — this is your space.</strong><div style={{marginTop:5}}>Your Plush is your little companion: it reacts to progress, earns rewards with you, and can be customized.</div><div style={{marginTop:5}}><strong>Tasks</strong> are things to do · <strong>Habits</strong> are things you repeat · <strong>Schedule</strong> is when things happen.</div></details>}
+      {!guardian && <details style={{padding:12,borderRadius:16,background:'var(--pl-theme-surface-2,#f7f1fb)',border:'1px solid var(--pl-theme-line,#e9ddf6)',fontSize:13,lineHeight:1.45,marginBottom:14}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>How PlushLife works</summary><strong>You’re the Cozy — this is your space.</strong><div style={{marginTop:5}}>Your Plush is your little companion: it reacts to progress, earns rewards with you, and can be customized.</div><div style={{marginTop:5}}><strong>Tasks</strong> are things to do · <strong>Habits</strong> are things you repeat · <strong>Schedule</strong> is when things happen.</div><p>You can change your tasks and explore other tools whenever you’re ready.</p></details>}
       </fieldset>
     </form>
   </div>;
