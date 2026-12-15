@@ -1,7 +1,8 @@
 // One required field; scheduling and habit direction are optional.
-export function QuickCapture({ compact = false, habit = false, onQuickAdd, quickAddMessage }) {
+export function QuickCapture({ compact = false, habit = false, selectedDate = "", isTomorrow = false, onQuickAdd, quickAddMessage }) {
   const [text, setText] = React.useState("");
-  const [when, setWhen] = React.useState("today");
+  const selectedLabel = selectedDate ? new Date(selectedDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "";
+  const [when, setWhen] = React.useState(isTomorrow ? "tomorrow" : selectedDate ? "selected" : "today");
   const [repeat, setRepeat] = React.useState(habit ? "daily" : "once");
   const [kind, setKind] = React.useState(habit ? "build" : "regular");
   const [reminder,setReminder]=React.useState("");
@@ -19,7 +20,7 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
     setError("");
     setDeclined("");
     try {
-      const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat, reminder: repeat==="once" && when==="someday" ? "" : reminder });
+      const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat, ...(when === "selected" && repeat === "once" ? { selectedDate } : {}), reminder: repeat==="once" && when==="someday" ? "" : reminder });
       if (ok) { setReminder(""); setText(""); setJustAdded(name); }
       else { setJustAdded(""); setDeclined("Couldn’t save that yet. Your task is still here—please try again."); }
     } catch (_error) { setJustAdded(""); setError("Couldn't save. Your task is still here; please try again."); }
@@ -38,12 +39,12 @@ export function QuickCapture({ compact = false, habit = false, onQuickAdd, quick
         </button>
       </div>
         <details style={{ marginTop: 8 }}>
-          <summary style={{ minHeight: 44, cursor: "pointer", alignContent: "center", fontSize: 13 }}>{repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today"} · Change schedule{habit ? " or habit type" : ""}</summary>
+          <summary style={{ minHeight: 44, cursor: "pointer", alignContent: "center", fontSize: 13 }}>{repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : when === "selected" ? selectedLabel : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today"} · Change schedule{habit ? " or habit type" : ""}</summary>
           <fieldset disabled={busy} className="pl-quick-capture-options" style={{ display: "grid", gap: 10, border:0, margin:0, minWidth:0, padding: "8px 0" }}>
             <label>Repeat <select aria-label="Quick add repeat" value={repeat} onChange={event => setRepeat(event.target.value)}>
               {!habit && <option value="once">Just once</option>}<option value="daily">Every day</option><option value="weekdays">Weekdays</option>
             </select></label>
-            {repeat === "once" && <label>When <select aria-label="Quick add day" value={when} onChange={event => setWhen(event.target.value)}><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="someday">Someday</option></select></label>}
+            {repeat === "once" && <label>When <select aria-label="Quick add day" value={when} onChange={event => setWhen(event.target.value)}>{selectedLabel && !isTomorrow && <option value="selected">{selectedLabel}</option>}<option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="someday">Someday</option></select></label>}
             {habit && <label>Habit type <select aria-label="Quick add habit type" value={kind} onChange={event => setKind(event.target.value)}><option value="build">Build a habit</option><option value="reduce">Cut back on a habit</option></select></label>}
             {(repeat!=="once" || when!=="someday") && <label>Reminder time <input type="time" aria-label="Reminder time" value={reminder} onChange={e=>setReminder(e.target.value)}/></label>}
             {reminder && (repeat!=="once" || when!=="someday") && <small>Check notification permissions in Settings for alerts.</small>}

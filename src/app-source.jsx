@@ -3306,7 +3306,12 @@ function GlowUpTracker() {
     }
     const task = String(name || "").trim();
     if (!task) return false;
-    const targetDayId = quickSchedule.recurring ? "daily" : when === "tomorrow" ? dayIdForDate(offsetDate(period.date, 1)) : todayDayId;
+    const quickDate = when === "selected" ? options.selectedDate : when === "tomorrow" ? offsetDate(period.date, 1) : period.date;
+    if (when === "selected" && (!/^\d{4}-\d{2}-\d{2}$/.test(quickDate || "") || !Number.isFinite(Date.parse(quickDate + "T12:00:00Z")) || offsetDate(quickDate, 0) !== quickDate)) {
+      setQuickAddMessage("Pick a day on the calendar and try again.");
+      return false;
+    }
+    const targetDayId = quickSchedule.recurring ? "daily" : quickDate === period.date ? todayDayId : dayIdForDate(quickDate);
     const matchingTask = trackerTasks.find((item) =>
       !item.archived_at &&
       (item.day_id === targetDayId || (targetDayId !== "daily" && item.day_id === "daily")) &&
@@ -3324,7 +3329,6 @@ function GlowUpTracker() {
       }
     }
     const someday = !quickSchedule.recurring && when === "someday";
-    const quickDate = when === "tomorrow" ? offsetDate(period.date, 1) : period.date;
     const sections = taskSectionsForDay(targetDayId);
     const section = sections[0] || "My tasks";
     const dayTasks = trackerTasks
@@ -7764,7 +7768,20 @@ function GlowUpTracker() {
         }}
         className="plushlife-app-column"
         style={{ maxWidth: 640, margin: "0 auto", touchAction: "pan-y" }}>
-        <div className="pl-calm-mobile-top" data-home={dashboard==="today"&&!collectionOpen?"yes":"no"}><span>PlushLife</span>{/* Solo people find Guardian in Care; the top shortcut appears once there is a Guardian or an invitation. */}{!isGuardianAccount && (hasOwnGuardian || pendingSupportInvites.length > 0 || dashboard === "guardian") && <button className="tr-guardian" type="button" aria-current={dashboard==="guardian"&&!collectionOpen&&!inlineUtilityOpen?"page":undefined} onClick={()=>goToDashboard("guardian")}><DesignIcon name="guardian"/>Guardian</button>}{/* Shown only until the latest update is read; after that, What’s new lives in Settings › Account. */}{(preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION || whatsChangedOpen) && <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>}</div>
+        {(preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION || whatsChangedOpen) && (
+          <div className="pl-calm-mobile-top">
+            <span>PlushLife</span>
+            <button type="button" onClick={() => {
+              setSettingsOpen(false);
+              setCheckInPopupOpen(false);
+              setJournalQuickOpen(false);
+              setCollectionOpen(false);
+              setWhatsChangedOpen(true);
+            }} aria-current={whatsChangedOpen ? "page" : undefined}>
+              What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}
+            </button>
+          </div>
+        )}
       {autoPopupToShow === "check_in" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="checkin-popup-title" tabIndex={-1}>
           <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 520px)", maxHeight: "min(88vh,760px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
@@ -8057,7 +8074,7 @@ function GlowUpTracker() {
         <ScheduleEditorPanel client={supabase} user={user} open={manageSchedule} onClose={() => setManageSchedule(false)} scheduleEditingDayId={scheduleEditingDayId} setScheduleEditDayId={setScheduleEditDayId} personalSchedules={personalSchedules} scheduleDraft={scheduleDraft} updateScheduleEntry={updateScheduleEntry} removeScheduleEntry={removeScheduleEntry} addScheduleEntry={addScheduleEntry} savePersonalSchedule={savePersonalSchedule} copyScheduleToAllDays={copyScheduleToAllDays} clearPersonalSchedule={clearPersonalSchedule} copyToDayIds={copyToDayIds} toggleCopyToDay={toggleCopyToDay} copyScheduleToSelectedDays={copyScheduleToSelectedDays} scheduleMessage={scheduleMessage} scheduleExceptionDraft={scheduleExceptionDraft} setScheduleExceptionDraft={setScheduleExceptionDraft} updateScheduleExceptionEntry={updateScheduleExceptionEntry} removeScheduleExceptionEntry={removeScheduleExceptionEntry} addScheduleExceptionEntry={addScheduleExceptionEntry} saveScheduleException={saveScheduleException} scheduleExceptionMessage={scheduleExceptionMessage} scheduleExceptions={scheduleExceptions} deleteScheduleException={deleteScheduleException} onOpenTasks={() => { setManageSchedule(false); openTaskManager(period.date, "today"); }} />
 
 
-        {user && !collectionOpen && dashboard === "guardian" && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
+        {user && !collectionOpen && dashboard === "guardian" && !guardianTabVisible && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
         <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} GUARDIAN_ROLE_PRESETS={GUARDIAN_ROLE_PRESETS} guardianRolePreset={guardianRolePreset} setGuardianRolePreset={setGuardianRolePreset} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestGuardian={supportRequestGuardian} setSupportRequestGuardian={setSupportRequestGuardian} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>

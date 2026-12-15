@@ -61,5 +61,5 @@ weekControls.find(node => node.props["aria-label"] === "Previous week").props.on
 assert.equal(picked.at(-1), "2026-10-21");
 weekControls.find(node => node.props["aria-label"] === "Next week").props.onClick();
 assert.equal(picked.at(-1), "2026-11-04");
-weekControls.find(node => node.children.includes("Today") && !node.props["aria-pressed"]).props.onClick();
+weekControls.find(node => node.children.includes("Back to today") && !node.props["aria-pressed"]).props.onClick();
 assert.equal(picked.at(-1), "2026-11-01");

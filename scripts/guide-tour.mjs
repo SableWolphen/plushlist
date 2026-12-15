@@ -33,7 +33,19 @@ try {
       await button("Help me decide").waitFor();
       await verifyTabBar(p,4);
       assert.equal(await p.locator(".pl-storybook-check").count(),1);
+      const nextLabel=()=>p.locator(".pl-storybook-check").first().getAttribute("aria-label");
+      const original=await nextLabel();
+      const suggested=new Set();
+      // Four unfinished tasks rotate without marking any done or moving a due date.
+      for (let i=0;i<4;i++){
+        suggested.add(await nextLabel());
+        await button("Skip for now").click();
+      }
+      assert.equal(suggested.size,4);
+      assert.equal(await nextLabel(),original);
+      assert.equal(moves,0);
       await p.locator(".pl-storybook-more").click();
+      assert.equal(await p.locator('.pl-storybook-check[aria-pressed="true"]').count(),1);
       assert.equal(await p.locator(".pl-storybook-check").count(),5);
       await p.locator(".pl-storybook-more").click();
       await p.locator(".pl-quick-check > summary").click();
@@ -80,12 +92,29 @@ try {
       await button("Cancel").click();
       await button("Discard draft").click();
       await tab("care");
+      await button("Feel better").click();
+      await button("My journal").waitFor();
+      assert.equal(await button("Start breathing").count(),0);
+      await button("Sleep").click();
+      await button("Urgent help & crisis resources").waitFor();
       await p.locator(".pl-extra-story summary").click();
       await button("Another path").click();
       await p.locator(".pl3-care-people button").click();
       await p.getByRole("navigation",{name:"Guardian sections"}).waitFor();
       await tab("care");
       await tab("tasks");
+      await button("Next week").click();
+      await button("Back to today").waitFor();
+      const day=new Date(once.one_time_date+"T12:00:00Z");
+      day.setUTCDate(day.getUTCDate()+7);
+      await p.locator(".pl-plan-add-round").click();
+      const plan=p.locator(".pl-task-composer");
+      await plan.getByLabel("Quickly add a task").fill("Walk to the library");
+      await plan.getByRole("button",{name:"Add",exact:true}).click();
+      await plan.getByText(/Added .*Walk to the library/).waitFor();
+      assert.equal(added.one_time_date,day.toISOString().slice(0,10));
+      assert.equal(added.schedule_type,"once");
+      await button("Back to today").click();
       await tab("today");
       await button("Help me decide").waitFor();
       const check=p.locator(".pl-storybook-check").first();

@@ -6,7 +6,7 @@ export const MAIN_DESTINATIONS = [
   { id: "guardian", label: "Guardian", icon: "people" },
 ];
 
-export const PLAN_VIEWS = [["today", "Today"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
+export const PLAN_VIEWS = [["today", "Day"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
 
 // Calendar lives under Plan; Guardian is its own primary workspace.
 export function mainDestination(dashboard) {

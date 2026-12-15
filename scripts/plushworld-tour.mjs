@@ -10,7 +10,7 @@ import {companionAccountKey} from "../src/companion-account-storage.mjs";
 const out=path.resolve(process.argv[3]||"plushworld-tour");
 fs.mkdirSync(out,{recursive:true});
 const server=await serveWww(), base="http://127.0.0.1:"+server.address().port+"/";
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try {
   for (const width of [390,320]) {
     const dark=width===320;
@@ -69,11 +69,11 @@ try {
         await click("Full");
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
-      await click(/Try 2 minutes/);
+      await click("Start · 2 min");
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
       await click("Pause");
-      await click(/Try 2 minutes/);
+      await click("Start · 2 min");
       await btn("Open paused timer").waitFor();
       await click("Close timer");
       await click(/Explore PlushWorld/);
@@ -155,6 +155,13 @@ try {
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
+      const roomNav=tab.getByRole("navigation",{name:"PlushWorld"});
+      assert.deepEqual(await roomNav.locator("button").allTextContents(),["Room","Shop","Adventures"]);
+      await roomNav.getByText("Shop").click();
+      await tab.getByLabel("How your plush grows").waitFor();
+      await roomNav.getByText("Adventures").click();
+      await tab.locator(".pw-map").waitFor();
+      await roomNav.getByText("Room").click();
       await tab.locator(".tr-packs summary").click();
       await click("Tide pool");
       await click("Remove room pack");
@@ -199,6 +206,20 @@ try {
         assert.match(msg.body,/Forest quest/);
       }
       await shot("guardian");
+      if(dark){
+        await tab.locator(".pl-calm-guardian-tabs").getByText("People").click();
+        await tab.locator(".pl-guardian-person-row").nth(1).click();
+        const sharing=tab.getByLabel("Guardian sharing",{exact:true});
+        const chooser=sharing.getByRole("combobox",{name:"Choose a Guardian"});
+        assert.equal(await chooser.inputValue(),"link-2");
+        await sharing.getByText("friend2@example.invalid",{exact:true}).waitFor();
+        assert.equal(await sharing.getByText("friend1@example.invalid",{exact:true}).count(),0);
+        await chooser.selectOption("link-1");
+        await sharing.getByText("friend1@example.invalid",{exact:true}).waitFor();
+        assert.equal(await sharing.getByText("friend2@example.invalid",{exact:true}).count(),0);
+        assert.equal(writes.filter(w=>w.url.includes("/rest/v1/caregiver_links")).length,0);
+        await shot("permissions");
+      }
       await tab.goto(base+"?view=care");
       await click("Guided programs");
       await click(/Build confidence/);

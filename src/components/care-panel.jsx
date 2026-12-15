@@ -1,5 +1,5 @@
 const CareStory=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.CareStory})));
-import { CareDoor } from "./wellness-guide.jsx";
+import { CareDoor, UrgentHelp } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
@@ -115,7 +115,6 @@ function OpenCarePanel(props) {
   };
   const chooseSituation = (option) => { setSelectedSituationId(option.id); props.setCareMessage(option.next); };
   const breathTool = COMFORT_TOOLS.find((tool) => /breath/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || COMFORT_TOOLS[0] || null;
-  const calmTool = COMFORT_TOOLS.find((tool) => /calm|ground|reset|soothe/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || breathTool;
 
   const pathFeedbackKey = activePath ? `${activePath.id}:${Number(activeProgress?.current_day) || 1}` : "";
   const pathFeedbackChoice = pathFeedbackKey ? pathFeedbackGiven[pathFeedbackKey] || "" : "";
@@ -134,15 +133,12 @@ function OpenCarePanel(props) {
     setPathFeedbackVersion((value) => value + 1);
   };
 
-  // The breathing card and the four tiles open the existing Care tools in place.
-  const openTile = (tile) => {
-    setHistoryOpen(false);
-    props.setCareSection(tile === "library" ? "quick" : "sleep");
-    if (tile === "library") setLibraryOpen(true);
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      const target = (tile === "sounds" && document.querySelector("[data-plushlife-soundscape-id]")) || document.querySelector(".plushcare-library");
-      target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    }));
+  const section = historyOpen ? "history" : props.careSection || "quick";
+  const sectionNav = React.useRef(null);
+  const selectSection = id => {
+    setHistoryOpen(id === "history");
+    if (id !== "history") props.setCareSection(id);
+    if (id === "paths" || id === "history") sectionNav.current?.scrollIntoView?.({block:"start"});
   };
   const library = <ExistingCarePanel {...props} open={true} libraryOnly={true} hideNavigation={true} openCareSession={startCare} setSleepToolOpen={startSleep} />;
   return (
@@ -154,7 +150,7 @@ function OpenCarePanel(props) {
         <PageScene />
       </header>
       <style>{`
-        .pl-care-section-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
+        .pl-care-section-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
         .pl-care-shell{display:grid;gap:6px;margin-bottom:8px;padding:2px 0 12px}
         .pl-care-card,.pl-care-memory{position:relative;overflow:hidden;border:1px solid rgba(222,190,232,.72);border-radius:26px;background:linear-gradient(145deg,rgba(255,250,253,.98),rgba(247,240,255,.95));box-shadow:0 12px 30px rgba(104,71,132,.09),inset 0 1px 0 rgba(255,255,255,.9);padding:15px}
         .pl-care-card:before,.pl-care-memory:before{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-48px;top:-56px;background:radial-gradient(circle,rgba(243,183,229,.26),rgba(218,196,255,.12) 58%,transparent 70%);pointer-events:none}
@@ -208,32 +204,20 @@ function OpenCarePanel(props) {
         }
       `}</style>
 
-      <CalmLink/>
-      <CareDoor/>
-      {breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
+      <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs">
+        {[["quick","Calm down"], ["feel","Feel better"], ["sleep","Sleep"]].map(([id,label]) =>
+          <button key={id} type="button" aria-pressed={section === id} onClick={()=>selectSection(id)}>{label}</button>)}
+      </div>
+      <UrgentHelp/>
+      {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
         <p>A quiet moment to reset</p>
         <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
       </section>}
-      <nav className="pl-mockup-care-tiles" aria-label="Care spaces">
-        <button type="button" className="is-comfort" onClick={() => openTile("library")}><DesignIcon name="heart"/><span>Comfort activities</span></button>
-        {typeof props.openTodayJournal === "function" && <button type="button" className="is-journal" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/><span>My journal</span></button>}
-        {(window.PlushLifeContent.SOUNDSCAPES || []).length > 0 && <button type="button" className="is-sounds" onClick={() => openTile("sounds")}><DesignIcon name="headphones"/><span>Calming sounds</span></button>}
-        <button type="button" className="is-bedtime" onClick={() => openTile("sleep")}><DesignIcon name="bedtime"/><span>Bedtime</span></button>
-      </nav>
-      <div role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs">
-        {[["quick", "Calm"], ["sleep", "Sleep"], ["paths", "Guided steps"], ["history", "History"]].map(([id, label]) => <button key={id} type="button" aria-pressed={id === "history" ? historyOpen : !historyOpen && props.careSection === id} onClick={() => { setHistoryOpen(id === "history"); if (id !== "history") props.setCareSection(id); }}>{label}</button>)}
-      </div>
-      {historyOpen && <section aria-label="Care history"><CareHistory {...props} /></section>}
-      {!historyOpen && props.careSection === "quick" && <section className="pl-care-card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-          <div>
-
-            <h2 className="pl-care-title">What do I need right now?</h2>
-          </div>
-
-        </div>
+      {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
+      {section === "feel" && <section className="pl-care-card">
+        <h2 className="pl-care-title">How are you feeling?</h2>
         <div className="pl-care-copy">Choose a feeling for one small next step.</div>
 
         <div className="pl-care-feelings">
@@ -253,13 +237,18 @@ function OpenCarePanel(props) {
             <div className="pl-care-copy">{selectedSituation.next}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
               <button type="button" className="pl-care-primary" onClick={() => startCare(selectedSituation.tool)}>Start now</button>
-              <button type="button" className="pl-care-soft-btn" onClick={() => { props.setCareSection("quick"); setLibraryOpen(true); }}>More calming tools</button>
+              <button type="button" className="pl-care-soft-btn" onClick={() => { selectSection("quick"); setLibraryOpen(true); }}>More calming tools</button>
             </div>
           </div>
         )}
       </section>}
 
-      {!historyOpen && props.careSection === "quick" && goldMemoryUnlocked && memory.tool && (
+      {section === "feel" && <>
+        {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
+        <CalmLink/>
+      </>}
+      {section === "sleep" && <React.Suspense fallback={null}><CareStory/></React.Suspense>}
+      {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
           <div className="pl-care-kicker">Something that helped before</div>
           <div style={{ marginTop: 5, fontSize: 15, fontWeight: 950, color: "var(--pl-theme-ink,#553B61)" }}>{memory.tool.icon} {memory.tool.name}</div>
@@ -270,7 +259,7 @@ function OpenCarePanel(props) {
       )}
 
 
-      {!historyOpen && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
+      {section !== "history" && section !== "feel" && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
 
 
         {goldMemoryUnlocked && props.careSection === "paths" && activePath && (
@@ -302,8 +291,11 @@ function OpenCarePanel(props) {
           {props.careSection === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
       </section>}
-    <React.Suspense fallback={null}><CareStory/></React.Suspense>
-      {/* Redesign (Dec 2026): Guardian is always visible here, not folded away. */}
+      {section === "quick" && <CareDoor/>}
+      <nav className="pl-care-links" aria-label="More care">
+        <button type="button" className="pl-care-soft-btn" aria-pressed={section === "paths"} onClick={()=>selectSection("paths")}>Daily paths</button>
+        <button type="button" className="pl-care-soft-btn" aria-pressed={section === "history"} onClick={()=>selectSection("history")}>Care history</button>
+      </nav>
       <section className="pl3-care-people" aria-label="Your people" style={{ marginBottom: 12 }}>
         <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
         <span className="pl3-care-people-copy">{props.hasGuardian ? <><strong>Your Guardian</strong><small>Notes, help requests and gentle updates</small></> : <><strong>Add a Guardian</strong><small>Someone you trust can cheer you on. Optional.</small></>}</span>

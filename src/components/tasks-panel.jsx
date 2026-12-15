@@ -77,13 +77,13 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const { DAYS, TEMPLATE_PACKS } = window.PlushLifeContent;
   const { WEEKDAY_PRESET_IDS, WEEKEND_PRESET_IDS, scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
   // A row only gets a second line when it has something to say (a time, a length, or when it is due).
-  const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Not due today · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes · At your pace` : "";
-  // On the Plan tab's day view the add box waits behind "Add a plan" under the day's cards.
+  const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Due another day · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes` : "";
+  // Keep the composer next to the date it will use.
   const planDay = inline && taskView === "today";
   const planDate = selectedProgressDate || period?.date || "";
   const planDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(planDate) ? new Date(planDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Today";
   const composer = <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
-              <QuickCapture key={taskView === "habits" ? "habit" : "task"} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
+              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={planDay && !!period?.date && planDate === offsetDate(period.date, 1)} selectedDate={planDay && planDate !== period?.date ? planDate : ""} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
             </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
@@ -93,7 +93,8 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             </div>}
             {!planDay && composer}
             <section className="pl-design-card" aria-label="Your task list">
-              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label="Add a plan" onClick={openAdd}><span aria-hidden="true">+</span></button>}</div>
+              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "+"}</span></button>}</div>
+              {planDay && addOpen && composer}
 
               {/* On the Plan tab, "Find anything" above already searches tasks, so
                   this list-only search is shown just when the task list opens as a popup. */}
@@ -120,7 +121,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   </button>
                 );
                 if (!displayRows.length) return <>
-                  <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "Your list has room to breathe. Add your first little task below." : "Nothing here yet. A small start is enough."}</p>
+                  <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "No tasks for this day. Use + to add one." : "Nothing here yet. A small start is enough."}</p>
                   {doneToggle && <div className="pl-task-list-more">{doneToggle}</div>}
                 </>;
                 const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows) : [{ id: "all", label: "", rows: displayRows }];
@@ -158,9 +159,8 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 </>;
               })()}
             </section>
-            {planDay && (addOpen ? composer : <button type="button" className="pl-plan-add" onClick={openAdd}><span aria-hidden="true">+</span> Add a plan</button>)}
           {/* Less on screen: the schedule shortcut, starter packs and saved-task tools share one "More" row under the list. */}
-          <details className="pl-design-card pl-collection-details pl-plan-more"><summary>More: schedule, starter packs & saved tasks</summary>
+          <details className="pl-design-card pl-collection-details pl-plan-more"><summary>Starter packs & saved tasks</summary>
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
             </div>}

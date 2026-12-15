@@ -53,7 +53,7 @@ const voices={
   Nurturing:"You can take a breather here, sweetheart.",Sleepy:"Blankets first. Then a little stretch.",
   Encouraging:"You showed up. That counts.",Silly:"Have you seen my left sock?",Structured:"Let's pick one step for today."
 };
-const tabs=["Room","Shop","Calm","Journey"];
+const tabs=[["Room","Room"],["Shop","Shop"],["World","Adventures"]];
 export default function PlushRoom({saved,stats,balance,update,buy,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
@@ -62,6 +62,23 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
   const [effect,setEffect]=React.useState("");
   const [notice,setNotice]=React.useState("");
   const [friend,setFriend]=React.useState("");
+  const customize = React.useRef(null);
+  const decorate = React.useRef(null);
+  const requestedEditor = React.useRef(null);
+  const showOwned = id => {
+    requestedEditor.current = wearables.some(([key]) => key === id) ? customize : decorate;
+    setTab("Room");
+  };
+  React.useEffect(() => {
+    if (tab !== "Room" || !requestedEditor.current) return;
+    const editor = requestedEditor.current.current;
+    requestedEditor.current = null;
+    if (editor) {
+      editor.open = true;
+      editor.querySelector("summary")?.focus({preventScroll:true});
+      editor.scrollIntoView({block:"start"});
+    }
+  }, [tab]);
   const tucked=saved.tuckedDate===today;
   const setTucked=value=>update({tuckedDate:value?today:null});
   React.useEffect(()=>{
@@ -107,7 +124,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
   function buyAndTell(id,name,cost){
     if(failed||balance<cost||saved.owned.includes(id))return;
     buy(id,cost);
-    setNotice(name+" is yours. Find it in Room.");
+    setNotice(name+" is yours. Choose it below to use it in your room.");
     setEffect("dance");
     if(saved.sound&&canChime())chime();
   }
@@ -183,17 +200,22 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     </>}
     {failed&&<strong role="alert">Changes cannot be saved. Your previous room was preserved. Reopen the app to load the latest save.</strong>}
     {stage&&goal&&<div>{goal[2]} {goal[1]} · {balance>=goal[3]?"Ready in Shop":(goal[3]-balance)+" stitches to go"}<progress aria-label={goal[1]} max={goal[3]} value={Math.min(balance,goal[3])}/></div>}
-    <div className="tr-tabs">{tabs.map(t=><button style={{flex:1}} key={t} type="button" aria-pressed={t===tab} onClick={()=>{setNotice("");setTab(t)}}>{t}</button>)}</div>
+    <nav className="tr-tabs" aria-label="PlushWorld">
+      {tabs.map(([id,label])=><button style={{flex:1}} key={id} type="button" aria-pressed={id===tab || (tab==="Dream" && id==="World")} onClick={()=>{setNotice("");setTab(id)}}>{label}</button>)}
+    </nav>
+    {(tab==="Calm" || tab==="Journey") && <button type="button" onClick={()=>setTab("Room")}>‹ Back to my room</button>}
     {(tab==="World"||tab==="Dream")&&<React.Suspense fallback={<p role="status">Unfolding the map…</p>}><World petName={petName}/></React.Suspense>}
-    {stage&&<button type="button" className="pw-launch" onClick={()=>setTab("World")}>Explore PlushWorld · Map, quilts & crafts</button>}
     {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm name={petName} saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
     {tab==="Room"&&<>
       <small>{skyNotes[saved.sky]||seasonFor(today).message}</small>
       <React.Suspense fallback={null}><StoryCorner/></React.Suspense>
       <RoomPacks saved={saved} slot={slot} update={update} failed={failed} accountStart={accountStart}/>
-      {active&&<div className="tr-row"><span>{stickerFor(today)} Today’s sticker</span><button type="button" onClick={()=>setTab("Journey")}>My album</button></div>}
+      <div className="tr-grid">
+        <button type="button" onClick={()=>setTab("Calm")}>Comfort me</button>
+        <button type="button" onClick={()=>setTab("Journey")}>{active && <span aria-hidden="true">{stickerFor(today)} </span>}My album</button>
+      </div>
       {previous&&!active&&<small>{Date.parse(today)-Date.parse(lastDay)>=3*86400000?"Welcome back. Choose any activity to get 10 extra stitches.":previous.journal?"You wrote a reflection last time. Want another quiet minute?":"Last time you showed up for yourself. We can start small again."}</small>}
-      {saved.capsule?.date<=today&&<button type="button" onClick={()=>setTab("Journey")}>Your letter is ready in Journey</button>}
+      {saved.capsule?.date<=today&&<button type="button" onClick={()=>setTab("Journey")}>Read your letter in My album</button>}
       <div className="tr-card"><strong>{active?"✓ Daily adventure complete":"Today’s adventure"}</strong>{active?"You earned 20 bonus stitches today.":"Check in, finish a step or write a reflection."}
       <span>{stats.week} of 7 days this week · {stats.week>=4?"50 bonus stitches earned":"Visit on 4 days for 50 extra stitches"}</span></div>
       <div className="tr-grid">
@@ -209,10 +231,11 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
       </details>
       <details className="tr-card"><summary>Weekly adventures</summary>
         {[[week.filter(d=>d.steps).length,3,"Take a step on three days"],[week.filter(d=>d.calm).length,2,"Take two days to pause"],[week.reduce((n,d)=>n+(d.steps||0),0),5,"Finish five steps"],[week.filter(d=>d.journal).length,1,"Reflect on your week"]].map(([count,total,title])=><div key={title}>{count>=total?"✓ ":""}{title}<progress aria-label={title} value={Math.min(count,total)} max={total}/></div>)}
-        <small>{seasons[month]} · {stats.month} active days this month. Seven opens the full story in Journey.</small>
+        <small>{seasons[month]} · {stats.month} active days this month. Seven opens the full story in My album.</small>
       </details>
       <div className="tr-row"><button type="button" onClick={()=>setEffect("dance")}>Dance</button><button type="button" aria-pressed={tucked} onClick={()=>setTucked(!tucked)}>{tucked?"Wake up":"Tuck in"}</button><button type="button" aria-pressed={saved.lights??night} onClick={()=>update({lights:!(saved.lights??night)})}>Lights</button></div>
       <button type="button" onClick={()=>document.querySelector(".pl-closet-summary")?.scrollIntoView({block:"start"})}>Outfits, badges & memories ↓</button>
+      <details ref={customize} className="tr-card"><summary>Personalize my plush</summary>
       {cozy?.status==="ready"&&<details>
         <summary style={{minHeight:44,cursor:"pointer"}}>Name your plush</summary>
         <label className="tr-row">Plush name<input style={{width:"100%",padding:10,boxSizing:"border-box",fontSize:16}} maxLength={40} value={draft??profile.pet_name??""} onChange={e=>setDraft(e.target.value)}/></label>
@@ -232,11 +255,17 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
           <small role="status">{notice}</small>
         </div>
       </details>
+      </details>
+      <details ref={decorate} className="tr-card"><summary>Decorate my room</summary>
       <label className="tr-row">Window<select value={saved.scene||""} onChange={e=>update({scene:e.target.value})}><option value="">Time of day</option>{scenes.map(a=><option value={a} key={a}>{a[0].toUpperCase()+a.slice(1)}</option>)}</select></label>
       <div className="tr-row">Layout {["A","B","C"].map(v=><button type="button" key={v} aria-pressed={slot===v} onClick={()=>update({slot:v})}>{v}</button>)}</div>
       <details className="tr-card"><summary>Decorate layout {slot}</summary>
         {[["wall","Wallpaper",wallNames],["floor","Floor",["Maple","Walnut","Pine"]],["rug","Rug",["Cloud","Berry","Meadow"]]].map(([part,label,choices])=>
           <label key={part} className="tr-row">{label}<select value={saved.design?.[slot]?.[part]||""} onChange={e=>update({design:{...saved.design,[slot]:{...saved.design?.[slot],[part]:e.target.value}}})}><option value="">Automatic</option>{choices.map(name=><option key={name}>{name}</option>)}</select></label>)}
+      </details>
+      {!owned.length&&<button type="button" onClick={()=>setTab("Shop")}>Pick your first decoration</button>}
+      {owned.length>0&&<small>Drag a decoration to either shelf or the floor, or choose a spot below.</small>}
+      {owned.map(([id,name,icon])=><label className="tr-row" key={id}>{icon} {name}<select value={positions.find(k=>layout[k]===id)||""} onChange={e=>place(id,e.target.value)}><option value="">Put away</option>{positions.map(p=><option key={p}>{p}</option>)}</select></label>)}
       </details>
       {friends.length>0&&<details className="tr-card"><summary>My little friends</summary>
         {friends.map(([id,name,icon])=><div key={id}><label>{icon} {name}<input className="tr-ink" placeholder={name} maxLength="24" value={saved.friendNames?.[id]||""} onChange={e=>update({friendNames:{...saved.friendNames,[id]:e.target.value}})}/></label>
@@ -248,14 +277,11 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
         <button type="button" onClick={requestWidget}>Add Android widget</button>
         <p role="status">{pin}</p>
       </details>}
-      {!owned.length&&<button type="button" onClick={()=>setTab("Shop")}>Pick your first decoration</button>}
-      {owned.length>0&&<small>Drag a decoration to either shelf or the floor, or choose a spot below.</small>}
-      {owned.map(([id,name,icon])=><label className="tr-row" key={id}>{icon} {name}<select value={positions.find(k=>layout[k]===id)||""} onChange={e=>place(id,e.target.value)}><option value="">Put away</option>{positions.map(p=><option key={p}>{p}</option>)}</select></label>)}
     </>}
     {tab==="Shop"&&<><section className="tr-how" aria-label="How your plush grows"><strong>How your plush grows</strong><small>Everything you do earns stitches: 10 per step (first five a day), 5 for a check-in, 5 for a calm moment, 10 for a reflection, and 20 just for showing up. Each badge you earn adds 15 more. Spend stitches here on outfits and things for your plush’s room. Your level goes up every 3 caring days. No real money, ever.</small></section>
       <div role="status">{notice}</div>
       <div className="tr-grid">{[...pieces,...wearables].map(([id,name,icon,cost])=><div key={id} className="tr-card">{wearables.some(([key])=>key===id)?<LivingPlush preview={id} happy/>:<span style={{fontSize:30}}>{icon}</span>}<strong>{name}</strong>
-      {saved.owned.includes(id)||ownedLooks.some(item=>item[0]===id)?<button type="button" onClick={()=>setTab("Room")}>Owned · Room</button>:balance>=cost?<button type="button" className="tr-buy" disabled={failed} onClick={()=>buyAndTell(id,name,cost)}>Buy · {cost}</button>:<><span>{cost} stitches</span><button type="button" aria-pressed={saved.goal===id} onClick={()=>update({goal:saved.goal===id?null:id,goalInfo:{cost,name}})}>{saved.goal===id?"Saving ✓":"Save toward"}</button></>}</div>)}</div></>}
+      {saved.owned.includes(id)||ownedLooks.some(item=>item[0]===id)?<button type="button" onClick={()=>showOwned(id)}>{ownedLooks.some(([key])=>key===id) ? "Choose outfit" : "Place in room"}</button>:balance>=cost?<button type="button" className="tr-buy" disabled={failed} onClick={()=>buyAndTell(id,name,cost)}>Buy · {cost}</button>:<><span>{cost} stitches</span><button type="button" aria-pressed={saved.goal===id} onClick={()=>update({goal:saved.goal===id?null:id,goalInfo:{cost,name}})}>{saved.goal===id?"Saving ✓":"Save toward"}</button></>}</div>)}</div></>}
     {tab==="Journey"&&<>
       <div className="tr-card"><strong>{tokens[month]} {seasons[month]}</strong>{stats.month} active {stats.month===1?"day":"days"} this month · {stats.year} this year
       <progress value={stats.dates.length%3} max="3" aria-label="Friendship level progress"/>{3-stats.dates.length%3} more active days to level up. Breaks are fine.</div>

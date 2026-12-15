@@ -33,13 +33,13 @@ export function planWeek(selectedDate, today) {
 export function PlanNavigation({ view, onSelect, onEditSchedule, selectedDate, today, onPickDate }) {
   const week = typeof onPickDate === "function" ? planWeek(selectedDate, today) : [];
   const anchor = isoDate(selectedDate) || isoDate(today);
-  const month = anchor ? new Date(anchor + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
+  const month = view === "today" && anchor ? new Date(anchor + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
   return <section className="pl-plan-navigation pl3-plan" aria-label="Plan">
-    <div className="pl-plan-heading pl-workspace-heading"><div>{month && <span className="pl3-plan-month">{month}</span>}<h1>My little plans</h1></div>
+    <div className="pl-plan-heading pl-workspace-heading"><div>{month && <span className="pl3-plan-month">{month}</span>}<h1>My plan</h1></div>
       <button type="button" onClick={onEditSchedule}>Edit schedule</button>
     </div>
-    {view !== "calendar" && week.length > 0 && <div className="pl-plan-week-controls" role="group" aria-label="Change week"><button type="button" aria-label="Previous week" onClick={() => onPickDate(shiftDate(anchor, -7))}>‹</button><button type="button" disabled={!isoDate(today) || anchor === isoDate(today)} onClick={() => onPickDate(isoDate(today))}>Today</button><button type="button" aria-label="Next week" onClick={() => onPickDate(shiftDate(anchor, 7))}>›</button></div>}
-    {view !== "calendar" && week.length > 0 && <div className="pl3-week" role="group" aria-label="Pick a day">{week.map(day =>
+    {view === "today" && week.length > 0 && <div className="pl-plan-week-controls" role="group" aria-label="Change week"><button type="button" aria-label="Previous week" onClick={() => onPickDate(shiftDate(anchor, -7))}>‹</button><button type="button" disabled={!isoDate(today) || anchor === isoDate(today)} onClick={() => onPickDate(isoDate(today))}>{anchor === isoDate(today) ? "This week" : "Back to today"}</button><button type="button" aria-label="Next week" onClick={() => onPickDate(shiftDate(anchor, 7))}>›</button></div>}
+    {view === "today" && week.length > 0 && <div className="pl3-week" role="group" aria-label="Pick a day">{week.map(day =>
       <button key={day.date} type="button" aria-current={day.selected ? "date" : undefined} aria-label={`${day.name} ${day.number}${day.today ? ", today" : ""}`} className={day.today ? "is-today" : undefined} onClick={() => onPickDate(day.date)}>
         <span aria-hidden="true">{day.name.charAt(0)}</span><strong>{day.number}</strong>
       </button>

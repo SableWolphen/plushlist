@@ -36,6 +36,12 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
   assert.equal(saved[1][2].repeat,'weekdays');if(habit)assert.equal(saved[1][2].kind,'reduce');
   act(()=>tree.unmount());
  }
+ let tomorrow;
+ act(()=>{tomorrow=create(React.createElement(QuickCapture,{selectedDate:"2026-10-21",isTomorrow:true}));});
+ const dayChoice=byLabel(tomorrow,"Quick add day");
+ assert.equal(dayChoice.props.value,"tomorrow");
+ assert.deepEqual(dayChoice.findAllByType("option").map(o=>o.props.value),["today","tomorrow","someday"]);
+ act(()=>tomorrow.unmount());
  let failed;act(()=>{failed=create(React.createElement(QuickCapture,{onQuickAdd:async()=>{throw Error('offline');}}));});
  act(()=>byLabel(failed,'Quickly add a task').props.onChange({target:{value:'Retry me'}}));
  await act(async()=>button(failed,'Add').props.onClick());assert.equal(byLabel(failed,'Quickly add a task').props.value,'Retry me');assert(failed.root.findByProps({role:'alert'}));act(()=>failed.unmount());
@@ -79,7 +85,7 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
  const body=source.slice(source.indexOf('const quickAddTrackerTask = ('),source.indexOf('  const [recentlyDeletedTask'));
  async function save(when,options,ownerChanged=false,error=null) {
   let inserted=[],state=[],invalidated=0;
-  const context={...onceHelpers,batchSaveInFlightRef:{current:new Set()},taskAddAttemptsRef:{current:new Map()},quickTaskSchedule,user:{id:'cozy'},currentAccountIdRef:{current:ownerChanged?'guardian':'cozy'},trackerTasks:[],setQuickAddMessage(){},dayIdForDate:()=> 'wed',offsetDate:()=> '2026-10-21',period:{date:'2026-10-20'},todayDayId:'tue',SUPPORTER_FEATURES_ENABLED:false,taskSectionsForDay:()=>['Morning'],sectionIsOptional:()=>false,encodeTaskDetail:x=>x,crypto:{randomUUID:()=> 'test'},supabase:{from:()=>({insert:async row=>{inserted.push(row);return {error};}})},warmStartCacheKey:()=> 'cache',window:{localStorage:{removeItem(){invalidated++;}}},setTrackerTasks:update=>{state=update([]);}};
+  const context={...onceHelpers,batchSaveInFlightRef:{current:new Set()},taskAddAttemptsRef:{current:new Map()},quickTaskSchedule,user:{id:'cozy'},currentAccountIdRef:{current:ownerChanged?'guardian':'cozy'},trackerTasks:[],setQuickAddMessage(){},dayIdForDate:()=> 'wed',offsetDate:require('../assets/plush-schedule.js').offsetDate,period:{date:'2026-10-20'},todayDayId:'tue',SUPPORTER_FEATURES_ENABLED:false,taskSectionsForDay:()=>['Morning'],sectionIsOptional:()=>false,encodeTaskDetail:x=>x,crypto:{randomUUID:()=> 'test'},supabase:{from:()=>({insert:async row=>{inserted.push(row);return {error};}})},warmStartCacheKey:()=> 'cache',window:{localStorage:{removeItem(){invalidated++;}}},setTrackerTasks:update=>{state=update([]);}};
   vm.createContext(context);vm.runInContext(body+';this.save=quickAddTrackerTask;',context);
   const ok=await context.save(' Test name ',when,options);
   return {ok,row:inserted[0],state,invalidated};
@@ -87,6 +93,14 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
  for(const when of ['today','tomorrow','someday']) {
   const result=await save(when);assert(result.ok);assert.equal(result.row.user_id,'cozy');assert.equal(result.row.task,'Test name');
   assert.equal(result.row.schedule_type,when==='someday'?'weekly':'once');assert.equal(result.row.one_time_date,when==='today'?'2026-10-20':when==='tomorrow'?'2026-10-21':null);assert.equal(result.invalidated,1);
+ }
+ const selected=await save('selected',{selectedDate:'2026-10-28'});
+ assert.equal(selected.row.one_time_date,'2026-10-28');
+ assert.equal(selected.row.day_id,'wed');
+ for (const selectedDate of [undefined,'2026-02-29','2026-13-42','invalid']) {
+  const result=await save('selected',{selectedDate});
+  assert.equal(result.ok,false);
+  assert.equal(result.row,undefined,'Invalid dates never silently fall back to today');
  }
  assert.equal((await save('tomorrow',{reminder:'08:45'})).row.reminder_time,'08:45');
  assert.equal((await save('someday',{reminder:'08:45'})).row.reminder_time,null);

@@ -500,7 +500,6 @@ button.pl-guide-launch {width:100%;margin:8px 0}
 .pl-extra-story button {margin-bottom:14px}
 
 /* Today keeps the recommended step and its controls within thumb reach. */
-#main-content#main-content#main-content#main-content .pl-calm-mobile-top[data-home=yes]:has(>span:only-child){display:none!important}
 #main-content#main-content#main-content#main-content .pl3-home {
   & .pl-storybook-banner {isolation:isolate;overflow:hidden;padding:14px 16px!important;gap:6px!important}
   & .pl-storybook-banner .pl-storybook-sky {display:block!important;opacity:.72!important;mask-image:linear-gradient(95deg,transparent 18%,black 97%);z-index:-1!important}
@@ -519,7 +518,9 @@ button.pl-guide-launch {width:100%;margin:8px 0}
   & .pl3-row-next .pl-storybook-task-copy>span.pl3-next-actions {grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:6px!important;width:100%!important;margin:6px 0 0!important}
   & .pl3-row-next .pl3-next-actions button {min-height:44px!important;width:100%!important;white-space:normal!important;line-height:1.2!important;padding:6px!important;font-size:13px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important}
   & .pl3-row-next .pl-storybook-task-copy>span:is(.pl3-next-smaller,.pl3-row-next-label) {grid-column:2/-1}
-  & .pl-guide-launch {background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;min-height:46px!important;border-radius:16px!important;margin:5px 0!important}
+  & .pl3-row-next .pl-storybook-check span {font:800 13px/1.1 Nunito,system-ui,sans-serif!important;color:var(--pl-theme-ink)!important}
+  & .pl3-row-next .pl3-next-actions button.pw-focus-start {background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+  & .pl-guide-launch {background:transparent!important;color:var(--pl-theme-ink)!important;min-height:46px!important;border-radius:16px!important;margin:5px 0!important}
   & .pl-storybook-more {background:transparent!important;color:var(--pl-theme-ink)!important;min-height:44px!important;margin:0!important}
   & .pl-storybook-capture>summary{min-height:44px;align-content:center}
 }
@@ -528,3 +529,21 @@ button.pl-guide-launch {width:100%;margin:8px 0}
 #main-content .pl-finish-line button {background:transparent;color:inherit;border:0;min-height:44px;min-width:60px;text-decoration:underline;font-weight:800}
 #main-content .pl-quick-capture-options label {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 #main-content .pl-quick-capture-options :is(input,select) {min-height:44px;max-width:100%;border:1px solid var(--pl-theme-line);border-radius:12px;padding:8px;color:var(--pl-theme-ink);background:var(--pl-theme-surface);font-size:16px}
+
+/* Keep each section switcher readable on a narrow phone. */
+#main-content#main-content#main-content#main-content.pl-calm-shell {
+  & :is(.pl-care-section-nav,.pl-calm-guardian-tabs) {display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:3px!important}
+  & .pl-calm-guardian-tabs {grid-template-columns:1fr 1fr 1.35fr!important}
+  & :is(.pl-care-section-nav,.pl-calm-guardian-tabs)>button {min-width:0!important;padding:5px 2px!important;white-space:normal!important;min-height:44px!important;line-height:1.25!important}
+  & .pl-care-links {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  & .pl-care-links button {min-height:44px!important}
+  & .pl-care-links button[aria-pressed=true] {background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}
+  & .pl-mockup-breathe {padding-block:14px!important}
+  & .pl-mockup-breathe-art {width:76px!important;height:76px!important}
+  & .pl-guardian-person-row {padding:10px 12px!important;border:1px solid var(--pl-theme-line)!important;border-radius:14px!important;color:var(--pl-theme-ink)!important;background:var(--pl-theme-surface-2)!important}
+  & .pl-calm-guardian select {width:100%;max-width:100%;min-height:44px}
+  & .pl-progress-page .pl3-week-bars {height:82px!important;margin:8px 0!important}
+  & .pl-progress-page>.pl-workspace-heading {min-height:64px!important;margin-bottom:4px!important}
+  & .threadroom details>summary {min-height:44px;align-content:center;cursor:pointer}
+  & .tr-tabs button {min-width:0;white-space:normal;padding-inline:4px;min-height:44px}
+}
