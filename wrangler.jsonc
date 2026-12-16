@@ -3,6 +3,10 @@
   "name": "plushlife",
   "main": "src/worker.js",
   "compatibility_date": "2026-08-06",
+  "ratelimits": [{"name":"PLAN_LIMIT","namespace_id":"1001","simple":{"limit":3,"period":60}},{"name":"PLAN_TOTAL","namespace_id":"1002","simple":{"limit":15,"period":60}}],
+  "vars": {"PLAN_DAILY_REQUESTS":"20"},
+  "durable_objects":{"bindings":[{"name":"PLAN_BUDGET","class_name":"PlanningBudget"}]},
+  "migrations":[{"tag":"week-plans-v1","new_sqlite_classes":["PlanningBudget"]}],
   "assets": {
     "directory": "./www"
   }

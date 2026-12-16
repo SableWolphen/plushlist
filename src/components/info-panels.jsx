@@ -108,13 +108,13 @@ export function HelpPanel({ open, onClose, babyMode, goToFeedback }) {
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#A56D14)" }}>💛 FREQUENTLY ASKED QUESTIONS</div>
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
               {[
-                ["What can a Guardian actually see?", "Only what you turn on for them, one setting at a time — your progress percentage, specific sections, or nothing at all. They can never see your private reflections, and you can pause or fully remove their access at any moment."],
+                ["What can a Guardian actually see?", "Open Guardian, then People. Tap a name to see what that person can see and do. You can change their permissions, pause sharing or remove them. Private reflections stay private."],
                 ["Can a Guardian edit or complete my tasks?", "No. A Guardian can only view what you've allowed, send an encouraging note, or suggest a task for you to approve. They cannot check anything off or change your tasks."],
                 ["What happens if I miss a day?", "Nothing is lost. Care days and activity days are lifetime totals, so they never reset. Every badge and outfit you've earned stays yours forever."],
                 ["What's the difference between Required and Bonus tasks?", "Required tasks count toward your daily percentage. Bonus tasks are extras — completing them never lowers your score, and skipping them never counts against you."],
                 ["What are Full, Soft, Tiny, and Recovery Days?", "They are four ways to size today around your real capacity. Full shows your usual versions, Soft uses gentler versions and hides bonuses, Tiny keeps the smallest essentials, and Recovery helps you restart without a backlog."],
                 ["How do mood and energy patterns work?", "Your check-ins stay private and appear in your PlushGrowth calendar. With pattern suggestions on, PlushLife may notice a repeated day-of-week pattern and offer a small routine change. It never diagnoses you, assumes a cause, or changes anything without your approval."],
-                ["What is Care for?", "Care is the “help me right now” area: pick what is happening and PlushLife offers a small next step. Calm tools, guided paths, and sleep tools are available deeper in the Care library."],
+                ["What is Care for?", "Choose Calm down to breathe, Feel better to name a feeling or write in your journal, or Sleep for stories and sounds."],
                 ["Is PlushCare free?", "Yes. PlushCare, PlushPaths, PlushSleep, mood and energy tracking, adaptive habits, accessibility tools, and Guardian support are all free right now. Any future Plus feature should be labeled before you open or invest time in it."],
                 ["What is PlushFocus?", "Instead of your full checklist, PlushFocus shows just your next task, one at a time — good for when a long list feels like too many decisions."],
                 ["Who can see my private reflections?", "Only you, always. They're never shown to a Guardian, never included in any shared summary, and stored separately from anything else."],

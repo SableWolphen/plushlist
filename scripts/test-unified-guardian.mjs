@@ -29,9 +29,9 @@ for (const gone of ["src/guardian-bot.mjs","src/guardian-reminders.mjs","src/plu
   assert(!fs.existsSync(gone), "Retired automatic Guardian file is back: " + gone);
 }
 assert(!/Bot Mommy|Bot Daddy|automaticGuardian/.test(app), "No automatic Guardian remains in the app");
-assert(!worker.includes("env.AI") && !worker.includes("@cf/") && !wrangler.includes('"ai"'), "The website worker has no AI binding or model calls");
+assert(!worker.includes("env.AI") && !worker.includes("@cf/") && !wrangler.includes('"ai"'), "No Workers AI binding");
 assert(worker.includes('"/api/plush-guardian"') && worker.includes('"/api/mamas-corner"') && worker.includes(", 410)"), "Old chat routes answer as retired");
-assert(!legal.includes("Workers AI") && legal.includes("does not use AI"), "Privacy page matches: no AI");
+assert(!legal.includes("Workers AI") && legal.includes("Send choices to OpenAI") && legal.includes("Guardian is always a person"), "Privacy page distinguishes optional planning from human Guardians");
 assert(main.includes('aria-label="Optional human Guardian"') && main.includes("guardianDisplayName"),"Human Guardian card identifies connected trusted person");
 assert(main.includes('setGuardianArea("support")') && main.includes('["together","'),"Human invitations, permissions and Together remain reachable");
 assert(main.includes('className="pl-human-guardian-rewards"'),"Human Guardian rewards remain accessible");

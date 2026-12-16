@@ -10,7 +10,7 @@ import {companionAccountKey} from "../src/companion-account-storage.mjs";
 const out=path.resolve(process.argv[3]||"plushworld-tour");
 fs.mkdirSync(out,{recursive:true});
 const server=await serveWww(), base="http://127.0.0.1:"+server.address().port+"/";
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try {
   for (const width of [390,320]) {
     const dark=width===320;
@@ -43,12 +43,14 @@ try {
     };
     try{
       await tab.goto(base+"?view=today");
+      await tab.locator(".pl-extra-today > summary").click();
       await btn(/Explore PlushWorld/).first().waitFor();
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
-      await verifyTabBar(tab,4);
+      await verifyTabBar(tab,dark?5:4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
+        await tab.locator(".pl-quick-check > summary").click();
         await click("Tiny");
         await heading("Tiny Day complete");
         assert.equal(await tab.locator(".pl-storybook-check").count(),1);
@@ -67,11 +69,11 @@ try {
         await click("Full");
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
-      await click(/Try 2 minutes/);
+      await click("Start · 2 min");
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
       await click("Pause");
-      await click(/Try 2 minutes/);
+      await click("Start · 2 min");
       await btn("Open paused timer").waitFor();
       await click("Close timer");
       await click(/Explore PlushWorld/);
@@ -153,6 +155,13 @@ try {
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
+      const roomNav=tab.getByRole("navigation",{name:"PlushWorld"});
+      assert.deepEqual(await roomNav.locator("button").allTextContents(),["Room","Shop","Adventures"]);
+      await roomNav.getByText("Shop").click();
+      await tab.getByLabel("How your plush grows").waitFor();
+      await roomNav.getByText("Adventures").click();
+      await tab.locator(".pw-map").waitFor();
+      await roomNav.getByText("Room").click();
       await tab.locator(".tr-packs summary").click();
       await click("Tide pool");
       await click("Remove room pack");
@@ -162,6 +171,7 @@ try {
       await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
       await shot("pack");
       await tab.reload();
+      await tab.locator(".pl-extra-today > summary").click();
       await btn(/Explore PlushWorld/).first().waitFor();
       const saved=await room();
       assert.equal(saved.buddy,"nest");
@@ -173,6 +183,7 @@ try {
       assert.deepEqual(saved.layout,before.layout);
       assert.equal(saved.spent,before.spent);
       await tab.goto(base+"?view=progress");
+      await tab.locator(".pl-extra-progress > summary").click();
       await tab.getByText(/My world ·/).first().click();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
       await click("Visit PlushWorld");
@@ -195,6 +206,20 @@ try {
         assert.match(msg.body,/Forest quest/);
       }
       await shot("guardian");
+      if(dark){
+        await tab.locator(".pl-calm-guardian-tabs").getByText("People").click();
+        await tab.locator(".pl-guardian-person-row").nth(1).click();
+        const sharing=tab.getByLabel("Guardian sharing",{exact:true});
+        const chooser=sharing.getByRole("combobox",{name:"Choose a Guardian"});
+        assert.equal(await chooser.inputValue(),"link-2");
+        await sharing.getByText("friend2@example.invalid",{exact:true}).waitFor();
+        assert.equal(await sharing.getByText("friend1@example.invalid",{exact:true}).count(),0);
+        await chooser.selectOption("link-1");
+        await sharing.getByText("friend1@example.invalid",{exact:true}).waitFor();
+        assert.equal(await sharing.getByText("friend2@example.invalid",{exact:true}).count(),0);
+        assert.equal(writes.filter(w=>w.url.includes("/rest/v1/caregiver_links")).length,0);
+        await shot("permissions");
+      }
       await tab.goto(base+"?view=care");
       await click("Guided programs");
       await click(/Build confidence/);
@@ -256,12 +281,12 @@ try {
       return [localStorage.getItem(key),localStorage.getItem(key+":"+id)];
     },USER_ID);
     assert.deepEqual(acknowledged,[null,"1"]);
-    await tab.getByRole("button",{name:"Guardian",exact:true}).first().click();
+    await tab.locator(".pl3-care-people button").click();
     await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
     assert.equal(await invite.count(),0);
     assert.equal(await note.isVisible(),false);
     await tab.getByRole("button",{name:"Today",exact:true}).first().click();
-    await tab.getByRole("button",{name:/Explore PlushWorld/}).first().waitFor();
+    await tab.getByRole("button",{name:"Help me decide"}).first().waitFor();
     assert.equal(await note.isVisible(),false);
     assert.equal(await invite.count(),0);
     await tab.getByRole("button",{name:"Progress",exact:true}).first().click();

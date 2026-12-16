@@ -131,6 +131,8 @@ const TESTS = [
   "test-simplified-home.mjs",
   "test-guardian-discoverability.mjs",
   "test-unified-guardian.mjs",
+  "test-week-plan.mjs",
+  "test-day-guide.mjs",
   "test-guardian-care.mjs",
   "test-calm-home.mjs",
   "test-background-learning-boundary.mjs",

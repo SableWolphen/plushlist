@@ -6,7 +6,7 @@ export const MAIN_DESTINATIONS = [
   { id: "guardian", label: "Guardian", icon: "people" },
 ];
 
-export const PLAN_VIEWS = [["today", "Today"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
+export const PLAN_VIEWS = [["today", "Day"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
 
 // Calendar lives under Plan; Guardian is its own primary workspace.
 export function mainDestination(dashboard) {
@@ -22,10 +22,6 @@ export function guardianLanding(viewMode, hasInvitations = false) {
   return "support";
 }
 
-// Guardians keep their dedicated destination. Cozy accounts reach Guardian
-// from Care (and the shortcut above their pages once they have one).
-// Redesign (Dec 2026): four tabs. My Plush opens by tapping your plush on
-// Today or "My Plush & Rewards" on Progress, so it counts as part of Today.
 export const COZY_DESTINATIONS = MAIN_DESTINATIONS.slice(0,4);
 
 export function cozyNeighbor(page, direction) {

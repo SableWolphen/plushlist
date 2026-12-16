@@ -29,8 +29,17 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
   const [checkInDelay, setCheckInDelay] = React.useState("0");
   const room=React.useContext(RoomContext);
   const [chosenGuardianArea, setGuardianArea] = React.useState(null);
+  const [permissionId, setPermissionId] = React.useState(null);
+  const permissionLink = guardianLinksReady && supportViewMode === "mine"
+    ? ownedSupportLinks.find(link => String(link.id) === permissionId) || (permissionId == null && ownedSupportLinks.length === 1 ? ownedSupportLinks[0] : null)
+    : null;
+  const personLabel = link => {
+    const name = guardianPersonName(link);
+    const duplicate = ownedSupportLinks.some(other => other.id !== link.id && guardianPersonName(other) === name);
+    return duplicate && link.caregiver_email && link.caregiver_email !== name ? name + " · " + link.caregiver_email : name;
+  };
   const guardianArea = chosenGuardianArea || (pendingSupportInvites.length > 0 ? "support" : "home");
-  React.useEffect(() => { setGuardianArea(null); setCheckInDelay("0"); setSupportAction("note"); }, [user?.id, supportViewMode]);
+  React.useEffect(() => { setGuardianArea(null); setPermissionId(null); setCheckInDelay("0"); setSupportAction("note"); }, [user?.id, supportViewMode]);
   const [supportAction, setSupportAction] = React.useState("note");
   // Each send button stays disabled while its own request is still running.
   const busySendsRef = React.useRef(new Set());
@@ -111,6 +120,60 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   {!isSupportAdult && reward.approval_required && !reward.approved_at && rewardUnlocked && <div style={{ marginTop: 6, fontSize: 14, color: "var(--pl-theme-ink,#C28A19)", fontWeight: 800 }}>Goal reached · waiting for guardian approval</div>}
                 </div>
               )});
+  const permissionCard = link => {
+    const pending = !link.accepted_at;
+    const mutual = supportRelationships.find((rel) => rel.they_support_me_link_id === link.id && rel.i_support_them);
+    const statusLabel = pending ? "Invite sent" : link.active ? "Connected" : "Paused";
+    const statusColor = "var(--pl-theme-ink)";
+    const statusBg = "var(--pl-theme-surface)";
+    return (
+    <div key={link.id} style={{ padding: "10px", marginTop: 6, borderRadius: 10, background: "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere", minWidth: 0 }}>{guardianPersonName(link)}{guardianPersonName(link) !== link.caregiver_email && <><br/><small style={{ fontWeight: 400 }}>{link.caregiver_email}</small></>}</span>
+        <span style={{ padding: "3px 7px", borderRadius: 999, background: statusBg, color: statusColor, fontSize: 14, fontWeight: 900 }}>{statusLabel}</span>
+      </div>
+      {mutual && (
+        <div style={{ marginTop: 6, padding: "7px 9px", borderRadius: 8, background: "var(--pl-theme-surface,#FFF9FD)", border: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 14, color: "var(--pl-theme-muted,#8D5CA5)" }}>
+          💛 You're also {mutual.partner_display_name ? `${mutual.partner_display_name}'s` : "their"} Guardian.
+          {mutual.i_support_them_accepted ? (
+            <button type="button" onClick={() => { setSupportViewMode("caretaker"); loadSupportOwner(mutual.partner_user_id); }} style={{ marginLeft: 6, padding: "3px 7px", borderRadius: 7, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8D5CA5)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>View</button>
+          ) : (
+            <span style={{ marginLeft: 4, fontStyle: "italic" }}>Waiting on your acceptance of their invite.</span>
+          )}
+        </div>
+      )}
+      {pending && <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--pl-theme-muted,#8C6B9E)" }}>Sent {formatInviteAge(link.created_at)}. You can cancel this invitation and send a fresh one anytime.</div>}
+      {!pending && onOpenSettings && <button type="button" onClick={onOpenSettings} style={{ marginTop: 4, padding: 0, border: 0, background: "transparent", color: "var(--pl-theme-muted,#4C8FE8)", fontSize: 14, fontWeight: 800, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>Manage notification privacy</button>}
+      <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+        {!pending && <button onClick={() => setSupportAdultActive(link.id, !link.active)} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#F7FBFF)", color: "var(--pl-theme-muted,#4C8FE8)", fontWeight: 800, cursor: "pointer" }}>{link.active ? "Pause" : "Turn back on"}</button>}
+        <button onClick={() => removeSupportAdult(link.id)} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF7F9)", color: "var(--pl-theme-muted,#C45D74)", fontWeight: 800, cursor: "pointer" }}>{pending ? "Cancel invite" : "Remove Guardian"}</button>
+      </div>
+      <div style={{ marginTop: 8, padding: "8px 9px", borderRadius: 9, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+        {(pending || !link.active) && <p>{pending ? "Nothing is shared until they accept. These settings apply after they connect." : "Sharing is paused. These settings apply when you turn it back on."}</p>}
+        <div style={{ fontSize: 14, lineHeight: 1.5, color: "var(--pl-theme-ink)" }}><strong>They can see:</strong> {listOn(link, SEE_PERMISSIONS) || "nothing yet"}</div>
+        <div style={{ fontSize: 14, lineHeight: 1.5, color: "var(--pl-theme-ink)" }}><strong>They can:</strong> {listOn(link, DO_PERMISSIONS) || "nothing yet"}</div>
+        {!pending && <div style={{ marginTop: 5, fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink,#5B3D70)" }}>Last looked: {formatRelativeTime(link.last_viewed_at)}</div>}
+      </div>
+      <details className="pl-guardian-permissions">
+        <summary>Change what they can see</summary>
+      {[["They can see", SEE_PERMISSIONS], ["They can", DO_PERMISSIONS]].map(([heading, list]) => <fieldset key={heading} className="pl-guardian-permission-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, margin: "9px 0 0", padding: "8px 0 0", border: 0, borderTop: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+        <legend style={{ fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink)", padding: 0 }}>{heading}</legend>
+        {list.map(([permission, label]) => (
+          <label key={permission} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
+            <input type="checkbox" checked={!!link[permission]} disabled={!link.active} onChange={(event) => updateCaretakerPermission(link, permission, event.target.checked)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>)}
+      <label style={{ display: "grid", gap: 5, marginTop: 10, paddingTop: 9, borderTop: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink)" }}>
+        What helps me, and what to avoid
+        <textarea defaultValue={link.care_agreement || ""} disabled={!link.active} onBlur={(event) => updateCareAgreement(link, event.target.value)} maxLength={1000} placeholder="Example: If I say overwhelmed, send one supportive message and wait. Please offer practical help before advice." style={{ minHeight: 70, padding: 9, borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: link.active ? "var(--pl-theme-surface)" : "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink,#5B4B6B)", resize: "vertical" }} />
+        <span style={{ color: "var(--pl-theme-muted,#8C6B9E)", fontWeight: 600 }}>Saves when you tap away. Only this Guardian sees it.</span>
+      </label>
+      </details>
+    </div>
+    );
+  };
   return (
           <ToolPanel inline title="💛 PlushSupport" displayTitle="Guardians" onClose={onClose}>
           <div className="pl-guardian-content pl-calm-guardian">
@@ -121,17 +184,18 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             </div>
           )}
           {supportViewMode === "caretaker" && invitedSupportLinks.length > 0 && <label className="pl-design-card" style={{display:"grid",gap:8}}>Who you’re supporting<select aria-label="Who you’re supporting" value={supportOwnerId || invitedSupportLinks[0].owner_user_id} onChange={event=>loadSupportOwner(event.target.value)} style={{minHeight:44,width:"100%"}}>{invitedSupportLinks.map(link=><option key={link.id} value={link.owner_user_id}>{supportPeople.find(person=>person.user_id===link.owner_user_id)?.display_name || link.label || "Someone you support"}</option>)}</select></label>}
+          {!guardianLinksReady && onRetryGuardian && <button type="button" className="pl-calm-refresh" onClick={onRetryGuardian}>Refresh connections</button>}
           <GuardianSpaceHeader area={guardianArea} onSelect={setGuardianArea} loading={mode === "checking"}
-            relationshipLabel={supportViewMode === "caretaker" ? `Supporting ${selectedSupportName || "your trusted person"}` : mode === "person" ? `You & ${guardianDisplayName}` : "You don't need a Guardian to use PlushLife. Your space. Your pace."}
+            relationshipLabel={supportViewMode === "caretaker" ? `Supporting ${selectedSupportName || "your trusted person"}` : mode === "person" ? `You & ${guardianDisplayName}` : "You choose who can help and what they see."}
             caretaker={supportViewMode === "caretaker"}
             onSupport={() => { setSupportAction("note"); setGuardianArea("support"); }}
             onRewards={() => { setSupportAction(canAddSupportRewards ? "reward" : "task"); setGuardianArea("rewards"); }}
             name={supportViewMode === "caretaker" ? selectedSupportName : ""}
-            connected={mode === "person"}
+            connected={mode === "person"} hasPeople={guardianLinksReady && ownedSupportLinks.length > 0} inviteCount={pendingSupportInvites.length}
             quote={mode === "person" && supportViewMode === "mine" && supportOwnerId === user?.id ? (supportNotes || []).filter(note => note?.body && !String(note.body).startsWith("[Together:")).sort((a,b)=>String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.body : ""}>
           {supportViewMode === "mine" && guardianLinksReady && ownedSupportLinks.length > 0 && <section className="pl-design-card pl-guardian-people" aria-label="My Guardians">
-            <h2>My Guardians</h2>
-            {ownedSupportLinks.map(link=><button key={link.id} type="button" className="pl-guardian-person-row" onClick={()=>setGuardianArea("overview")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,width:"100%",minHeight:44,marginBottom:6,overflowWrap:"anywhere",textAlign:"left"}}><strong>{guardianPersonName(link)}</strong><span>{!link.accepted_at ? "Invite sent" : link.active ? "Connected" : "Paused"} ›</span></button>)}
+            <h2>Choose a person</h2>
+            {ownedSupportLinks.map(link=><button key={link.id} type="button" className="pl-guardian-person-row" onClick={()=>{setPermissionId(String(link.id));setGuardianArea("overview");}} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,width:"100%",minHeight:44,marginBottom:6,overflowWrap:"anywhere",textAlign:"left"}}><strong>{personLabel(link)}</strong><span>{!link.accepted_at ? "Invite sent" : link.active ? "Connected" : "Paused"} ›</span></button>)}
             <button type="button" className="pl-calm-primary" onClick={()=>setGuardianArea("invite")}>＋ Add a Guardian</button>
             <p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>Tap a name to choose what that person can see and do.</p>
           </section>}
@@ -146,18 +210,14 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           </GuardianSpaceHeader>
             {supportMessage && <div role="status" style={{ marginTop: 10, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>{supportMessage}</div>}
           {supportViewMode === "caretaker" && guardianArea === "tasks" && !!activeSupportLink?.can_suggest_tasks && <button type="button" className="pl-calm-primary" onClick={()=>{setSupportAction("task");setGuardianArea("support");}}>Suggest a to-do for their list</button>}
-          {["home","tasks","checkins","behavior","reference","agreement"].includes(guardianArea) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
-            <LazyGuardianAgreements embedded area={({home:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
+          {((guardianArea === "care" && (mode === "person" || isSupportAdult)) || ["tasks","checkins","behavior","reference","agreement"].includes(guardianArea)) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
+            <LazyGuardianAgreements embedded area={({care:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
           </React.Suspense>}
-                    {["overview","invite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card">
-            {supportViewMode === "mine" ? <>
-                <p className="pl-guardian-intro">Pick who your Guardian is and what they can see. Nothing is shared until they accept.</p>
-                <details open={guardianArea === "invite" || ownedSupportLinks.length === 0} style={{padding:12,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface-2)"}}>
-                  <summary style={{minHeight:44,cursor:"pointer",fontWeight:800,color:"var(--pl-theme-ink)"}}>Add a Guardian</summary>
-                <div className="pl-guardian-invite" style={{ display: "flex", gap: 7, marginTop: 10 }}>
+          {["overview","invite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card">
+            {!guardianLinksReady ? <p role="status">Checking your connections…</p> : supportViewMode === "mine" ? guardianArea === "invite" ? <>
+                <label className="pl-guardian-invite" style={{ display: "grid", gap: 7 }}>Guardian email address
                   <input type="email" aria-label="Guardian email address" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="guardian@example.com" style={{ flex: 1, minWidth: 0, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
-                  <button onClick={inviteSupportAdult} style={{ padding: "8px 11px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Send invite</button>
-                </div>
+                </label>
                 <div style={{ marginTop: 9 }}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: "var(--pl-theme-muted,#4C8FE8)" }}>Who are they to you?</div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))", gap: 6, marginTop: 6 }}>
@@ -174,69 +234,21 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   })()}
                   <div style={{ marginTop: 4, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>You can change what they see later.</div>
                 </div>
-                </details>
-                <div style={{ marginTop: 12 }}>
-                  {ownedSupportLinks.length === 0 ? (
-                    <div style={{ padding: "12px 13px", borderRadius: 12, background: "var(--pl-theme-surface,#F5FAFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#4C6E8E)" }}>
-                      <div style={{ fontSize: 14, fontWeight: 900 }}>No Guardians added yet</div>
-                      <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.5 }}>Invite someone you trust with the email they use for PlushLife. Nothing is shared until they accept.</div>
-                    </div>
-                  ) : ownedSupportLinks.map((link) => {
-                    const pending = !link.accepted_at;
-                    const mutual = supportRelationships.find((rel) => rel.they_support_me_link_id === link.id && rel.i_support_them);
-                    const statusLabel = pending ? "Invite sent" : link.active ? "Connected" : "Paused";
-                    const statusColor = "var(--pl-theme-ink)";
-                    const statusBg = "var(--pl-theme-surface)";
-                    return (
-                    <div key={link.id} style={{ padding: "10px", marginTop: 6, borderRadius: 10, background: link.active ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line)" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere", minWidth: 0 }}>{guardianPersonName(link)}{guardianPersonName(link) !== link.caregiver_email && <><br/><small style={{ fontWeight: 400 }}>{link.caregiver_email}</small></>}</span>
-                        <span style={{ padding: "3px 7px", borderRadius: 999, background: statusBg, color: statusColor, fontSize: 14, fontWeight: 900 }}>{statusLabel}</span>
-                      </div>
-                      {mutual && (
-                        <div style={{ marginTop: 6, padding: "7px 9px", borderRadius: 8, background: "var(--pl-theme-surface,#FFF9FD)", border: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 14, color: "var(--pl-theme-muted,#8D5CA5)" }}>
-                          💛 You're also {mutual.partner_display_name ? `${mutual.partner_display_name}'s` : "their"} Guardian.
-                          {mutual.i_support_them_accepted ? (
-                            <button type="button" onClick={() => { setSupportViewMode("caretaker"); loadSupportOwner(mutual.partner_user_id); }} style={{ marginLeft: 6, padding: "3px 7px", borderRadius: 7, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-muted,#8D5CA5)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>View</button>
-                          ) : (
-                            <span style={{ marginLeft: 4, fontStyle: "italic" }}>Waiting on your acceptance of their invite.</span>
-                          )}
-                        </div>
-                      )}
-                      {pending && <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--pl-theme-muted,#8C6B9E)" }}>Sent {formatInviteAge(link.created_at)}. You can cancel this invitation and send a fresh one anytime.</div>}
-                      {!pending && onOpenSettings && <button type="button" onClick={onOpenSettings} style={{ marginTop: 4, padding: 0, border: 0, background: "transparent", color: "var(--pl-theme-muted,#4C8FE8)", fontSize: 14, fontWeight: 800, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>Want quieter alerts? Settings → Notifications → Discreet lock-screen wording</button>}
-                      <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                        {!pending && <button onClick={() => setSupportAdultActive(link.id, !link.active)} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#F7FBFF)", color: "var(--pl-theme-muted,#4C8FE8)", fontWeight: 800, cursor: "pointer" }}>{link.active ? "Pause" : "Turn back on"}</button>}
-                        <button onClick={() => removeSupportAdult(link.id)} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF7F9)", color: "var(--pl-theme-muted,#C45D74)", fontWeight: 800, cursor: "pointer" }}>{pending ? "Cancel invite" : "Remove Guardian"}</button>
-                      </div>
-                      <div style={{ marginTop: 8, padding: "8px 9px", borderRadius: 9, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-                        <div style={{ fontSize: 14, lineHeight: 1.5, color: "var(--pl-theme-ink)" }}><strong>They can see:</strong> {listOn(link, SEE_PERMISSIONS) || "nothing yet"}</div>
-                        <div style={{ fontSize: 14, lineHeight: 1.5, color: "var(--pl-theme-ink)" }}><strong>They can:</strong> {listOn(link, DO_PERMISSIONS) || "nothing yet"}</div>
-                        {!pending && <div style={{ marginTop: 5, fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink,#5B3D70)" }}>Last looked: {formatRelativeTime(link.last_viewed_at)}</div>}
-                      </div>
-                      <details className="pl-guardian-permissions">
-                        <summary>Change what they can see</summary>
-                      {[["They can see", SEE_PERMISSIONS], ["They can", DO_PERMISSIONS]].map(([heading, list]) => <fieldset key={heading} className="pl-guardian-permission-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, margin: "9px 0 0", padding: "8px 0 0", border: 0, borderTop: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-                        <legend style={{ fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink)", padding: 0 }}>{heading}</legend>
-                        {list.map(([permission, label]) => (
-                          <label key={permission} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700 }}>
-                            <input type="checkbox" checked={!!link[permission]} disabled={!link.active} onChange={(event) => updateCaretakerPermission(link, permission, event.target.checked)} />
-                            {label}
-                          </label>
-                        ))}
-                      </fieldset>)}
-                      <label style={{ display: "grid", gap: 5, marginTop: 10, paddingTop: 9, borderTop: "1px solid var(--pl-theme-line,#E9DDF6)", fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink)" }}>
-                        What helps me, and what to avoid
-                        <textarea defaultValue={link.care_agreement || ""} disabled={!link.active} onBlur={(event) => updateCareAgreement(link, event.target.value)} maxLength={1000} placeholder="Example: If I say overwhelmed, send one supportive message and wait. Please offer practical help before advice." style={{ minHeight: 70, padding: 9, borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: link.active ? "var(--pl-theme-surface)" : "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink,#5B4B6B)", resize: "vertical" }} />
-                        <span style={{ color: "var(--pl-theme-muted,#8C6B9E)", fontWeight: 600 }}>Saves when you tap away. Only this Guardian sees it.</span>
-                      </label>
-                      </details>
-                    </div>
-                    );
-                  })}
-                </div>
-
-              <details><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>My Cozy card (a little “about me” card)</summary><CozySharing links={ownedSupportLinks} /></details>
+                <button type="button" className="pl-calm-primary" onClick={()=>runSend("invite",inviteSupportAdult)} disabled={!inviteEmail?.trim() || sendBusy("invite")} style={{marginTop:12}}>{sendBusy("invite") ? "Sending…" : "Send invite"}</button>
+            </> : <>
+                {ownedSupportLinks.length === 0 ? <>
+                  <p>Nothing is shared. Add a Guardian to choose what they can see and do.</p>
+                  <button type="button" className="pl-calm-primary" onClick={()=>setGuardianArea("invite")}>Add a Guardian</button>
+                </> : <>
+                  {(ownedSupportLinks.length > 1 || !permissionLink) && <label style={{display:"grid",gap:6}}>Choose a Guardian
+                    <select value={permissionLink?.id ?? ""} onChange={event=>setPermissionId(event.target.value)}>
+                      {!permissionLink && <option value="" disabled>Select a person</option>}
+                      {ownedSupportLinks.map(link=><option key={link.id} value={link.id}>{personLabel(link)}</option>)}
+                    </select>
+                  </label>}
+                  {permissionLink && permissionCard(permissionLink)}
+                </>}
+              <details><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>My Cozy card · choose who can see it</summary><CozySharing links={ownedSupportLinks} /></details>
             </> : <>
               <p className="pl-guardian-intro">{activeSupportLink?.active && activeSupportLink?.accepted_at ? `Only ${selectedSupportName || "they"} can change this.` : "Nothing is shared until they accept and their connection is on."}</p>
               <p><strong>You can see:</strong> {listOn(activeSupportLink, SEE_PERMISSIONS) || "nothing yet"}</p>

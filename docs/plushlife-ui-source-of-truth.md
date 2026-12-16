@@ -13,7 +13,7 @@ Home, Progress, Care, Calendar, Add / Edit Task, Plush / Rewards, Tasks, Habits,
 - Script-like PlushLife wordmark with pink heart.
 - Compact mobile-first hierarchy and dense-but-breathable card spacing.
 - Soft rounded cards, pale translucent surfaces, low-contrast borders, warm shadows.
-- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress · Guardian**. The header date opens Calendar and the gear opens Settings. The original Plush / Rewards collection is one tap from the prominent **My Plush & Rewards** button on Progress. Task creation lives in Tasks and contextual Add actions; do not introduce a duplicate fixed Add button.
+- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress · Guardian**. Guardian appears for Guardian accounts and active connections or invitations. Everyone can open Guardian from Care. The header date opens Calendar and the gear opens Settings. Progress groups My Plush & Rewards, the monthly memory book and adventures together. Today starts with a single next step on full days in simple mode. Expand the list to see all tasks and undo completions. Task creation lives in Tasks and contextual Add actions; do not introduce a duplicate fixed Add button.
 - Date pill and circular settings control in the header.
 - Illustrated/cozy hero treatment before utility content.
 - Pastel gradients, tiny hearts/stars/plants, plush imagery, and friendly iconography.
@@ -50,21 +50,20 @@ Do not redesign or reorder the approved hierarchy without an explicit product re
 
 ## Streamlined navigation
 
-Desktop and mobile use the same five destinations: Today, Plan, Care, Progress and Guardian. Plan contains Today’s tasks, Habits, Later and Calendar, with one Edit schedule action. Search lives in Plan instead of a repeated footer. Today starts with the checklist and four daily actions; the Smart Care Schedule and secondary tools live in More for today without another nested More options drawer. Guardian opens Support immediately, including pending invitations and shared progress when supporting someone. Outgoing invitations and relationship management live in Sharing. Shared details remain consent-gated and optional. Personal appearance, reminders and account controls remain in Settings.
+Today, Plan, Care and Progress are always available. Guardian joins the bottom bar for Guardian accounts, connections and invitations. Anyone can reach Guardian from Care.
 
-Today is the daily workspace: expand the checklist in place (completed tasks remain visible), add a one-time task with one field, edit a task in a dialog, and read or edit today’s schedule without switching dashboards. Keep the short default preview and respect Tiny/Rest modes. Repeating tasks, imports, habit experiments and the broader calendar remain in Plan. Successful create/edit operations invalidate the warm-start cache so a reload does not briefly show old task data.
+- **Today** shows one suggested task in Simple Today. Start opens a two-minute timer. Done marks the task complete and offers Undo. Skip for now rotates the unfinished suggestions on this screen. It leaves due dates and reminders alone. Show all includes completed tasks and keeps short-day goals intact. Rest days stay quiet.
+- **Plan** groups tasks and habits for the selected day. The plus opens one composer below the date. One-time tasks default to that day. Habits, Later, Calendar and Edit schedule remain available.
+- **Care** starts with Calm down, Feel better and Sleep. Urgent help stays visible in each section. Find the journal in Feel better, stories and sounds in Sleep, and guided programs in Calm down. Daily paths, Care history, Guardian and Cozy Space remain accessible below.
+- **Progress** opens on This week with a weekly chart, wins, intentions, review, achievements and memories. My story and Care areas each show their own content.
+- **PlushWorld** uses Room, Shop and Adventures. Comfort and My album are available in Room. Decorations and plush settings expand on request.
+- **Settings** has five searchable groups. Personalize includes accessibility and widgets. Notifications & Reminders includes rest and vacation. Privacy & Data covers suggestions and backups. Help & Feedback and Account are separate.
 
+## Guardian workspace
 
-Care uses one section selector: Calm, Sleep, Guided steps, History. Check-in and Journal stay directly accessible. Calm starts with a feeling or Breathe; its full tool library is optional. Sleep and guided paths open directly, with no second navigation row. Cozy Space is an optional drawer at the bottom.
+People lists human Guardians and their connection status. Incoming invitations open for review and remain reachable from People. Adding someone opens a separate invitation form. Shared brings together to-dos, rewards, feelings, notes, time together and agreements. Existing consent rules still apply to every shared activity.
 
-Guardian uses Support, Together, Sharing in both roles. Support is the landing view for requests, task suggestions, rewards and notes; caregivers see shared progress and help actions there. Sharing contains invitations, relationship permissions, pause/revocation, care agreements and the Cozy card. Reward lists appear once, and opening a view sends nothing or changes no consent.
-
-Progress keeps one selector (Overview, My story, Care areas) and the Plush shortcut in place in every view. Experiments are optional. Settings starts with four searchable groups and allows direct switching between them: Personalize includes text/accessibility and the phone widget; Reminders includes rest/vacation; Privacy includes suggestion boundaries; Account includes Help and the Plus preview. Names and advanced Today customization are optional drawers. The Plush collection uses Outfits, Badges and Memories. The automatic Guardian keeps one Support/Tasks/Routines/Rewards selector, one mailbox and one keepsake history; other tools are optional. Onboarding shows a name and a first task, with the product explanation optional. Schedule editing retains its direct Save day action, verified save feedback, draft recovery and optional copy/temporary-extra tools.
-
-
-## Calmer Guardian workspace
-
-Guardian opens on Overview, with one row for Overview, Tasks, Check-ins, Reference and Agreement. Sharing & permissions remains a separate, explicit action in the relationship header; existing support requests, rewards and Together remain available from Overview. Relationship content is loaded through the existing consent-gated API. The overview shows only active tasks and deliberately shared entries in the selected agreement, never private check-ins.
+Permissions shows one person at a time. Selecting a name in People opens that person's controls. Changing the selection never grants access. A removed selection must not silently switch to another person's settings. The person receiving support retains control of permissions, pausing and revocation.
 
 What changed is an optional in-page destination on desktop and mobile. Its unread indicator is cleared only by an explicit, confirmed Mark as read action. Daily check-ins and journaling no longer auto-open at sign-in or in the evening; existing buttons open them in the content slot. Settings also opens in-page. Destructive confirmations remain dialogs.
 

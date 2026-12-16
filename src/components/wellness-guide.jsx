@@ -5,6 +5,14 @@ import { startFocusTimer } from "../focus-event.js";
 import { SafetyPanel } from "./info-panels.jsx";
 import { RoomContext } from "./companion-contexts.js";
 
+export function UrgentHelp(){
+  const [safety,setSafety]=React.useState(false);
+  return <div className="pw">
+    <button className="pw-safety" type="button" onClick={()=>setSafety(true)}>Urgent help & crisis resources</button>
+    {safety&&<SafetyPanel open onClose={()=>setSafety(false)}/>}
+  </div>;
+}
+
 export function CareDoor(){
   const room=React.useContext(RoomContext);
   return room?<CareGuide compact room={room}/>:null;
@@ -12,7 +20,6 @@ export function CareDoor(){
 
 export function CareGuide({room,compact=false}){
   const [view,setView]=React.useState(compact?"closed":"choose");
-  const [safety,setSafety]=React.useState(false);
   const [selected,setSelected]=React.useState(null);
   const [part,setPart]=React.useState(0);
   const {saved,update,go,today}=room;
@@ -88,8 +95,7 @@ export function CareGuide({room,compact=false}){
     </>}
     {view!=="closed"&&!(view==="choose"&&!compact)&&<button type="button" onClick={back}>{compact?"Close guide":"Back to choices"}</button>}
     {room.failed&&<small role="alert">Changes could not be saved on this device.</small>}
-    <button className="pw-safety" type="button" onClick={()=>setSafety(true)}>Urgent help & crisis resources</button>
-    {safety&&<SafetyPanel open onClose={()=>setSafety(false)}/>}
+    {!compact && <UrgentHelp/>}
     {view!=="closed"&&<small>For everyday self-care. If you need treatment or symptoms persist, reach out to a qualified professional.</small>}
   </section>;
 }

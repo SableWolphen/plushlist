@@ -65,9 +65,9 @@ export function EverydayActions({ showQuickAdd = true, userId, client, tasks = [
   }, [panel, userId, client]);
   React.useEffect(() => { setPanel(""); setQuery(""); setNotes([]); }, [userId]);
   const results = searchPrivateEveryday({ query, tasks, schedules, notes });
-  const fastAdd = (name, when) => {
+  const fastAdd = (name, when, options) => {
     if (shouldReviewQuickSchedule(name) && onReviewScheduledTask) { setPanel(""); onReviewScheduledTask(name); return false; }
-    return onQuickAdd?.(name, when);
+    return onQuickAdd?.(name, when, options);
   };
   const choose = result => {
     setPanel(""); setQuery("");

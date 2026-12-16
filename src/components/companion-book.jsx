@@ -1,3 +1,4 @@
+import { MemoryBook } from "./keepsakes.jsx";
 import {badges,friendship,stickerFor,stickerSet,summarize,validDate} from "../companion-journey.mjs";
 import LivingPlush from "./living-plush.jsx";
 
@@ -94,6 +95,7 @@ export default function Book({today,stats,saved,update}){
     <details className="tr-card"><summary>Personal milestones</summary><div className="tr-grid">
       {badges.map(([title,met])=><span key={title} className="tr-card">{met(totals)?"★":"◇"} {title}</span>)}
     </div></details>
+    <MemoryBook today={today} saved={saved}/>
     <Recap stats={stats} today={today} saved={saved}/>
     <Photo saved={saved} update={update}/>
     <TimeCapsule saved={saved} update={update} today={today}/>

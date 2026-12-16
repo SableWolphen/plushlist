@@ -31,6 +31,16 @@ function fixture({name='Cozy',mode='cozy',tasks=[],failPreferences=false,firstTa
   await Renderer.act(async()=>tree.update(React.createElement(GentleOnboarding,{...props,name:'Sable',busy:true})));
   await Renderer.act(async()=>tree.root.findByType('form').props.onSubmit({preventDefault(){}}));assert.equal(calls,1,'busy prevents duplicate submissions');
   await Renderer.act(async()=>tree.unmount());
+  let petSaved="",finished=0;
+  const naming={...props,name:"Robin",onSavePlushName:async value=>{petSaved=value;return false},onFinish:()=>finished++};
+  await Renderer.act(async()=>{tree=Renderer.create(React.createElement(GentleOnboarding,naming));});
+  Renderer.act(()=>tree.root.findByProps({placeholder:"Your plush"}).props.onChange({target:{value:"  Acorn "}}));
+  await Renderer.act(async()=>tree.root.findByType("form").props.onSubmit({preventDefault(){}}));
+  assert.equal(petSaved,"Acorn");assert.equal(finished,0);assert.ok(tree.root.findByProps({role:"alert"}));
+  await Renderer.act(async()=>tree.update(React.createElement(GentleOnboarding,{...naming,onSavePlushName:async()=>true})));
+  await Renderer.act(async()=>tree.root.findByType("form").props.onSubmit({preventDefault(){}}));
+  assert.equal(finished,1);
+  Renderer.act(()=>tree.unmount());
   const empty=fixture({name:'  '});await empty.context.finish();assert.equal(empty.state.writes.length,0);
   const fresh=fixture();await fresh.context.finish();assert.equal(fresh.context.onboardedOnDateRef.current,'2026-10-31','a brand-new person is not greeted by a second popup on their first day');assert.equal(fresh.state.steps.at(-1),0);assert.equal(fresh.context.trackerTasks.length,1);assert.equal(fresh.context.trackerTasks[0].task,'Drink water');assert.equal(fresh.context.preferences.notifications_enabled,false);assert.ok(!fresh.state.writes.some(x=>x.table==='cozy_profiles'),'comfort service cannot block onboarding');
   const custom=fixture({firstTask:"Take three breaths"});await custom.context.finish();assert.equal(custom.context.trackerTasks[0].task,"Take three breaths");

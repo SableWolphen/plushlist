@@ -1,4 +1,3 @@
-import { WorkspaceNavigation } from "./workspace-navigation.jsx";
 const NestedSettings = React.createContext(false);
 import { CozyComfortContext } from "./cozy-space.jsx";
 import { WidgetSettings } from "./widget-settings.jsx";
@@ -110,7 +109,7 @@ function DetailHeader({ title, onBack }) {
   if (nested) return null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-      <button type="button" onClick={onBack} aria-label="Back to settings" style={{ ...secondaryButton, padding: "7px 10px", minWidth: 44 }}>‹ Back</button>
+      <button type="button" onClick={onBack} aria-label="Back to settings" style={{ ...secondaryButton, padding: "7px 10px", minWidth: 44 }}>‹ All settings</button>
       <div style={{ fontSize: 16, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{title}</div>
     </div>
   );
@@ -212,18 +211,18 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
     ["privacy", "🔐", "Privacy & Data", "Backup, restore, suggestion privacy & data controls", "privacy data backup restore export delete reflections check-ins"],
     ["support", "💬", "Help & Feedback", "Send feedback or report something that feels off", "feedback help support bug"],
     ["gold", "✨", "PlushLife Plus Preview", "Future premium intelligence · everything included free for now", "gold premium plus preview subscription intelligence"],
-    ["account", "🔑", "Account", "Email, sync, help & account controls", "account email sync sign out delete account"],
+    ["account", "🔑", "Account", "Email, sync, membership & sign out", "account email sync sign out delete account"],
   ];
 
   const query = search.trim().toLowerCase();
   const visibleCategories = query ? categories.filter((item) => `${item[2]} ${item[3]} ${item[4]}`.toLowerCase().includes(query)) : categories;
-  const primaryCategoryIds = new Set(["personalize", "notifications", "privacy", "account"]);
+  const primaryCategoryIds = new Set(["personalize", "notifications", "privacy", "account", "support"]);
   const primaryCategories = visibleCategories.filter((item) => primaryCategoryIds.has(item[0]));
 
   const home = (
     <>
       <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 13, color: "var(--pl-theme-muted,#8A7895)", lineHeight: 1.45 }}>Choose a setting, or search for anything. Changes save where you make them.</div>
+        <div style={{ fontSize: 13, color: "var(--pl-theme-muted,#8A7895)", lineHeight: 1.45 }}>Find a setting by name or choose a category.</div>
         <div style={{ position: "relative", marginTop: 11 }}>
           <span aria-hidden="true" style={{ position: "absolute", left: 12, top: 11, color: "var(--pl-theme-muted,#A493AD)" }}>⌕</span>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search settings" aria-label="Search settings" style={{ ...inputStyle, paddingLeft: 35, background: "var(--pl-theme-surface,#FFFCFE)" }} />
@@ -532,14 +531,11 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
   );
 
   const pages = { home, personalize, notifications, experience, recommendations, devices, rest, privacy, support, gold, account };
-  const groups = {personalize:["experience","devices"], notifications:["rest"], privacy:["recommendations"], account:["support","gold"]};
-  const sectionOwner = Object.entries(groups).find(([,children]) => children.includes(section))?.[0] || section;
-
+  const groups = {personalize:["experience","devices"], notifications:["rest"], privacy:["recommendations"], account:["gold"]};
 
   return (
     <ToolPanel inline title="Settings" onClose={onClose}>
       <div className="pl-settings-workspace" style={{ maxWidth: 620, margin: "0 auto" }}>
-        {section !== "home" && <WorkspaceNavigation label="Settings sections" items={categories.filter(item => primaryCategoryIds.has(item[0])).map(([id,,title]) => [id,title === "Notifications & Reminders" ? "Reminders" : title === "Privacy & Data" ? "Privacy" : title])} value={sectionOwner} onChange={setSection} />}
         {pages[section] || home}
         {groups[section]?.map(id => <details key={id} className="pl-settings-related"><summary>{categories.find(item => item[0] === id)?.[2]}</summary><NestedSettings.Provider value={true}>{pages[id]}</NestedSettings.Provider></details>)}
       </div>

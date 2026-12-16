@@ -90,8 +90,8 @@ for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   assert.ok(full.includes(count+" of "+count+" done"));
   assert.ok(full.includes("Day complete") && full.includes("Show all 16 tasks"));
   assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,count);
-  assert.ok(!full.includes("Try 2 minutes"));
-  assert.ok(home({}).includes("Try 2 minutes"),"undo restores a start, with no phantom completion");
+  assert.ok(!full.includes("Start · 2 min"));
+  assert.ok(home({}).includes("Start · 2 min"),"undo restores a start, with no phantom completion");
 }
 const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.length, 720, true);
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
@@ -110,11 +110,13 @@ const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProp
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
 for(const label of ['Tiny','Soft','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
-assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Make it easier'),'Home highlights Next up in the list with a way to shrink it');
+assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Skip for now'),'Home offers a different next step');
+assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
+assert(renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:tasks.slice(0,1)})).includes("Make it easier"), "A single task can be broken down instead of skipped");
 assert(pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('pl3-row-next') > pickMarkup.indexOf('class="pl-storybook-today"'),'Next up sits inside the checklist (redesign option A)');
 assert.equal((pickMarkup.match(/pl3-row-next"/g)||[]).length,1,'Only one step is marked Next up');
 const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,nextStepTask:{key:'task-3',label:'Task 3'},nextStepHint:{key:'task-3',text:'Just open the app'}}));
-assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('Try 2 minutes'),'A smaller step replaces the Next up suggestion');
+assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('Start · 2 min'),'A smaller step replaces the Next up suggestion');
 const restMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,dayType:'rest'}));
 assert(pickMarkup.includes('pl3-row-next') && !restMarkup.includes('pl3-row-next'),'Rest days show no Next up nudge');
 assert(!dailyMarkup.includes('How much do you have today?'),'Without a way to save, the energy picker stays hidden');

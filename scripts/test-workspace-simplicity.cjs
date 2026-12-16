@@ -20,23 +20,28 @@ act(()=>tree=create(React.createElement(SettingsPanel,props)));
 const text=()=>JSON.stringify(tree.toJSON());
 // Choose a home row by its title span without depending on decorative copy.
 const homeRow=title=>tree.root.findAllByType('button').find(n=>n.findAllByType('span').some(s=>s.children.join('')===title));
-assert.equal(tree.root.findAllByType('button').length,4,'Settings starts with four choices');
+assert.equal(tree.root.findAllByType('button').length,5,'Settings starts with five choices');
 act(()=>homeRow('Personalize').props.onClick());
 assert(text().includes('Larger text'),'Accessibility lives with appearance');
 assert(text().includes('Widget controls'));
-const nav=()=>tree.root.findByProps({'aria-label':'Settings sections'});
-act(()=>nav().findAllByType('button').find(n=>n.children.join('')==='Reminders').props.onClick());
+const openCategory=title=>{
+  act(()=>tree.root.findByProps({'aria-label':'Back to settings'}).props.onClick());
+  act(()=>homeRow(title).props.onClick());
+};
+openCategory('Notifications & Reminders');
 assert(text().includes('Protected rest'),'Rest settings live beside reminders');
 assert.equal(tree.root.findAllByProps({'aria-label':'Back to settings'}).length,1,'Related settings do not repeat navigation');
-act(()=>nav().findAllByType('button').find(n=>n.children.join('')==='Privacy').props.onClick());
+openCategory('Privacy & Data');
 assert(text().includes('Suggestion privacy'));
-act(()=>nav().findAllByType('button').find(n=>n.children.join('')==='Account').props.onClick());
-assert(text().includes('Help & Feedback'));
+openCategory('Help & Feedback');
+assert(text().includes('Your feedback'));
+openCategory('Account');
+assert(!text().includes('Your feedback'));
 act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Delete account').props.onClick());
 assert(tree.root.findAllByProps({id:'delete-account-confirmation'}).length);
 act(()=>tree.update(React.createElement(SettingsPanel,{...props,user:{id:'other',email:'other@example.invalid'}})));
 assert(!tree.root.findAllByProps({id:'delete-account-confirmation'}).length,'Account switching clears destructive confirmation');
-assert.equal(tree.root.findAllByType('button').length,4);
+assert.equal(tree.root.findAllByType('button').length,5);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],
@@ -54,8 +59,9 @@ for(const view of ['overview','story','areas']){
  const buttons=tree.root.findByProps({'aria-label':'Progress sections'}).findAllByType('button');
  assert.equal(buttons.filter(b=>b.props['aria-pressed']).length,1);
  act(()=>buttons[2].props.onClick());
- act(()=>tree.root.findByProps({className:'pl-progress-plush-link'}).props.onClick());
+ if(view==='overview') act(()=>tree.root.findByProps({className:'pl-progress-plush-link'}).props.onClick());
+ else assert.equal(tree.root.findAllByProps({className:'pl-progress-plush-link'}).length,0);
  act(()=>tree.unmount());
 }
-assert.deepEqual(chosen,['areas','areas','areas']);assert.equal(plush,3);
-console.log('Workspace simplicity passed: four settings groups, direct switching, related controls, confirmation reset and consistent Progress navigation.');
+assert.deepEqual(chosen,['areas','areas','areas']);assert.equal(plush,1);
+console.log('Workspace simplicity passed: five settings groups, single back control, related controls, confirmation reset and consistent Progress navigation.');

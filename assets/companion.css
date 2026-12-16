@@ -63,7 +63,7 @@
 .threadroom .tr-scene .tr-piece{min-height:42px;display:grid;place-items:end center;line-height:1.18}
 .threadroom .tr-card{padding:16px}
 .threadroom .tr-row select{min-width:0}
-.threadroom .tr-tabs{display:grid;gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.threadroom .tr-tabs{display:grid;gap:4px;grid-template-columns:1fr 1fr 1.35fr}
 .threadroom .tr-tabs button{padding:10px 0;font-size:clamp(12px,3.65vw,15px);border-radius:15px}
 .threadroom .tr-card small,.threadroom small{font-size:13.5px;line-height:1.45}
 .threadroom details summary{cursor:pointer;font-weight:800;padding:10px 0}

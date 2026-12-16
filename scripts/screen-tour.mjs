@@ -164,7 +164,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serveWww();
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const problems = [];
   const report = [];
   for (const tour of TOURS) {
@@ -195,17 +195,18 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
-        await verifyTabBar(tab, 4);
+        await verifyTabBar(tab,4);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "room") {
           const room = tab.getByRole("region", {name:"My plush room"});
           await room.waitFor({timeout:10000});
           await room.getByRole("button", {name:"Shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy · 25", exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Room", exact:true}).click({timeout:5000});
+          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Place in room"}).click({timeout:5000});
           await room.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf", {timeout:5000});
+          await room.getByText("Personalize my plush",{exact:true}).click({timeout:5000});
           await room.getByRole("combobox",{name:"Personality"}).selectOption("Playful",{timeout:5000});
-          await room.getByRole("button", {name:"Calm",exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Comfort me",exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"I’m overwhelmed"}).click({timeout:5000});
           await room.getByRole("button", {name:"Start six breaths"}).click({timeout:5000});
           await room.getByRole("button", {name:"I took a moment"}).click({timeout:5000});
