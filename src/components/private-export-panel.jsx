@@ -128,6 +128,7 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
           <input type="checkbox" checked={include} disabled={busy} onChange={event=>{abort();setInclude(event.target.checked);setStage("");setMessage("");}}/>
           Include habit goals and amounts from this browser in the JSON
         </label>
+        <p style={small}>Habit data in this copy is for your records. Restore from backup doesn’t import it.</p>
         <div style={{display:"grid",gap:8}}>
           <button type="button" style={action} onClick={()=>prepare("json")} disabled={!userId || busy}>Prepare private JSON</button>
           <button type="button" style={action} onClick={()=>prepare("csv")} disabled={!userId || busy}>Prepare daily progress CSV</button>

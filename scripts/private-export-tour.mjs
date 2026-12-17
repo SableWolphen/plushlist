@@ -93,6 +93,7 @@ async function scenario(kind, run) {
 try {
   await scenario("desktop",async({page,panel,state})=>{
     await panel.getByLabel(/Include habit goals/).check();
+    await panel.getByText("Habit data in this copy is for your records. Restore from backup doesn’t import it.",{exact:true}).waitFor();
     await panel.getByRole("button",{name:"Prepare private JSON"}).click();
     const save=panel.getByRole("button",{name:"Save JSON file"});
     await save.waitFor();
