@@ -57,6 +57,13 @@ async function device(browser,base,first,{desktop=false,reducedMotion="no-prefer
     };
     window.testFirstWins=[];
     window.testBounces=0;
+    window.testChimes=0;
+    window.AudioContext=class {
+      constructor(){window.testChimes++;this.currentTime=0;this.destination={};}
+      createGain(){return {connect:()=>{},gain:{setValueAtTime:()=>{},exponentialRampToValueAtTime:()=>{}}};}
+      createOscillator(){return {frequency:{},connect:()=>{},start:()=>{},stop:()=>{}};}
+      close(){return Promise.resolve();}
+    };
     document.addEventListener("animationstart",event=>{if(event.animationName==="lp-first-win")window.testBounces++;},true);
     window.addEventListener(eventName,event=>{
       window.testFirstWins.push({owner:event.detail.owner,date:event.detail.date,
@@ -108,6 +115,12 @@ async function device(browser,base,first,{desktop=false,reducedMotion="no-prefer
       }
       return answerSupabase(route,data);
     }
+    if(table==="user_achievements" && method==="POST"){
+      assert.equal(rows[0].user_id,owner);
+      data.user_achievements=[rows[0]];
+      state.writes.push({table,rows});
+      return answerSupabase(route,data);
+    }
     if(table!=="daily_progress" || !["POST","PATCH"].includes(method))return answerSupabase(route,data);
     const date=record.progress_date||url.searchParams.get("progress_date")?.slice(3);
     assert.equal(record.user_id||url.searchParams.get("user_id")?.slice(3),owner);
@@ -145,7 +158,7 @@ export async function firstMinuteTour(browser,base,output){
   if(output)fs.mkdirSync(output,{recursive:true});
   const shot=(p,name)=>output?p.screenshot({path:path.join(output,name+".png")}):null;
   {
-    const a=account(USER_ID), b=account(USER_B,{fresh:false}),d=await device(browser,base,a,{second:b});
+    const a=account(USER_ID,{prefs:{quiet_start:"00:00",quiet_end:"00:00"}}), b=account(USER_B,{fresh:false}),d=await device(browser,base,a,{second:b});
     try {
       const {p}=d, w=welcome(p), name="Drink some water";
       await w.waitFor();
@@ -180,6 +193,11 @@ export async function firstMinuteTour(browser,base,output){
       await wait(()=>p.evaluate(()=>window.testBounces===1),"precisely one bounce");
       await shot(p,"first-minute-win");
       await p.locator(".pl-storybook-mascot [data-mood=first-win]").waitFor({state:"hidden"});
+      await wait(()=>a.data.user_achievements?.[0]?.last_celebrated_date===a.day,"ordinary completed-day acknowledgement stays saved");
+      await p.getByText("+30 from today’s activities · View details",{exact:true}).waitFor();
+      assert.equal(await p.locator("#day-complete-title,.celebration-confetti,#plushlife-growth-toast,#plushlife-mascot-reaction.is-visible").count(),0,
+        "the inline pose replaces the big day panel, confetti, and both legacy toasts");
+      assert.equal(await p.evaluate(()=>window.testChimes),0,"the first inline pose does not trigger the separate full-day or badge chime");
       assert.equal(await plush(p).getAttribute("data-mood")==="happy",false,"bounce settles instead of replaying");
       assert.equal(await plush(p).getAttribute("data-still"),"yes");
       assert.equal(await plush(p).evaluate(el=>getComputedStyle(el.querySelector(".lp-paw")).animationName),"none",
@@ -202,6 +220,7 @@ export async function firstMinuteTour(browser,base,output){
       await step(p,"Done",name).click();
       await wait(()=>dayKeys(a).includes(FIRST_MINUTE_TASK),"re-check is saved normally");
       assert.equal((await wins(p)).length,1,"Undo and re-check does not replay the first win");
+      await p.getByText("+30 from today’s activities · View details",{exact:true}).waitFor();
       await p.reload();
       await checklist(p);
       assert.deepEqual(await wins(p),[]);
@@ -303,10 +322,17 @@ export async function firstMinuteTour(browser,base,output){
       active:true,accepted_at:null,label:"Guardian",created_at:new Date().toISOString()}]});
     const d=await device(browser,base,invited);
     try {
-      await d.p.getByRole("dialog",{name:"Let’s start small."}).waitFor();
+      const old=d.p.getByRole("dialog",{name:"Let’s start small."});
+      await old.waitFor();
       assert.equal(await welcome(d.p).count(),0);
-      await d.p.getByRole("button",{name:/Here to support someone\? Guardian invitations/}).waitFor();
-      assert.equal(invited.writes.some(w=>w.table==="caregiver_links"),false,"receiving does not send or accept an invite");
+      await old.getByRole("button",{name:/Here to support someone\? Guardian invitations/}).click();
+      await old.getByPlaceholder("Your name or nickname").fill("Fixture Guardian");
+      await old.getByRole("button",{name:"Open Guardian invitations",exact:true}).click();
+      await old.waitFor({state:"hidden"});
+      await d.p.getByRole("button",{name:"Accept invitation",exact:true}).waitFor();
+      assert.equal(invited.data.tracker_tasks.length,0,"an inbound invite needs no personal task");
+      assert.deepEqual(dayKeys(invited),[]);
+      assert.equal(invited.writes.some(w=>w.table==="caregiver_links"),false,"reviewing does not send or accept an invite");
     } finally {await d.close();}
   }
   console.log("First minute passed: real setup, skip, retries, lost acknowledgements, no duplicate starter, durable first check, Undo/reconnect/reload, Guardian privacy, and synthetic phone/desktop motion and account isolation.");

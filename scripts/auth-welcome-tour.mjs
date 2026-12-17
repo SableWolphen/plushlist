@@ -23,9 +23,15 @@ export async function authWelcomeTour(browser, base, output) {
       const requests=[];
       const fixture={...session()};
       await keepRealtimeLocal(context);
-      await context.route("**/*", route => {
+      await context.route("**/*", async route => {
         const req=route.request(), u=new URL(req.url());
-        if (req.url().startsWith(base)) return route.continue();
+        if (req.url().startsWith(base)) {
+          // The home route adds this link after React renders. Prove that a
+          // slow but successful download is not mistaken for missing contrast.
+          if (name==="auth-phone" && u.pathname.endsWith("/assets/login-redesign.css"))
+            await new Promise(resolve=>setTimeout(resolve,650));
+          return route.continue();
+        }
         if (u.hostname!==SUPABASE_HOST) return route.abort();
         const send=(body,status=200)=>route.fulfill({status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
         if (u.pathname==="/auth/v1/otp") {
@@ -59,7 +65,11 @@ export async function authWelcomeTour(browser, base, output) {
         button:document.querySelector(".pl-google-action")?.getBoundingClientRect().height,
         body:getComputedStyle(document.querySelector(".pl-toybox-auth .pl-welcome-auth")).backgroundColor,
       }));
-      const dimensions=await layout();
+      let dimensions=await layout();
+      for(let attempt=0;attempt<100 && dimensions.body!=="rgb(255, 250, 241)";attempt++){
+        await new Promise(resolve=>setTimeout(resolve,75));
+        dimensions=await layout();
+      }
       assert.equal(dimensions.w,dimensions.full,name+" horizontal overflow");
       assert.ok(dimensions.button >= 44);
       assert.equal(dimensions.body,"rgb(255, 250, 241)");
