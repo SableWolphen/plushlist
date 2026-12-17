@@ -133,14 +133,16 @@ const weekDays = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-
 const progressProps = { open: true, progressView: "overview", setProgressView: () => {}, weekDays, period: { date: "2026-12-12" }, user: { created_at: "2026-01-01T12:00:00" }, littleWinsTotal: 24, earnedBadges: [{ id: "first_step", badge: "🌱", name: "First Step" }, { id: "honest_checkin", badge: "♥", name: "Honest Check-In" }, { id: "regular_visitor", badge: "🧸", name: "Regular Visitor" }], onOpenPlush: () => {} };
 const progress = renderToStaticMarkup(React.createElement(ProgressPanel, progressProps));
 assert.ok(progress.includes("My progress"), "Progress title");
-assert.ok(progress.includes("24 little wins") && progress.includes("Every step counts."), "Progress counts real wins");
-assert.ok(progress.includes("<h2>Your week</h2>"), "Your week card");
-assert.ok(progress.includes("pl3-week-bar is-done is-today"), "today's bar is marked");
-assert.ok(progress.includes("pl3-week-bar is-empty"), "a day with nothing stays a thin line, not an empty box");
+assert.ok(progress.includes("24 little wins") && progress.includes("Across your saved history."), "Lifetime wins are distinguished from this week");
+const { WeekSummary } = await bundle("src/components/progress-week.jsx");
+const weekly = renderToStaticMarkup(React.createElement(WeekSummary, {today:progressProps.period.date,weekDays}));
+assert.ok(weekly.includes("<h2>This week</h2>"), "One dedicated weekly summary");
+assert.ok(weekly.includes('data-kind="done" aria-current="date"'), "today is marked");
+assert.ok(weekly.includes('data-kind="empty"') && weekly.includes("No completed step recorded"), "No entry is neutral and described without relying on color");
 assert.ok(progress.includes("My achievements") && progress.includes("First Step"), "achievements come from earned badges");
 assert.ok(progress.includes("My Plush &amp; Rewards"), "rewards row stays");
 const quietProgress = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, littleWinsTotal: 0, earnedBadges: [] }));
-assert.ok(!quietProgress.includes("little win") && !quietProgress.includes("My achievements"), "nothing is shown when there is nothing yet");
+assert.ok(!quietProgress.includes('aria-label="Little wins"') && !quietProgress.includes("My achievements"), "empty lifetime and achievements panels are omitted");
 
 // ---------- Guardian ----------
 const headerScope = { window: {} };

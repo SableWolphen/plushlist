@@ -305,6 +305,19 @@ async function main() {
     console.error(error);
     problems.push("Two-device progress: " + error.message);
   }
+  try {
+    const {progressWeekTour}=await import("./progress-week-tour.mjs");
+    await progressWeekTour(browser,base,OUT);
+  } catch (error) {
+    console.error(error);
+    problems.push("Weekly Progress: " + error.message);
+  }
+  try {
+    await import("./toybox-core-next-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Toybox routines and private amounts: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {

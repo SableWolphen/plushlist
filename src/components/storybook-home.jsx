@@ -8,7 +8,7 @@ import { buildCozyDayPlan, weeklyCozyStory } from "../cozy-day-plan.mjs";
 import { isWeeklyStoryDay } from "../daily-return.mjs";
 import { themeAtmosphere } from "../theme-atmosphere.js";
 import { HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
-import { HabitGoalCaption } from "./habit-studio.jsx";
+import { HabitGoalCaption, HabitRoutineEntry, HabitAmountEntry, useHabitRoutineFocus } from "./habit-studio.jsx";
 import { startFocusTimer } from "./focus-timer.jsx";
 import { StopQuestion, GuardianNudge } from "./gentle-asks.jsx";
 import { SeeYouTomorrow } from "./see-you-tomorrow.jsx";
@@ -88,6 +88,7 @@ const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({defau
 const GreetingLine=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.GreetingLine})));
 export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, hasGuardian=false, onOpenGuardian}) {
   const companion=useGuardianState(userId);
+  const routineIsNext=useHabitRoutineFocus(period?.date,rows,dayType==="rest");
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
   // Ignore a second tap that lands within a moment of the first, so one
@@ -234,6 +235,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
     {!simpleToday && <div className="tr-tools"><RoomLink open={onOpenRewards} />
       {room&&<button type="button" className="tr-help" onClick={()=>room.open("Calm")}>I need help</button>}
     </div>}
+    <HabitRoutineEntry rest={dayType==="rest"} />
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
         <h2>{dayType === "rest" ? "Today is for rest" : reached ? (shortDay ? dayNames[dayType]+" Day complete" : "Today · all done") : "Today’s little steps"}</h2>
@@ -246,7 +248,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
       {dayType !== "rest" && total > 0 && <div className="pl-storybook-progress" role="progressbar" aria-label="Today's tasks completed" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><div style={{width:progress+"%"}} /></div>}
       {visible.length ? <ul className="pl-storybook-list" aria-live={expanded ? "off" : "polite"}>
         {visible.map(row => {
-          const isNext = !!next && row.key === next.key && !row.done;
+          const isNext = !routineIsNext && !!next && row.key === next.key && !row.done;
           const isPinned = row.key === pinnedDone?.key;
           const front = isNext || isPinned;
           const check = <button className="pl-storybook-check" type="button" aria-label={(row.done ? "Undo: " : "Done: ")+row.label} aria-pressed={row.done} onClick={event => tapToggle(row,event)}>
@@ -265,6 +267,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
             </span>
             {rowTime(row) && <span className="pl-mockup-row-time">{rowTime(row)}</span>}
             <button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={() => row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button>
+            {row.habitType!=="regular"&&dayType!=="rest"&&<HabitAmountEntry taskKey={row.key} />}
             {isNext && <span className="pl3-next-actions">
               <button type="button" className="pl3-next-smaller-button pw-focus-start" onClick={() => startFocusTimer({minutes:2,taskLabel:next.label,step:smallerText,taskKey:row.key,date:period?.date})}>2 min timer</button>
               {!expanded && simpleToday && pending.length > 1

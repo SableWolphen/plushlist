@@ -1,4 +1,7 @@
+import { habitCivilDate } from './habit-studio-week.mjs';
+export { habitDayStatus, habitWeekTarget } from './habit-studio-week.mjs';
 const text = (value, limit = 240) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
+export const routineKeys = value => Array.isArray(value) ? [...new Set(value.filter(key=>typeof key==='string'&&key.length>0&&key.length<=120))].slice(0,8) : [];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export function shiftDate(date, days) {
   const value = new Date(`${date}T12:00:00`);
@@ -34,26 +37,41 @@ export function goalResult(goal, amount) {
 }
 export function normalizeStudio(value = {}) {
   const source=value&&typeof value==='object'?value:{};
-  const goals=Object.fromEntries(Object.entries(source.goals || {}).slice(0,250).filter(([key,g])=>key&&g&&typeof g==='object').map(([key,g])=>[key.slice(0,100),{minimum:Math.max(0,Math.min(100000,Number(g.minimum)||0)),stretch:Math.max(0,Math.min(100000,Number(g.stretch)||0)),unit:text(g.unit,30)||'times',direction:g.direction==='at_most'?'at_most':'at_least',cue:text(g.cue),afterTask:text(g.afterTask,100),reason:text(g.reason),replacement:text(g.replacement,120),weeklyTarget:Number.isInteger(Number(g.weeklyTarget))&&g.weeklyTarget>=1&&g.weeklyTarget<=7?Number(g.weeklyTarget):0,created:text(g.created,10)}]));
-  const logs=Object.fromEntries(Object.entries(source.logs || {}).filter(([date,items])=>datePattern.test(date)&&items&&typeof items==='object').sort(([a],[b])=>b.localeCompare(a)).slice(0,180).map(([date,items])=>[date,Object.fromEntries(Object.entries(items).slice(0,250).filter(([,v])=>v&&typeof v==='object').map(([key,v])=>[key.slice(0,100),{amount:Number.isFinite(Number(v.amount))?Math.max(0,Math.min(100000,Number(v.amount))):0,minimum:v.minimum===true,stretch:v.stretch===true,unit:text(v.unit,30),note:['timing','too_big','forgot','okay'].includes(v.note)?v.note:'',at:text(v.at,40)}]))]));
-  const experiments=(Array.isArray(source.experiments)?source.experiments:[]).filter(e=>e&&datePattern.test(e.start)&&datePattern.test(e.end)).slice(0,60).map(e=>({id:text(e.id,100),taskKey:text(e.taskKey,100),change:text(e.change),start:e.start,end:e.end,status:['active','kept','stopped'].includes(e.status)?e.status:'active'}));
-  return {version:1,goals,logs,experiments,reviews:Object.fromEntries(Object.entries(source.reviews || {}).slice(-60).filter(([key,v])=>datePattern.test(key)&&typeof v==='string').map(([key,v])=>[key,text(v,500)])),routine:(Array.isArray(source.routine)?source.routine:[]).filter(k=>typeof k==='string').slice(0,8)};
+  const goals=Object.fromEntries(Object.entries(source.goals || {}).slice(0,250).filter(([key,g])=>key&&g&&typeof g==='object').map(([key,g])=>[key.slice(0,120),{minimum:Math.max(0,Math.min(100000,Number(g.minimum)||0)),stretch:Math.max(0,Math.min(100000,Number(g.stretch)||0)),unit:text(g.unit,30)||'times',direction:g.direction==='at_most'?'at_most':'at_least',cue:text(g.cue),afterTask:text(g.afterTask,120),reason:text(g.reason),replacement:text(g.replacement,120),weeklyTarget:Number.isInteger(Number(g.weeklyTarget))&&g.weeklyTarget>=1&&g.weeklyTarget<=7?Number(g.weeklyTarget):0,...(g.weeklyMode==='calendar'&&habitCivilDate(g.weeklySince)?{weeklyMode:'calendar',weeklySince:g.weeklySince}:{}),created:text(g.created,10)}]));
+  const logs=Object.fromEntries(Object.entries(source.logs || {}).filter(([date,items])=>datePattern.test(date)&&items&&typeof items==='object').sort(([a],[b])=>b.localeCompare(a)).slice(0,180).map(([date,items])=>[date,Object.fromEntries(Object.entries(items).slice(0,250).filter(([,v])=>v&&typeof v==='object').map(([key,v])=>[key.slice(0,120),{amount:v.lighter===true&&v.amount==null?null:Number.isFinite(Number(v.amount))?Math.max(0,Math.min(100000,Number(v.amount))):0,minimum:v.minimum===true,stretch:v.stretch===true,unit:text(v.unit,30),...(v.lighter===true?{lighter:true}:{}),note:['timing','too_big','forgot','okay'].includes(v.note)?v.note:'',at:text(v.at,40)}]))]));
+  const experiments=(Array.isArray(source.experiments)?source.experiments:[]).filter(e=>e&&datePattern.test(e.start)&&datePattern.test(e.end)).slice(0,60).map(e=>({id:text(e.id,100),taskKey:text(e.taskKey,120),change:text(e.change),start:e.start,end:e.end,status:['active','kept','stopped'].includes(e.status)?e.status:'active'}));
+  return {version:1,goals,logs,experiments,reviews:Object.fromEntries(Object.entries(source.reviews || {}).slice(-60).filter(([key,v])=>datePattern.test(key)&&typeof v==='string').map(([key,v])=>[key,text(v,500)])),routine:routineKeys(source.routine),...(source.routineRun?{routineRun:normalizeRoutineRun(source.routineRun)}:{})};
 }
+function normalizeRoutineRun(value) {
+  const date=habitCivilDate(value?.date), keys=routineKeys(value?.keys);
+  if (!date || !keys.length) return null;
+  const visits=Object.fromEntries(keys.flatMap(key=>{
+    const status=value.visits?.[key];
+    return ['done','already','skip','lighter'].includes(status) ? [[key,status]] : [];
+  }));
+  const last=Object.hasOwn(visits,value.last) ? value.last : '';
+  return {date,keys,visits,paused:value.paused===true,last};
+}
+
+export function updateStudio(storage,key,change) {
+  if (!storage) return null;
+  try {
+    const raw=storage.getItem(key);
+    const prior=raw==null ? {} : JSON.parse(raw);
+    if (!prior || typeof prior!=='object' || Array.isArray(prior) || (prior.version!=null && prior.version!==1)) return null;
+    const latest=normalizeStudio(prior), next=change(latest);
+    if (!next) return null;
+    const clean=normalizeStudio(next);
+    storage.setItem(key,JSON.stringify(clean));
+    return clean;
+  } catch (_) { return null; }
+}
+
 export function readStudio(storage, key) {
   try{return normalizeStudio(JSON.parse(storage?.getItem(key)||'{}'));}catch(_){return normalizeStudio();}
 }
 export function writeStudio(storage,key,value) {
-  const clean=normalizeStudio(value);
-  try{
-    if(!storage)return null;
-    const raw=storage.getItem(key);
-    if(raw!=null){
-      const prior=JSON.parse(raw);
-      if(!prior||typeof prior!=="object"||Array.isArray(prior)||(prior.version!=null&&prior.version!==1))return null;
-    }
-    storage.setItem(key,JSON.stringify(clean));
-    return clean;
-  }catch(_){return null;}
+  return updateStudio(storage,key,()=>value);
 }
 export function habitObservations(task, state, history, from, to, scheduled) {
   const map=new Map(history.filter(h=>datePattern.test(h.progress_date)).map(h=>[h.progress_date,new Set(h.completed_keys || [])]));

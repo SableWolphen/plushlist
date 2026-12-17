@@ -1,4 +1,4 @@
-import { HabitGoalCaption } from "./habit-studio.jsx";
+import { HabitGoalCaption, HabitStudio, HabitRoutineEntry } from "./habit-studio.jsx";
 // The "Change my tasks" ToolPanel — module split phase 7, seventh
 // slice, third of the "big four" (see docs/module-split-plan.md).
 // Task creation (with natural-language schedule parsing, starter
@@ -50,7 +50,7 @@ function pausedLabel(task) {
   return task?.paused_until ? `⏸ Paused until ${friendlyDate(task.paused_until)}` : "⏸ Paused";
 }
 
-export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask }) {
+export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine }) {
   const [taskView, setTaskView] = React.useState("today");
   const [showAllToday, setShowAllToday] = React.useState(false);
   const [showDoneToday, setShowDoneToday] = React.useState(false);
@@ -75,7 +75,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   }, [open]);
   if (!open) return null;
   const { DAYS, TEMPLATE_PACKS } = window.PlushLifeContent;
-  const { WEEKDAY_PRESET_IDS, WEEKEND_PRESET_IDS, scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
+  const { scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
   // A row only gets a second line when it has something to say (a time, a length, or when it is due).
   const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : row.sourceTask?.one_time_date ? `Due ${friendlyDate(row.sourceTask.one_time_date)}` : `Due another day · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes` : "";
   // Keep the composer next to the date it will use.
@@ -91,6 +91,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
               {[["today", "Today"], ["habits", "Habits"], ["later", "Later"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={taskView === id} onClick={() => setTaskView(id)}>{label}{id === "habits" ? ` (${trackerTasks.filter(task=>!task.archived_at && habitTypeForRow(task)!=="regular").length})` : ""}</button>)}
             </div>}
+            {taskView==="habits"&&<><HabitRoutineEntry builder goToday={onStartRoutine}/><HabitStudio compact plan /></>}
             {!planDay && composer}
             <section className="pl-design-card" aria-label="Your task list">
               <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Quick add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "＋ Quick add"}</span></button>}</div>
@@ -141,10 +142,10 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                     {row.sourceTask && (
                       <div className="pl-task-row-actions">
                         <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><span aria-hidden="true">✎</span></button>
-                        <details style={{ position: "relative", flex: "0 0 auto" }}>
-                        <summary className="pl-task-edit" aria-label={`More options for ${row.label || "Untitled task"}`} style={{ listStyle: "none", cursor: "pointer", display: "grid", placeItems: "center" }}>⋯</summary>
-                        <div style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, minWidth: 132, padding: 6, borderRadius: 11, background: "var(--pl-theme-surface,#FFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 10px 26px rgba(74,45,94,.16)" }}>
-                          <button type="button" onClick={() => setPendingTaskDelete({ key: row.sourceTask.task_key, label: row.sourceTask.task, section: row.sourceTask.section })} style={{ width: "100%", minHeight: 38, border: 0, borderRadius: 8, background: "transparent", textAlign: "left", color: "var(--pl-theme-muted,#C45D74)", fontWeight: 850, cursor: "pointer" }}>🗑️ Delete</button>
+                        <details className="pl-plan-relative">
+                        <summary className="pl-task-edit" aria-label={`More options for ${row.label || "Untitled task"}`}>⋯</summary>
+                        <div className="pl-plan-menu">
+                          <button type="button" onClick={() => setPendingTaskDelete({ key: row.sourceTask.task_key, label: row.sourceTask.task, section: row.sourceTask.section })} className="pl-plan-menu-delete">🗑️ Delete</button>
                         </div>
                         </details>
                       </div>
@@ -169,7 +170,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
             </div>}
           <details className="pl-task-templates"><summary>Starter packs & import a list</summary>
-          <div style={{ marginBottom: 14, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(103,65,122,.06), inset 0 1px 0 rgba(255,255,255,.9)" }}>
+          <div className="pl-plan-box pl-plan-box-time">
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#76558A)" }}>PICK A COZY SPOT</div>
             <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#7B6888)" }}>Choose where this belongs. PlushLife will keep the rest tidy for you.</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7, marginTop: 10 }}>
@@ -189,7 +190,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             </div>
           </div>
 
-          <div style={{ marginBottom: 14, padding: 16, borderRadius: 16, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+          <div className="pl-plan-box">
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>✨ GENTLE STARTER PACKS</div>
             <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#6B7F78)" }}>Add a pack whenever you want. It only adds missing every-day tasks — your current list stays exactly as it is.</div>
             {(() => {
@@ -219,7 +220,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             setImportOpen(true);
             window.requestAnimationFrame(() => document.getElementById("pl-routine-import")?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
           }} />
-          <div id="pl-routine-import" style={{ marginBottom: 14, padding: 16, borderRadius: 16, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+          <div id="pl-routine-import" className="pl-plan-box">
             <button type="button" onClick={() => setImportOpen((open) => !open)} aria-expanded={importOpen} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: 0, padding: 0, cursor: "pointer" }}>
               <span style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-muted,#9A57AC)" }}>📥 Import a list of tasks</span>
               <span style={{ color: "var(--pl-theme-muted,#9A57AC)", fontSize: 12, transform: importOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
@@ -235,7 +236,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
           </div>
           </details>
             <details className="pl-task-management"><summary>Manage saved tasks & archives</summary>
-          <div style={{ marginBottom: 18, padding: 16, borderRadius: 16, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+          <div className="pl-plan-box pl-plan-box-saved">
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>MANAGE MY {(newTaskDay === "daily" ? "EVERY DAY" : DAYS.find((day) => day.id === newTaskDay)?.label || newTaskDay.toUpperCase())} TASKS</div>
             <input value={taskSearchQuery} onChange={(event) => setTaskSearchQuery(event.target.value)} placeholder="🔎 Search all your tasks by name…" aria-label="Search tasks" style={{ width: "100%", boxSizing: "border-box", marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
             {(() => {
@@ -305,9 +306,9 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                               <div style={{ marginTop: 2, fontSize: 10.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{scheduleLabelForTask(task)} · {task.section || "My tasks"}</div>
                             </div>
                             {/* One quiet ⋯ per saved task; Edit, move, pause, archive and delete wait inside it. */}
-                            <details className="pl-manage-task-menu" style={{ position: "relative", flex: "0 0 auto" }}>
-                              <summary className="pl-task-edit" aria-label={`Options for ${task.task}`} style={{ listStyle: "none", cursor: "pointer", display: "grid", placeItems: "center" }}>⋯</summary>
-                              <div className="pl-manage-task-menu-list" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, display: "grid", gap: 4, minWidth: 176, padding: 6, borderRadius: 12, background: "var(--pl-theme-surface,#FFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 10px 26px rgba(74,45,94,.16)" }}>
+                            <details className="pl-manage-task-menu pl-plan-relative">
+                              <summary className="pl-task-edit" aria-label={`Options for ${task.task}`}>⋯</summary>
+                              <div className="pl-manage-task-menu-list pl-plan-menu pl-plan-menu-wide">
                                 <button type="button" onClick={() => startEditingTask(task)} aria-label={`Edit ${task.task}`}>✏️ Edit</button>
                                 {!isSearching && moveTrackerTask && [[-1, "↑", "Move up"], [1, "↓", "Move down"]].map(([direction, arrow, verb]) => {
                                   const blocked = taskIndex + direction < 0 || taskIndex + direction >= sectionTasks.length;
