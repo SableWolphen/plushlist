@@ -45,7 +45,8 @@ export function weekSummary(weekDays = [], startDate = "") {
   const headline = !days.length || shown === 0 ? "Your week starts whenever you’re ready" : `You showed up ${shown} of ${days.length} ${days.length === 1 ? "day" : "days"}`;
   const note = rested ? `Rest counts too. You took ${rested} rest ${rested === 1 ? "day" : "days"}.` : shown ? "Every return counts, big or small." : "Any one thing you do will show up here.";
   // A week with nothing yet shows the kind note only, not a row of empty bars.
-  return { headline, note, bars, empty: shown === 0 && rested === 0 };
+  const taskCount = days.reduce((sum, day) => sum + (Number(day.done) || 0), 0);
+  return { headline, note, bars, taskCount, empty: shown === 0 && rested === 0 };
 }
 
 // Reads a YYYY-MM-DD date at local noon so it never shifts a day.
@@ -67,8 +68,12 @@ function WeekSummary({ weekDays, joinedAt, today = "" }) {
   return <section className="pl3-week-summary" aria-label="Days with a task done this week">
     <h2>Your week</h2>
     <p className="pl3-week-summary-label">{summary.headline}</p>
-    {!summary.empty && <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => bar.kind !== "ahead").map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
-      {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}${bar.date === today ? " is-today" : ""}`}><i style={{ height: bar.height }} /><b>{bar.letter}</b></span>)}
+    {summary.taskCount > 0 && <p className="pl3-week-steps">{summary.taskCount} {summary.taskCount === 1 ? "task" : "tasks"} done this week</p>}
+    {!summary.empty && <div className="pl3-week-bars" role="img" aria-label={summary.bars.filter((bar) => !["ahead", "before"].includes(bar.kind)).map((bar) => `${spokenDate(bar.date)}: ${bar.kind === "rest" ? "rest day" : bar.kind === "done" ? `${bar.done} done` : "nothing yet"}`).join(", ")}>
+      {summary.bars.map((bar) => <span key={bar.date} className={`pl3-week-bar is-${bar.kind}${bar.date === today ? " is-today" : ""}`} aria-hidden="true">
+        {bar.kind === "done" && <em>{bar.done}</em>}
+        <i style={{ height: bar.height }} /><b>{bar.letter}</b>
+      </span>)}
     </div>}
     <p className="pl3-week-summary-note">{summary.note}</p>
   </section>;

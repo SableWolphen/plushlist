@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import * as once from "../src/task-add-once.mjs";
+import schedule from "../assets/plush-schedule.js";
 import { quickTaskSchedule } from "../src/quick-task-schedule.mjs";
 
 // --- helper rules -------------------------------------------------------
@@ -155,7 +156,10 @@ function quickContext(store) {
     batchSaveInFlightRef: { current: new Set() },
     taskAddAttemptsRef: { current: new Map() },
     quickTaskSchedule, user: { id: "cozy" }, currentAccountIdRef: { current: "cozy" }, trackerTasks: [],
-    setQuickAddMessage() {}, dayIdForDate: () => "wed", offsetDate: () => "2026-12-13", period: { date: "2026-12-12" }, todayDayId: "sat",
+    setQuickAddMessage() {}, dayIdForDate: schedule.dayIdForDate, offsetDate: schedule.offsetDate,
+    taskIsScheduledForDate: schedule.taskIsScheduledForDate,
+    isTaskPausedOnDate: (task, date) => task.paused_since && task.paused_since <= date && (!task.paused_until || task.paused_until >= date),
+    period: { date: "2026-12-12" }, todayDayId: "sat",
     SUPPORTER_FEATURES_ENABLED: false, taskSectionsForDay: () => ["Morning"], sectionIsOptional: () => false, encodeTaskDetail: (x) => x,
     crypto: { randomUUID: () => `q-${++uuid}` },
     supabase: { from: () => ({ insert: (row) => store.insert(row) }) },
@@ -187,6 +191,24 @@ function quickContext(store) {
   assert.equal(await context.quick("Milk", "today"), true);
   assert.equal(store.rows.size, 1, "quick-add retry after a lost answer must not create a second row");
   assert.equal(state.rows.filter((row) => row.task === "Milk").length, 1);
+}
+
+// The same one-off on another date is not a duplicate. A real overlap
+// (same day, or an active repeating task on that day) still is.
+{
+  const store = makeStore();
+  const { context } = quickContext(store);
+  context.trackerTasks = [
+    { ...base, task:"Groceries", day_id:"sat", schedule_type:"once", one_time_date:"2026-12-12" },
+    { ...base, task:"Library", schedule_type:"weekly", schedule_days:["mon","tue","wed","thu","fri"] },
+    { ...base, task:"Feed dog", schedule_type:"weekly" },
+  ];
+  assert.equal(await context.quick("  groceries  ", "today"), false);
+  assert.equal(await context.quick("Groceries","selected",{selectedDate:"2026-12-19"}), true);
+  assert.equal(await context.quick("Library","today"), true, "Weekday task does not block a weekend");
+  assert.equal(await context.quick("Library","selected",{selectedDate:"2026-12-14"}), false);
+  assert.equal(await context.quick("Feed dog","tomorrow"), false);
+  assert.equal(store.rows.size, 2);
 }
 
 console.log("Task add checks passed: double tap sends one insert, retry after a lost answer reuses the key and keeps one row, quick add too.");

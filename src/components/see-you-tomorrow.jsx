@@ -11,7 +11,7 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
   const edited = React.useRef(false);
   // Follow the live suggestion (the time they are using the app) until they pick their own.
   React.useEffect(() => { if (!edited.current) setTime(suggestedTime); }, [suggestedTime]);
-  React.useEffect(() => { if (offerReminder) setOfferOpen(true); }, [offerReminder]);
+  React.useEffect(() => { setOfferOpen(offerReminder); }, [offerReminder]);
   if (!(completed > 0)) return null;
   const allDone = total > 0 && completed >= total;
   const pct = reward ? Math.round((reward.have / reward.target) * 100) : 0;
@@ -31,19 +31,20 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
     <p className="pl3-return-label">{allDone ? "THAT'S TODAY DONE" : "NICE START"}</p>
     <h2>{allDone ? "See you tomorrow 💜" : "Every step counts 💜"}</h2>
     {reward && <div className="pl3-return-reward">
-      <p><span aria-hidden="true">{reward.badge}</span> {rewardLine(reward)}</p>
+      <p>{rewardLine(reward)}</p>
       <div className="pl3-return-bar" role="progressbar" aria-label={`Progress toward ${reward.name}`} aria-valuenow={reward.have} aria-valuemin={0} aria-valuemax={reward.target}><div style={{ width: `${pct}%` }} /></div>
       <p className="pl3-return-hint">{rewardHint(reward)}</p>
     </div>}
     {tomorrowFirst && <p className="pl3-return-tomorrow"><strong>Tomorrow starts with:</strong> {tomorrowFirst}</p>}
-    {offerOpen && typeof onEnableReminder === "function" && <div className="pl3-return-offer">
-      <p><strong>Want me to remind you tomorrow?</strong> Just once a day, never during quiet hours.</p>
+    {offerReminder && offerOpen && typeof onEnableReminder === "function" && <details className="pl3-return-offer">
+      <summary>Set a daily reminder</summary>
+      <p>Optional. One reminder a day, outside quiet hours.</p>
       <label className="pl3-return-time">Remind me at <input type="time" value={time} onChange={(event) => { edited.current = true; setTime(event.target.value || suggestedTime); }} aria-label="Daily reminder time" /></label>
       <div className="pl3-return-actions">
-        <button type="button" className="pl3-return-yes" disabled={busy || !time} onClick={enable}>{busy ? "Setting up…" : `Remind me at ${formatReminderTime(time)}`}</button>
+        <button type="button" className="pl3-return-yes" disabled={busy || !time} onClick={enable}>{busy ? "Setting up…" : `Remind me daily at ${formatReminderTime(time)}`}</button>
         <button type="button" className="pl3-return-no" disabled={busy} onClick={dismiss}>No thanks</button>
       </div>
-    </div>}
+    </details>}
     {message && <p className="pl3-return-message" role="status">{message}</p>}
   </section>;
 }

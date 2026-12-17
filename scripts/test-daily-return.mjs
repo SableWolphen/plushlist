@@ -159,6 +159,10 @@ assert.doesNotMatch(discreet[0].body, /Stretch/, "discreet notifications never s
   assert.match(text(tree), /See you tomorrow/);
   assert.match(text(tree), /Star Glasses/);
   assert.match(text(tree), /Stretch/);
+  const reminder = tree.root.findByType("details");
+  assert.equal(!!reminder.props.open, false, "Reminders are optional, not a second call to action");
+  assert.equal(enabledAt, null);
+  assert.match(text(tree), /Remind me daily at 7:30 PM/);
   const yes = tree.root.findAll((node) => node.type === "button" && node.props.className === "pl3-return-yes")[0];
   await Renderer.act(async () => { await yes.props.onClick(); });
   assert.equal(enabledAt, "19:30");

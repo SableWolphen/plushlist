@@ -177,7 +177,7 @@ async function firstDay(browser, base) {
       if (req.url().startsWith(base)) return route.continue();
       if (url.hostname !== SUPABASE_HOST) return route.abort();
       if (req.method() === "POST") {
-        if (url.pathname === "/rest/v1/tracker_tasks") data.tracker_tasks.push(...req.postDataJSON());
+        if (url.pathname === "/rest/v1/tracker_tasks") data.tracker_tasks.push(...[req.postDataJSON()].flat());
         if (url.pathname === "/rest/v1/caregiver_links") invitations.push(req.postDataJSON());
         if (url.pathname === "/rest/v1/app_preferences") data.app_preferences = [req.postDataJSON()];
         if (url.pathname === "/rest/v1/tracker_profiles") data.tracker_profiles = [req.postDataJSON()];
@@ -191,9 +191,13 @@ async function firstDay(browser, base) {
     tab.on("pageerror", error => errors.push(error.message));
     await tab.goto(base + "?view=today");
     const welcome = tab.getByRole("dialog", {name: "Let’s start small."});
+    await welcome.waitFor();
+    await tab.keyboard.press("Shift+Tab");
+    assert.ok(await welcome.evaluate(el => el.contains(document.activeElement)), "Welcome keeps keyboard focus inside");
     await welcome.getByPlaceholder("Your name or nickname").fill("Robin");
     await welcome.getByLabel("Write your own first task").fill("Walk the dog");
     assert.equal(await welcome.getByRole("combobox").inputValue(), "once");
+    assert.equal(await welcome.evaluate(el => getComputedStyle(el).position), "fixed");
     await tab.screenshot({path: path.join(OUT, "first-task.png")});
     await welcome.getByRole("button", {name: "Let’s begin"}).click();
     await welcome.waitFor({state: "hidden"});
@@ -207,6 +211,51 @@ async function firstDay(browser, base) {
     await done.click();
     await tab.locator(".pl-finish-line").getByText("Undo").waitFor();
     await tab.screenshot({path: path.join(OUT, "first-win.png")});
+
+    // Planning tomorrow must open the right day. Adding a one-off on a
+    // subsequent week must not collide with an earlier one on that weekday.
+    await tab.getByRole("button", {name: /Plan for tomorrow/}).click();
+    const tomorrow = await tab.evaluate(date => window.PlushLifeSchedule.offsetDate(date, 1), today);
+    const nextWeek = await tab.evaluate(date => window.PlushLifeSchedule.offsetDate(date, 7), today);
+    await tab.getByRole("button", {name:"Back to today"}).waitFor();
+    await tab.locator(".pl-plan-add-round").click();
+    const composer = tab.locator(".pl-task-composer");
+    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    await tab.getByRole("button", {name:"Back to today"}).click();
+    await tab.getByRole("button", {name:"Next week"}).click();
+    await tab.getByRole("button", {name:"Back to today"}).waitFor();
+    if (!await composer.count()) await tab.locator(".pl-plan-add-round").click();
+    const add = async name => {
+      await composer.getByLabel("Quickly add a task").fill(name);
+      await composer.getByRole("button", {name:"Add",exact:true}).click();
+    };
+    await add("Walk the dog");
+    await composer.getByText(/Added .*Walk the dog/).waitFor();
+    assert.equal(data.tracker_tasks.at(-1).one_time_date, nextWeek);
+    await add("Walk the dog");
+    await composer.getByRole("alert").filter({hasText:/already have/}).waitFor();
+    assert.equal(data.tracker_tasks.length, 2);
+    await tab.getByRole("navigation",{name:"Plan views"}).getByRole("button",{name:"Later"}).click();
+    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    assert.equal(await composer.getByRole("alert").count(), 0);
+    await add("Pick up a book");
+    await composer.getByText(/Added .*Pick up a book.*Tomorrow/).waitFor();
+    assert.equal(data.tracker_tasks.at(-1).one_time_date, tomorrow);
+    await tab.getByText("Pick up a book", {exact:true}).waitFor();
+
+    await tab.emulateMedia({reducedMotion:"reduce"});
+    await tab.goto(base + "?view=care");
+    await tab.getByRole("button", {name:"Start breathing"}).click();
+    const breathing = tab.getByRole("dialog", {name:/One-Minute Breath/});
+    await breathing.getByRole("list").waitFor();
+    assert.equal(await breathing.locator(".pl-breath-guide").count(), 0);
+    assert.equal(await breathing.evaluate(el => getComputedStyle(el).position), "fixed");
+    await breathing.getByRole("button", {name:"Done"}).focus();
+    await tab.keyboard.press("Tab");
+    assert.ok(await breathing.getByRole("button", {name:"Close care tool"}).evaluate(el => document.activeElement === el));
+    await breathing.getByRole("button", {name:"Done"}).click();
+    await tab.getByRole("button", {name:"Close care feedback"}).click();
+    await tab.getByRole("dialog", {name:"Did that help?"}).waitFor({state:"hidden"});
 
     await tab.goto(base + "?view=guardian");
     await tab.getByRole("button", {name: "Invite someone"}).click();

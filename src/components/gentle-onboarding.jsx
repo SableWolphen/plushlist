@@ -1,3 +1,4 @@
+import { DialogLayer } from "./dialog-layer.jsx";
 import { WelcomeRoom } from "./room-context.jsx";
 
 export const STARTER_STEPS = ["Drink water", "Brush my teeth", "Make my bed", "Take three breaths", "Short walk", "Stretch for 2 minutes"];
@@ -82,7 +83,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
     }
     await onFinish(guardian || hasTasks ? {} : { tasks, daily });
   };
-  return <div role="dialog" aria-modal="true" aria-labelledby="gentle-welcome-title" className="pl-welcome">
+  return <DialogLayer aria-labelledby="gentle-welcome-title" className="pl-welcome">
     <form onSubmit={submit}>
       {onClose && <button type="button" aria-label="Close welcome" disabled={busy || savingPet} onClick={onClose}>×</button>}
       <fieldset disabled={busy || savingPet}>
@@ -128,5 +129,5 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
         </details>}
       </fieldset>
     </form>
-  </div>;
+  </DialogLayer>;
 }

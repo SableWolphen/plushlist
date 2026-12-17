@@ -14,6 +14,7 @@ const week = weekSummary([
   { date: "2026-10-28", done: 3, possible: 3 },
   { date: "2026-10-29", done: 0, possible: 3 },
 ]);
+assert.equal(week.taskCount, 5, "The weekly task count is distinct from days visited");
 assert.equal(week.headline, "You showed up 2 of 4 days");
 assert.equal(week.note, "Rest counts too. You took 1 rest day.");
 assert.equal(week.bars.length, 7, "Always seven bars, with the rest of the week shown ahead");
@@ -25,9 +26,10 @@ assert.equal(emptyWeek.headline, "Your week starts whenever you’re ready", "No
 assert.equal(emptyWeek.empty, true, "An empty week hides its row of empty bars");
 assert.equal(weekSummary([]).bars.length, 0);
 const joined = weekSummary([
-  { date: "2026-10-26", done: 0, possible: 2 }, { date: "2026-10-27", done: 0, possible: 2 },
+  { date: "2026-10-26", done: 2, possible: 2 }, { date: "2026-10-27", done: 0, possible: 2 },
   { date: "2026-10-28", done: 1, possible: 2 },
 ], "2026-10-28");
+assert.equal(joined.taskCount,1,"Days before joining never count");
 assert.equal(joined.headline, "You showed up 1 of 1 day", "Days before someone joined are not counted against them");
 assert.deepEqual(joined.bars.slice(0, 3).map((bar) => bar.kind), ["before", "before", "done"]);
 console.log("Progress week summary passed: headline, rest days, seven bars and an empty week.");
