@@ -25,7 +25,7 @@ import { GentleOnboarding } from "./components/gentle-onboarding.jsx";
 import { CozyGuideSuggestions } from "./components/cozy-daily.jsx";
 import { normalizeCozyProfile, cozyReminderCopy } from "./cozy-profile.js";
 import { CozyComfortContext, useCozyComfort } from "./components/cozy-space.jsx";
-import { widgetSnapshot } from "./widget-model.js";
+import { hasOccurrenceWidget, widgetSnapshot } from "./widget-model.js";
 import { MAIN_DESTINATIONS as GUARDIAN_DESTINATIONS, COZY_DESTINATIONS, cozyNeighbor, mainDestination, adjacentDestination } from "./navigation.mjs";
 import { PlanNavigation } from "./components/plan-navigation.jsx";
 import { EverydayActions } from "./components/everyday-upgrades.jsx";
@@ -63,7 +63,6 @@ import { createDeviceBackup, deleteAllDeviceBackups, getDeviceBackupStatus, sche
 import { attemptKeyFor, forgetAttempt, insertTaskRowOnce, runSingleFlight, taskAttemptSignature } from "./task-add-once.mjs";
 
 const { useState, useEffect } = React;
-window.__plushlifeWidgetDataOwnedByApp = true;
 // The SDK script tag can fail (offline, blocked CDN, SRI mismatch). Never let
 // that turn into a blank white page: degrade to a friendly retry screen.
 const supabase = createStartupClient(window.supabase,
@@ -77,6 +76,8 @@ const supabase = createStartupClient(window.supabase,
     },
   }
 );
+// Older Android builds inject a DOM fallback; the app owns all task actions.
+window.__plushlifeWidgetDataOwnedByApp = true;
 const SUPABASE_AUTH_STORAGE_KEY = "sb-pvitdhixycegmcovapyh-auth-token";
 const WARM_START_CACHE_VERSION = 1;
 const WARM_START_CACHE_MAX_AGE_MS = 2 * 60 * 60 * 1000;
@@ -704,6 +705,8 @@ function GlowUpTracker() {
   const [openRow, setOpenRow] = useState(null);
   const [focusModeShowAll, setFocusModeShowAll] = useState(false);
   const [user, setUser] = useState(null);
+  const [nativeListReady, setNativeListReady] = useState("");
+  const [reminderPrefsOwner, setReminderPrefsOwner] = useState("");
   const activeUserIdRef = React.useRef(user?.id);
   activeUserIdRef.current = user?.id;
   const cozyComfort = useCozyComfort(user, supabase);
@@ -1411,6 +1414,11 @@ function GlowUpTracker() {
         // Token refreshes fire every hour. Keep the same user object then, so
         // data effects don't refetch and overwrite taps that are still saving.
         const nextUser = session?.user ?? null;
+        if (event === "SIGNED_OUT" || (activeUserIdRef.current && nextUser?.id !== activeUserIdRef.current)) {
+          activeUserIdRef.current = undefined;
+          setReminderPrefsOwner("");
+          window.PlushLifeNativeNotifications?.syncDailyReminders({enabled:false}).catch(() => {});
+        }
         setUser((previous) =>
           previous && nextUser && previous.id === nextUser.id && event !== "USER_UPDATED" ? previous : nextUser
         );
@@ -1449,6 +1457,7 @@ function GlowUpTracker() {
       // this one request hit a transient network blip would be wrong, so
       // only treat "no row" as "needs onboarding" when the fetch actually
       // succeeded.
+      if (!error) setReminderPrefsOwner(user.id);
       if (error) setSettingsMessage("Your preferences couldn't be loaded yet.");
       else if (!data || !data.onboarding_complete) setOnboardingStep(1);
       // Keep the stored timezone in sync with this device's actual local timezone,
@@ -1544,6 +1553,7 @@ function GlowUpTracker() {
 
   useEffect(() => {
     if (!user) {
+      setNativeListReady("");
       setDone({});
       setTrackerTasks([]);
       setTaskSnoozes([]);
@@ -1561,10 +1571,11 @@ function GlowUpTracker() {
       setTrackerProfile(warmCache.profile || null);
       setDisplayNameDraft(warmCache.profile?.display_name || "");
       setComfortItemDraft(warmCache.profile?.comfort_item_name || "");
-      setTrackerTasks(warmCache.tasks || []);
+      setTrackerTasks(warmCache.tasks.map(task=>({...task,user_id:user.id})));
       setTaskSnoozes(warmCache.snoozes || []);
       setPersonalSchedules(warmCache.schedules || []);
       setScheduleExceptions(warmCache.exceptions || []);
+      setNativeListReady(`${user.id}:${period.date}`);
       try { window.PlushLifeRuntime?.metric("warm-cache-hydrated", performance.now(), String(warmCache.tasks?.length || 0) + " tasks"); } catch (_error) {}
     } else {
       setDone({});
@@ -1641,6 +1652,7 @@ function GlowUpTracker() {
         }
         const serverDone = Object.fromEntries(completedKeys.map((key) => [key, true]));
         setDone(serverDone);
+        if (!tasksResult.error) setNativeListReady(`${user.id}:${period.date}`);
         setWeeklyHistory((entries) => [
           ...entries.filter((entry) => entry.progress_date !== period.date),
           { progress_date: period.date, completed_keys: completedKeys },
@@ -2608,9 +2620,10 @@ function GlowUpTracker() {
   };
 
   const remindAboutPathDay = (label) => {
-    if (!window.PlushLifeNativeNotifications?.snoozeTask) return;
-    window.PlushLifeNativeNotifications.snoozeTask({ taskKey: `path-step-${Date.now()}`, label, minutes: 180 }).catch(() => {});
-    setCareMessage("We'll nudge you about this step in a few hours.");
+    if (!user || !window.PlushLifeNativeNotifications?.snoozeTask) return;
+    window.PlushLifeNativeNotifications.snoozeTask({ taskKey: `path-step-${Date.now()}`, label, minutes: 180, owner:user.id, discreet:preferences.discreet_notifications })
+      .then(saved => setCareMessage(saved ? "Reminder set for later." : "No reminder was set. Check reminders and quiet hours."))
+      .catch(() => setCareMessage("Couldn’t set a reminder on this device."));
   };
 
   const pauseCarePath = async (pathId) => {
@@ -2704,12 +2717,13 @@ function GlowUpTracker() {
     const snoozedUntil = new Date(Date.now() + minutes * 60000).toISOString();
     const row = { user_id: user.id, task_key: task.task_key, snoozed_until: snoozedUntil, updated_at: new Date().toISOString() };
     const { error } = await supabase.from("task_snoozes").upsert(row, { onConflict: "user_id,task_key" });
+    if (currentAccountIdRef.current !== user.id) return;
     if (error) { setTaskMessage("Couldn't snooze that reminder."); return; }
     setTaskSnoozes((items) => [...items.filter((item) => item.task_key !== task.task_key), row]);
     if (window.PlushLifeNativeNotifications?.snoozeTask) {
-      window.PlushLifeNativeNotifications.snoozeTask({ taskKey: task.task_key, label: task.task, minutes }).catch(() => {});
+      window.PlushLifeNativeNotifications.snoozeTask({ taskKey: task.task_key, label: task.task, minutes, owner:user.id, discreet:preferences.discreet_notifications }).catch(() => {});
     }
-    setTaskMessage(`We'll gently remind you about “${task.task}” in ${minutes < 60 ? `${minutes} minutes` : `${Math.round(minutes / 60)} hour`}.`);
+    setTaskMessage(`Reminder postponed for ${minutes < 60 ? `${minutes} minutes` : `${Math.round(minutes / 60)} hour`}.`);
   };
 
   const clearTaskSnooze = async (taskKey) => {
@@ -5434,34 +5448,6 @@ function GlowUpTracker() {
   const tomorrowTasksCount = tomorrowScheduledTasks.length;
   const tomorrowPreviewRows = tomorrowScheduledTasks.slice(0, 2).map((task) => ({ key: task.task_key, label: task.task }));
 
-  // Runtime safety: this effect consumes derived rows, so it must stay after rows is initialized. Dependency arrays are evaluated during render.
-  useEffect(() => {
-    const consumeTaskAction = () => {
-      let pending = null;
-      try { pending = JSON.parse(localStorage.getItem("plushlife:pending-notification-action:v1") || "null"); } catch (_error) {}
-      if (!pending?.taskKey || !["done", "tiny", "skip", "start"].includes(pending.action)) return;
-      try { localStorage.removeItem("plushlife:pending-notification-action:v1"); } catch (_error) {}
-      const row = rows.find((item) => item.key === pending.taskKey);
-      if (!row) return;
-      if (pending.action === "start") {goToDashboard("today");startFocusTimer({minutes:2,taskLabel:row.label,step:row.sourceTask?.tiny_label || "Get one thing ready. Starting is enough."});}
-      if (pending.action === "done" && !viewDone[row.key]) toggle(row.key);
-      if (pending.action === "tiny") {
-        try {
-          const state = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user?.id) || {};
-          const retention = state.meta?.__retention || {};
-          const completionStates = { ...(retention.completionStates || {}), [`${period.date}:${row.key}`]: "tiny" };
-          writeAccountDeviceJson(HABIT_COACH_KEY, { ...state, meta: { ...(state.meta || {}), __retention: { ...retention, completionStates, updated_at: new Date().toISOString() } } }, window.localStorage, user?.id);
-        } catch (_error) {}
-        if (!viewDone[row.key]) toggle(row.key);
-      }
-      if (pending.action === "skip") {
-        setNextStepSkipped((items) => items.includes(row.key) ? items : [...items, row.key]);
-      }
-    };
-    consumeTaskAction();
-    document.addEventListener("plushlife-notification-task-action", consumeTaskAction);
-    return () => document.removeEventListener("plushlife-notification-task-action", consumeTaskAction);
-  }, [period.date, rows, viewDone]);
   const [guardianReminderRevision, setGuardianReminderRevision] = useState(0);
   // Keeps today's finished-task snapshot for the Plush outfit progress.
   useEffect(() => {
@@ -5505,14 +5491,14 @@ function GlowUpTracker() {
   useEffect(() => {
     if (!window.PlushLifeNativeNotifications) return;
     if (!user) {
-      // Cancel the prior account’s scheduled task labels when signing out.
-      window.PlushLifeNativeNotifications.syncDailyReminders({ enabled: false }).catch(() => {});
+      if (syncStatus !== "loading") window.PlushLifeNativeNotifications.syncDailyReminders({ enabled: false }).catch(() => {});
       return;
     }
+    if (signingOut || reminderPrefsOwner !== user.id || nativeListReady !== `${user.id}:${period.date}`) return;
     let habitCoachMeta = {};
     try { habitCoachMeta = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id)?.meta || {}; } catch (_error) {}
     const taskReminders = trackerTasks
-      .filter((task) => !task.archived_at && (task.reminder_time || habitCoachMeta?.[task.task_key]?.stackAfter) && !isTaskPausedOnDate(task, period.date))
+      .filter((task) => task.user_id===user.id && !task.archived_at && (task.reminder_time || habitCoachMeta?.[task.task_key]?.stackAfter) && !isTaskPausedOnDate(task, period.date))
       .map((task) => ({
         taskKey: task.task_key,
         label: task.task,
@@ -5527,9 +5513,10 @@ function GlowUpTracker() {
           : (task.day_id === "daily" ? [] : [task.day_id]),
       }));
     window.PlushLifeNativeNotifications.syncDailyReminders({
+      owner: user.id,
       enabled: !!preferences.notifications_enabled,
       times: preferences.reminder_times || [],
-      discreet: !!preferences.discreet_notifications,
+      discreet: preferences.discreet_notifications !== false,
       quietStart: preferences.quiet_start || "",
       quietEnd: preferences.quiet_end || "",
       restDates,
@@ -5546,7 +5533,7 @@ function GlowUpTracker() {
         } catch (_error) { return []; }
       })(),
     }).catch(() => {});
-  }, [user?.id, calendarReminderRevision, supportLinksLoadedFor, JSON.stringify(supportLinks.map((link) => [link.owner_user_id, link.active, link.accepted_at])), guardianReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(done), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
+  }, [user?.id, !user && syncStatus, signingOut, nativeListReady, reminderPrefsOwner, calendarReminderRevision, tomorrowTasksCount, tomorrowPreviewRows[0]?.label, remindersTodayComplete, period.date, cozyComfort.status, cozyComfort.profile.reminder_style, preferences.notifications_enabled, preferences.discreet_notifications, JSON.stringify(preferences.reminder_times || []), preferences.quiet_start, preferences.quiet_end, JSON.stringify(restDates), JSON.stringify(done), JSON.stringify(trackerTasks.map((task) => [task.task_key, task.archived_at, task.reminder_time, task.schedule_days, task.day_id, task.tiny_label]))]);
   const doneCount = rows.filter((r) => viewDone[r.key]).length;
   const requiredRows = rows.filter((row) => !row.isBonus);
   const optionalRows = rows.filter((row) => row.isBonus);
@@ -5715,41 +5702,52 @@ function GlowUpTracker() {
     : 0;
   const hasWeeklyActivity = weeklyEssentialDone > 0 || weeklyBonusDone > 0 || caringDays > 0;
 
+  const deviceChecklistReady = !!user && nativeListReady === `${user.id}:${period.date}`;
   useEffect(() => {
-    const WidgetBridge = window.Capacitor?.Plugins?.WidgetBridge;
-    if (!WidgetBridge || !user || selectedProgressDate !== period.date) return;
-    window.__plushlifeWidgetDataOwnedByApp = true;
-    const snapshot = widgetSnapshot({rows,viewDone,dayType:dailyCheckIn.day_type,progress:pct,weeklyProgress:weeklyOverallPct,theme:preferences.nickname_style === "baby" ? (preferences.dark_mode ? "baby-night" : "baby") : preferences.dark_mode ? "twilight" : preferences.dino_theme ? "dino" : appearanceTheme});
-    const syncWidget = () => WidgetBridge.updateWidget(snapshot).catch((error) => console.error("[widget] updateWidget failed:", error));
-    syncWidget();
-    document.addEventListener("plushlife-widget-sync", syncWidget);
-    return () => document.removeEventListener("plushlife-widget-sync", syncWidget);
-  }, [user?.id, selectedProgressDate, period.date, dailyCheckIn.day_type, pct, weeklyOverallPct, appearanceTheme, preferences.nickname_style, preferences.dark_mode, preferences.dino_theme, JSON.stringify(rows.map((row) => [row.key,row.label,!!viewDone[row.key]]))]);
+    if (!user && syncStatus === "loading") return;
+    if (!user || hasOccurrenceWidget(window.Capacitor)) {
+      window.Capacitor?.Plugins?.WidgetBridge?.clearWidget({unlessOwner:user?.id || ""}).catch(() => {});
+    }
+  }, [user?.id, !user && syncStatus]);
+
+  const widgetState = React.useRef(null);
+  widgetState.current = signingOut ? null : {
+    owner: activeUserIdRef.current,
+    today: () => trackerPeriod().date,
+    ready: deviceChecklistReady,
+    hasTask: ({ taskKey, day, owner }) => dailyCheckIn.day_type !== "rest" && trackerTasks.some(task =>
+      task.user_id === owner && task.task_key === taskKey && taskIsScheduledForDate(task, day) && !isTaskPausedOnDate(task, day)),
+    isDone: key => !!doneRef.current[key],
+    commit: toggle,
+    notice: setTaskMessage,
+  };
 
   useEffect(() => {
     const WidgetBridge = window.Capacitor?.Plugins?.WidgetBridge;
-    if (!WidgetBridge?.consumeWidgetAction || !user || selectedProgressDate !== period.date) return;
-    let cancelled = false;
-    const consume = () => WidgetBridge.consumeWidgetAction().then((result) => {
-      if (cancelled || !result?.action || !result.taskKey) return;
-      const exists = rows.some(row => row.key === result.taskKey);
-      if (!exists) return window.setTimeout(consume, 80);
-      const done = !!viewDone[result.taskKey];
-      if ((result.action === "done" && !done) || (result.action === "undo" && done)) toggle(result.taskKey);
-      window.setTimeout(consume, 180);
+    if (!hasOccurrenceWidget(window.Capacitor)) return;
+    let closed = false, cleanup;
+    import("./widget-actions.mjs").then(({connectWidgetActions}) => {
+      if (!closed) cleanup = connectWidgetActions(WidgetBridge, () => activeUserIdRef.current===widgetState.current?.owner && widgetState.current);
     }).catch(() => {});
-    const onVisible = () => { if (!document.hidden) consume(); };
-    consume();
-    document.addEventListener("plushlife-widget-action", consume);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", consume);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("plushlife-widget-action", consume);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("pageshow", consume);
+    return () => { closed = true; cleanup?.(); };
+  }, []);
+  useEffect(() => {
+    if (deviceChecklistReady) document.dispatchEvent(new CustomEvent("plushlife-widget-action"));
+  }, [deviceChecklistReady, user?.id, period.date]);
+
+  useEffect(() => {
+    const WidgetBridge = window.Capacitor?.Plugins?.WidgetBridge;
+    if (!hasOccurrenceWidget(window.Capacitor) || !deviceChecklistReady || signingOut || selectedProgressDate !== period.date) return;
+    const snapshot = widgetSnapshot({rows:rows.filter(row=>row.sourceTask.user_id===user.id && !isTaskPausedOnDate(row.sourceTask,period.date)),viewDone,dayType:dailyCheckIn.day_type,progress:pct,weeklyProgress:weeklyOverallPct,theme:preferences.nickname_style === "baby" ? (preferences.dark_mode ? "baby-night" : "baby") : preferences.dark_mode ? "twilight" : preferences.dino_theme ? "dino" : appearanceTheme});
+    const syncWidget = event => {
+      const result = WidgetBridge.updateWidget({...snapshot,owner:user.id,day:period.date});
+      event?.detail?.respond?.(result);
+      result.catch(() => {});
     };
-  }, [user?.id, selectedProgressDate, period.date, JSON.stringify(viewDone), JSON.stringify(rows.map(row=>row.key))]);
+    syncWidget();
+    document.addEventListener("plushlife-widget-sync", syncWidget);
+    return () => document.removeEventListener("plushlife-widget-sync", syncWidget);
+  }, [user?.id, deviceChecklistReady, signingOut, selectedProgressDate, period.date, dailyCheckIn.day_type, pct, weeklyOverallPct, appearanceTheme, preferences.nickname_style, preferences.dark_mode, preferences.dino_theme, JSON.stringify(rows.map(row => [row.key,row.label,!!viewDone[row.key],isTaskPausedOnDate(row.sourceTask,period.date)]))]);
 
   const previousWeekHistoryByDate = new Map(previousWeekHistory.map((entry) => [entry.progress_date, new Set(entry.completed_keys || [])]));
   let previousWeekDone = 0;

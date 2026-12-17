@@ -81,6 +81,7 @@ assert.match(card, /No thanks/);
 
 // --- Quiet after done: run the real Android scheduler with a fake plugin ----
 const bundle = await build({ entryPoints: [new URL("../src/native-bridge.js", import.meta.url).pathname], bundle: true, write: false, format: "iife", platform: "browser", logLevel: "silent" });
+const OWNER = "fixture-owner-one";
 const FIXED = new Date(2026, 11, 11, 9, 0).getTime();
 class FakeDate extends Date {
   constructor(...args) { if (args.length) super(...args); else super(FIXED); }
@@ -102,10 +103,11 @@ function runScheduler(options) {
       notificationId: (key) => [...String(key)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7),
     },
   };
+  const localStorage = { getItem: () => JSON.stringify({access_token:"fixture",user:{id:OWNER}}), removeItem(){} };
   const document = { addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [], getElementById: () => null };
-  const context = vm.createContext({ window, document, console: { error() {}, warn() {}, log() {} }, Date: FakeDate, Promise, setTimeout, clearTimeout, CustomEvent: class {}, KeyboardEvent: class {}, Event: class {} });
+  const context = vm.createContext({ window, document, localStorage, console: { error() {}, warn() {}, log() {} }, Date: FakeDate, Promise, setTimeout, clearTimeout, CustomEvent: class {}, KeyboardEvent: class {}, Event: class {} });
   vm.runInContext(bundle.outputFiles[0].text, context);
-  return window.PlushLifeNativeNotifications.syncDailyReminders({ enabled: true, quietStart: "21:30", quietEnd: "04:30", times: ["12:30"], restDates: [], taskReminders: [], ...options }).then(() => scheduled);
+  return window.PlushLifeNativeNotifications.syncDailyReminders({ owner: OWNER, enabled: true, quietStart: "21:30", quietEnd: "04:30", times: ["12:30"], restDates: [], taskReminders: [], ...options }).then(() => scheduled);
 }
 const dayOf = (n) => n.schedule.at.getDate();
 const normal = await runScheduler({});

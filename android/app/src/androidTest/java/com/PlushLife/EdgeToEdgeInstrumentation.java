@@ -2,6 +2,9 @@ package com.PlushLife;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
@@ -28,6 +31,7 @@ public class EdgeToEdgeInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            nativeWidgetActionsAreExactAndDurable();
             portraitLandscapeDialogAndKeyboardRespectInsets();
             result.putString("stream", "OK (1 test)");
             finish(Activity.RESULT_OK, result);
@@ -42,6 +46,65 @@ public class EdgeToEdgeInstrumentation extends Instrumentation {
     private static void fail(String message) { throw new AssertionError(message); }
     private Activity activity;
     private WebView web;
+
+    private void awaitWidgetQueue(SharedPreferences prefs, int size) throws Exception {
+        long timeout = SystemClock.uptimeMillis() + 5000;
+        while (SystemClock.uptimeMillis() < timeout) {
+            synchronized (WidgetActionQueue.LOCK) {
+                if (WidgetActionQueue.pending(prefs).length() == size) return;
+            }
+            SystemClock.sleep(30);
+        }
+        fail("Widget queue did not reach " + size + " actions");
+    }
+
+    private void nativeWidgetActionsAreExactAndDurable() throws Exception {
+        Context context = getTargetContext();
+        SharedPreferences prefs = context.getSharedPreferences(PlushLifeWidgetProvider.PREFS, Context.MODE_PRIVATE);
+        String oldView = java.util.UUID.randomUUID().toString();
+        String currentView = java.util.UUID.randomUUID().toString();
+        prefs.edit().clear().putString(WidgetActionQueue.OWNER, "fixture-owner-one")
+            .putString(WidgetActionQueue.DAY, WidgetActionQueue.today())
+            .putString(WidgetActionQueue.VIEW, currentView)
+            .putString("task0Key", "brush").putString("task1Key", "water")
+            .putBoolean("task1Done", true).commit();
+        try {
+            PendingIntent stale = PlushLifeWidgetProvider.checkIntent(context, 17, 0, oldView);
+            PendingIntent current = PlushLifeWidgetProvider.checkIntent(context, 17, 0, currentView);
+            assertTrue("Unique hardware tap identity despite reused row", !stale.equals(current));
+            stale.send();
+            current.send();
+            current.send();
+            awaitWidgetQueue(prefs, 1);
+            synchronized (WidgetActionQueue.LOCK) {
+                JSONObject first = WidgetActionQueue.peek(prefs);
+                assertEquals("Exact id from current frame", currentView + "-0", first.getString("id"));
+                assertEquals("Exact owner", "fixture-owner-one", first.getString("owner"));
+                assertEquals("Exact local day", WidgetActionQueue.today(), first.getString("day"));
+                assertEquals("Exact row identity", "brush", first.getString("taskKey"));
+                assertTrue("Unchanged widget until durable JS save", !prefs.getBoolean("task0Done", false));
+                assertTrue("Explicit completion", first.getBoolean("completed") && !first.getBoolean("previous"));
+                assertEquals("Peek cannot dequeue after interruption", first.toString(), WidgetActionQueue.peek(prefs).toString());
+                assertTrue("Do not acknowledge an unrelated operation", !WidgetActionQueue.acknowledge(prefs, currentView + "-1", true));
+                assertTrue("Exact durable acknowledgement", WidgetActionQueue.acknowledge(prefs, currentView + "-0", true));
+                assertEquals("Acknowledged action removed", 0, WidgetActionQueue.pending(prefs).length());
+                WidgetActionQueue.enqueue(prefs, currentView, 0);
+                assertEquals("Acked repeated tap does not toggle again", 0, WidgetActionQueue.pending(prefs).length());
+                WidgetActionQueue.enqueue(prefs, currentView, 1);
+                JSONObject undo = WidgetActionQueue.peek(prefs);
+                assertTrue("Done row queues an explicit Undo", undo.getBoolean("previous") && !undo.getBoolean("completed"));
+                prefs.edit().putString(WidgetActionQueue.DAY, "2000-01-01").putString(WidgetActionQueue.QUEUE, "[]").commit();
+                WidgetActionQueue.enqueue(prefs, currentView, 0);
+                assertEquals("Yesterday’s snapshot never queues a new check", 0, WidgetActionQueue.pending(prefs).length());
+                prefs.edit().putString(WidgetActionQueue.QUEUE, "[{\"taskKey\":\"brush\"}]").commit();
+                assertEquals("Legacy task without owner/day is only rejectable", WidgetActionQueue.UNKNOWN, WidgetActionQueue.peek(prefs).getString("id"));
+                assertTrue("Legacy queue rejected explicitly", WidgetActionQueue.acknowledge(prefs, WidgetActionQueue.UNKNOWN, false));
+            }
+            android.util.Log.i("PlushLifeEdgeTest", "Widget native receiver replay, immutable intent, exact occurrence, durable peek/ack, Undo and legacy check passed.");
+        } finally {
+            prefs.edit().clear().commit();
+        }
+    }
 
     private WebView findWebView(View view) {
         if (view instanceof WebView) return (WebView) view;

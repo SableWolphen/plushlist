@@ -14,3 +14,8 @@ export function widgetSnapshot({ rows = [], viewDone = {}, dayType = 'full', pro
     tasks:resting ? [] : [...pending,...extras,...complete].slice(0,3).map(({isBonus,...task})=>task),
   };
 }
+
+export function hasOccurrenceWidget(capacitor) {
+  return capacitor?.PluginHeaders?.some(plugin => plugin.name === 'WidgetBridge' &&
+    plugin.methods.some(method => method.name === 'peekWidgetAction'));
+}

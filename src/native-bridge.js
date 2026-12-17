@@ -17,6 +17,7 @@
  */
 import { cozyReminderCopy } from './cozy-profile.js';
 import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } from './account-device-storage.mjs';
+import { currentCompanionAccountId } from './companion-account-storage.mjs';
 (function () {
   if (!window.Capacitor || !window.Capacitor.Plugins) return;
   var Plugins = window.Capacitor.Plugins;
@@ -138,7 +139,7 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
       name: "PlushLife care reminders",
       description: "Gentle check-ins and Guardian support chosen in PlushLife",
       importance: 3,
-      visibility: 1,
+      visibility: 0,
       vibration: true,
     }).catch(function () {});
     Plugins.PushNotifications.addListener("registration", function (token) {
@@ -165,20 +166,9 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
       visibility: 1,
       vibration: true,
     }).catch(function () {});
-    LocalNotifications.registerActionTypes({
-      types: [{
-        id: "PLUSHLIFE_REMINDER",
-        actions: [
-          { id: "DONE", title: "Done" },
-          { id: "START", title: "Start · 2 minutes", foreground: true },
-          { id: "TINY", title: "Tiny version" },
-          { id: "SKIP", title: "Skip today" },
-          { id: "SNOOZE_10", title: "10 min" },
-          { id: "SNOOZE_30", title: "30 min" },
-          { id: "SNOOZE_60", title: "Move later · 1 hour" },
-        ],
-      }],
-    }).catch(function () {});
+    // Old actionable notifications may still be in Android's tray. Never
+    // execute their global, unbound Done/Tiny/Skip/Snooze payloads.
+    try { localStorage.removeItem("plushlife:pending-notification-action:v1"); } catch (_error) {}
 
     var scheduleLocalReminder = function (details) {
       var at = details.at instanceof Date ? details.at : new Date(details.at);
@@ -189,7 +179,6 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
         body: details.body || "Open PlushLife when you're ready.",
         schedule: { at: at, allowWhileIdle: true },
         channelId: reminderChannelId,
-        actionTypeId: "PLUSHLIFE_REMINDER",
         autoCancel: true,
         extra: details.extra || {},
       }] });
@@ -303,42 +292,58 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
     // out. options.openTaskKeys lists the tasks that are still open today;
     // without it, snoozes are left alone. Care-path nudges ("path-step-")
     // are not tasks and keep their time unless reminders are switched off.
+    var signedInOwner = function () { return currentCompanionAccountId(localStorage); };
+    var ownerMatches = function (options) {
+      return !!options.owner && options.owner === signedInOwner();
+    };
+    var isQuietAt = function (date, options) {
+      var start = parseClockMinutes(options.quietStart, DEFAULT_QUIET_START_MINUTES);
+      var end = parseClockMinutes(options.quietEnd, DEFAULT_QUIET_END_MINUTES);
+      var now = date.getHours() * 60 + date.getMinutes();
+      return start <= end ? now >= start && now < end : now >= start || now < end;
+    };
     var taskSnoozeIsStale = function (item, options) {
-      if (!options || !options.enabled) return true;
+      if (!options || !options.enabled || !ownerMatches(options)) return true;
+      if (options.owner && (item.extra.owner !== options.owner ||
+          (options.discreet && item.extra.discreet !== true))) return true;
       if (!Array.isArray(options.openTaskKeys)) return false;
       var key = item.extra && item.extra.taskKey != null ? String(item.extra.taskKey) : "";
       if (key.indexOf("path-step-") === 0) return false;
       return options.openTaskKeys.indexOf(key) < 0;
     };
 
+    // Cancel-and-reschedule is ordered with later preference/account changes;
+    // a late promise from earlier settings cannot reintroduce private text.
+    var reminderWork = Promise.resolve(), latestRecipe, shownPrivacy = "";
+    var clearDelivered = async function () {
+      // Android limits this API to notifications posted by PlushLife itself.
+      try { await LocalNotifications.removeAllDeliveredNotifications?.(); } catch (_error) {}
+    };
+    var runReminderWork = function (fn) {
+      var result = reminderWork.then(fn);
+      reminderWork = result.catch(function () {});
+      return result;
+    };
+
     var REMINDER_HORIZON_DAYS = 21;
     var REMINDER_LIMIT = 400;
 
-    window.PlushLifeNativeNotifications = {
-      // Removes every reminder this app has scheduled on the device.
-      cancelAll: async function () {
+    var refreshReminders = async function (options) {
+        if (latestRecipe !== options && options?.enabled) return;
+        var nextPrivacy = options?.enabled && ownerMatches(options) ? options.owner + ":" + !!options.discreet : "off";
+        if (nextPrivacy !== shownPrivacy) {
+          shownPrivacy = nextPrivacy;
+          await clearDelivered();
+        }
         var pending = await LocalNotifications.getPending();
-        var all = (pending.notifications || []).map(function (item) { return { id: item.id }; });
-        if (all.length) await LocalNotifications.cancel({ notifications: all });
-      },
-      syncDailyReminders: async function (options) {
-        var pending = await LocalNotifications.getPending();
-        // The guardian-* kinds came from the retired automatic Guardian. They stay
-        // in this list so a phone that still holds one has it cleared.
+        // Also clears scheduled notifications formerly sent by the retired bot.
         var old = (pending.notifications || []).filter(function (item) {
           if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
           return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder");
         });
         if (old.length) await LocalNotifications.cancel({ notifications: old.map(function (item) { return { id: item.id }; }) });
-        if (!options || !options.enabled) return;
-        var quietStartMinutes = parseClockMinutes(options.quietStart, DEFAULT_QUIET_START_MINUTES);
-        var quietEndMinutes = parseClockMinutes(options.quietEnd, DEFAULT_QUIET_END_MINUTES);
-        var isQuietAt = function (date) {
-          var minutes = date.getHours() * 60 + date.getMinutes();
-          return quietStartMinutes <= quietEndMinutes
-            ? (minutes >= quietStartMinutes && minutes < quietEndMinutes)
-            : (minutes >= quietStartMinutes || minutes < quietEndMinutes);
-        };
+        if (!options || !options.enabled || latestRecipe !== options || !ownerMatches(options)) return;
+        var inQuietTime = function (date) { return isQuietAt(date, options); };
         var taskReminders = Array.isArray(options.taskReminders) ? options.taskReminders : [];
         var suppliedTimes = Array.isArray(options.times) ? options.times.slice(0, 8) : [];
         var legacyDefaults = ["08:00", "12:30", "17:30", "20:30"];
@@ -369,7 +374,7 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
             var previewAt = new Date();
             previewAt.setHours(previewParts[0], previewParts[1], 0, 0);
             var previewMinutes = previewParts[0] * 60 + previewParts[1];
-            if (previewMinutes < 18 * 60 || previewAt.getTime() <= Date.now() || isQuietAt(previewAt)) continue;
+            if (previewMinutes < 18 * 60 || previewAt.getTime() <= Date.now() || inQuietTime(previewAt)) continue;
             if (previewMinutes > latestEveningMinutes) {
               latestEveningMinutes = previewMinutes;
               eveningPreviewIndex = previewIndex;
@@ -391,7 +396,7 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
             at.setDate(at.getDate() + dayOffset);
             at.setHours(parts[0], parts[1], 0, 0);
             if (at.getTime() <= Date.now()) continue;
-            if (isQuietAt(at)) continue;
+            if (inQuietTime(at)) continue;
             var dateKey = window.PlushLifeCare.localDateString(at);
             if (restDates.has(dateKey)) continue;
             if (isEveningPreview) {
@@ -404,7 +409,7 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
                 schedule: { at: at, allowWhileIdle: true },
                 channelId: reminderChannelId,
                 autoCancel: true,
-                extra: { plushlifeKind: "daily-reminder", reminderTime: times[timeIndex], eveningPreview: true },
+                extra: { plushlifeKind: "daily-reminder", owner: options.owner, reminderTime: times[timeIndex], eveningPreview: true },
               });
               continue;
             }
@@ -432,11 +437,10 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
                 : (!suggestedTask && companionBody) || cozyCopy.body,
               schedule: { at: at, allowWhileIdle: true },
               channelId: reminderChannelId,
-              actionTypeId: "PLUSHLIFE_REMINDER",
-              autoCancel: true,
+                    autoCancel: true,
               extra: suggestedTask
-                ? { plushlifeKind: "daily-reminder", reminderTime: times[timeIndex], taskKey: suggestedTask.taskKey, taskLabel: suggestedTask.label, automaticSchedule: isLegacyDefaultSchedule || !suppliedTimes.length }
-                : { plushlifeKind: "daily-reminder", reminderTime: times[timeIndex], automaticSchedule: isLegacyDefaultSchedule || !suppliedTimes.length },
+                ? { plushlifeKind: "daily-reminder", owner: options.owner, reminderTime: times[timeIndex], taskKey: suggestedTask.taskKey, automaticSchedule: isLegacyDefaultSchedule || !suppliedTimes.length }
+                : { plushlifeKind: "daily-reminder", owner: options.owner, reminderTime: times[timeIndex], automaticSchedule: isLegacyDefaultSchedule || !suppliedTimes.length },
             });
           }
 
@@ -451,16 +455,15 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
             if (taskAtMinutes === null) return;
             date.setHours(Math.floor(taskAtMinutes / 60), taskAtMinutes % 60, 0, 0);
             if (date.getTime() <= Date.now()) return;
-            if (isQuietAt(date)) return;
+            if (inQuietTime(date)) return;
             notifications.push({
               id: window.PlushLifeCare.notificationId("task-" + task.taskKey + "-" + dateKey),
               title: options.discreet ? "A gentle PlushLife reminder" : cozyReminderCopy(options.cozyReminderStyle, task.label).title,
               body: options.discreet ? "You have something waiting in PlushLife." : cozyReminderCopy(options.cozyReminderStyle, task.label).body,
               schedule: { at: date, allowWhileIdle: true },
               channelId: reminderChannelId,
-              actionTypeId: "PLUSHLIFE_REMINDER",
-              autoCancel: true,
-              extra: { plushlifeKind: "task-reminder", taskKey: task.taskKey, taskLabel: task.label },
+                    autoCancel: true,
+              extra: { plushlifeKind: "task-reminder", taskKey: task.taskKey, owner: options.owner },
             });
           });
         }
@@ -470,7 +473,7 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
         (Array.isArray(options.calendarReminders) ? options.calendarReminders : []).slice(0, 30).forEach(function (reminder) {
           if (!reminder || !reminder.key) return;
           var at = new Date(reminder.at);
-          if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now() || isQuietAt(at)) return;
+          if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now() || inQuietTime(at)) return;
           notifications.push({
             id: window.PlushLifeCare.notificationId("calendar-" + reminder.key),
             title: options.discreet ? "A gentle PlushLife reminder" : "Reminder: " + String(reminder.title || "").slice(0, 80),
@@ -480,64 +483,69 @@ import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } 
             schedule: { at: at, allowWhileIdle: true },
             channelId: reminderChannelId,
             autoCancel: true,
-            extra: { plushlifeKind: "calendar-reminder", calendarKey: reminder.key },
+            extra: { plushlifeKind: "calendar-reminder", owner: options.owner, calendarKey: reminder.key },
           });
         });
         notifications.sort(function (a, b) { return new Date(a.schedule.at).getTime() - new Date(b.schedule.at).getTime(); });
         if (notifications.length > REMINDER_LIMIT) notifications = notifications.slice(0, REMINDER_LIMIT);
-        if (notifications.length) await LocalNotifications.schedule({ notifications: notifications });
+        if (notifications.length && latestRecipe === options && ownerMatches(options)) {
+          await LocalNotifications.schedule({ notifications: notifications });
+        }
+    };
+
+    window.PlushLifeNativeNotifications = {
+      // Removes every reminder this app has scheduled on the device.
+      cancelAll: function () {
+        latestRecipe = null;
+        return runReminderWork(async function () {
+          var pending = await LocalNotifications.getPending();
+          var all = (pending.notifications || []).map(function (item) { return { id: item.id }; });
+          if (all.length) await LocalNotifications.cancel({ notifications: all });
+          await clearDelivered();
+        });
+      },
+      syncDailyReminders: function (options) {
+        latestRecipe = options;
+        return runReminderWork(function () { return refreshReminders(options); });
       },
       snoozeTask: function (options) {
-        var minutes = Math.max(1, Math.min(1440, Number(options && options.minutes) || 10));
-        var at = new Date(Date.now() + minutes * 60000);
-        return scheduleLocalReminder({
-          id: window.PlushLifeCare.notificationId((options && options.taskKey) || "task", at.getTime() % 2147483647),
-          title: "Ready for one caring step?",
-          body: options && options.label ? options.label : "Your PlushLife task is waiting when you're ready.",
-          at: at,
-          extra: { plushlifeKind: "task-snooze", taskKey: options && options.taskKey, taskLabel: options && options.label },
+        return runReminderWork(async function () {
+          var recipe = latestRecipe;
+          if (!options?.owner || options.owner !== recipe?.owner || !recipe.enabled || !ownerMatches(recipe)) return false;
+          var minutes = Math.max(1, Math.min(1440, Number(options.minutes) || 10));
+          var at = new Date(Date.now() + minutes * 60000);
+          if (isQuietAt(at, recipe)) return false;
+          var discreet = recipe.discreet !== false || options.discreet !== false;
+          await scheduleLocalReminder({
+            id: window.PlushLifeCare.notificationId(options.taskKey || "task", at.getTime() % 2147483647),
+            title: discreet ? "A gentle PlushLife reminder" : "Ready for one caring step?",
+            body: discreet ? "Open PlushLife when you’re ready." : options.label || "Your PlushLife task is waiting when you’re ready.",
+            at: at,
+            extra: { plushlifeKind: "task-snooze", owner: options.owner, taskKey: options.taskKey, discreet: discreet },
+          });
+          return true;
         });
       },
     };
 
     LocalNotifications.addListener("localNotificationActionPerformed", function (event) {
-      var minutesByAction = { SNOOZE_10: 10, SNOOZE_30: 30, SNOOZE_60: 60 };
-      var minutes = minutesByAction[event && event.actionId];
       var notification = event && event.notification;
-      var taskAction = event && ["DONE", "TINY", "SKIP", "START"].includes(event.actionId) ? event.actionId.toLowerCase() : "";
-      if (notification) {
-        try {
-          // Kept per signed-in account; nothing is logged while signed out.
-          var storedEvents = JSON.parse(readAccountDeviceRaw(NOTIFICATION_EVENTS_KEY) || "[]");
-          if (!Array.isArray(storedEvents)) storedEvents = [];
-          storedEvents.push({
-            id: String(notification.id || "") + ":" + Date.now(),
-            action: minutes ? "snoozed" : "opened",
-            actionId: event && event.actionId || "tap",
-            taskKey: notification.extra && notification.extra.taskKey || "",
-            kind: notification.extra && notification.extra.plushlifeKind || "",
-            at: new Date().toISOString()
-          });
-          writeAccountDeviceRaw(NOTIFICATION_EVENTS_KEY, JSON.stringify(storedEvents.slice(-120)));
-          window.dispatchEvent(new CustomEvent("plushlife:notification-interaction"));
-        } catch (_error) {}
-      }
-      if (taskAction && notification && notification.extra && notification.extra.taskKey) {
-        try {
-          localStorage.setItem("plushlife:pending-notification-action:v1", JSON.stringify({ action: taskAction, taskKey: notification.extra.taskKey, at: new Date().toISOString() }));
-          document.dispatchEvent(new CustomEvent("plushlife-notification-task-action"));
-        } catch (_error) {}
-      }
-      if (minutes && notification) {
-        scheduleLocalReminder({
-          id: window.PlushLifeCare.notificationId("action-snooze", Date.now() % 2147483647),
-          title: notification.title,
-          body: notification.body,
-          at: new Date(Date.now() + minutes * 60000),
-          extra: notification.extra || {},
-        }).catch(function () {});
-        document.dispatchEvent(new CustomEvent("plushlife-notification-snoozed", { detail: { minutes: minutes } }));
-      }
+      var extra = notification && notification.extra;
+      var owner = signedInOwner();
+      // New notifications open the app; old action buttons are ignored. Never
+      // attribute an old account's tap to the next user on this phone.
+      if (!owner || !extra || extra.owner !== owner || event.actionId !== "tap") return;
+      try {
+        var storedEvents = JSON.parse(readAccountDeviceRaw(NOTIFICATION_EVENTS_KEY) || "[]");
+        if (!Array.isArray(storedEvents)) storedEvents = [];
+        storedEvents.push({
+          id: String(notification.id || "") + ":" + Date.now(),
+          action: "opened", actionId: "tap", taskKey: extra.taskKey || "",
+          kind: extra.plushlifeKind || "", at: new Date().toISOString(),
+        });
+        writeAccountDeviceRaw(NOTIFICATION_EVENTS_KEY, JSON.stringify(storedEvents.slice(-120)));
+        window.dispatchEvent(new CustomEvent("plushlife:notification-interaction"));
+      } catch (_error) {}
     });
   }
   });

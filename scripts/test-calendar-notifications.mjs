@@ -48,6 +48,7 @@ assert.deepEqual(readCalendarForAccount(storage, ""), { items: [], done: {} });
 
 // 5: the real scheduler sends them, with quiet hours, discreet text and cancelling.
 const bundle = await build({ entryPoints: [new URL("../src/native-bridge.js", import.meta.url).pathname], bundle: true, write: false, format: "iife", platform: "browser", logLevel: "silent" });
+const OWNER = "fixture-owner-one";
 const FIXED = now.getTime();
 class FakeDate extends Date {
   constructor(...args) { if (args.length) super(...args); else super(FIXED); }
@@ -56,7 +57,7 @@ class FakeDate extends Date {
 function loadBridge(pending = []) {
   const scheduled = [];
   const cancelled = [];
-  const memory = new Map();
+  const memory = new Map([["sb-pvitdhixycegmcovapyh-auth-token",JSON.stringify({access_token:"fixture",user:{id:OWNER}})]]);
   const localStorage = { getItem: (key) => (memory.has(key) ? memory.get(key) : null), setItem: (key, value) => memory.set(key, String(value)), removeItem: (key) => memory.delete(key) };
   const noop = () => Promise.resolve();
   const window = {
@@ -79,7 +80,7 @@ function loadBridge(pending = []) {
   return { native: window.PlushLifeNativeNotifications, scheduled, cancelled };
 }
 const calendarOnly = (list) => list.filter((item) => item.extra && item.extra.plushlifeKind === "calendar-reminder");
-const base = { enabled: true, times: ["12:00"], quietStart: "22:00", quietEnd: "07:00", restDates: ["2026-12-13"], taskReminders: [] };
+const base = { owner: OWNER, enabled: true, times: ["12:00"], quietStart: "22:00", quietEnd: "07:00", restDates: ["2026-12-13"], taskReminders: [] };
 const plan30 = calendarReminderPlan(items, {}, now, { days: 30 });
 
 let bridge = loadBridge();

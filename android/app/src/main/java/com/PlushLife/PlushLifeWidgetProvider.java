@@ -8,17 +8,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 public class PlushLifeWidgetProvider extends AppWidgetProvider {
     public static final String PREFS = "plushlife_widget";
     public static final String ACTION_REFRESH = "com.PlushLife.WIDGET_REFRESH";
     public static final String ACTION_TOGGLE_TASK = "com.PlushLife.WIDGET_TOGGLE_TASK";
-    public static final String PENDING_ACTIONS_KEY = "pendingTaskActions";
+
 
     private static final int[] TASK_ROW_IDS = {
         R.id.widget_task_row_0, R.id.widget_task_row_1, R.id.widget_task_row_2
@@ -59,65 +58,13 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent.getAction();
         if (ACTION_TOGGLE_TASK.equals(action)) {
-            toggleTaskFromWidget(context, intent);
+            WidgetActionQueue.enqueue(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+                intent.getStringExtra("widgetView"), intent.getIntExtra("widgetRow", -1));
             refreshAll(context);
             return;
         }
         if (ACTION_REFRESH.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             refreshAll(context);
-        }
-    }
-
-    // The tapped row is found by its exact task key. If the widget's rows
-    // changed since the tap was drawn, or the key is missing, nothing changes.
-    static int rowForTaskKey(SharedPreferences prefs, String wantedKey, int hintIndex) {
-        if (wantedKey == null || wantedKey.isEmpty()) return -1;
-        if (hintIndex >= 0 && hintIndex < TASK_ROW_IDS.length
-            && wantedKey.equals(prefs.getString("task" + hintIndex + "Key", ""))) return hintIndex;
-        for (int i = 0; i < TASK_ROW_IDS.length; i++) {
-            if (wantedKey.equals(prefs.getString("task" + i + "Key", ""))) return i;
-        }
-        return -1;
-    }
-
-    private static void toggleTaskFromWidget(Context context, Intent intent) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int index = rowForTaskKey(prefs, intent.getStringExtra("plushlifeTaskKey"), intent.getIntExtra("plushlifeTaskIndex", -1));
-        if (index < 0) return;
-
-        boolean wasDone = prefs.getBoolean("task" + index + "Done", false);
-        boolean done = !wasDone;
-        String key = prefs.getString("task" + index + "Key", "");
-        String label = prefs.getString("task" + index + "Label", "");
-
-        int totalCount = Math.max(0, prefs.getInt("totalCount", 0));
-        int completeCount = Math.max(0, prefs.getInt("completeCount", 0));
-        if (done) completeCount++; else completeCount = Math.max(0, completeCount - 1);
-        if (totalCount > 0) completeCount = Math.min(totalCount, completeCount);
-        int progress = totalCount > 0
-            ? Math.round((completeCount * 100f) / totalCount)
-            : prefs.getInt("progress", 0);
-
-        prefs.edit()
-            .putBoolean("task" + index + "Done", done)
-            .putInt("completeCount", completeCount)
-            .putInt("progress", progress)
-            .apply();
-
-        queuePendingAction(prefs, key, label, done ? "done" : "undo");
-    }
-
-    private static void queuePendingAction(SharedPreferences prefs, String key, String label, String action) {
-        try {
-            JSONArray queue = new JSONArray(prefs.getString(PENDING_ACTIONS_KEY, "[]"));
-            JSONObject item = new JSONObject();
-            item.put("taskKey", key == null ? "" : key);
-            item.put("taskLabel", label == null ? "" : label);
-            item.put("action", action);
-            queue.put(item);
-            prefs.edit().putString(PENDING_ACTIONS_KEY, queue.toString()).apply();
-        } catch (Exception ignored) {
-            // The widget stays interactive even if the queue cannot be written.
         }
     }
 
@@ -127,11 +74,32 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         for (int id : ids) updateWidget(context, manager, id);
     }
 
+    static PendingIntent checkIntent(Context context, int widgetId, int row, String view) {
+        // Extras do not participate in PendingIntent matching. Give old views
+        // distinct identities instead of rewriting their target with UPDATE_CURRENT.
+        Intent toggle = new Intent(context, PlushLifeWidgetProvider.class)
+            .setAction(ACTION_TOGGLE_TASK)
+            .setData(Uri.parse("plushlife-widget-action:" + view + "-" + row))
+            .putExtra("widgetRow", row)
+            .putExtra("widgetView", view);
+        return PendingIntent.getBroadcast(context, widgetId * 100 + row + 1, toggle, PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static void updateWidget(Context context, AppWidgetManager manager, int widgetId) {
+        synchronized (WidgetActionQueue.LOCK) { renderWidget(context, manager, widgetId); }
+    }
+
+    private static void renderWidget(Context context, AppWidgetManager manager, int widgetId) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.plushlife_widget);
 
-        String theme = prefs.getString("theme", "soft");
+        boolean current = WidgetActionQueue.isCurrent(prefs);
+        int progress = current ? prefs.getInt("progress", 0) : 0;
+        int weekly = current ? prefs.getInt("weeklyProgress", 0) : 0;
+        String view = prefs.getString(WidgetActionQueue.VIEW, "");
+        String notice = prefs.getString(WidgetActionQueue.NOTICE, "");
+        if (notice.isEmpty() && WidgetActionQueue.hasPending(prefs)) notice = "Open app to save checks";
+        String theme = current ? prefs.getString("theme", "soft") : "soft";
         boolean night = "twilight".equals(theme) || "baby-night".equals(theme) || "galaxy".equals(theme);
         int background = night ? R.drawable.plushlife_widget_night
             : "dino".equals(theme) ? R.drawable.plushlife_widget_dino
@@ -189,7 +157,9 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.widget_week_card, "setBackgroundResource", miniCardBackground);
 
         String dayType = prefs.getString("dayType", "Today");
-        views.setTextViewText(R.id.widget_day_type, "PLUSH LIFE · " + dayType.toUpperCase());
+        views.setTextViewText(R.id.widget_day_type, notice.isEmpty()
+            ? "PLUSH LIFE · " + (current ? dayType.toUpperCase(java.util.Locale.ROOT) : "TODAY")
+            : notice);
         String themeTitle = "dino".equals(theme) ? "Your next mission 🦕"
             : "baby".equals(theme) || "baby-night".equals(theme) ? "One little job 🧸"
             : "strawberry".equals(theme) ? "One sweet little win 🍓"
@@ -204,12 +174,12 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             : "One little step ✨";
         int localHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         boolean bedtime = localHour >= 21 || localHour < 6;
-        boolean finishedToday = prefs.getInt("progress", 0) >= 100;
+        boolean finishedToday = progress >= 100;
         views.setTextViewText(R.id.widget_mascot, finishedToday ? "🌟" : bedtime ? "🌙" : localHour < 12 ? "☀️" : "✨");
         views.setContentDescription(R.id.widget_mascot, finishedToday ? "Daily goal complete" : bedtime ? "Winding down" : "Your plush");
-        views.setTextViewText(R.id.widget_title, prefs.getInt("progress", 0) >= 100 ? "You did enough today 💜" : themeTitle);
-        views.setTextViewText(R.id.widget_today_label, "Today " + prefs.getInt("progress", 0) + "%");
-        views.setTextViewText(R.id.widget_week_label, "Week " + prefs.getInt("weeklyProgress", 0) + "%");
+        views.setTextViewText(R.id.widget_title, progress >= 100 ? "You did enough today 💜" : themeTitle);
+        views.setTextViewText(R.id.widget_today_label, "Today " + progress + "%");
+        views.setTextViewText(R.id.widget_week_label, "Week " + weekly + "%");
 
         Bundle options = manager.getAppWidgetOptions(widgetId);
         int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140);
@@ -218,32 +188,19 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.widget_hint, height >= 280 ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_progress_footer, height >= 205 ? View.VISIBLE : View.GONE);
         views.setInt(R.id.widget_progress_footer, "setBackgroundColor", Color.TRANSPARENT);
-        views.setProgressBar(R.id.widget_progress, 100, prefs.getInt("progress", 0), false);
-        views.setProgressBar(R.id.widget_weekly_progress, 100, prefs.getInt("weeklyProgress", 0), false);
-
-        Intent refreshIntent = new Intent(context, PlushLifeWidgetProvider.class)
-            .setAction(ACTION_REFRESH);
-        views.setOnClickPendingIntent(
-            R.id.widget_refresh,
-            PendingIntent.getBroadcast(
-                context,
-                widgetId * 100 + 90,
-                refreshIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            )
-        );
+        views.setProgressBar(R.id.widget_progress, 100, progress, false);
+        views.setProgressBar(R.id.widget_weekly_progress, 100, weekly, false);
 
         boolean anyTaskShown = false;
         boolean anyOpenTask = false;
         for (int i = 0; i < TASK_ROW_IDS.length; i++) {
             String label = prefs.getString("task" + i + "Label", "");
-            if (i >= rowCount || label == null || label.isEmpty()) {
+            if (!current || i >= rowCount || label == null || label.isEmpty()) {
                 views.setViewVisibility(TASK_ROW_IDS[i], View.GONE);
                 continue;
             }
 
             boolean done = prefs.getBoolean("task" + i + "Done", false);
-            String taskKey = prefs.getString("task" + i + "Key", "");
             views.setViewVisibility(TASK_ROW_IDS[i], View.VISIBLE);
             views.setTextViewText(TASK_CHECK_IDS[i], done ? "✓" : "○");
             views.setTextViewText(TASK_LABEL_IDS[i], label);
@@ -254,18 +211,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             views.setInt(TASK_ROW_IDS[i], "setBackgroundResource",
                 done ? rowDoneBackground : rowBackground);
 
-            Intent toggle = new Intent(context, PlushLifeWidgetProvider.class)
-                .setAction(ACTION_TOGGLE_TASK)
-                .putExtra("plushlifeTaskIndex", i)
-                .putExtra("plushlifeTaskKey", taskKey == null ? "" : taskKey)
-                .putExtra("plushlifeTaskLabel", label);
-            PendingIntent togglePending = PendingIntent.getBroadcast(
-                context,
-                widgetId * 100 + i + 1,
-                toggle,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-            views.setOnClickPendingIntent(TASK_CHECK_IDS[i], togglePending);
+            views.setOnClickPendingIntent(TASK_CHECK_IDS[i], checkIntent(context, widgetId, i, view));
 
             Intent openTask = new Intent(context, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)
@@ -284,7 +230,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             anyTaskShown = true;
         }
 
-        views.setTextViewText(R.id.widget_next_task, prefs.getString("nextTask", "Open PlushLife for one caring step"));
+        views.setTextViewText(R.id.widget_next_task, current ? prefs.getString("nextTask", "Open PlushLife for one caring step") : "Open PlushLife to refresh today’s checklist");
         views.setTextColor(R.id.widget_next_task, ink);
         views.setViewVisibility(R.id.widget_next_task, (!anyTaskShown || !anyOpenTask) ? View.VISIBLE : View.GONE);
         if (!anyTaskShown || height < 280) views.setViewVisibility(R.id.widget_hint, View.GONE);
@@ -298,6 +244,8 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+        views.setContentDescription(R.id.widget_refresh, "Open PlushLife to refresh");
+        views.setOnClickPendingIntent(R.id.widget_refresh, pending);
         views.setOnClickPendingIntent(R.id.widget_root, pending);
 
         manager.updateAppWidget(widgetId, views);
