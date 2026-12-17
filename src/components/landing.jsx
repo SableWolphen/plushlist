@@ -74,41 +74,58 @@ function LandingDemo({ colors }) {
   );
 }
 
-export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, setShowSignIn, sendSignInLink, verifySignInCode, signInMessage, codeCooldown, password, setPassword, showPasswordField, setShowPasswordField, signInWithPassword }) {
+export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLink, verifySignInCode, signInMessage, setSignInMessage, codeCooldown, password, setPassword, showPasswordField, setShowPasswordField, signInWithPassword }) {
   const colors = { bg: "#FFF8FC", plum: "#4A3A5C", soft: "#8574A0", orchid: "#B95FCE", mint: "#3FC7A6", amber: "#F2A93B", line: "#F0D9EE" };
+  const [create, setCreate] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
-  const [sendingCode, setSendingCode] = useState(false);
-  // sendSignInLink starts a cooldown only once a code email was accepted (or the
-  // server says one was sent moments ago), so the code step waits for that.
-  const awaitingCodeRef = React.useRef(false);
-  const previousCooldownRef = React.useRef(codeCooldown || 0);
+  const [busy, setBusy] = useState(false);
+  const [codeAddress, setCodeAddress] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  const emailField = React.useRef(null);
+  const codeField = React.useRef(null);
+  const passwordField = React.useRef(null);
+  const sentBefore = !!codeAddress && codeAddress === email.trim().toLowerCase();
   React.useEffect(() => {
-    const cooldown = codeCooldown || 0;
-    if (awaitingCodeRef.current && cooldown > 0 && !(previousCooldownRef.current > 0)) {
-      awaitingCodeRef.current = false;
-      setCodeStep(true);
+    if (!busy && codeStep) codeField.current?.focus();
+  }, [codeStep, busy]);
+  const resetStep = (creating, passwordMode = false) => {
+    if (busy) return;
+    setCreate(creating);
+    setShowPasswordField(passwordMode);
+    setCodeStep(false);
+    setPassword("");
+    setRevealed(false);
+    setOtpCode("");
+    setSignInMessage("");
+  };
+  const submitAuth = async (event, resend = false) => {
+    event.preventDefault();
+    if (busy || !emailField.current.reportValidity()) return;
+    if (!showPasswordField && (!codeStep || resend) && codeCooldown > 0) {
+      if (sentBefore) setCodeStep(true);
+      return;
     }
-    previousCooldownRef.current = cooldown;
-  }, [codeCooldown]);
-  const requestCode = async () => {
-    if (sendingCode || codeCooldown > 0) return;
-    setSendingCode(true);
-    awaitingCodeRef.current = true;
+    setBusy(true);
     try {
-      const result = await sendSignInLink();
-      if (result === true || result === "rate-limited") { awaitingCodeRef.current = false; setCodeStep(true); }
-      else if (result === false) awaitingCodeRef.current = false;
-    } catch (_error) {
-      awaitingCodeRef.current = false;
+      if (showPasswordField) await signInWithPassword();
+      else if (codeStep && !resend) await verifySignInCode();
+      else {
+        const result = await sendSignInLink();
+        if (result === true || result === "rate-limited") {
+          setCodeAddress(email.trim().toLowerCase());
+          setOtpCode("");
+          setCodeStep(true);
+        }
+      }
+    } catch {
+      setSignInMessage("Couldn’t reach PlushLife. Check your connection and try again.");
     } finally {
-      setSendingCode(false);
+      setBusy(false);
     }
   };
-  const submitAuth = (event) => {
-    event.preventDefault();
-    if (showPasswordField) signInWithPassword();
-    else if (codeStep) verifySignInCode();
-    else requestCode();
+  const editEmail = () => {
+    resetStep(create);
+    requestAnimationFrame(() => emailField.current?.focus());
   };
   return (
     <div className="plushlife-landing-root" style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
@@ -137,19 +154,6 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
         .landing-device-stage > div { display:none }
         .landing-demo-task:hover { border-color:#D9A6E3 !important; transform:translateY(-1px) }
         .landing-demo-task:focus-visible { outline:3px solid #E7B8F0;outline-offset:2px }
-        .landing-auth-card { position:relative;max-width:430px;margin:24px auto 0;padding:24px;border:1px solid #ead7ee;border-radius:28px;background:linear-gradient(165deg,#fffafd,#fff 58%,#f5fcfa);box-shadow:0 24px 60px -32px rgba(83,46,111,.42);text-align:left }
-        .landing-auth-card::before { content:'✦';position:absolute;right:24px;top:20px;color:#ddaddf;font-size:23px }
-        .landing-auth-badge { display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:#f8e9f8;color:#914da6;font-size:11px;font-weight:900;letter-spacing:.03em }
-        .landing-auth-card h2 { margin:12px 0 3px;font:800 25px/1.14 'Baloo 2',sans-serif;color:#4a3a5c }
-        .landing-auth-card p { margin:0 0 17px;color:#8574a0;font-size:13px;line-height:1.4 }
-        .landing-auth-card label { display:block;margin:13px 0 6px;color:#624f75;font-size:12px;font-weight:900 }
-        .landing-auth-card input { display:block;width:100%;min-height:48px;padding:11px 14px;border:1px solid #e8d3e9;border-radius:14px;background:#fff;color:#4a3a5c;font:700 15px 'Nunito',sans-serif;outline:none;box-sizing:border-box }
-        .landing-auth-card input:focus { border-color:#b95fce;box-shadow:0 0 0 3px #b95fce25 }
-        .landing-auth-card button.auth-action { width:100%;min-height:47px;margin-top:11px;border:0;border-radius:14px;background:#b95fce;color:#fff;font:900 14px 'Nunito',sans-serif;cursor:pointer;box-shadow:0 10px 22px -14px #a64ab7 }
-        .landing-auth-card button.auth-action:disabled { opacity:.58;cursor:wait }
-        .landing-auth-card .auth-back { display:inline-block;margin-top:14px;border:0;background:transparent;color:#8d579f;font:800 12px 'Nunito',sans-serif;cursor:pointer;text-decoration:underline }
-        .landing-auth-card .auth-status { margin-top:12px;padding:9px 11px;border-radius:12px;background:#f7f0fa;color:#694b7b;font-size:12px;line-height:1.4 }
-        @media(max-width:560px){.landing-auth-card{padding:18px;border-radius:22px;margin-top:18px}.landing-auth-card h2{font-size:22px}}
         @media(max-width:800px){.plush-feature-grid,.landing-how-grid{grid-template-columns:1fr}.landing-benefit-strip{grid-template-columns:repeat(2,1fr)}.landing-device-stage{border-radius:24px}}
         .landing-tier-grid { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;text-align:left }
         .landing-tier-card { padding:12px;border-radius:14px;border:1px solid #EADCEC;background:#FFF }
@@ -157,61 +161,63 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
         .landing-tier-list { margin:7px 0 0;padding:0;list-style:none;display:grid;gap:4px;color:#6E5A82;font-size:11px;line-height:1.35 }
         @media(max-width:560px){.landing-nav-links{display:none}.landing-benefit-strip{grid-template-columns:1fr 1fr;gap:7px;padding:0 14px}.landing-benefit-pill{border-radius:15px;font-size:11px;padding:7px}.landing-signin-row{flex-direction:column}.landing-signin-row button{width:100%}.landing-difference-cell{min-height:96px;padding:15px 13px}.landing-tier-grid{grid-template-columns:1fr}}
       `}</style>
-      <nav className="plushlife-landing-nav" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "26px 28px", maxWidth: 1080, margin: "0 auto" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: "'Baloo 2',sans-serif", fontSize: 22, fontWeight: 800 }}>
-          <span style={{ width: 34, height: 34, borderRadius: "50%", background: colors.orchid, boxShadow: "inset 0 0 0 8px #F2D8F5" }} /> PlushLife
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div className="landing-nav-links">
-            <a className="landing-nav-link" href="#landing-difference">Why it’s different</a>
-            <a className="landing-nav-link" href="#landing-features">Features</a>
-          </div>
-          <button onClick={() => { setShowSignIn(true); document.getElementById("welcome-sign-in")?.scrollIntoView({behavior:"smooth",block:"center"}); }} style={{ background: colors.plum, color: "white", border: 0, padding: "10px 20px", borderRadius: 999, fontWeight: 800, cursor: "pointer" }}>Start free</button>
+      <nav className="plushlife-landing-nav" aria-label="PlushLife">
+        <div className="pl-login-wordmark"><span aria-hidden="true" className="pl-brand-mark"/>PlushLife</div>
+        <div className="landing-nav-links">
+          <a className="landing-nav-link" href="#landing-difference">Why it’s different</a>
+          <a className="landing-nav-link" href="#landing-features">Features</a>
         </div>
       </nav>
-
-      <section className="plushlife-landing-hero pl-welcome-layout">
+      <main className="plushlife-landing-hero pl-welcome-layout">
         <div className="pl-welcome-copy">
-          <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="PlushLife’s friendly plush companion" />
-          <h1>A little space,<br/>just for you.</h1>
-          <p>Your routines, comforts, and little wins — all in one place, at your pace.</p>
-          <span className="pl-welcome-note">Soft days welcome. Fresh starts always.</span>
+          <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
+          <h1>Your day, your people.</h1>
+          <p>Plan small steps on your own, or invite a friend as your Guardian for check-ins and encouragement.</p>
         </div>
-
-        {(
-          <div id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" role="region" aria-label="PlushLife sign in">
-
-            <h2>Open your little space</h2>
-            <p>{showPasswordField ? "Welcome back. Your space is right where you left it." : codeStep ? "Check your inbox for your one-time code." : "New here? Your first sign-in creates your account."}</p>
-            <a className="pl-google-action" href="./login.html?provider=google">Continue with Google</a>
-            <div className="pl-auth-divider">or use your email</div>
-            <form onSubmit={submitAuth} noValidate>
+        <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-label="PlushLife sign in">
+          {!codeStep && !showPasswordField && <>
+            <div className="pl-auth-mode" role="group" aria-label="Account">
+              <button type="button" aria-pressed={!create} disabled={busy} onClick={()=>resetStep(false)}>Sign in</button>
+              <button type="button" aria-pressed={create} disabled={busy} onClick={()=>resetStep(true)}>Create account</button>
+            </div>
+            <p className="pl-auth-hint">{create ? "Choose Google or an email code. No password needed." : "New here? Your first sign-in creates your account."}</p>
+            <a className="pl-google-action" href={create ? "./login.html?provider=google&create=1" : "./login.html?provider=google"}>Continue with Google</a>
+            <div className="pl-auth-divider">or use email</div>
+          </>}
+          {codeStep && <h2>Check your email</h2>}
+          {showPasswordField && <h2>Sign in with a password</h2>}
+          <form onSubmit={submitAuth} aria-busy={busy}>
             <label htmlFor="landing-email">Email address</label>
-            <input id="landing-email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-            {showPasswordField ? (
-              <>
-                <label htmlFor="landing-password">Password</label>
-                <input id="landing-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" />
-                <button className="auth-action" type="submit">Sign in to PlushLife</button>
-              </>
-            ) : codeStep ? (
-              <>
-                <label htmlFor="landing-code">Email code</label>
-                <input id="landing-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Enter your code" style={{ letterSpacing: ".14em" }} />
-                <button className="auth-action" type="submit">Open my space</button>
-                <button className="auth-back" type="button" disabled={codeCooldown > 0 || sendingCode} onClick={requestCode}>{codeCooldown > 0 ? `Send another code in ${codeCooldown}s` : sendingCode ? "Sending…" : "Send another code"}</button>
-              </>
-            ) : (
-              <button className="auth-action" type="submit" disabled={codeCooldown > 0 || sendingCode} aria-busy={sendingCode}>{sendingCode ? "Sending…" : "Email me a code"}</button>
-            )}
-            </form>
-            {signInMessage && <div className="auth-status" role="status" aria-live="polite">{signInMessage}</div>}
-            <div><button className="auth-back" type="button" onClick={() => { setShowPasswordField((shown) => !shown); setCodeStep(false); awaitingCodeRef.current = false; }}>{showPasswordField ? "Use an email code instead" : "Have a password instead?"}</button></div>
-            <div className="pl-auth-privacy">You choose what to share with a Guardian.</div>
-          </div>
-        )}
-
-      </section>
+            <input ref={emailField} id="landing-email" type="email" inputMode="email" required autoCapitalize="none" spellCheck={false} autoComplete="email" readOnly={busy || codeStep} value={email} onChange={event=>{setEmail(event.target.value);setSignInMessage("");}} placeholder="you@example.com"/>
+            {showPasswordField ? <>
+              <label htmlFor="landing-password">Password</label>
+              <div className="pl-auth-secret">
+                <input ref={passwordField} id="landing-password" type={revealed ? "text" : "password"} required readOnly={busy} autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)} />
+                <button type="button" className="auth-back" aria-label={revealed ? "Hide password" : "Show password"} onClick={()=>setRevealed(!revealed)}>{revealed ? "Hide" : "Show"}</button>
+              </div>
+              <button className="auth-action" type="submit" disabled={busy}>Sign in</button>
+            </> : codeStep ? <>
+              <label htmlFor="landing-code">Email code (6–8 digits)</label>
+              <input ref={codeField} id="landing-code" inputMode="numeric" required autoComplete="one-time-code" readOnly={busy} maxLength={8} value={otpCode} onChange={event=>setOtpCode(event.target.value.replace(/\D/g,"").slice(0,8))} />
+              <button className="auth-action" type="submit" disabled={busy}>{create ? "Verify and continue" : "Sign in"}</button>
+            </> : <button className="auth-action" type="submit" disabled={busy || (codeCooldown > 0 && !sentBefore)}>
+              {busy ? "Sending…" : codeCooldown > 0 ? sentBefore ? "Enter your code" : `Send again in ${codeCooldown}s` : "Email me a code"}
+            </button>}
+          </form>
+          <div className="auth-status" role="status" aria-live="polite">{signInMessage}</div>
+          {codeStep ? <div className="pl-auth-links">
+            <button className="auth-back" type="button" disabled={busy} onClick={editEmail}>Change email</button>
+            <button className="auth-back" type="button" disabled={codeCooldown > 0 || busy} onClick={e=>submitAuth(e,true)}>{codeCooldown > 0 ? `Send again in ${codeCooldown}s` : "Send another code"}</button>
+          </div> : !create && <button className="auth-back" type="button" disabled={busy} onClick={()=>{
+            resetStep(false,!showPasswordField);
+            requestAnimationFrame(()=> (!showPasswordField && email ? passwordField : emailField).current?.focus());
+          }}>{showPasswordField ? "Use an email code instead" : "Use a password instead"}</button>}
+          <div className="pl-auth-privacy">Guardian invite? Use the email your friend entered.</div>
+        </section>
+      </main>
+      <nav className="pl-auth-legal" aria-label="Account help">
+        <a href="./legal.html#privacy">Privacy</a><a href="./legal.html#terms">Terms</a><a href="./support.html">Get help</a>
+      </nav>
 
       <LandingDemo colors={colors} />
 
@@ -295,12 +301,12 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
         </div>
         <div className="plush-feature-grid">
           {[
+            ["💛","Guardians","Invite someone you trust","Ask a friend to check in or send encouragement. Choose what each person can see, then pause or remove access anytime."],
             ["🌤️","PlushList + Capacity Modes","A plan that meets you where you are","Choose a Full, Soft, Tiny, or Recovery Day. Smaller versions of habits mean caring for yourself still counts when energy is low."],
             ["🛟","PlushCare + PlushRescue","Support for the moment you’re in","Open quick grounding tools, calming care, sleep support, and guided PlushPaths when everything feels like too much."],
             ["📓","Check-ins + PlushJournal","Understand your days gently","Notice moods, energy, wins, and hard moments in one private place. Look back for useful patterns without judgment or diagnosis."],
             ["📅","Schedule + Progress","Turn intentions into a doable day","Bring routines, habits, self-care, and workouts together. See what is next and celebrate progress without losing it after a missed day."],
             ["🎯","Focus Mode","One calm step at a time","When a full list feels overwhelming, Focus Mode shows just the next step—larger, quieter, and easier to begin."],
-            ["💛","Guardian Support","Invite support on your terms","A trusted person can check in and send encouragement. You decide what they can see, and you can pause or remove access anytime."],
           ].map(([icon,tag,title,text]) => (
             <div className="landing-feature-card" key={title} style={{ background: "white", border: `1px solid ${colors.line}`, borderRadius: 24, padding: "27px 26px", boxShadow: "0 12px 30px -18px rgba(90,50,110,.2)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><span aria-hidden="true" style={{ fontSize: 34 }}>{icon}</span><span className="landing-feature-tag">{tag}</span></div><h3 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 20, margin: "14px 0 10px" }}>{title}</h3><p style={{ color: colors.soft, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{text}</p>
@@ -329,7 +335,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, showSignIn, 
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: 26 }}>
-          <button onClick={() => { setShowSignIn(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: colors.orchid, color: "white", border: 0, padding: "13px 26px", borderRadius: 999, fontWeight: 900, fontSize: 15, cursor: "pointer", boxShadow: "0 12px 24px -10px rgba(185,95,206,.55)" }}>Start with one small step</button>
+          <button onClick={() => { resetStep(true); emailField.current?.focus(); }} style={{ background: colors.orchid, color: "white", border: 0, padding: "13px 26px", borderRadius: 999, fontWeight: 900, fontSize: 15, cursor: "pointer", boxShadow: "0 12px 24px -10px rgba(185,95,206,.55)" }}>Start with one small step</button>
           <div style={{ marginTop: 8, color: colors.soft, fontSize: 11.5 }}>Enter your email and we’ll send a one-time code. No password needed.</div>
         </div>
       </section>

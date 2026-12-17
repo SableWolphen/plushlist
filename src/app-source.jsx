@@ -4157,7 +4157,11 @@ function GlowUpTracker() {
       const waitSeconds = Number((error.message || "").match(/after (\d+) seconds/)?.[1]) || 30;
       if (error.status === 429 || /rate limit/i.test(error.message || "")) {
         setCodeCooldown(waitSeconds);
-        setSignInMessage(`Please wait ${waitSeconds} seconds, then use the newest code email.`);
+        setSignInMessage("Too many requests. Check for a recent code or wait to send another.");
+        return "rate-limited";
+      } else if (error.name === "AuthRetryableFetchError") {
+        setCodeCooldown(20);
+        setSignInMessage("The connection dropped. Check your email before trying again.");
         return "rate-limited";
       } else {
         setSignInMessage("Couldn't send the code. Please try again.");
@@ -4165,7 +4169,7 @@ function GlowUpTracker() {
       return false;
     }
     setCodeCooldown(60);
-    setSignInMessage("Code sent! Enter the newest code from your email below.");
+    setSignInMessage("Code sent. Use the newest email from PlushLife.");
     return true;
   };
 
@@ -4194,7 +4198,7 @@ function GlowUpTracker() {
       }));
     }
     if (error) {
-      setSignInMessage("That code didn't work or has expired. Please send a fresh one.");
+      setSignInMessage(error.name === "AuthRetryableFetchError" ? "We couldn’t check that code. Check your connection and try again." : "That code didn’t work. Check the latest email or request a new code.");
       return;
     }
     setOtpCode("");
@@ -4214,7 +4218,7 @@ function GlowUpTracker() {
     setSignInMessage("Signing you in…");
     const { error } = await supabase.auth.signInWithPassword({ email: address, password });
     if (error) {
-      setSignInMessage("That email or password didn't work.");
+      setSignInMessage(error.name === "AuthRetryableFetchError" ? "Check your connection and try again." : "That email or password didn’t work. Try an email code instead.");
       return;
     }
     setPassword("");
@@ -6940,7 +6944,7 @@ function GlowUpTracker() {
   }
 
   if (!user) {
-    return <React.Suspense fallback={<AppLoadingScreen />}><LazyLandingPage email={email} setEmail={setEmail} otpCode={otpCode} setOtpCode={setOtpCode} showSignIn={showSignIn} setShowSignIn={setShowSignIn} sendSignInLink={sendSignInLink} verifySignInCode={verifySignInCode} signInMessage={signInMessage} codeCooldown={codeCooldown} password={password} setPassword={setPassword} showPasswordField={showPasswordField} setShowPasswordField={setShowPasswordField} signInWithPassword={signInWithPassword} /></React.Suspense>;
+    return <React.Suspense fallback={<AppLoadingScreen />}><LazyLandingPage email={email} setEmail={setEmail} otpCode={otpCode} setOtpCode={setOtpCode} showSignIn={showSignIn} setShowSignIn={setShowSignIn} sendSignInLink={sendSignInLink} verifySignInCode={verifySignInCode} signInMessage={signInMessage} setSignInMessage={setSignInMessage} codeCooldown={codeCooldown} password={password} setPassword={setPassword} showPasswordField={showPasswordField} setShowPasswordField={setShowPasswordField} signInWithPassword={signInWithPassword} /></React.Suspense>;
   }
 
   const themeKey = babyMode ? (preferences.baby_voice === "fatherly" ? "baby_fatherly" : "baby_motherly") : dinoTheme ? "dino" : "warm";

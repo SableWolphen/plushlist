@@ -25,20 +25,23 @@ expect(/redirectTo\s*:\s*nativeApp\s*\?\s*nativeRedirect\s*:\s*webRedirect/.test
 expect(/skipBrowserRedirect\s*:\s*nativeApp/.test(login), "Native Google OAuth should obtain the authorization URL before leaving the app");
 expect(login.includes('client.auth.setSession') || login.includes('exchangeCodeForSession'), "Native OAuth callback must finish a Supabase session");
 expect(login.includes("signInWithOtp") && login.includes("signInWithPassword"), "Email code and password fallbacks must remain available");
-expect(!login.includes("prefers-color-scheme:dark") && login.includes(":root{color-scheme:light}"), "Login screen must stay light-only");
-expect(login.includes("main{width:min(100%,470px)") && login.includes(".plans{display:none}"), "Login stays focused on authentication instead of a long plan comparison");
-expect(login.includes(".code-stage{display:none}") && login.includes("body.mobile-code-ready .code-stage{display:block}"), "Email code input stays hidden until a code is requested");
-expect(login.includes('id="mobileEmailToggle"') && login.includes('id="emailShell"'), "Mobile login must collapse email sign-in behind one compact control");
-expect(login.includes('.plans{display:none}') && login.includes('.intro{display:none}'), "Mobile login must hide desktop-only marketing content");
-expect(login.includes('body.mobile-code-ready .code-stage{display:block}'), "Email code field must stay hidden until needed at every viewport size");
-
-expect(entitlements.includes('./assets/landing-mobile-auth.js'), "Main app runtime must load the mobile landing sign-in compactor");
-expect(landingMobileAuth.includes('max-width: 680px') || landingMobileAuth.includes('max-width:680px'), "Landing sign-in compactor must be mobile-only");
-expect(landingMobileAuth.includes('start free') && landingMobileAuth.includes('start your list'), "Mobile landing start actions must route straight to compact sign-in");
-expect(landingMobileAuth.includes('./login.html'), "Mobile landing sign-in must use the standalone compact login page");
-expect(landingMobileAuth.includes('window.Capacitor?.isNativePlatform?.()') && landingMobileAuth.includes('plushlife-native-landing'), "Signed-out native apps must show a concise welcome instead of the full marketing page");
-expect(landing.includes('landing-detail-section') && landingMobileAuth.includes('.landing-detail-section'), "Native welcome must hide long-form landing details while retaining the short PlushLife introduction");
-expect(landingMobileAuth.includes('Create or open your private tracker') || landingMobileAuth.includes('create or open your private tracker'), "Already-open embedded landing auth must be detected and compacted");
+const css = read("assets/login-redesign.css");
+expect(login.includes(":root{color-scheme:light}") && login.includes("login-theme.js"), "Login starts light and restores the saved theme");
+for (const source of [login, landing]) {
+  expect(source.includes("pl-welcome-auth") && source.includes("login-redesign.css"), "Both entry points use the same mobile sign-in design");
+  expect(source.includes("Sign in") && source.includes("Create account") && source.includes("aria-pressed"), "Both account choices are visible and accessible");
+  expect(source.includes("one-time-code") && source.includes("current-password") && source.includes('type="email"'), "Keep email, password and autofill fallbacks");
+  expect(source.includes("Guardian") && source.includes('role="status"'), "Invite help and account feedback must be accessible");
+}
+expect(!login.includes("tier-grid") && !login.includes("plans-preview"), "Standalone login stays focused on authentication");
+expect(login.includes('id="codeStage" hidden') && login.includes('id="passwordSection" hidden'), "Email code and password start hidden");
+expect(login.includes('displayStep("code")') && login.includes('id="changeEmail"'), "Code step has a way back");
+expect(css.includes('max-width:760px') && css.includes("min-height:44px") && css.includes("safe-area-inset-top"), "Compact phone layout respects touch sizes and safe areas");
+expect(entitlements.includes('./assets/landing-mobile-auth.js'), "Main app loads the native welcome code");
+expect(landing.includes('./login.html?provider=google'), "Embedded Google sign-in keeps its standalone redirect handler");
+expect(landingMobileAuth.includes('window.Capacitor?.isNativePlatform?.()') && landingMobileAuth.includes('plushlife-native-landing'), "Signed-out native apps must show a concise welcome");
+expect(landing.includes('landing-detail-section') && landingMobileAuth.includes('.landing-detail-section'), "Native welcome must hide long-form landing details");
+expect(!landingMobileAuth.includes("MutationObserver") && !landingMobileAuth.includes("window.location.href"), "Native login does not inject duplicate controls or abandon a draft");
 
 expect(manifest.includes('android:scheme="plushlife"'), "Android manifest must register the PlushLife auth callback scheme");
 expect(manifest.includes('android:host="login-callback"'), "Android manifest must register the login-callback host");
@@ -57,4 +60,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log("Auth/theme readiness checks passed: Google entry point, compact mobile login and landing auth, Android callback, fallbacks, and light-only appearance are wired.");
+console.log("Auth/theme readiness checks passed: Google entry point, compact mobile login and landing auth, Android callback, fallbacks, and saved appearance are wired.");
