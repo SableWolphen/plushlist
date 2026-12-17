@@ -81,6 +81,10 @@ async function testReadDeduper() {
   assert.equal(networkCalls, 3, "reads must refresh after the short cache expires");
   assert.equal(host.__plushlifeSupabaseReadDeduper.stats.sharedInflight, 1);
   assert.equal(host.__plushlifeSupabaseReadDeduper.stats.sharedRecent, 1);
+  const access = "https://example.supabase.co/rest/v1/caregiver_links?id=eq.one";
+  await Promise.all([host.fetch(access),host.fetch(access)]);
+  await host.fetch(access);
+  assert.equal(networkCalls, 6, "Guardian permission reads never reuse an in-flight or stale response");
 }
 
 testReadDeduper()

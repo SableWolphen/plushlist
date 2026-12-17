@@ -89,6 +89,51 @@ function run(otpResults) {
   return { elements, reports, otpCalls, advance };
 }
 
+// New visitors can use Google or an email code; switching away from
+// password mode clears the input and hides it from sight and focus.
+{
+  const { elements, otpCalls } = run([]);
+  assert.equal(elements.codeStage.hidden, true);
+  assert.equal(elements.passwordSection.hidden, true);
+  elements.create.listeners.click();
+  assert.equal(elements.togglePassword.hidden, true);
+  elements.returning.listeners.click();
+  elements.togglePassword.listeners.click();
+  elements.password.value = "fake";
+  elements.showPassword.listeners.click();
+  assert.equal(elements.password.type, "text");
+  elements.togglePassword.listeners.click();
+  assert.equal(elements.password.type, "password");
+  assert.equal(elements.password.value, "");
+  assert.equal(elements.passwordSection.hidden, true);
+  assert.equal(elements.send.hidden, false);
+  assert.deepEqual(otpCalls, []);
+}
+
+// Codes cannot be silently submitted for a new email. The timer survives
+// editing the address, and the original address can return to its code.
+{
+  const { elements, otpCalls } = run([]);
+  await Promise.all([elements.send.listeners.click(), elements.send.listeners.click()]);
+  assert.equal(otpCalls.length, 1);
+  assert.equal(elements.codeStage.hidden, false);
+  assert.equal(elements.email.readOnly, true);
+  elements.code.value = "000000";
+  elements.changeEmail.listeners.click();
+  assert.equal(elements.code.value, "");
+  assert.equal(elements.email.readOnly, false);
+  elements.email.value = "other@example.invalid";
+  elements.email.listeners.input();
+  assert.equal(elements.enterCode.hidden, true);
+  assert.equal(elements.send.disabled, true);
+  elements.email.value = "someone@example.com";
+  elements.email.listeners.input();
+  assert.equal(elements.enterCode.hidden, false);
+  elements.enterCode.listeners.click();
+  assert.equal(elements.codeStage.hidden, false);
+  assert.equal(elements.email.readOnly, true);
+}
+
 // A successful send counts down for a minute, then the button comes back.
 {
   const { elements, otpCalls, advance, reports } = run([]);
@@ -102,7 +147,7 @@ function run(otpResults) {
   // A press during the wait does not ask Supabase again.
   await elements.send.listeners.click();
   assert.equal(otpCalls.length, 1, "no second request inside the minute");
-  assert.match(elements.message.textContent, /already on its way/);
+  assert.match(elements.message.textContent, /code may be on its way/);
   advance(30);
   assert.equal(elements.send.disabled, false, "the button comes back after a minute");
   assert.equal(elements.send.textContent, "Email me a code", "the button keeps its own words");

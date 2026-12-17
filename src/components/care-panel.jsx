@@ -209,6 +209,14 @@ function OpenCarePanel(props) {
           <button key={id} type="button" aria-pressed={section === id} onClick={()=>selectSection(id)}>{label}</button>)}
       </div>
       <UrgentHelp/>
+      <section className="pl3-care-people" aria-label="Your people">
+        <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
+        <span className="pl3-care-people-copy">
+          <strong>{props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
+          <small>{props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
+        </span>
+        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.hasGuardian || props.guardianWaiting ? "Open" : "Invite"}</button>
+      </section>
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
@@ -296,11 +304,6 @@ function OpenCarePanel(props) {
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "paths"} onClick={()=>selectSection("paths")}>Daily paths</button>
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "history"} onClick={()=>selectSection("history")}>Care history</button>
       </nav>
-      <section className="pl3-care-people" aria-label="Your people" style={{ marginBottom: 12 }}>
-        <span className="pl3-care-people-icon" aria-hidden="true">💛</span>
-        <span className="pl3-care-people-copy">{props.hasGuardian ? <><strong>Your Guardian</strong><small>Notes, help requests and gentle updates</small></> : <><strong>Add a Guardian</strong><small>Someone you trust can cheer you on. Optional.</small></>}</span>
-        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.hasGuardian ? "Open" : "Invite"}</button>
-      </section>
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
         <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
         <div style={{ paddingTop: 8, display: "grid", gap: 10 }}>

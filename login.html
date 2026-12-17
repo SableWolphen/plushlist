@@ -13,78 +13,142 @@
   <link rel="apple-touch-icon" href="./icon.svg?v=2">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <title>Sign in to PlushLife</title>
-  <style>
-    *{box-sizing:border-box}:root{color-scheme:light}
-    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;color:#4a3a5c;font-family:"Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 8% 10%,#fce1f3 0%,transparent 38%),radial-gradient(circle at 92% 8%,#d8f3ec 0%,transparent 38%),#fff8fc}
-    main{width:min(100%,470px);padding:22px;border:1px solid #f0d9ee;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 20px 55px -28px rgba(90,50,110,.4)}
-    .brand{text-align:center;margin-bottom:16px}h1{margin:0;font-size:clamp(24px,3vw,30px);line-height:1.1}.intro{margin:7px auto 0;max-width:390px;color:#8574a0;line-height:1.4;font-size:13px}
-    .login-layout{display:block}.plans{display:none}.auth-card{min-width:0;padding:18px;border:1px solid #eadcec;border-radius:18px;background:rgba(255,255,255,.74)}
-    .auth-title{margin:0 0 3px;font-size:17px;font-weight:900;color:#5e4770}.auth-subtitle{margin:0 0 12px;font-size:12px;line-height:1.4;color:#8d7b9a}
-    label{display:block;margin:12px 0 6px;font-size:12px;font-weight:800}input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #e5cfe5;border-radius:12px;background:#fff;color:#4a3a5c;font-size:16px;outline:none}input:focus{border-color:#b95fce;box-shadow:0 0 0 3px #b95fce20}#code{letter-spacing:.16em}
-    button{width:100%;min-height:48px;margin-top:9px;padding:12px 16px;border:0;border-radius:12px;background:#b95fce;color:white;font-size:14px;font-weight:900;cursor:pointer}button.secondary{border:1px solid #b95fce;background:white;color:#a24bb8}button.google{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #d9dce1;background:#fff;color:#3c4043;box-shadow:0 1px 2px rgba(60,64,67,.12)}button.google .gmark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);color:white;font-size:12px;font-weight:900}button:disabled{cursor:wait;opacity:.65}
-    .divider{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:#9a8aa8;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.divider::before,.divider::after{content:"";height:1px;flex:1;background:#eee4ef}
-    .email-shell{display:block}.code-stage{display:none}body.mobile-code-ready .code-stage{display:block}#message{min-height:20px;margin-top:9px;text-align:center;color:#8574a0;font-size:12px;line-height:1.4}.back{display:block;margin-top:11px;text-align:center;color:#8574a0;font-size:12px}.legal{margin-top:14px;padding-top:11px;border-top:1px solid #f0d9ee;text-align:center;color:#8574a0;font-size:10.5px;line-height:1.55}.legal a{color:#9c5fb5}
-
-    .mobile-email-toggle,.mobile-mini-note{display:none}
-    .brand-mark{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 11px;border:1px solid #e7c4e9;border-radius:20px;background:linear-gradient(145deg,#f9dff4,#e5f8f1);box-shadow:0 10px 23px -16px #9b6bab;font-size:27px}
-    .brand h1{font-family:'Baloo 2','Segoe UI',sans-serif;font-weight:800;color:#4a3a5c}.brand h1 span{color:#ab59bc}
-    main{border-radius:30px;background:linear-gradient(160deg,#fffafd,#fff 67%,#f7fcfa);box-shadow:0 24px 65px -35px rgba(90,50,110,.45)}
-    .auth-card{border-radius:21px;background:#fffafd}.auth-subtitle{font-size:13px}
-    button:not(.google){box-shadow:0 10px 22px -16px rgba(160,70,181,.7)}button:focus-visible,a:focus-visible{outline:3px solid #d99be5;outline-offset:3px}
-    .comfort-note{margin:13px 0 0;text-align:center;color:#846c95;font-size:11px;font-weight:700}
-    @media(max-width:680px){
-      body{display:block;min-height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));background:radial-gradient(circle at 6% 3%,#fce1f3 0%,transparent 28%),radial-gradient(circle at 96% 5%,#d8f3ec 0%,transparent 28%),#fff8fc}
-      main{width:100%;min-height:0;padding:14px;border-radius:20px}.brand{margin-bottom:10px}h1{font-size:22px}.intro{display:none}.login-layout{display:block}.plans{display:none}.auth-card{padding:0;border:0;background:transparent;box-shadow:none}.auth-title{display:none}
-      button{min-height:46px;margin-top:7px}.google{margin-top:0!important}.mobile-email-toggle{display:none}.email-shell{display:block}.divider{display:flex}
-      .email-shell label{margin-top:8px}.email-shell input{min-height:46px}
-      #message{min-height:0;margin-top:8px;font-size:11.5px}.back{margin-top:9px}.back-home{display:none}.mobile-mini-note{display:block;margin-top:10px;text-align:center;font-size:10.5px;line-height:1.35}.legal{margin-top:10px;padding-top:9px;font-size:9.5px;line-height:1.45}.legal>div{display:none}.legal a:nth-of-type(3),.legal a:nth-of-type(4){display:none}
-      #passwordSection{padding-top:1px}
-    }
-    @media(min-width:681px) and (max-height:720px){body{align-items:start;padding-top:16px;padding-bottom:16px}main{padding:22px}.brand{margin-bottom:14px}.auth-card{padding:16px}}
-  </style>
-  <link rel="stylesheet" href="./assets/figma-design.css">
+  <style>:root{color-scheme:light}[hidden]{display:none!important}body{margin:0}</style>
   <link rel="stylesheet" href="./assets/login-redesign.css">
   <script defer src="./assets/plush-theme-copy.js"></script>
   <script defer src="./assets/login-theme.js"></script>
 </head>
-<body>
-  <main>
-    <div class="pl-login-wordmark"><span class="pl-brand-mark" aria-hidden="true"></span>PlushLife</div>
-    <div class="brand"><img class="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="PlushLife’s friendly plush companion"><h1>A little space,<br>just for you.</h1><p class="intro">Tiny steps. Familiar comforts. Your pace.</p></div>
-    <div class="login-layout">
-      <section class="auth-card" aria-label="Sign in options">
-        <div class="auth-title">Open your little space</div><p class="auth-subtitle">New here? Your first sign-in creates your account.</p>
-        <button id="googleSignIn" class="google" type="button"><span>Continue with Google</span></button>
-        <button id="mobileEmailToggle" class="mobile-email-toggle" type="button" aria-expanded="false">Use email instead</button>
-        <div class="email-shell" id="emailShell">
-          <div class="divider">or use email</div>
-          <label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><button id="send" type="button">Email me a code</button>
-          <div class="code-stage" id="codeStage"><label for="code">Email code</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter the code"><button id="verify" class="secondary" type="button">Sign in</button></div>
-          <a class="back" href="#" id="togglePassword">Have a password instead?</a>
-          <div id="passwordSection" style="display:none"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password"><button id="passwordSignIn" class="secondary" type="button">Sign in with password</button></div>
-        </div>
-        <div id="message" role="status" aria-live="polite"></div>
-        <div class="comfort-note">Your routines and reflections stay private.</div>
-        <a class="back back-home" href="./">Back to PlushLife</a>
-        <div class="mobile-mini-note">Private account · Free core experience</div>
-      </section>
+<body class="pl-login-page">
+  <div class="pl-login-wordmark"><span class="pl-brand-mark" aria-hidden="true"></span>PlushLife</div>
+  <main class="pl-welcome-layout">
+    <div class="pl-welcome-copy">
+      <img class="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="">
+      <h1>Your day, your people.</h1>
+      <p>Plan small steps on your own, or invite a friend as your Guardian for check-ins and encouragement.</p>
     </div>
-    <div class="legal"><div>© 2026 Sable Johnston · PlushLife™ · All rights reserved.</div><a href="./legal.html#privacy">Privacy</a> · <a href="./legal.html#terms">Terms</a> · <a href="./legal.html#about">About</a> · <a href="./support.html">Support</a></div>
+    <section class="auth-card pl-welcome-auth" aria-label="PlushLife sign in">
+      <div id="accountChoice">
+        <div class="pl-auth-mode" role="group" aria-label="Account">
+          <button type="button" id="returning" aria-pressed="true">Sign in</button>
+          <button type="button" id="create" aria-pressed="false">Create account</button>
+        </div>
+        <p id="hint" class="pl-auth-hint">New here? Your first sign-in creates your account.</p>
+        <button id="googleSignIn" class="pl-google-action" type="button">Continue with Google</button>
+        <div class="pl-auth-divider">or use email</div>
+      </div>
+      <form id="emailShell">
+        <h2 id="methodTitle" hidden></h2>
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+        <div id="codeStage" hidden>
+          <label for="code">Email code (6–8 digits)</label>
+          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+          <button id="verify" type="button" class="auth-action">Sign in</button>
+        </div>
+        <div id="passwordSection" hidden>
+          <label for="password">Password</label>
+          <div class="pl-auth-secret">
+            <input id="password" type="password" autocomplete="current-password">
+            <button id="showPassword" type="button" class="auth-back" aria-label="Show password">Show</button>
+          </div>
+          <button id="passwordSignIn" type="button" class="auth-action">Sign in</button>
+        </div>
+        <button type="submit" hidden>Continue</button>
+      </form>
+      <div id="message" class="auth-status" role="status" aria-live="polite"></div>
+      <div class="pl-auth-links">
+        <button id="enterCode" class="auth-back" type="button" hidden>Enter your code</button>
+        <button id="changeEmail" class="auth-back" type="button" hidden>Change email</button>
+        <button id="send" class="auth-action" type="button">Email me a code</button>
+      </div>
+      <button class="auth-back" type="button" id="togglePassword">Use a password instead</button>
+      <div class="pl-auth-privacy">Guardian invite? Use the email your friend entered.</div>
+    </section>
   </main>
+  <nav class="pl-auth-legal" aria-label="Account help">
+    <a href="./legal.html#privacy">Privacy</a><a href="./legal.html#terms">Terms</a><a href="./support.html">Get help</a><a href="./">Home</a>
+  </nav>
   <script src="./assets/sign-in-trouble.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0/dist/umd/supabase.min.js" integrity="sha384-fPWur1rx/DE6YtXP/x0MD6dd90RgnVsz5yX/DIg7CcVAnTBZsENWuIcpvVTM39ti" crossorigin="anonymous"></script>
   <!-- SRI hash for the jsDelivr-served bytes (used by this root copy). -->
   <script>
+    const $ = id => document.getElementById(id);
+    const message = $("message");
+    if (!window.supabase) {
+      message.textContent = "Sign-in didn’t load. Check your connection and refresh this page.";
+      for (const button of document.querySelectorAll(".auth-card button")) button.disabled = true;
+    } else {
     const client=window.supabase.createClient("https://pvitdhixycegmcovapyh.supabase.co","sb_publishable_SScDCEHovc68ITiEUu6lCg_mHPe2oaI",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    const email=document.getElementById("email"),code=document.getElementById("code"),send=document.getElementById("send"),verify=document.getElementById("verify"),googleSignIn=document.getElementById("googleSignIn"),message=document.getElementById("message"),emailShell=document.getElementById("emailShell"),mobileEmailToggle=document.getElementById("mobileEmailToggle");
-    const nativeApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),nativeRedirect="plushlife://login-callback",webRedirect=new URL("./",window.location.href).href,mobileLayout=window.matchMedia("(max-width: 680px)");
+    const email=document.getElementById("email"), code=document.getElementById("code"), send=document.getElementById("send"), verify=document.getElementById("verify"), googleSignIn=document.getElementById("googleSignIn");
+    const togglePassword=document.getElementById("togglePassword"), passwordSection=document.getElementById("passwordSection"), password=document.getElementById("password"), passwordSignIn=document.getElementById("passwordSignIn");
+    const nativeApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),nativeRedirect="plushlife://login-callback",webRedirect=new URL("./",window.location.href).href;
     // The app gets Google sign-in back through the plushlife:// link, which another app could also claim, so it uses the PKCE flow: only a one-time code comes back, and only this app holds the secret needed to swap it for a session. The website keeps its own https return.
     const oauthClient=nativeApp?window.supabase.createClient("https://pvitdhixycegmcovapyh.supabase.co","sb_publishable_SScDCEHovc68ITiEUu6lCg_mHPe2oaI",{auth:{flowType:"pkce",persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}}):client;let finishingOAuthCode="";
-    function openEmailShell(){emailShell.classList.add("is-open");mobileEmailToggle.setAttribute("aria-expanded","true");mobileEmailToggle.textContent="Hide email sign-in"}
-    function showCodeStage(){openEmailShell();document.body.classList.add("mobile-code-ready")}
-    mobileEmailToggle.addEventListener("click",()=>{const open=emailShell.classList.toggle("is-open");mobileEmailToggle.setAttribute("aria-expanded",open?"true":"false");mobileEmailToggle.textContent=open?"Hide email sign-in":"Use email instead";if(open)window.setTimeout(()=>email.focus(),0)});
+    const enterCode=document.getElementById("enterCode");
+    const returning=document.getElementById("returning"), create=document.getElementById("create"), changeEmail=document.getElementById("changeEmail");
+    let creating = new URLSearchParams(window.location.search).get("create")==="1";
+    let step = "email", busy = false, codeAddress = "";
+    function displayStep(next) {
+      step = next;
+      const passwordMode = step==="password", enteringCode = step==="code";
+      $("accountChoice").hidden = step!=="email";
+      create.setAttribute("aria-pressed",String(creating));
+      returning.setAttribute("aria-pressed",String(!creating));
+      $("hint").textContent = creating ? "Choose Google or an email code. No password needed." : "New here? Your first sign-in creates your account.";
+      $("methodTitle").hidden = step==="email";
+      $("methodTitle").textContent = enteringCode ? "Check your email" : "Sign in with a password";
+      $("codeStage").hidden = changeEmail.hidden = !enteringCode;
+      passwordSection.hidden = !passwordMode;
+      send.hidden = passwordMode;
+      send.className = enteringCode ? "auth-back" : "auth-action";
+      togglePassword.hidden = enteringCode || creating;
+      togglePassword.textContent = passwordMode ? "Use an email code instead" : "Use a password instead";
+      verify.textContent = creating ? "Verify and continue" : "Sign in";
+      email.readOnly = enteringCode || busy;
+      enterCode.hidden = step!=="email" || !codeAddress || email.value.trim().toLowerCase()!==codeAddress;
+    }
+    function showPassword(show) {
+      password.type = show ? "text" : "password";
+      $("showPassword").textContent = show ? "Hide" : "Show";
+      $("showPassword").setAttribute("aria-label",show ? "Hide password" : "Show password");
+    }
+    function choose(next, newAccount = false) {
+      if (busy) return;
+      creating = newAccount;
+      password.value = code.value = message.textContent = "";
+      showPassword(false);
+      displayStep(next);
+
+      (step==="code" ? code : next==="password" && email.value ? password : email).focus();
+    }
+    displayStep("email");
+    returning.addEventListener("click",()=>choose("email"));
+    create.addEventListener("click",()=>choose("email",true));
+    $("showPassword").addEventListener("click",()=>showPassword(password.type==="password"));
+    togglePassword.addEventListener("click",()=>choose(step==="password" ? "email" : "password"));
+    enterCode.addEventListener("click",()=>{if (!busy && codeAddress && email.value.trim().toLowerCase()===codeAddress) { displayStep("code"); code.focus(); }});
+    email.addEventListener("input",()=>{
+      enterCode.hidden = step!=="email" || !codeAddress || email.value.trim().toLowerCase()!==codeAddress;
+      message.textContent="";
+    });
+    changeEmail.addEventListener("click",()=>{
+      if (busy) return;
+      code.value = message.textContent = "";
+      displayStep("email");
+      email.focus();
+    });
+    $("emailShell").addEventListener("submit",event=>{
+      event.preventDefault();
+      if (busy) return;
+      if (step==="email" && codeAddress && email.value.trim().toLowerCase()===codeAddress && sendCooldownUntil>Date.now()) {
+        displayStep("code");
+        code.focus();
+        return;
+      }
+      (step==="code" ? verify : step==="password" ? passwordSignIn : send).click();
+    });
     async function finishOAuthUrl(url){if(!url)return false;let parsed;try{parsed=new URL(url)}catch(_error){return false}if(parsed.protocol!=="plushlife:"||parsed.host!=="login-callback")return false;const hash=new URLSearchParams(parsed.hash.replace(/^#/,"")),query=parsed.searchParams,authCode=query.get("code"),flowId=query.get("sb_flow_id"),returnedError=hash.get("error_code")||query.get("error_code")||hash.get("error")||query.get("error");if(returnedError&&!authCode){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_return",returnedError);message.textContent="Google sign-in couldn't be completed. Please try again or use email.";return true}if(!authCode){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_empty",hash.get("access_token")||query.get("access_token")?"tokens_in_link":"no_code");message.textContent="Google returned without a usable sign-in. Please try again.";return true}if(authCode===finishingOAuthCode)return true;finishingOAuthCode=authCode;message.textContent="Finishing Google sign-in…";const{error}=await oauthClient.auth.exchangeCodeForSession(authCode,flowId?{flowId}:undefined);if(error){finishingOAuthCode="";window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_finish",error);message.textContent="Google sign-in couldn't be completed. Please try again or use email.";return true}message.textContent="Signed in with Google! Opening PlushLife…";window.location.replace("./");return true}
-    client.auth.getSession().then(({data})=>{if(data.session)window.location.replace("./")});
+    client.auth.getSession().then(({data})=>{if(data?.session)window.location.replace("./")}).catch(()=>{message.textContent="Couldn’t check your session. Check your connection and try again.";});
     if(nativeApp&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){const App=window.Capacitor.Plugins.App;App.addListener("appUrlOpen",({url})=>{void finishOAuthUrl(url)});if(App.getLaunchUrl)App.getLaunchUrl().then((result)=>{if(result&&result.url)void finishOAuthUrl(result.url)}).catch(()=>{})}
     googleSignIn.addEventListener("click",async()=>{googleSignIn.disabled=true;message.textContent="Opening Google sign-in…";const{data,error}=await oauthClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:nativeApp?nativeRedirect:webRedirect,skipBrowserRedirect:nativeApp}});if(error){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_start",error);googleSignIn.disabled=false;message.textContent="Google sign-in isn't available right now. You can still use email.";return}if(nativeApp){if(!data||!data.url){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_no_url","no_url");googleSignIn.disabled=false;message.textContent="Google sign-in couldn't start. You can still use email.";return}const opened=window.open(data.url,"_system");if(!opened)window.location.href=data.url;message.textContent="Finish signing in with Google, then PlushLife will reopen here.";window.setTimeout(()=>{googleSignIn.disabled=false},2500)}});
     code.addEventListener("input",()=>{code.value=code.value.replace(/\D/g,"").slice(0,8)});
@@ -92,11 +156,95 @@
     let sendCooldownTimer=0,sendCooldownUntil=0;const sendLabel=send.textContent;
     function startSendCooldown(seconds){sendCooldownUntil=Date.now()+seconds*1000;window.clearInterval(sendCooldownTimer);const tick=()=>{const left=Math.ceil((sendCooldownUntil-Date.now())/1000);if(left<=0){window.clearInterval(sendCooldownTimer);sendCooldownUntil=0;send.disabled=false;send.textContent=sendLabel;return}send.disabled=true;send.textContent="Send again in "+left+"s"};tick();sendCooldownTimer=window.setInterval(tick,1000)}
     function codeWaitSeconds(error){const found=String((error&&error.message)||"").match(/after (\d+) seconds?/);return found?Math.min(Math.max(Number(found[1]),1),120):60}
-    send.addEventListener("click",async()=>{const address=email.value.trim();if(!address||!address.includes("@")){message.textContent="Please enter your email address first.";openEmailShell();email.focus();return}if(sendCooldownUntil>Date.now()){message.textContent="A code is already on its way. Enter the newest one from your email below.";showCodeStage();return}send.disabled=true;message.textContent="Sending your code…";const{error}=await client.auth.signInWithOtp({email:address,options:{shouldCreateUser:true}});send.disabled=false;if(!error){startSendCooldown(60);message.textContent="Code sent! Enter the newest code from your email below.";showCodeStage();window.setTimeout(()=>code.focus(),0);return}window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("email_code_send",error);if(error.status===429||error.code==="over_email_send_rate_limit"){startSendCooldown(codeWaitSeconds(error));message.textContent="We sent you a code a moment ago. Enter the newest one from your email, or send another when the timer ends.";showCodeStage();return}if(error.name==="AuthRetryableFetchError"){startSendCooldown(20);message.textContent="The connection dropped while sending. Check your email for a code first. If none comes, send again when the timer ends.";showCodeStage();return}message.textContent="We couldn't send the code. Please try again."});
-    verify.addEventListener("click",async()=>{const address=email.value.trim(),token=code.value.trim();if(!address||!address.includes("@")){message.textContent="Please enter the same email address first.";openEmailShell();email.focus();return}if(!/^\d{6,8}$/.test(token)){message.textContent="Please enter the 6–8 digit code from your newest email.";showCodeStage();code.focus();return}verify.disabled=true;message.textContent="Signing you in…";const{error}=await client.auth.verifyOtp({email:address,token,type:"email"});if(error){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("email_code_verify",error);verify.disabled=false;message.textContent="That code didn't work or expired. Please send a fresh one.";return}message.textContent="Signed in! Opening your tracker…";window.location.replace("./")});
-    const togglePassword=document.getElementById("togglePassword"),passwordSection=document.getElementById("passwordSection"),password=document.getElementById("password"),passwordSignIn=document.getElementById("passwordSignIn");
-    togglePassword.addEventListener("click",(event)=>{event.preventDefault();openEmailShell();const showing=passwordSection.style.display!=="none";passwordSection.style.display=showing?"none":"block";togglePassword.textContent=showing?"Have a password instead?":"Use the emailed code instead";if(!showing&&mobileLayout.matches)window.setTimeout(()=>password.focus(),0)});
-    passwordSignIn.addEventListener("click",async()=>{const address=email.value.trim();if(!address||!address.includes("@")){message.textContent="Please enter your email address first.";openEmailShell();email.focus();return}if(!password.value){message.textContent="Please enter your password.";password.focus();return}passwordSignIn.disabled=true;message.textContent="Signing you in…";const{error}=await client.auth.signInWithPassword({email:address,password:password.value});passwordSignIn.disabled=false;if(error){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("password",error);message.textContent="That email or password didn't work.";return}message.textContent="Signed in! Opening your tracker…";window.location.replace("./")});
+    function readEmail() {
+      const address=email.value.trim();
+      if (!address || !address.includes("@") || email.validity?.valid===false) {
+        message.textContent="Enter a valid email address.";
+        email.focus();
+        return "";
+      }
+      return address;
+    }
+    function run(action) {
+      return async () => {
+        if (busy) return;
+        const address = readEmail();
+        if (!address) return;
+        busy = true;
+        for (const control of [verify,passwordSignIn,togglePassword,changeEmail,create,returning,googleSignIn,send]) control.disabled=true;
+        email.readOnly=code.readOnly=password.readOnly=true;
+        try { await action(address); }
+        catch { message.textContent="Couldn’t reach PlushLife. Check your connection and try again."; }
+        finally {
+          busy=false;
+          for (const control of [verify,passwordSignIn,togglePassword,changeEmail,create,returning,googleSignIn]) control.disabled=false;
+          send.disabled=sendCooldownUntil>Date.now();
+          email.readOnly=step==="code";
+          code.readOnly=password.readOnly=false;
+        }
+      };
+    }
+    send.addEventListener("click", run(async address => {
+      if (sendCooldownUntil>Date.now()) {
+        message.textContent="Check your email. A code may be on its way, or you can try again when the timer ends.";
+        return;
+      }
+      message.textContent="Sending your code…";
+      const {error}=await client.auth.signInWithOtp({email:address,options:{shouldCreateUser:true}});
+      if (error) window.plushlifeReportSignInTrouble?.("email_code_send",error);
+      if (!error) {
+        startSendCooldown(60);
+        message.textContent="Code sent. Use the newest email from PlushLife.";
+      } else if (error.status===429 || error.code==="over_email_send_rate_limit") {
+        startSendCooldown(codeWaitSeconds(error));
+        message.textContent="Too many requests. If you have a code, use the newest one from your email or wait to try again.";
+      } else if (error.name==="AuthRetryableFetchError") {
+        startSendCooldown(20);
+        message.textContent="The connection dropped. Check your email before trying again.";
+      } else {
+        message.textContent="We couldn't send the code. Please try again.";
+        return;
+      }
+      codeAddress=address.toLowerCase();
+      code.value="";
+      displayStep("code");
+      window.setTimeout(()=>code.focus(),0);
+    }));
+    verify.addEventListener("click",run(async address => {
+      const token=code.value.trim();
+      if (address.toLowerCase()!==codeAddress || !/^\d{6,8}$/.test(token)) {
+        message.textContent="Enter the 6–8 digit code from your newest email.";
+        code.focus();
+        return;
+      }
+      message.textContent="Checking your code…";
+      const {error}=await client.auth.verifyOtp({email:address,token,type:"email"});
+      if (error) {
+        window.plushlifeReportSignInTrouble?.("email_code_verify",error);
+        message.textContent=error.name==="AuthRetryableFetchError" ? "Couldn’t check your code. Check your connection and try again." : "That code didn’t work. Check the latest email or request a new code.";
+        code.focus();
+        return;
+      }
+      message.textContent="Signed in! Opening PlushLife…";
+      window.location.replace("./");
+    }));
+    passwordSignIn.addEventListener("click",run(async address => {
+      if (!password.value) {
+        message.textContent="Enter your password.";
+        password.focus();
+        return;
+      }
+      message.textContent="Signing you in…";
+      const {error}=await client.auth.signInWithPassword({email:address,password:password.value});
+      if (error) {
+        window.plushlifeReportSignInTrouble?.("password",error);
+        message.textContent=error.name==="AuthRetryableFetchError" ? "Check your connection and try again." : "That email or password didn’t work. Try an email code instead.";
+        return;
+      }
+      message.textContent="Signed in! Opening PlushLife…";
+      window.location.replace("./");
+    }));
+    }
   </script>
   <script>if(new URLSearchParams(window.location.search).get("provider")==="google")document.getElementById("googleSignIn").click();</script>
   <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}))}</script>

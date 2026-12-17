@@ -24,7 +24,10 @@
   document.body.style.setProperty("--pl-theme-on-accent", dark ? "#211F27" : "#FFFFFF");
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   if (document.body.classList.contains("pl-supporting-page")) document.body.dataset.supportingWorld = world;
-  else if (document.querySelector(".auth-card")) document.body.dataset.loginWorld = world;
+  else if (document.querySelector(".auth-card")) {
+    document.body.dataset.loginWorld = world;
+    document.body.dataset.loginDark = String(dark || ["twilight","baby-night","galaxy"].includes(world));
+  }
   else document.body.dataset.landingWorld = world;
   const image = document.querySelector(".pl-login-scene img");
   if (image) { image.src = `./assets/figma/${worlds[world].asset}.svg`; image.width = world === "dino" || world.startsWith("baby") ? 294 : 211; image.height = 100; image.alt = "Your lavender plush companion"; }
