@@ -11,9 +11,8 @@ const css = read("assets/plushlife-fresh.css");
 
 // Loaded once, after every other stylesheet, in both copies of the page.
 const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-// The cozy mockup layer (plushlife-mockup.css) is the only stylesheet after it.
-assert.equal(links.at(-2), "./assets/plushlife-fresh.css", "the fresh look loads just before the mockup layer");
-assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the cozy mockup layer loads last");
+// Toybox adds a scoped Today/Plan layer after the existing theme and mockup styles.
+assert.deepEqual(links.slice(-3), ["./assets/plushlife-fresh.css", "./assets/plushlife-mockup.css", "./assets/toybox-core.css"]);
 assert.equal(links.filter((href) => href.endsWith("plushlife-fresh.css")).length, 1);
 if (fs.existsSync(new URL("../www/index.html", import.meta.url))) {
   // The build joins the page's stylesheets into one file in the same order (sync-www.js).

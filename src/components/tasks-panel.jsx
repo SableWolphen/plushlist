@@ -87,13 +87,13 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
-          <div className={planDay ? "pl-task-page is-plan-day" : "pl-task-page"}>
+          <div className={planDay ? "pl-task-page is-plan-day pl-toybox-plan" : "pl-task-page pl-toybox-plan"}>
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
               {[["today", "Today"], ["habits", "Habits"], ["later", "Later"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={taskView === id} onClick={() => setTaskView(id)}>{label}{id === "habits" ? ` (${trackerTasks.filter(task=>!task.archived_at && habitTypeForRow(task)!=="regular").length})` : ""}</button>)}
             </div>}
             {!planDay && composer}
             <section className="pl-design-card" aria-label="Your task list">
-              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "+"}</span></button>}</div>
+              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Quick add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "＋ Quick add"}</span></button>}</div>
               {planDay && addOpen && composer}
 
               {/* On the Plan tab, "Find anything" above already searches tasks, so

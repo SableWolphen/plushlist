@@ -3354,6 +3354,10 @@ function GlowUpTracker() {
   const quickAddTrackerTask = (name, when, options = {}) => runSingleFlight(batchSaveInFlightRef.current, "quick-add", () => quickAddTrackerTaskNow(name, when, options)).then((added) => added === true);
   const quickAddTrackerTaskNow = async (name, when, options = {}) => {
     const quickSchedule = quickTaskSchedule(options);
+    if (quickSchedule.invalid) {
+      setQuickAddMessage("Choose at least one repeating day.");
+      return false;
+    }
     if (!user) {
       setQuickAddMessage("Sign in first, then your quick adds will save.");
       return false;
@@ -3422,7 +3426,7 @@ function GlowUpTracker() {
     }
     forgetAttempt(taskAddAttemptsRef.current, "quick-add");
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
-    setTrackerTasks((tasks) => [...tasks.filter((item) => item.day_id !== targetDayId), ...dayTasks, row]);
+    setTrackerTasks((tasks) => tasks.some((item) => item.task_key === row.task_key) ? tasks : [...tasks, row]);
     setQuickAddMessage("");
     return true;
   };

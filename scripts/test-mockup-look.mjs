@@ -193,7 +193,7 @@ assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", 
 for (const { icon } of MAIN_DESTINATIONS) assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `nav icon ${icon} ships`);
 const css = read("assets/plushlife-mockup.css");
 const links = [...read("index.html").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the mockup look loads last");
+assert.deepEqual(links.slice(-2), ["./assets/plushlife-mockup.css", "./assets/toybox-core.css"], "the scoped Today and Plan layer follows the app-wide mockup");
 assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, "braces balance");
 assert.ok(/\.pl-app-nav-btn>span:not\(\.pl-design-icon\)\{[^}]*white-space:nowrap/.test(css), "nav labels stay on one line");
 assert.ok(/\.pl-mockup-mood-row button b\{[^}]*white-space:nowrap/.test(css), "mood labels never split mid-word");
