@@ -84,14 +84,22 @@ for(const [world,atmosphere] of scenes){
 console.log("Teddy Storybook Home and startup-recovery regressions passed.");
 
 window.PlushLifeThemeCopy.worlds.soft = {asset:"soft"};
+const homeMarkup = (rows, dayType) => renderToStaticMarkup(React.createElement(StorybookHome, {
+  userId:'home-test', rows, dayType, period:{date:'2026-10-20'}, viewDone:{}
+}));
+const openCapture = /<details class="pl-storybook-capture" open/;
+assert.match(homeMarkup([], "full"), openCapture, "An empty Today opens the first-task input");
+assert.doesNotMatch(homeMarkup([], "rest"), openCapture, "Rest days stay quiet");
+assert.doesNotMatch(homeMarkup(tasks,"full"), openCapture);
+assert.match(homeMarkup(tasks,"full"), /aria-label="Done: Task 0"[^>]*><span[^>]*>✓ Done/);
 for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
   assert.ok(full.includes(count+" of "+count+" done"));
   assert.ok(full.includes("Day complete") && full.includes("Show all 16 tasks"));
   assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,count);
-  assert.ok(!full.includes("Start · 2 min"));
-  assert.ok(home({}).includes("Start · 2 min"),"undo restores a start, with no phantom completion");
+  assert.ok(!full.includes("2 min timer"));
+  assert.ok(home({}).includes("2 min timer"),"undo restores a start, with no phantom completion");
 }
 const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.length, 720, true);
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
@@ -116,7 +124,7 @@ assert(renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows
 assert(pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('pl3-row-next') > pickMarkup.indexOf('class="pl-storybook-today"'),'Next up sits inside the checklist (redesign option A)');
 assert.equal((pickMarkup.match(/pl3-row-next"/g)||[]).length,1,'Only one step is marked Next up');
 const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,nextStepTask:{key:'task-3',label:'Task 3'},nextStepHint:{key:'task-3',text:'Just open the app'}}));
-assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('Start · 2 min'),'A smaller step replaces the Next up suggestion');
+assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('2 min timer'),'A smaller step replaces the Next up suggestion');
 const restMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,dayType:'rest'}));
 assert(pickMarkup.includes('pl3-row-next') && !restMarkup.includes('pl3-row-next'),'Rest days show no Next up nudge');
 assert(!dailyMarkup.includes('How much do you have today?'),'Without a way to save, the energy picker stays hidden');

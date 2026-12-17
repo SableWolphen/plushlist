@@ -27,8 +27,8 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
   const [title, line] = area === "overview" ? [caretaker ? "What I can see" : "What they can see"]
     : area === "support" && inviteCount > 0 ? ["Guardian invitations"] : PAGES[area] || [];
   const steps = caretaker
-    ? [`You only see what ${who} chose to share.`, `${Who} can change that or pause it anytime.`, `Your to-do ideas wait for ${name || "them"} to accept.`]
-    : ["Your Guardian only sees what you turn on.", "Their to-do ideas wait for your yes.", "You can pause or remove them anytime."];
+    ? [`You only see what ${who} chose to share.`, `${Who} can change that or pause it anytime.`, `${name || "They"} can accept or decline each task you suggest.`]
+    : ["Your Guardian only sees what you turn on.", "You decide whether to add each task they suggest.", "You can pause or remove them anytime."];
   return <>
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
       <div><h1>{caretaker ? "Guardian" : "My Guardians"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
@@ -40,7 +40,7 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     {title && <div className="pl-guardian-page-title"><h2>{title}</h2>{line && <p>{line}</p>}</div>}
     {area === "home" && <>
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
-      {!loading && !caretaker && connected === false && !hasPeople && <section className="pl-design-card"><h2>Invite a Guardian</h2><p>A Guardian is someone you trust who can cheer you on. You don't need a Guardian to use PlushLife.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Invite someone</button></section>}
+      {!loading && !caretaker && connected === false && !hasPeople && <section className="pl-design-card"><h2>Invite a Guardian</h2><p>A Guardian is a person you trust, like a friend or partner. Invite one or more people and choose what each can see. You don't need a Guardian to use PlushLife.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Invite someone</button></section>}
       {caretaker && <CozyScene title="Here for each other." subtitle="Small steps and kind words."/>}
       {children}
       {(caretaker || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How it works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}

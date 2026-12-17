@@ -25,11 +25,12 @@ const DO_PERMISSIONS = [["can_send_notes","Send notes"],["can_add_rewards","Add 
 const listOn = (link, list) => list.filter(([key]) => link?.[key]).map(([, label]) => label).join(", ");
 const REQUEST_TYPES = [["encouragement","Encourage me"],["company","Stay with me"],["practical_help","Help me start"],["space","Give me space"],["call","Let’s talk"],["body_double","Quiet company"]];
 
-export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwnGuardian, supportViewMode, setSupportViewMode, isSupportAdult, selectedSupportName, guardianSupportRequests, supportOwnerId, updateGuardianSupportRequest, pendingSupportInvites, supportPeople, acceptSupportInvitation, declineSupportInvitation, canUseCaretakerDashboard, invitedSupportLinks, loadSupportOwner, loadSupportData, user, supportAchievements, period, ownerIsRestingToday, restDatesSet, todayRequiredDone, supportProgress, activeSupportLink, canViewSupportProgress, canViewSupportTasks, canViewSupportSchedule, canViewSupportMood, supportTrackerTasks = [], supportSchedules = [], supportScheduleExceptions = [], supportMoodSummary, supportProgressView, setSupportProgressView, supportTodayDayLabel, supportProgressReady = true, supportProgressLoading = false, supportDailyEssentialCount, supportScheduledTodayCount, displayedSupportPercent, displayedSupportCompleted, displayedSupportPossible, supportDailyEssentialCompleted, supportDailyEssentialKeys, supportScheduledTodayCompleted, supportScheduledTodayKeys, canSendSupportNotes, newNote, setNewNote, addSupportNote, suggestComfortTool, canAddSupportRewards, rewardTitle, setRewardTitle, rewardDetails, setRewardDetails, rewardTarget, setRewardTarget, rewardTargetPeriod, setRewardTargetPeriod, rewardApprovalRequired, setRewardApprovalRequired, addSupportReward, suggestedTask, setSuggestedTask, suggestedTaskDay, setSuggestedTaskDay, submitTaskSuggestion, inviteEmail, setInviteEmail, inviteSupportAdult, GUARDIAN_ROLE_PRESETS, guardianRolePreset, setGuardianRolePreset, ownedSupportLinks, supportRelationships, setSupportAdultActive, removeSupportAdult, updateCaretakerPermission, updateCareAgreement, supportRequestGuardian, setSupportRequestGuardian, supportRequestType, setSupportRequestType, supportRequestText, setSupportRequestText, sendGuardianSupportRequest, taskSuggestions, suggestionSectionsById, setSuggestionSectionsById, taskSectionsForDay, decideTaskSuggestion, supportMessage, supportRewards, supportWeeklyPercent, supportPercent, updateRewardStatus, supportNotes, setComfortToolOpen, deleteSupportNote, onOpenSettings, guardianLinksReady = false, onRetryGuardian, onOpenTasks }) {
+export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwnGuardian, supportViewMode, setSupportViewMode, isSupportAdult, selectedSupportName, guardianSupportRequests, supportOwnerId, updateGuardianSupportRequest, pendingSupportInvites, supportPeople, acceptSupportInvitation, declineSupportInvitation, canUseCaretakerDashboard, invitedSupportLinks, loadSupportOwner, loadSupportData, user, supportAchievements, period, ownerIsRestingToday, restDatesSet, todayRequiredDone, supportProgress, activeSupportLink, canViewSupportProgress, canViewSupportTasks, canViewSupportSchedule, canViewSupportMood, supportTrackerTasks = [], supportSchedules = [], supportScheduleExceptions = [], supportMoodSummary, supportProgressView, setSupportProgressView, supportTodayDayLabel, supportProgressReady = true, supportProgressLoading = false, supportDailyEssentialCount, supportScheduledTodayCount, displayedSupportPercent, displayedSupportCompleted, displayedSupportPossible, supportDailyEssentialCompleted, supportDailyEssentialKeys, supportScheduledTodayCompleted, supportScheduledTodayKeys, canSendSupportNotes, newNote, setNewNote, addSupportNote, suggestComfortTool, canAddSupportRewards, rewardTitle, setRewardTitle, rewardDetails, setRewardDetails, rewardTarget, setRewardTarget, rewardTargetPeriod, setRewardTargetPeriod, rewardApprovalRequired, setRewardApprovalRequired, addSupportReward, suggestedTask, setSuggestedTask, suggestedTaskDay, setSuggestedTaskDay, submitTaskSuggestion, inviteEmail, setInviteEmail, inviteSupportAdult, GUARDIAN_ROLE_PRESETS = [], guardianRolePreset, setGuardianRolePreset, ownedSupportLinks, supportRelationships, setSupportAdultActive, removeSupportAdult, updateCaretakerPermission, updateCareAgreement, supportRequestGuardian, setSupportRequestGuardian, supportRequestType, setSupportRequestType, supportRequestText, setSupportRequestText, sendGuardianSupportRequest, taskSuggestions, suggestionSectionsById, setSuggestionSectionsById, taskSectionsForDay, decideTaskSuggestion, supportMessage, supportRewards, supportWeeklyPercent, supportPercent, updateRewardStatus, supportNotes, setComfortToolOpen, deleteSupportNote, onOpenSettings, guardianLinksReady = false, onRetryGuardian, onOpenTasks }) {
   const [checkInDelay, setCheckInDelay] = React.useState("0");
   const room=React.useContext(RoomContext);
   const [chosenGuardianArea, setGuardianArea] = React.useState(null);
   const [permissionId, setPermissionId] = React.useState(null);
+  const invitePermissions = (GUARDIAN_ROLE_PRESETS.find(role => role.id === guardianRolePreset) || GUARDIAN_ROLE_PRESETS[0])?.permissions;
   const permissionLink = guardianLinksReady && supportViewMode === "mine"
     ? ownedSupportLinks.find(link => String(link.id) === permissionId) || (permissionId == null && ownedSupportLinks.length === 1 ? ownedSupportLinks[0] : null)
     : null;
@@ -216,24 +217,25 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           {["overview","invite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card">
             {!guardianLinksReady ? <p role="status">Checking your connections…</p> : supportViewMode === "mine" ? guardianArea === "invite" ? <>
                 <label className="pl-guardian-invite" style={{ display: "grid", gap: 7 }}>Guardian email address
-                  <input type="email" aria-label="Guardian email address" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="guardian@example.com" style={{ flex: 1, minWidth: 0, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
+                  <input type="email" autoComplete="off" autoCapitalize="none" aria-label="Guardian email address" aria-describedby="guardian-invite-email-help" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="guardian@example.com" style={{ minHeight:44, minWidth:0, padding:9, borderRadius:10, border:"1px solid var(--pl-theme-line)" }}/>
                 </label>
-                <div style={{ marginTop: 9 }}>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: "var(--pl-theme-muted,#4C8FE8)" }}>Who are they to you?</div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))", gap: 6, marginTop: 6 }}>
-                    {GUARDIAN_ROLE_PRESETS.map((role) => (
-                      <button key={role.id} type="button" onClick={() => setGuardianRolePreset(role.id)} aria-pressed={guardianRolePreset === role.id} style={{ padding: "7px 4px", borderRadius: 10, border: guardianRolePreset === role.id ? "2px solid #4C8FE8" : "1px solid #CFE4F5", background: guardianRolePreset === role.id ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", textAlign: "center", cursor: "pointer" }}>
-                        <div style={{ fontSize: 14 }}>{role.icon}</div>
-                        <div style={{ marginTop: 2, fontSize: 14, fontWeight: 800, color: "var(--pl-theme-ink,#4C6E8E)", lineHeight: 1.2 }}>{role.label}</div>
+                <p id="guardian-invite-email-help">They’ll find your invitation in PlushLife when they sign in with this email.</p>
+                <fieldset style={{border:0, padding:0, margin:0, minWidth:0}}>
+                  <legend style={{fontWeight:800}}>How can they help?</legend>
+                  <div style={{display:"grid", gridTemplateColumns:"repeat(2,minmax(0,1fr))", gap:6, margin:"6px 0 10px"}}>
+                    {GUARDIAN_ROLE_PRESETS.map(role => (
+                      <button key={role.id} type="button" onClick={() => setGuardianRolePreset(role.id)} aria-pressed={guardianRolePreset === role.id}
+                        style={{ minHeight:48, padding:8, borderRadius:12, border:"1px solid var(--pl-theme-line)", background:guardianRolePreset === role.id ? "var(--pl-theme-accent)" : "var(--pl-theme-surface-2)", color:guardianRolePreset === role.id ? "var(--pl-theme-on-accent,#fff)" : "var(--pl-theme-ink)", fontWeight:800 }}>
+                        <span aria-hidden="true">{guardianRolePreset === role.id ? "✓ " : ""}</span>{role.label}
                       </button>
                     ))}
                   </div>
-                  {(() => {
-                    const selectedRole = GUARDIAN_ROLE_PRESETS.find((role) => role.id === guardianRolePreset);
-                    return selectedRole && <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.4, color: "var(--pl-theme-muted,#6B7E98)" }}>{selectedRole.description}</div>;
-                  })()}
-                  <div style={{ marginTop: 4, fontSize: 14, color: "var(--pl-theme-muted,#8C6B9E)" }}>You can change what they see later.</div>
+                </fieldset>
+                <div role="status" aria-live="polite" style={{fontSize:14, lineHeight:1.6}}>
+                  <div><strong>They can see:</strong> {listOn(invitePermissions, SEE_PERMISSIONS) || "None of your activity"}</div>
+                  <div><strong>They can do:</strong> {listOn(invitePermissions, DO_PERMISSIONS) || "View only"}</div>
                 </div>
+                <p>Your journal stays private. You can change or pause access in Permissions.</p>
                 <button type="button" className="pl-calm-primary" onClick={()=>runSend("invite",inviteSupportAdult)} disabled={!inviteEmail?.trim() || sendBusy("invite")} style={{marginTop:12}}>{sendBusy("invite") ? "Sending…" : "Send invite"}</button>
             </> : <>
                 {ownedSupportLinks.length === 0 ? <>
