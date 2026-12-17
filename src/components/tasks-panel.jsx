@@ -1,3 +1,4 @@
+import { TaskDaypart, partLabel } from "./task-daypart.jsx";
 import { HabitGoalCaption, HabitStudio, HabitRoutineEntry } from "./habit-studio.jsx";
 // The "Change my tasks" ToolPanel — module split phase 7, seventh
 // slice, third of the "big four" (see docs/module-split-plan.md).
@@ -17,7 +18,8 @@ import { useCompletedTaskFlow } from "./completed-task-flow.jsx";
 // Plan groups a day's list by when it happens, using each task's reminder time.
 const TIME_GROUPS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["anytime", "Anytime"]];
 const TIME_GROUP_ICONS = { morning: "☀️", afternoon: "⛅", evening: "🌙", anytime: "✨" };
-export function timeOfDay(task) {
+export function timeOfDay(task, explicit) {
+  if(partLabel(explicit)) return explicit;
   const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(task?.reminder_time || ""));
   if (!match) return "anytime";
   const hour = Number(match[1]);
@@ -25,12 +27,13 @@ export function timeOfDay(task) {
 }
 // Plan cards get a small picture from their time: sun, lunch, afternoon cloud, moon, or a sparkle for anytime.
 const PLAN_TIME_ICONS = { morning: "sun", lunch: "fork", afternoon: "cloud", evening: "moon", anytime: "sparkle" };
-export function planTime(task) {
+export function planTime(task, explicit) {
+  if(partLabel(explicit)) return explicit;
   const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(task?.reminder_time || ""));
   return match && Number(match[1]) >= 11 && Number(match[1]) < 14 ? "lunch" : timeOfDay(task);
 }
-export function groupByTimeOfDay(rows = []) {
-  return TIME_GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter(row => timeOfDay(row?.sourceTask) === id) })).filter(group => group.rows.length);
+export function groupByTimeOfDay(rows = [], lookup=()=>null) {
+  return TIME_GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter(row => timeOfDay(row?.sourceTask,lookup(row.key)) === id) })).filter(group => group.rows.length);
 }
 
 // Someday quick-adds are parked as paused until 2099-12-31 (see quickAddTrackerTask).
@@ -51,6 +54,8 @@ function pausedLabel(task) {
 }
 
 export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine }) {
+  const {items}=React.useContext(TaskDaypart);
+  const lookup=key=>items.get(key)?.part;
   const [taskView, setTaskView] = React.useState("today");
   const [showAllToday, setShowAllToday] = React.useState(false);
   const [showDoneToday, setShowDoneToday] = React.useState(false);
@@ -129,14 +134,14 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "No tasks for this day. Use + to add one." : taskView === "later" ? "Add a task for tomorrow, or choose Someday for no date." : "Nothing here yet. A small start is enough."}</p>
                   {doneToggle && <div className="pl-task-list-more">{doneToggle}</div>}
                 </>;
-                const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows) : [{ id: "all", label: "", rows: displayRows }];
+                const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows,lookup) : [{ id: "all", label: "", rows: displayRows }];
                 const showGroupLabels = grouped.length > 1 || (grouped[0] && grouped[0].id !== "anytime" && grouped[0].id !== "all");
                 return <>
                   {grouped.map(group => <React.Fragment key={group.id}>
                   {showGroupLabels && <h4 className="pl3-time-group">{TIME_GROUP_ICONS[group.id] && <span className="pl3-time-icon" aria-hidden="true">{TIME_GROUP_ICONS[group.id]}</span>}{group.label}</h4>}
-                  {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
+                  {group.rows.map(row => { const iconTime=planTime(row.sourceTask,lookup(row.key)); return <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
-                      {planDay && <span className="pl-plan-icon" data-plan-time={planTime(row.sourceTask)} aria-hidden="true"><DesignIcon name={PLAN_TIME_ICONS[planTime(row.sourceTask)]} /></span>}<span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
+                      {planDay && <span className="pl-plan-icon" data-plan-time={iconTime} aria-hidden="true"><DesignIcon name={PLAN_TIME_ICONS[iconTime]} /></span>}<span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
                       <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>{taskCaption(row) && <small>{taskCaption(row)}</small>}</span>
                     </button>
                     {row.sourceTask && (
@@ -150,7 +155,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                         </details>
                       </div>
                     )}
-                  </div>)}
+                  </div>;})}
                   </React.Fragment>)}
                   {/* "See the rest" and "Show done" sit together as one quiet line under the list. */}
                   {((todayDefault && todayPool.length > 5) || doneToggle) && <div className="pl-task-list-more">

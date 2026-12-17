@@ -1,6 +1,7 @@
 const DayGuide=React.lazy(()=>import("./day-guide.jsx"));
 import { dayGoal } from "../plushworld.mjs";
 import { RoomLink, RoomContext } from "./room-context.jsx";
+import { TaskDaypart, partLabel } from "./task-daypart.jsx";
 import { QuickCapture } from "./quick-capture.jsx";
 import { useGuardianState } from "../hooks/use-companion-state.js";
 import { ThemeScene, ThemeWorldContext, DesignIcon } from "./theme-world.jsx";
@@ -146,6 +147,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
     setMoodBusy(true);
     try { await onMood(value); } catch (_error) { /* The check-in keeps its last saved feeling. */ } finally { setMoodBusy(false); }
   };
+  const {items}=React.useContext(TaskDaypart);
   const rowTime = (row) => {
     const clock = String(row?.sourceTask?.reminder_time || "").slice(0, 5);
     return /^([01]\d|2[0-3]):[0-5]\d$/.test(clock) ? (window.PlushLifeSchedule?.formatTime12?.(clock) || clock) : "";
@@ -265,7 +267,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
               {row.habitType !== "regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}
               {isNext && smallerText && <span className="pl3-next-smaller"><strong>Smaller step:</strong> {smallerText}</span>}
             </span>
-            {rowTime(row) && <span className="pl-mockup-row-time">{rowTime(row)}</span>}
+            {(partLabel(items.get(row.key)?.part)||rowTime(row)) && <span className="pl-mockup-row-time">{[partLabel(items.get(row.key)?.part),rowTime(row)].filter(Boolean).join(" · ")}</span>}
             <button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={() => row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button>
             {row.habitType!=="regular"&&dayType!=="rest"&&<HabitAmountEntry taskKey={row.key} />}
             {isNext && <span className="pl3-next-actions">

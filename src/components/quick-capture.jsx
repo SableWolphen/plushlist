@@ -1,3 +1,4 @@
+import { DaypartPicker, TaskDaypart, partLabel } from "./task-daypart.jsx";
 import { quickTaskDaySummary, readQuickTaskPhrase } from "../quick-task-schedule.mjs";
 
 const DAYS = [["mon","Mon"], ["tue","Tue"], ["wed","Wed"], ["thu","Thu"], ["fri","Fri"], ["sat","Sat"], ["sun","Sun"]];
@@ -10,6 +11,8 @@ function scheduleCopy(repeat, when, selectedLabel, days) {
 // A regular title still saves in one tap. A sentence with scheduling language
 // has a review step, and unknown phrasing cannot silently become today's task.
 export function QuickCapture({ compact = false, habit = false, selectedDate = "", isTomorrow = false, onQuickAdd, quickAddMessage }) {
+  const {editable}=React.useContext(TaskDaypart);
+  const [daypart,setDaypart]=React.useState("");
   const [text, setText] = React.useState("");
   const selectedLabel = selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) ? new Date(selectedDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "";
   const initialDay = isTomorrow ? "tomorrow" : selectedDate ? "selected" : "today";
@@ -50,12 +53,13 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
     try {
       const ok = await onQuickAdd?.(name, draft.repeat === "once" ? draft.day : "today", {
         kind, repeat: draft.repeat,
+        ...(daypart ? {daypart} : {}),
         ...(draft.repeat === "custom" ? { days: draft.days } : {}),
         ...(draft.day === "selected" && draft.repeat === "once" ? { selectedDate } : {}),
         reminder: draft.repeat === "once" && draft.day === "someday" ? "" : draft.reminder
       });
       if (ok) {
-        setReminder(""); setText(""); setManual(false); setReviewed(false);
+        setDaypart(""); setReminder(""); setText(""); setManual(false); setReviewed(false);
         setJustAdded(`Added “${name}” · ${scheduleCopy(draft.repeat, draft.day, selectedLabel, draft.days)} ✓`);
         // Repeating one task does not mean every subsequent task repeats.
         if (!habit) { setRepeat("once"); setWhen(initialDay); setKind("regular"); setDays([]); }
@@ -102,7 +106,7 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
       {reviewed && needsPreview && <section className="pl-toybox-schedule-preview" aria-label="Quick add schedule preview" tabIndex={-1} ref={reviewRef}>
         {reading.status === "preview" && !invalidHabit ? <>
           <b>Check the schedule</b>
-          <p><strong>{reading.title}</strong> · {kind === "regular" ? "Task" : "Habit"}<br />{scheduleCopy(reading.repeat, reading.day, selectedLabel, reading.days)}{reminderCopy ? ` · Reminder ${reminderCopy}, if enabled` : " · No reminder"}</p>
+          <p><strong>{reading.title}</strong> · {kind === "regular" ? "Task" : "Habit"}<br />{scheduleCopy(reading.repeat, reading.day, selectedLabel, reading.days)}{partLabel(daypart) ? ` · ${partLabel(daypart)}` : ""}{reminderCopy ? ` · Reminder ${reminderCopy}, if enabled` : " · No reminder"}</p>
           <button type="button" className="pl-toybox-capture-primary" disabled={busy} onClick={() => submit(reading)}>{busy ? "Saving…" : kind === "regular" ? "Save task" : "Save habit"}</button>
           <button type="button" className="pl-toybox-capture-quiet" disabled={busy} onClick={useManual}>Change schedule</button>
         </> : <>
@@ -127,6 +131,7 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
             setDays(current => enabled ? [...current, id] : current.filter(day => day !== id));
           }} />{label}</label>)}</fieldset>}
           {repeat === "once" && <label>When <select aria-label="Quick add day" value={when} onChange={event => setWhen(event.target.value)}>{selectedLabel && !isTomorrow && <option value="selected">{selectedLabel}</option>}<option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="someday">Someday</option></select></label>}
+          {editable&&<DaypartPicker value={daypart} onChange={setDaypart}/>}
           {(repeat!=="once" || when!=="someday") && <label>Reminder time <input type="time" aria-label="Reminder time" value={reminder} onChange={e=>setReminder(e.target.value)}/></label>}
           {reminder && (repeat!=="once" || when!=="someday") && <small>Check notification permissions in Settings for alerts.</small>}
           <small>Try “Take out trash every Tuesday”.</small>

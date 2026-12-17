@@ -1,3 +1,4 @@
+import { DaypartPicker, TaskDaypart, partLabel, useTaskDayparts } from "./components/task-daypart.jsx";
 import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
 import { WeeklyKickoff } from "./components/weekly-kickoff.jsx";
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
@@ -899,6 +900,7 @@ function GlowUpTracker() {
   const [importText, setImportText] = useState("");
   const [importMessage, setImportMessage] = useState("");
   const [taskSearchQuery, setTaskSearchQuery] = useState("");
+  const dayparts=useTaskDayparts(supabase,user?.id);
   const [newTaskName, setNewTaskName] = useState("");
   const [newTaskDay, setNewTaskDay] = useState("daily");
   const [newTaskSection, setNewTaskSection] = useState("");
@@ -3460,13 +3462,17 @@ function GlowUpTracker() {
       paused_since: someday ? period.date : null,
       paused_until: someday ? "2099-12-31" : null,
     };
-    row.task_key = attemptKeyFor(taskAddAttemptsRef.current, "quick-add", taskAttemptSignature(row), () => `custom-${crypto.randomUUID()}`);
-    const saved = await insertTaskRowOnce((value) => supabase.from("tracker_tasks").insert(value), row);
+    row.task_key = attemptKeyFor(taskAddAttemptsRef.current, "quick-add", taskAttemptSignature(row)+(options.daypart||""), () => `custom-${crypto.randomUUID()}`);
+    const part=options.daypart&&partLabel(options.daypart)?options.daypart:null;
+    if(options.daypart&&(!part||!dayparts.editable)){setQuickAddMessage("Time of day isn’t available. Your draft is unchanged.");return false;}
+    const saved = part ? await supabase.rpc("create_task_with_daypart_v1",{task_row:row,daypart:part}) :
+      await insertTaskRowOnce((value) => supabase.from("tracker_tasks").insert(value), row);
     if (currentAccountIdRef.current !== user.id) return false;
-    if (!saved.ok) {
+    if (part ? !!saved.error || !saved.data : !saved.ok) {
       setQuickAddMessage("Couldn't save that just now — try again?");
       return false;
     }
+    if(part)dayparts.record(saved.data);
     forgetAttempt(taskAddAttemptsRef.current, "quick-add");
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
     setTrackerTasks((tasks) => tasks.some((item) => item.task_key === row.task_key) ? tasks : [...tasks, row]);
@@ -3866,6 +3872,10 @@ function GlowUpTracker() {
       ...task,
       detail: cleanTaskDetail(task.detail || ""),
       habit_type: habitTypeForTask(task),
+      draft_origin:task,
+      daypart_at_open:dayparts.items.get(task.task_key)?.part||"",
+      daypart_version_at_open:dayparts.items.get(task.task_key)?.revision||0,
+      daypart:dayparts.items.get(task.task_key)?.part||"",
       custom_section: "",
       why_note: task.why_note || "",
     });
@@ -3911,11 +3921,25 @@ function GlowUpTracker() {
       sort_order: placementChanged ? targetInsertionIndex + 1 : (Number(originalTask?.sort_order) || targetInsertionIndex + 1),
     };
     setTaskMessage("Saving task changes…");
-    const { error } = await supabase.from("tracker_tasks").update(changes).eq("user_id", user.id).eq("task_key", editingTaskKey);
+    const movedDaypart=editTaskDraft.daypart!==editTaskDraft.daypart_at_open;
+    if(movedDaypart&&!dayparts.editable){setTaskMessage("Time of day isn’t available. Your draft is unchanged.");return;}
+    const baseline=editTaskDraft.draft_origin;
+    const hasPlacementEdit=baseline.day_id!==editTaskDraft.day_id||baseline.section!==editedSection;
+    // A daypart-only move must never replay a copy of the underlying task from an older screen.
+    const patch=movedDaypart ? Object.fromEntries(Object.entries(changes).filter(([key,value])=>{
+      if(key==="sort_order") return hasPlacementEdit;
+      if(key==="detail") return value!==encodeTaskDetail(habitTypeForTask(baseline),cleanTaskDetail(baseline.detail||""));
+      if(["start_date","end_date","one_time_date","schedule_days"].includes(key)&&changes.schedule_type!==(baseline.schedule_type||"weekly"))return true;
+      return JSON.stringify(value??null)!==JSON.stringify((key==="section" ? baseline.section : editTaskDraft[key]===baseline[key] ? value : baseline[key])??null);
+    })) : changes;
+    const result=movedDaypart ? await supabase.rpc("edit_task_with_daypart_v1",{
+      task_key_input:editingTaskKey,changes:patch,daypart:editTaskDraft.daypart||null,expected_revision:editTaskDraft.daypart_version_at_open
+    }) : await supabase.from("tracker_tasks").update(changes).eq("user_id", user.id).eq("task_key", editingTaskKey);
     if (currentAccountIdRef.current !== user.id) return;
-    if (error) { setTaskMessage("Couldn't save that task."); return; }
+    if (result.error || (movedDaypart&&!result.data)) { setTaskMessage("Couldn’t save that task. Your draft is still here."); if(movedDaypart)dayparts.refresh(); return; }
+    if(movedDaypart)dayparts.record(result.data);
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
-    try {
+    if(!movedDaypart||changes.task!==originalTask?.task)try {
       const coach = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id) || {};
       const measurableMatch = changes.task.match(/\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|pages?|glasses?|cups?|times?|reps?|steps?|miles?|km)\b/i);
       const currentMeta = { ...(coach.meta?.[editingTaskKey] || {}), label: changes.task };
@@ -3932,14 +3956,14 @@ function GlowUpTracker() {
       }
       writeAccountDeviceJson(HABIT_COACH_KEY, { ...coach, meta: { ...(coach.meta || {}), [editingTaskKey]: currentMeta }, updated_at: new Date().toISOString() }, window.localStorage, user.id);
     } catch (_error) {}
-    if (!placementChanged) {
-      setTrackerTasks((items) => items.map((item) => item.task_key === editingTaskKey ? { ...item, ...changes } : item));
+    if (!(movedDaypart ? hasPlacementEdit : placementChanged)) {
+      setTrackerTasks((items) => items.map((item) => item.task_key === editingTaskKey ? { ...item, ...patch } : item));
       setEditingTaskKey(null);
       setEditTaskDraft(null);
       setTaskMessage(`Saved “${changes.task}” ✨`);
       return;
     }
-    let reorderedTasks = trackerTasks.map((item) => item.task_key === editingTaskKey ? { ...item, ...changes } : item);
+    let reorderedTasks = trackerTasks.map((item) => item.task_key === editingTaskKey ? { ...item, ...patch } : item);
     const affectedDays = [...new Set([originalTask?.day_id, changes.day_id].filter(Boolean))];
     affectedDays.forEach((dayId) => {
       const orderedForDay = reorderedTasks
@@ -6836,6 +6860,7 @@ function GlowUpTracker() {
   const currentCopingOption = COPING_OPTIONS[copingPick].replace(/Tigger/gi, comfortItemName);
 
   return (
+    <TaskDaypart.Provider value={dayparts}>
     <RoomProvider key={user.id} badges={earnedBadgeIdSet.size} userId={user.id} today={period.date} history={habitHistory} checks={dailyCheckInHistory} reflections={reflectionDates} done={completedKeysForToday} checked={!!dailyCheckIn?.mood} quiet={preferences.reduced_motion} quietStart={preferences.quiet_start} quietEnd={preferences.quiet_end} care={careSessionHistory} accountStart={user.created_at?.slice(0,10)} go={goToDashboard} onJournal={()=>{setCollectionOpen(false);openTodayJournal();}} onCheck={()=>{setCollectionOpen(false);setCheckInPopupOpen(true);}}>
     <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} restDates={restDatesSet} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-cozy={isGuardianAccount?"no":"yes"} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" && !collectionOpen ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
       minHeight: "100dvh",
@@ -7549,6 +7574,7 @@ function GlowUpTracker() {
               <input value={editTaskDraft.task} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, task: event.target.value }))} maxLength={240} aria-label="Task name" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
             </label>
 
+            {dayparts.editable&&<DaypartPicker value={editTaskDraft.daypart} onChange={value=>setEditTaskDraft(draft=>({...draft,daypart:value}))}/>}
             <details className="pl-task-edit-group"><summary>Schedule & reminder</summary>
               <label>Describe a schedule · optional<input value={naturalScheduleText} onChange={event => { setNaturalScheduleText(event.target.value); setNaturalSchedulePreview(null); }} aria-label="Schedule in everyday language" placeholder="e.g. Weekdays at 8 PM"/></label>
               <button type="button" onClick={applyNaturalSchedule}>Preview schedule</button>
@@ -8038,7 +8064,7 @@ function GlowUpTracker() {
         </div>
       )}
     <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>
-    </RoomProvider>
+    </RoomProvider></TaskDaypart.Provider>
   );
 }
 
