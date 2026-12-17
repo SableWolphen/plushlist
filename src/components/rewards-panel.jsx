@@ -37,17 +37,16 @@ export function RewardsPanel({ guardianGifts, saveMessage, open, onClose, inline
   };
   return <ToolPanel title="🧸 Plush & Keepsakes" displayTitle="Plush" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
     <div className="pl-closet-shell">
-      {(!room || calm || room.tab==="Room")&&<header className="pl2-rewards-intro pl-workspace-heading"><h1>{calm?"A moment together":"My Plush"}</h1><p>{calm?"What would help right now?":"Little things worth keeping. Everything you earn stays yours."}</p></header>}
+      {(!room || calm)&&<header className="pl2-rewards-intro pl-workspace-heading"><h1>{calm?"A moment together":"My Plush"}</h1><p>{calm?"What would help right now?":"Little things worth keeping. Everything you earn stays yours."}</p></header>}
       <RoomPanel collection={{
-        outfits:available.length, badges:earned.length, wins:winsJarEntries.length,
-        next:nextReward?.copy, guardianGifts,
+        tab:collectionTab, badges:earned.length, wins:winsJarEntries.length, guardianGifts,
         show:id=>{setCollectionTab(id);room.setTab("Collection");}
       }}/>
       {(!room?.tab||room.tab==="Collection")&&<>
       {!room?.tab&&<CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Every little win belongs to you, even when you need time to rest."} outfit={selectedOutfit} focus />}
       <section className="pl-design-card pl-closet-summary">
         {saveMessage && <p role="status">{saveMessage}</p>}
-        <p>These rewards unlock as you go. Wear an outfit or revisit a memory without spending stitches.</p>
+        <p>{collectionTab==="mascot"?"Wear your earned looks anywhere in the app. They don't cost stitches.":"Your earned keepsakes stay yours, even if you take time away."}</p>
         <div role="tablist" aria-label="Your collection" className="pl-collection-tabs pl-workspace-tabs">
           {[["mascot", "Outfits"], ["badges", "Badges"], ["wins", "Memories"]].map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={collectionTab === id} onClick={() => setCollectionTab(id)}>{label}</button>)}
         </div>

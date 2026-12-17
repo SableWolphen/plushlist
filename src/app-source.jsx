@@ -1,4 +1,4 @@
-import { RoomProvider } from "./components/room-context.jsx";
+import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
 import { WeeklyKickoff } from "./components/weekly-kickoff.jsx";
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
@@ -7021,9 +7021,9 @@ function GlowUpTracker() {
       <div className="pl-ambient-theme-layer" aria-hidden="true" />
       <aside className="pl-desktop-navigation" aria-label="Desktop navigation">
         <h2>PlushLife</h2>
-        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && (collectionOpen ? id === "progress" : !guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
+        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && !collectionOpen && (!guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
         <div className="pl-navigation-personal" aria-label="Personal settings">
-          <button type="button" onClick={() => { setWhatsChangedOpen(false); setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(true); }}>My Plush</button>
+          <MyPlushButton>My Plush</MyPlushButton>
           <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>
           <button type="button" onClick={() => { setWhatsChangedOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setSettingsOpen(true); }}>Settings</button>
         </div>
@@ -7958,15 +7958,15 @@ function GlowUpTracker() {
           </div>
           {user && <div style={{ display: "flex", alignItems: "center", gap: 7, flexShrink: 0 }}>
             <button type="button" className="pl-header-add-button" aria-label="Add a task" title="Add a task" onClick={() => { setCollectionOpen(false); openTaskManager(); }}>＋</button>
-            <button type="button" className={`pl-header-mascot-button ${headerMascotDancing ? "is-dancing" : ""}`} onClick={() => { setCollectionTab("mascot"); setCollectionOpen(true);
+            <MyPlushButton className={`pl-header-mascot-button ${headerMascotDancing ? "is-dancing" : ""}`} beforeOpen={() => {
               setHeaderMascotDancing(false);
               window.requestAnimationFrame(() => {
                 setHeaderMascotDancing(true);
                 window.setTimeout(() => setHeaderMascotDancing(false), 900);
               });
-            }} aria-label="Tap your plush to make it dance" title="Tap me!" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 0, borderRadius: "50%", border: "1px solid #E9C96E", background: "#FFFDF4", cursor: "pointer", overflow: "hidden" }}>
+            }} aria-label="Open My Plush" title="My Plush" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 42, height: 42, padding: 0, borderRadius: "50%", border: "1px solid #E9C96E", background: "#FFFDF4", cursor: "pointer", overflow: "hidden" }}>
               <PlushMascot theme={activeWorld} outfit={selectedOutfit} size={42} mood="happy" activityDays={activityDaysTotal} darkMode={preferences.dark_mode} />
-            </button>
+            </MyPlushButton>
           </div>}
         </div>}
 
@@ -8027,7 +8027,7 @@ function GlowUpTracker() {
           {classicMoreOpen && <div className="classic-more-menu" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 7, padding: 9, borderRadius: 16, background: "rgba(255,255,255,.92)", border: "1px solid #E6D4F2", boxShadow: "0 10px 28px rgba(80,50,96,.10)" }}>
             <button type="button" onClick={() => { setClassicMoreOpen(false); goToDashboard("week"); }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#F7F2FF", color: "#674D76", fontWeight: 900 }}>📅 Calendar</button>
             <button type="button" onClick={() => { setClassicMoreOpen(false); openTaskManager(); }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#FFF7FC", color: "#674D76", fontWeight: 900 }}>✅ Tasks</button>
-            <button type="button" onClick={() => { setClassicMoreOpen(false); setCollectionOpen(true); }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#FFFBEF", color: "#674D76", fontWeight: 900 }}>🧸 Plush</button>
+            <MyPlushButton beforeOpen={()=>setClassicMoreOpen(false)} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#FFFBEF", color: "#674D76", fontWeight: 900 }}>🧸 My Plush</MyPlushButton>
             <button type="button" onClick={() => { setClassicMoreOpen(false); setSettingsOpen(true); }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#F2FAFF", color: "#674D76", fontWeight: 900 }}>⚙️ Settings</button>
             <button type="button" onClick={() => { setClassicMoreOpen(false); setProfileOpen(true); }} style={{ minHeight: 44, borderRadius: 12, border: "1px solid #E6D4F2", background: "#FFF7FC", color: "#674D76", fontWeight: 900, gridColumn: "1 / -1" }}>👤 Profile{unreadNoteCount > 0 ? ` · ${unreadNoteCount} new` : ""}</button>
           </div>}
@@ -8133,7 +8133,7 @@ function GlowUpTracker() {
         </>
         </div>
         <nav className="pl-app-bottom-nav" aria-label="Main navigation">
-          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && (collectionOpen ? id === "progress" : !guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
+          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && !collectionOpen && (!guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
         </nav>
           </>
         )}

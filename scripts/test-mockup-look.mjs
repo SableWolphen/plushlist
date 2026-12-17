@@ -56,7 +56,7 @@ assert.ok(today.includes("Today’s little steps"), "the checklist is Today's li
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
 assert.ok(today.includes("Comfort me") && today.includes("A moment for you"), "Comfort me card");
-assert.ok(today.includes("My rewards") && today.includes("Celebrate your wins"), "My rewards card");
+assert.ok(today.includes("My Plush") && today.includes("Dress up and decorate"), "My Plush card");
 assert.ok(today.includes(">Keep Today simple</button>"), "Keep Today simple stays");
 store.set("plushlife:today-simple:mockup", "true");
 const simple = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
@@ -69,7 +69,7 @@ await act(async () => { await moodButton.props.onClick(); });
 assert.deepEqual(moods, ["tired"], "tapping a feeling saves it through the existing check-in");
 const rewardsButton = todayTree.root.findAll((node) => node.type === "button" && node.props.className === "pl-mockup-rewards")[0];
 act(() => rewardsButton.props.onClick());
-assert.equal(rewardsOpened, 1, "My rewards opens the existing rewards view");
+assert.equal(rewardsOpened, 1, "My Plush keeps the open callback");
 act(() => todayTree.unmount());
 const withoutMood = renderToStaticMarkup(React.createElement(StorybookHome, { ...todayProps, onMood: undefined }));
 assert.ok(!withoutMood.includes("How are you feeling today?"), "without a way to save, the mood row stays hidden");

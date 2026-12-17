@@ -1,7 +1,6 @@
 import { RoomContext } from "./companion-contexts.js";
 import LivingPlush from "./living-plush.jsx";
-import { Quilt, textile } from "./textiles.jsx";
-import { quilts } from "../plushworld.mjs";
+import { textile } from "./textiles.jsx";
 import { BADGE_STITCHES } from "../room-model.mjs";
 import { StitchSpend } from "./stitch-spend.jsx";
 
@@ -36,7 +35,7 @@ function Breakdown({room}) {
   </details>;
 }
 
-function Link({title,hint,action,art}) {
+export function RewardLink({title,hint,action,art}) {
   return <button type="button" className="rh-link" onClick={action}>
     {art && <span aria-hidden="true" className="rh-art">{art}</span>}
     <span><strong>{title}</strong><small>{hint}</small></span>
@@ -53,48 +52,39 @@ function Goal({goal,room}) {
   </div>;
 }
 
-export function RewardHub({collection,goal,ownedCount}) {
+export function RewardHub({collection,goal}) {
   const room=React.useContext(RoomContext);
-  const {stats,saved,receipt,failed,balance,setTab}=room;
-  const q=quilts(stats.dates,saved);
-  const crafted=saved.owned.filter(id=>textile(id)).length;
+  const {receipt,failed,balance,setTab}=room;
   const ready=!failed && Number.isSafeInteger(balance) && balance>=0;
+  const first=!receipt.total;
+  const didCheck=!!receipt.credits.hello;
+  const allSteps=receipt.credits.steps>=50;
+  const startHere=ready&&first&&balance<25;
   return <div className="rh-home">
     <section className="rh-wallet" aria-label="Stitches">
       <div className="rh-top">
-        <div><h1>My rewards</h1>
-          <strong role="status">{ready?balance+" stitches":"Balance unavailable"}</strong>
-        </div>
+        <div><h1>Rewards</h1><strong role="status">{ready?balance+" stitches":"Balance unavailable"}</strong></div>
         <LivingPlush happy={!!receipt.total}/>
       </div>
-      <p>Check in or finish a step to earn stitches. Save them or decorate your room. No real money.</p>
-      {ready && <Breakdown room={room}/>}
+      <p>Stitches are points you earn in PlushLife, not real money. Use them for outfits and room decorations, or save them for later.</p>
       {ready && goal && <Goal room={room} goal={goal}/>}
-      {ready && !receipt.total && balance<25 && <button type="button" onClick={room.onCheck} className="tr-buy">Check in for 25+ stitches</button>}
-      <div className="tr-grid">
-        <button type="button" className={ready && balance>=25?"tr-buy":""} onClick={()=>setTab("Shop")}>Open shop</button>
-        <button type="button" onClick={()=>setTab("Workshop")}>Craft items</button>
-      </div>
-      {(ownedCount>0 || crafted>0) && <small>{ownedCount} shop {ownedCount===1?"item":"items"} · {crafted} crafted</small>}
+      {startHere && <button type="button" className="tr-buy" onClick={room.onCheck}>Check in · +25 stitches</button>}
+      <button type="button" className={startHere?"":"tr-buy"} onClick={()=>setTab("Shop")}>Browse stitch shop</button>
     </section>
 
-    <section className="rh-group" aria-labelledby="rh-keep">
-      <h2 id="rh-keep">Yours to keep</h2>
-      <p>These unlock without spending stitches. Breaks don’t reset your progress.</p>
-      {!failed && <Link title="Memory Quilt" action={()=>setTab("Quilt")}
-        art={<Quilt index={q.sewn} size={q.ready?5:q.progress}/>}
-        hint={q.ready?"Choose the last patch and read your story":q.progress+" of 6 patches · One per active day, even on rest days"}/>}
-      <Link title="Outfits" hint={collection.outfits+" to wear"+(collection.next?" · "+collection.next:"")} action={()=>collection.show("mascot")}/>
-      <Link title="Badges" hint={collection.badges+" earned · "+BADGE_STITCHES+" stitches each"} action={()=>collection.show("badges")}/>
-      <Link title="Memories" hint={collection.wins?"Revisit your little wins":"Your first little win will appear here"} action={()=>collection.show("wins")}/>
-      {!failed && <Link title="My album" hint={"Level "+stats.level+" · Every 3 active days, your friendship grows"} action={()=>setTab("Journey")}/>}
+    <section className="rh-group rh-today" aria-labelledby="rh-today-title">
+      <h2 id="rh-today-title">Today’s stitches</h2>
+      {ready?<><p>{first?"One small action is enough to start. Your first check-in today adds 25 stitches.":didCheck?allSteps?"Your check-in and five steps counted. Your stitches are safe even if you take tomorrow off.":"Your check-in counted. You can stop here or earn 10 more per finished step, up to five a day.":"You’ve earned stitches today. A check-in adds 5 more, once per day."}</p>
+        <Breakdown room={room}/>
+        {!didCheck && !startHere && <button type="button" onClick={room.onCheck}>{first?"Check in · +25 stitches":"Check in · +5 stitches"}</button>}
+        {didCheck && <button type="button" onClick={()=>room.go("today")}>See today’s steps</button>}
+      </>:<p>Your earnings will show here when your balance becomes available.</p>}
     </section>
-    <section className="rh-group" aria-label="More with your plush">
-      <Link title="My room" hint="Dress your plush and place decorations" action={()=>setTab("Room")}/>
-      <Link title="Adventures" hint="Explore the map and meet new friends" action={()=>setTab("World")}/>
-      {collection.guardianGifts && <Link title="Guardian gifts" hint="Shared goals and treats, separate from stitches" action={room.visitGifts}/>}
+    <section className="rh-group" aria-label="Other rewards">
+      <RewardLink title="Keepsakes in My Plush" hint="Wear earned looks or revisit badges and memories. No stitches needed." action={()=>setTab("Keepsakes")}/>
+      <RewardLink title="Craft an item" hint="Choose your own fabric and print. Review the stitch cost first." action={()=>setTab("Workshop")}/>
+      {collection.guardianGifts && <RewardLink title="Guardian gifts" hint="Shared with your Guardian, separate from stitches." action={room.visitGifts}/>}
     </section>
-    <button type="button" onClick={()=>room.go("today")}>Back to Today</button>
   </div>;
 }
 
@@ -125,7 +115,7 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
       setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No stitches spent.");
   }
   return <div className="rh-home">
-    <section className="rh-group" aria-label="How your plush grows">
+    <section className="rh-group" aria-label="Stitch shop">
       <div className="tr-row"><h1>Stitch shop</h1><strong>{ready?balance+" stitches":"Balance unavailable"}</strong></div>
       <p>Review a cost before you spend. Saving a goal is free.</p>
       {ready && goal && <>

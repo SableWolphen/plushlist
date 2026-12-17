@@ -1,5 +1,5 @@
 import { RoomContext } from "./companion-contexts.js";
-import { worldSummary, quilts } from "../plushworld.mjs";
+import { worldSummary } from "../plushworld.mjs";
 export function WorldReview(){
   const room=React.useContext(RoomContext);
   if(!room)return null;
@@ -12,7 +12,6 @@ export function WorldReview(){
       <div className="pw-grid">
         <strong>{Math.floor(summary.focus/60)} focus min</strong>
         <strong>{summary.pauses} days with a pause</strong>
-        <strong>{quilts(dates,room.saved).sewn} quilts sewn</strong>
         <strong>{room.saved.claimedQuests?.length||0} camp friends</strong>
       </div>
       {summary.answers>0&&<p>You found {summary.yes} of your last {summary.answers} rated {summary.answers===1?"practice":"practices"} helpful.</p>}

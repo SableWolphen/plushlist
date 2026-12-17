@@ -24,20 +24,28 @@ export function WeeklyReview({write}) {
   </details>;
 }
 
+export function CharmShelf(){
+  const {today,saved,commitReward,failed}=React.useContext(RoomContext);
+  const symbol=gift(today);
+  const collection=charms.filter(c=>saved.charms?.includes(c));
+  const owned=collection.includes(symbol) || saved.giftDate===today;
+  return <section className="rh-group" aria-labelledby="rh-charms">
+    <h2 id="rh-charms">Charms</h2>
+    <p>These little keepsakes are free. Designs come back, so there’s no rush to collect them.</p>
+    <p role="status">{owned?symbol+" Today’s charm is already yours.":symbol+" Today’s free charm"}</p>
+    {!owned && <button type="button" disabled={failed} onClick={()=>commitReward(old=>
+      old.giftDate===today || old.charms?.includes(symbol)?old:
+        {...old,giftDate:today,charms:[...(old.charms||[]),symbol]})}>Keep this charm</button>}
+    {collection.length>0&&<details><summary>My charms · {collection.length}</summary><p>{collection.join(" ")}</p></details>}
+  </section>;
+}
+
 export function StoryCorner({storyOnly=false}) {
   const {today,saved,stats,update,failed}=React.useContext(RoomContext);
   const [variant,change]=React.useState(0);
   const [voice,setVoice]=React.useState(saved.storyVoice||"Gentle");
   const story=tale(today,saved.days,voice,variant);
-  const opened=saved.giftDate===today;
-  const collection=charms.filter(c=>saved.charms?.includes(c));
-  const day=saved.days[today];
   return <div className={storyOnly?"pl-extra-story":"tr-card"}>
-    {!storyOnly && <><strong>{story.greeting}</strong>
-    <p>{day?.steps?"I saw your little steps today. Let’s follow the light to "+story.title.split(" · ")[1]+".":day?.calm?"Thank you for sharing a quiet moment with me.":"We can start with a story."}</p>
-    {!opened?<button type="button" disabled={failed} onClick={()=>update(old=>({giftDate:today,charms:[...new Set([...(old.charms||[]),gift(today)])]}))}>Open today’s mystery gift</button>:
-      <p role="status">{gift(today)} Today’s charm · {collection.length} of {charms.length} collected</p>}
-    <details><summary>My charm collection</summary><p>{collection.join(" ")||"Open a gift to begin."}</p><small>Charms return every 12 days. You keep them even if you take a break.</small></details></>}
     <details><summary>Bedtime story</summary>
       <label>Story voice <select value={voice} onChange={e=>{setVoice(e.target.value);if(saved.storyVoice)update({storyVoice:e.target.value})}}>
         {["Gentle","Quiet","Playful"].map(v=><option key={v}>{v}</option>)}</select></label>

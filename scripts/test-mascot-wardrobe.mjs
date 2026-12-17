@@ -79,3 +79,43 @@ assert.ok(nodes.filter(n=>n.type==='details').every(n=>!n.props.open),'Long rewa
 for(const path of ['src/app-source.jsx','src/components/care-panel.jsx','src/components/care-panel-existing.jsx','src/components/baby-mode.jsx'])assert.ok(!fs.readFileSync(path,'utf8').includes('MamasCorner'),`Private corner removed from ${path}`);
 assert.ok(fs.readFileSync('src/app-source.jsx','utf8').includes('const babyCaregiverName = preferences.baby_voice === "fatherly" ? "Daddy" : "Mommy";'),'Nursery voices remain selectable');
 console.log('Wardrobe checks passed: original mascot locked across themes, every earned outfit aligned, offline artwork, safe equip, compact collections, and removed private corner.');
+
+// Render the living version too. The room, Today and previews can dress the
+// same bear without starting a timer or needing an account in these tests.
+const {renderToStaticMarkup}=require('react-dom/server');
+const living=await build({
+  entryPoints:['src/components/living-plush.jsx'],bundle:true,write:false,format:'cjs',
+  external:['./room-context.jsx','./theme-world.jsx']
+});
+const room={saved:{},quiet:false};
+const contexts={RoomContext:React.createContext(room),ThemeWorldContext:React.createContext({})};
+let hour=14;
+const sandbox={React,module:{exports:{}},require:()=>contexts,Date:class { getHours(){return hour;} }};
+vm.runInNewContext(living.outputFiles[0].text,sandbox);
+const render=props=>renderToStaticMarkup(React.createElement(sandbox.module.exports.default,props));
+const original=render({});
+assert.match(original,/aria-hidden="true".*data-mood="hello"/);
+for(const detail of ['M82 66Q105 40 96 29Q93 23 85 29','#FFB724','#24BFA5','#AE49C7','M43 68Q50 76 57 68']){
+  assert.ok(original.includes(detail),'The live mascot must retain its signature artwork');
+}
+assert.match(render({rest:true,happy:true}),/data-mood="rest"/);
+assert.match(render({tucked:true}),/data-mood="sleep".*lp-blanket/);
+hour=8;
+assert.match(render({}),/data-mood="stretch"/);
+hour=22;
+assert.match(render({}),/data-mood="sleep"/);
+assert.match(render({preview:"stars",happy:true}),/data-mood="happy" data-still="yes"/);
+room.quiet=true;
+const gestures=['hug','dance','win'].map(reaction=>{
+  const markup=render({reaction,tucked:true});
+  assert.ok(markup.includes('data-mood="'+reaction+'" data-still="yes"'));
+  return markup.match(/<g class="lp-moment".*?<\/g>/)?.[0];
+});
+assert.ok(gestures.every(Boolean)&&new Set(gestures).size===3,'Distinct cues survive reduced motion');
+for(const outfit of content.MASCOT_OUTFITS){
+  const scene=render({outfit});
+  for(const [ids,layer] of [[wardrobe.REAR_OUTFITS,'back'],[wardrobe.FRONT_OUTFITS,'front']]){
+    assert.equal(scene.includes('plush-outfits.svg#'+outfit.id+'-'+layer),ids.has(outfit.id));
+  }
+}
+console.log('Living plush: original artwork, fitted layers, day, rest and distinct static expressions passed.');
