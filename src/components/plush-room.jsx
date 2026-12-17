@@ -1,3 +1,4 @@
+import { RewardHub, RewardShop } from "./reward-hub.jsx";
 const StoryCorner=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.StoryCorner})));
 import { DressedPlush, Textile } from "./textiles.jsx";
 import { skyNotes, seasonFor } from "../world-friend.mjs";
@@ -54,7 +55,7 @@ const voices={
   Encouraging:"You showed up. That counts.",Silly:"Have you seen my left sock?",Structured:"Let's pick one step for today."
 };
 const tabs=[["Room","Room"],["Shop","Shop"],["World","Adventures"]];
-export default function PlushRoom({saved,stats,balance,update,buy,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart}){
+export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
     if(outfit)update(old=>({looks:[outfit,...(old.looks||[]).filter(id=>id!==outfit)].slice(0,60)}));
@@ -109,9 +110,10 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
   const scene=({Rain:"ocean",Sunshine:"lemonade",Snow:"snow",Clouds:"cloud"})[saved.sky]|| (scenes.includes(saved.scene)?saved.scene:(night?"night":hour>=17?"peach":hour<11?"cloud":art[month]));
   const slot=saved.slot||"A";
   const layout=saved.layout[slot]||{};
-  const goal=[...pieces,...wearables].find(([id])=>id===saved.goal);
   const owned=pieces.filter(([id])=>saved.owned.includes(id)).concat(extras.filter(item=>stats.level>=item[3]));
   const ownedLooks=wearables.filter(([id])=>saved.owned.includes(id)||(id==="mint"&&stats.level>=10));
+  const ownedShop=[...pieces.filter(([id])=>saved.owned.includes(id)),...ownedLooks];
+  const goal=[...pieces,...wearables].find(([id])=>id===saved.goal && !ownedShop.some(([key])=>key===id));
   const friends=owned.filter(([id])=>["pup","cat","rabbit","fox","bear","panda"].includes(id));
   const missionIndex=saved.mission?.date===today?saved.mission.index:Number(today.slice(8))%missions.length;
   const mission=missions[missionIndex]||missions[0];
@@ -121,13 +123,6 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
   const birthday=saved.birthday===today.slice(5);
   const lastDay=stats.dates.filter(d=>d<today).at(-1);
   const previous=lastDay&&saved.days[lastDay];
-  function buyAndTell(id,name,cost){
-    if(failed||balance<cost||saved.owned.includes(id))return;
-    buy(id,cost);
-    setNotice(name+" is yours. Choose it below to use it in your room.");
-    setEffect("dance");
-    if(saved.sound&&canChime())chime();
-  }
   const voice=saved.voice||"Gentle";
   function place(id,position){
     const next={...layout};
@@ -159,8 +154,21 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
   const positions=["Left shelf","Right shelf","Left floor","Right floor"];
   const active=stats.dates.includes(today);
   const intro=birthday?"Happy birthday! Let’s have a little dance.":anniversary?"It’s our PlushLife anniversary!":stats.dates.length===0?"Welcome home. Try a check-in to earn your first 25 stitches.":tucked?"All tucked in. Sweet dreams.":saved.affirmation||voices[voice];
-  const stage=tab!=="Calm"&&tab!=="World"&&tab!=="Dream";
-  return <section className="threadroom" aria-label="My plush room">
+  const stage=tab==="Room";
+  const world=["World","Dream","Quilt","Workshop","Camp"].includes(tab);
+  const panel=React.useRef(null);
+  const failure=React.useRef(null);
+  React.useEffect(()=>{
+    if(failed){
+      failure.current?.focus({preventScroll:true});
+      failure.current?.scrollIntoView({block:"center"});
+      return;
+    }
+    if(requestedEditor.current || customize.current?.open || decorate.current?.open)return;
+    panel.current?.focus({preventScroll:true});
+    panel.current?.scrollIntoView({block:"start"});
+  },[tab,failed]);
+  return <section className="threadroom" aria-label="My plush room" tabIndex={-1} ref={panel}>
     <style>{`
     .threadroom{display:grid;gap:12px;min-width:0;font-size:15px;line-height:1.45}
     .threadroom .tr-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
@@ -179,7 +187,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     @media(prefers-reduced-motion:no-preference){.tr-hop{animation:tr-hop .45s ease-out}}
     `}</style>
     {stage&&<>
-    <div className="tr-row"><strong>Lv {stats.level} · {stats.title}</strong><span role="status">{balance} stitches</span></div>
+    <button className="tr-row" type="button" onClick={()=>setTab("Rewards")}><strong>My rewards</strong><span>{failed || balance<0?"Check storage":balance+" stitches"} ›</span></button>
     <div className="tr-scene">
       <Bedroom {...decorateRoom(saved,slot,scene)} emptyShelves={positions.slice(0,2).map(pos=>!layout[pos])} night={night} lit={saved.lights??night} month={month}/>
       {[3,4,2].map(n=>saved.owned.includes(saved["decor"+n])?<Textile key={n} id={saved["decor"+n]}/>:null)}
@@ -198,13 +206,18 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
     </div>
     <div aria-live="polite"><strong>{petName}</strong> · {effect==="hug"?"A big, soft hug for you!":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</div>
     </>}
-    {failed&&<strong role="alert">Changes cannot be saved. Your previous room was preserved. Reopen the app to load the latest save.</strong>}
-    {stage&&goal&&<div>{goal[2]} {goal[1]} · {balance>=goal[3]?"Ready in Shop":(goal[3]-balance)+" stitches to go"}<progress aria-label={goal[1]} max={goal[3]} value={Math.min(balance,goal[3])}/></div>}
-    <nav className="tr-tabs" aria-label="PlushWorld">
-      {tabs.map(([id,label])=><button style={{flex:1}} key={id} type="button" aria-pressed={id===tab || (tab==="Dream" && id==="World")} onClick={()=>{setNotice("");setTab(id)}}>{label}</button>)}
-    </nav>
+    {failed&&<strong ref={failure} tabIndex={-1} role="alert">Changes cannot be saved. Your previous room was preserved. Check device storage and reopen the app.</strong>}
+    {!failed && (!Number.isSafeInteger(balance) || balance<0) && <strong role="alert">Waiting for your progress. Spending is paused until your balance is available.</strong>}
+    {tab!=="Rewards" && !stage && <button className="rh-back" type="button" onClick={()=>setTab("Rewards")}>‹ My rewards</button>}
+    {tab==="Rewards" && <RewardHub {...{collection,goal,ownedCount:ownedShop.length}}/>}
+    {tab==="Collection" && <h1>My collection</h1>}
+    {tab==="Journey" && <h1>My album</h1>}
+    {stage&&!failed&&balance>=0&&goal&&<div>{goal[2]} {goal[1]} · {balance>=goal[3]?"Ready in Shop":(goal[3]-balance)+" stitches to go"}<progress aria-label={goal[1]} max={goal[3]} value={Math.min(balance,goal[3])}/></div>}
+    {tab!=="Rewards" && tab!=="Collection" && <nav className="tr-tabs" aria-label="PlushWorld">
+      {tabs.map(([id,label])=><button style={{flex:1}} key={id} type="button" aria-pressed={id===tab || (world && id==="World")} onClick={()=>{setNotice("");setTab(id)}}>{label}</button>)}
+    </nav>}
     {(tab==="Calm" || tab==="Journey") && <button type="button" onClick={()=>setTab("Room")}>‹ Back to my room</button>}
-    {(tab==="World"||tab==="Dream")&&<React.Suspense fallback={<p role="status">Unfolding the map…</p>}><World petName={petName}/></React.Suspense>}
+    {world&&<React.Suspense fallback={<p role="status">Unfolding the map…</p>}><World key={tab} petName={petName}/></React.Suspense>}
     {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm name={petName} saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
     {tab==="Room"&&<>
       <small>{skyNotes[saved.sky]||seasonFor(today).message}</small>
@@ -216,8 +229,8 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
       </div>
       {previous&&!active&&<small>{Date.parse(today)-Date.parse(lastDay)>=3*86400000?"Welcome back. Choose any activity to get 10 extra stitches.":previous.journal?"You wrote a reflection last time. Want another quiet minute?":"Last time you showed up for yourself. We can start small again."}</small>}
       {saved.capsule?.date<=today&&<button type="button" onClick={()=>setTab("Journey")}>Read your letter in My album</button>}
-      <div className="tr-card"><strong>{active?"✓ Daily adventure complete":"Today’s adventure"}</strong>{active?"You earned 20 bonus stitches today.":"Check in, finish a step or write a reflection."}
-      <span>{stats.week} of 7 days this week · {stats.week>=4?"50 bonus stitches earned":"Visit on 4 days for 50 extra stitches"}</span></div>
+      {!failed && <div className="tr-card"><strong>{active?"✓ Today’s patch added":"Add a quilt patch"}</strong>{active?"Your first activity added 20 stitches.":"Check in, finish a step or write a reflection."}
+      <span>{stats.week} of 7 days this week · {stats.week>=4?"50 bonus stitches earned":"Be active on 4 days for 50 extra stitches"}</span></div>}
       <div className="tr-grid">
         <button type="button" onClick={onCheck}>Check in</button>
         <button type="button" onClick={onJournal}>{hour>=18?"One good thing":"Write a note"}</button>
@@ -234,7 +247,7 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
         <small>{seasons[month]} · {stats.month} active days this month. Seven opens the full story in My album.</small>
       </details>
       <div className="tr-row"><button type="button" onClick={()=>setEffect("dance")}>Dance</button><button type="button" aria-pressed={tucked} onClick={()=>setTucked(!tucked)}>{tucked?"Wake up":"Tuck in"}</button><button type="button" aria-pressed={saved.lights??night} onClick={()=>update({lights:!(saved.lights??night)})}>Lights</button></div>
-      <button type="button" onClick={()=>document.querySelector(".pl-closet-summary")?.scrollIntoView({block:"start"})}>Outfits, badges & memories ↓</button>
+      <button type="button" onClick={()=>collection.show("mascot")}>Outfits, badges & memories</button>
       <details ref={customize} className="tr-card"><summary>Personalize my plush</summary>
       {cozy?.status==="ready"&&<details>
         <summary style={{minHeight:44,cursor:"pointer"}}>Name your plush</summary>
@@ -278,10 +291,9 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
         <p role="status">{pin}</p>
       </details>}
     </>}
-    {tab==="Shop"&&<><section className="tr-how" aria-label="How your plush grows"><strong>How your plush grows</strong><small>Everything you do earns stitches: 10 per step (first five a day), 5 for a check-in, 5 for a calm moment, 10 for a reflection, and 20 just for showing up. Each badge you earn adds 15 more. Spend stitches here on outfits and things for your plush’s room. Your level goes up every 3 caring days. No real money, ever.</small></section>
-      <div role="status">{notice}</div>
-      <div className="tr-grid">{[...pieces,...wearables].map(([id,name,icon,cost])=><div key={id} className="tr-card">{wearables.some(([key])=>key===id)?<LivingPlush preview={id} happy/>:<span style={{fontSize:30}}>{icon}</span>}<strong>{name}</strong>
-      {saved.owned.includes(id)||ownedLooks.some(item=>item[0]===id)?<button type="button" onClick={()=>showOwned(id)}>{ownedLooks.some(([key])=>key===id) ? "Choose outfit" : "Place in room"}</button>:balance>=cost?<button type="button" className="tr-buy" disabled={failed} onClick={()=>buyAndTell(id,name,cost)}>Buy · {cost}</button>:<><span>{cost} stitches</span><button type="button" aria-pressed={saved.goal===id} onClick={()=>update({goal:saved.goal===id?null:id,goalInfo:{cost,name}})}>{saved.goal===id?"Saving ✓":"Save toward"}</button></>}</div>)}</div></>}
+    {tab==="Shop" && <RewardShop {...{pieces,wearables,ownedLooks,goal,showOwned}} onBuy={()=>{
+      if(saved.sound && canChime())chime();
+    }}/>}
     {tab==="Journey"&&<>
       <div className="tr-card"><strong>{tokens[month]} {seasons[month]}</strong>{stats.month} active {stats.month===1?"day":"days"} this month · {stats.year} this year
       <progress value={stats.dates.length%3} max="3" aria-label="Friendship level progress"/>{3-stats.dates.length%3} more active days to level up. Breaks are fine.</div>
@@ -299,6 +311,6 @@ export default function PlushRoom({saved,stats,balance,update,buy,failed,today,q
         return <div key={key} className="tr-card"><img style={{width:"100%",borderRadius:12}} alt="" src={"./assets/worlds/"+art[i]+".svg"}/><strong>{seasons[i]} · {key.slice(0,4)}</strong>Active days · {summarize(saved.days,key).count}</div>
       })}
     </>}
-    <small>Room and stitches are saved on this device for this account.</small>
+    {tab!=="Collection" && <small>Room items, stitches and quilts are saved on this device for this account.</small>}
   </section>;
 }

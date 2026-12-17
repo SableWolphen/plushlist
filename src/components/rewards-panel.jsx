@@ -7,7 +7,7 @@ function plural(count, one, many = `${one}s`) {
   return Number(count) === 1 ? one : many;
 }
 
-export function RewardsPanel({ saveMessage, open, onClose, inline = false, selectedOutfit, activityDaysTotal, careDaysTotal, preferences, mascotGrowth, unlockedOutfits, earnedBadgeIdSet, BADGE_DEFS, unlockedIdSet, mascotRequirementProgress, saveMascotCollection, mascotCollection, savedBestStreak, collectionTab, setCollectionTab, winsJarEntries, theme }) {
+export function RewardsPanel({ guardianGifts, saveMessage, open, onClose, inline = false, selectedOutfit, activityDaysTotal, careDaysTotal, preferences, mascotGrowth, unlockedOutfits, earnedBadgeIdSet, BADGE_DEFS, unlockedIdSet, mascotRequirementProgress, saveMascotCollection, mascotCollection, savedBestStreak, collectionTab, setCollectionTab, winsJarEntries, theme }) {
   const [showAllOutfits, setShowAllOutfits] = React.useState(false);
   const [showAllBadges, setShowAllBadges] = React.useState(false);
   const [shownWins, setShownWins] = React.useState(4);
@@ -27,7 +27,7 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
   };
   const outfitCard = (outfit, unlocked) => {
     const selected = selectedOutfit.id === outfit.id;
-    const progress = Math.min(outfit.unlock.count, mascotRequirementProgress(outfit));
+    const progress = Math.max(0, Math.min(outfit.unlock.count, mascotRequirementProgress(outfit)));
     return <button key={outfit.id} type="button" className="pl-collection-item" disabled={!unlocked} aria-pressed={unlocked ? selected : undefined} onClick={() => wear(outfit)}>
       <span className="pl-outfit-preview"><ThemeScene outfit={outfit} focus decorative/></span>
       <strong>{outfit.name}</strong>
@@ -37,13 +37,17 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
   };
   return <ToolPanel title="🧸 Plush & Keepsakes" displayTitle="Plush" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
     <div className="pl-closet-shell">
-      {room?.tab!=="World"&&room?.tab!=="Dream"&&<header className="pl2-rewards-intro pl-workspace-heading"><h1>{calm?"A moment together":"My Plush"}</h1><p>{calm?"What would help right now?":"Little things worth keeping. Everything you earn stays yours."}</p></header>}
-      <RoomPanel />
-      {(!room?.tab||room.tab==="Room")&&<>
+      {(!room || calm || room.tab==="Room")&&<header className="pl2-rewards-intro pl-workspace-heading"><h1>{calm?"A moment together":"My Plush"}</h1><p>{calm?"What would help right now?":"Little things worth keeping. Everything you earn stays yours."}</p></header>}
+      <RoomPanel collection={{
+        outfits:available.length, badges:earned.length, wins:winsJarEntries.length,
+        next:nextReward?.copy, guardianGifts,
+        show:id=>{setCollectionTab(id);room.setTab("Collection");}
+      }}/>
+      {(!room?.tab||room.tab==="Collection")&&<>
       {!room?.tab&&<CozyScene title={selectedOutfit.name} subtitle={copy["Your story is bigger than a streak."] || "Every little win belongs to you, even when you need time to rest."} outfit={selectedOutfit} focus />}
       <section className="pl-design-card pl-closet-summary">
         {saveMessage && <p role="status">{saveMessage}</p>}
-        <p>{careDaysTotal} essentials days · {activityDaysTotal} active {plural(activityDaysTotal, "day")} · {unlockedOutfits.length} {plural(unlockedOutfits.length, "outfit")} · {earnedBadgeIdSet.size} {plural(earnedBadgeIdSet.size, "badge")}</p>
+        <p>These rewards unlock as you go. Wear an outfit or revisit a memory without spending stitches.</p>
         <div role="tablist" aria-label="Your collection" className="pl-collection-tabs pl-workspace-tabs">
           {[["mascot", "Outfits"], ["badges", "Badges"], ["wins", "Memories"]].map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={collectionTab === id} onClick={() => setCollectionTab(id)}>{label}</button>)}
         </div>
@@ -59,7 +63,7 @@ export function RewardsPanel({ saveMessage, open, onClose, inline = false, selec
           {locked.length > 0 && <details className="pl-design-card pl-collection-details"><summary>Still to unlock · {locked.length}</summary><p>Your progress is shown on each reward. Everything you earn stays yours.</p><div className="pl-collection-grid">{locked.map(item => outfitCard(item, false))}</div></details>}
         </>}
         {collectionTab === "badges" && <>
-          <section className="pl-design-card"><h2>Celebrations · {earned.length}</h2><div className="pl-collection-grid">{(showAllBadges ? earned : earned.slice(0, 4)).map(item => <article className="pl-collection-item" key={item.id}><span className="pl-collection-icon" aria-hidden="true">{item.badge}</span><strong>{item.name}</strong><span>Earned</span></article>)}</div>{!earned.length && <p>Your first badge is waiting for a little care.</p>}{earned.length > 4 && <button type="button" className="pl-collection-more" aria-expanded={showAllBadges} onClick={() => setShowAllBadges(value => !value)}>{showAllBadges ? "Show fewer badges" : `See all ${earned.length} badges`}</button>}</section>
+          <section className="pl-design-card"><h2>Celebrations · {earned.length}</h2><div className="pl-collection-grid">{(showAllBadges ? earned : earned.slice(0, 4)).map(item => <article className="pl-collection-item" key={item.id}><span className="pl-collection-icon" aria-hidden="true">{item.badge}</span><strong>{item.name}</strong><span>Earned · +15 stitches</span><small>{item.hint}</small></article>)}</div>{!earned.length && <p>Your first badge is waiting for a little care.</p>}{earned.length > 4 && <button type="button" className="pl-collection-more" aria-expanded={showAllBadges} onClick={() => setShowAllBadges(value => !value)}>{showAllBadges ? "Show fewer badges" : `See all ${earned.length} badges`}</button>}</section>
           <details className="pl-design-card pl-collection-details"><summary>Badges to discover · {BADGE_DEFS.length - earned.length}</summary><div className="pl-collection-grid">{BADGE_DEFS.filter(item => !earnedBadgeIdSet.has(item.id)).map(item => <article key={item.id} className="pl-collection-item"><span className="pl-collection-icon" aria-hidden="true">{item.badge}</span><strong>{item.name}</strong><small>{item.hint}</small></article>)}</div></details>
         </>}
         {collectionTab === "wins" && <section className="pl-design-card"><h2>{theme?.startsWith("baby") ? "Nursery keepsakes" : theme === "dino" ? "Adventure keepsakes" : "Your kindness jar"}</h2><p>Little moments, kept with love.</p>{!winsJarEntries.length && <p>Your first little win will find a home here.</p>}<div className="pl-wins-list">{winsJarEntries.slice(0, shownWins).map(entry => <article key={entry.date}><span aria-hidden="true">{entry.emoji}</span><div><strong>{entry.title}</strong><time dateTime={entry.date}>{new Date(`${entry.date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time><p>{entry.text}</p></div></article>)}</div>{shownWins < winsJarEntries.length && <button type="button" className="pl-collection-more" onClick={() => setShownWins(value => value + 10)}>More little memories</button>}</section>}

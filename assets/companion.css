@@ -142,3 +142,54 @@
 #main-content .schedule-panel .schedule-btn.green{background:#216551!important}
 #main-content .schedule-panel .schedule-btn.green-outline{color:#216551!important}
 #main-content .schedule-panel .schedule-btn.danger{color:#962545!important}
+
+/* Rewards use the active world's surfaces and the same controls on every phone. */
+#main-content .threadroom {scroll-margin-top:12px}
+#main-content .threadroom:focus {outline:none}
+#main-content .threadroom .rh-back {justify-self:start;padding-inline:16px}
+.rh-home,.rh-group,.rh-wallet,.rh-list,.rh-spend,.rh-confirm,.rh-goal {display:grid;min-width:0;gap:10px}
+.rh-home {gap:16px}
+.rh-home :is(h1,h2,p,dl,dd) {margin:0}
+.rh-home h1 {font:800 23px/1.24 var(--pl-heading-font,system-ui)}
+.rh-home h2 {font-size:19px}
+.rh-home p,.rh-home small,.rh-home :is(dt,dd) {font-weight:600;font-size:14px;line-height:1.45}
+.rh-home small {display:block}
+.rh-wallet,.rh-group {border:1px solid var(--pl-theme-line);border-radius:22px;padding:15px;background:var(--pl-theme-surface)}
+.rh-wallet {background:linear-gradient(155deg,var(--pl-theme-surface-2),var(--pl-theme-surface));position:relative}
+.rh-top,.rh-product,.rh-breakdown dl div {display:flex;gap:12px;align-items:center;justify-content:space-between}
+.rh-top strong {font-size:clamp(20px,5vw,26px);font-weight:900}
+#main-content .rh-top .lp-character {width:78px;height:78px;flex-shrink:0}
+#main-content .threadroom .rh-breakdown summary {border-block:1px dashed var(--pl-theme-line);min-height:44px;box-sizing:border-box}
+.rh-breakdown p,.rh-breakdown dl {margin-top:10px}
+.rh-breakdown dl div {padding-block:3px;font-variant-numeric:tabular-nums}
+.rh-breakdown dd {font-weight:900;white-space:nowrap}
+.rh-breakdown dl + dl {border-top:1px solid var(--pl-theme-line);padding-top:8px}
+#main-content .threadroom .rh-breakdown details summary {margin-top:8px}
+#main-content .threadroom .rh-breakdown details dl {margin-top:4px}
+#main-content .threadroom .rh-breakdown details dl div {padding-block:5px}
+#main-content .threadroom .rh-home {padding-top:3px}
+#main-content .rh-home .rh-wallet {box-shadow:inset 0 0 0 5px var(--pl-theme-surface);outline:1px dashed var(--pl-theme-line);outline-offset:-6px;padding:18px}
+#main-content .threadroom .rh-item:focus {outline:3px solid currentColor;outline-offset:3px}
+#main-content .pl-closet-shell .pl-closet-summary p {font-size:14px!important;line-height:1.45}
+.rh-goal,.rh-confirm {background:var(--pl-theme-surface-2);padding:11px;border-radius:15px;gap:6px}
+.rh-goal progress {height:10px}
+#main-content .threadroom .rh-link {display:flex;text-align:left;align-items:center;gap:12px;padding:12px;min-width:0}
+.rh-link>span:last-child {margin-left:auto;font-size:23px}
+.rh-art {flex:0 0 64px;font-size:14px}
+.rh-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rh-filters button[aria-pressed=true] {text-decoration:underline;text-underline-offset:3px}
+#main-content .threadroom .rh-home button {line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+#main-content .threadroom .rh-home button small {margin-top:3px}
+#main-content .threadroom .rh-item {grid-template-columns:minmax(0,1fr) minmax(96px,39%);align-items:center;gap:8px}
+#main-content .threadroom .rh-item:has(.rh-confirm) {grid-template-columns:1fr}
+.rh-product {justify-content:flex-start;gap:8px;overflow-wrap:anywhere}
+.rh-product>span:first-child {flex:0 0 38px;font-size:28px;text-align:center}
+#main-content .rh-product .lp-character {width:42px;height:42px}
+.rh-home [role=status]:empty {display:none}
+#main-content .threadroom .rh-spend button {min-height:44px;width:100%}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .threadroom :is(.rh-home,.rh-spend) :is(button.tr-buy,button[aria-pressed=true]) {background:#723454!important;color:#fff!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark=true] .threadroom :is(.rh-home,.rh-spend) :is(button.tr-buy,button[aria-pressed=true]) {background:#f6daec!important;color:#48213a!important}
+@media(max-width:359px){
+  #main-content .threadroom .rh-item {grid-template-columns:1fr}
+  .rh-wallet,.rh-group {padding:12px}
+}
