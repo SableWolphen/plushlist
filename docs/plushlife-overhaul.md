@@ -12,7 +12,7 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 
 ## 3. PlushWorld
 - [x] Connect Cozy Cottage, Growing Garden, Focus Forest, Dreamland, Serenity Beach, Memory Library, Adventure Camp and Together Park to functioning tools.
-- [x] Grow a garden, build a forest, finish quests, craft with stitches and sew a six-day Memory Quilt with a bedtime story.
+- [x] Grow a garden, build a forest, finish quests, craft with stitches and use previously saved blankets.
 - [x] Provide seasonal chapters, companion friends and collectible decoration and outfit options. Keep earned items after absences.
 - [x] Provide four reversible room packs in the existing free preview. Respect custom choices and never spend stitches to try a pack.
 
@@ -25,7 +25,7 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 ## 5. Mental wellness
 - [x] Connect eight common needs to short support choices, private usefulness feedback and always available urgent-help information.
 - [x] Offer guided programs for confidence, emotions, getting started, burnout, social worries, sleep, self-talk and independence, plus self-compassion.
-- [x] Provide optional guided audio, sleep stories and soundscapes with quiet alternatives.
+- [x] Provide optional guided audio and soundscapes with quiet alternatives.
 - [ ] Independent mental health content review and outcomes research.
 
 ## 6. Adaptive habits
@@ -58,7 +58,7 @@ This checklist follows the work from the main branch at 505ba54. Checked items h
 | Area | What to exercise | Repeatable evidence |
 | --- | --- | --- |
 | Today and return visits | Choose Tiny, Soft or Rest. Check and undo a task. A partial timer never ticks it automatically. | `test-storybook-home.mjs`, `test-gentle-day-tools.cjs`, `test-gentle-onboarding.cjs`, `plushworld-tour.mjs` |
-| Companion and world | Explore eight places from Today. Try the quilt, workshop, quest, garden and bedtime story. Reload. | `test-plushworld.mjs`, `test-room.mjs`, `plushworld-tour.mjs` |
+| Companion and world | Explore eight places from Today. Try the workshop, quest, garden and sleep sounds. Use saved blankets under My Plush → Dress up. Reload. | `test-plushworld.mjs`, `test-room.mjs`, `plushworld-tour.mjs` |
 | Support and progress | In Care, choose a short pause or one of nine five-part programs. Rate or skip. Review and clear answers in Progress. | `test-plushworld.mjs`, `plushworld-tour.mjs` |
 | Habits | Set an optional goal, log a minimum, try a cue, switch accounts and start a guided routine. | `test-habit-studio.cjs`, `plushworld-tour.mjs` |
 | Human Guardians | Switch people with a draft open. Disable permission during a load. Reject pending, revoked and misaddressed links. | `test-together-corner.cjs`, `test-guardian-access-acceptance.mjs`, `test-guardian-agreements.mjs` |

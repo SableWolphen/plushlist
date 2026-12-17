@@ -150,7 +150,7 @@ const picked = [];
 let guardian;
 act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {} })); });
 const guardianText = JSON.stringify(guardian.toJSON());
-for (const words of ["My Guardian", "How it works", "Your Guardian only sees what you turn on.", "Ask for help", "People", "Shared", "Permissions"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
+for (const words of ["Your Guardians", "How it works", "Your Guardian only sees what you turn on.", "Ask for help", "People", "Shared", "Permissions"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
 assert(!guardianText.includes("Open conversation"), "No virtual Guardian chat");
 act(() => guardian.update(React.createElement(GuardianSpaceHeader, { area: "care", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => picked.push("rewards") })));
 const guardianCareText = JSON.stringify(guardian.toJSON());
@@ -165,7 +165,7 @@ const { GuardianPanel } = load("src/components/guardian-panel.jsx", [
   [/import \{ CozySharing, SharedCozyCard \}[^;]+;/, "const CozySharing=()=>null,SharedCozyCard=CozySharing;"],
   [/import \{ CozyRewardWishlist \}[^;]+;/, "const CozyRewardWishlist=()=>null;"],
   [/import \{ ToolPanel \}[^;]+;/, 'const ToolPanel=({children})=>React.createElement("div",null,children);'],
-  [/import \{ GuardianSpaceHeader \}[^;]+;/, headerSource],
+  [/import \{ (?:GuardianLetter, )?GuardianSpaceHeader \}[^;]+;/, headerSource],
   [/const LazyGuardianAgreements[^;]+;/, "const LazyGuardianAgreements=()=>null;"],
   [/import \{ openPlushGuardian, useGuardianState \}[^;]+;/, "const openPlushGuardian=()=>{},useGuardianState=()=>({prefs:{automaticReminders:true}});"],
 ], guardianPanelScope);
@@ -193,7 +193,7 @@ assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", 
 for (const { icon } of MAIN_DESTINATIONS) assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `nav icon ${icon} ships`);
 const css = read("assets/plushlife-mockup.css");
 const links = [...read("index.html").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);
-assert.equal(links.at(-1), "./assets/plushlife-mockup.css", "the mockup look loads last");
+assert.deepEqual(links.slice(-2), ["./assets/plushlife-mockup.css", "./assets/toybox-core.css"], "the scoped Today and Plan layer follows the app-wide mockup");
 assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, "braces balance");
 assert.ok(/\.pl-app-nav-btn>span:not\(\.pl-design-icon\)\{[^}]*white-space:nowrap/.test(css), "nav labels stay on one line");
 assert.ok(/\.pl-mockup-mood-row button b\{[^}]*white-space:nowrap/.test(css), "mood labels never split mid-word");

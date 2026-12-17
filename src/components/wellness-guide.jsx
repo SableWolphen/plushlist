@@ -66,7 +66,7 @@ export function CareGuide({room,compact=false}){
       <ReadAloud text={moment[3]}/>
       {moment[4]==="focus"&&<button type="button" onClick={()=>startFocusTimer({minutes:2})}>Try a two-minute start</button>}
       {moment[4]==="guardian"&&<button type="button" onClick={()=>go("guardian")}>Open my human Guardian</button>}
-      {moment[4]==="sleep"&&<button type="button" onClick={()=>room.open("Dream")}>Stories and sounds</button>}
+      {moment[4]==="sleep"&&<button type="button" onClick={()=>room.open("Dream")}>Sleep sounds</button>}
       <button type="button" className="pw-cta" onClick={finish}>I took a moment</button>
       <button type="button" onClick={()=>setView("choose")}>Try something else</button>
     </article>}

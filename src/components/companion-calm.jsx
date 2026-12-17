@@ -1,5 +1,4 @@
 // All activities stay local and available immediately, regardless of level.
-import { ReadAloud } from "./read-aloud.jsx";
 import { CareGuide } from "./wellness-guide.jsx";
 import { RoomContext } from "./companion-contexts.js";
 import LivingPlush from "./living-plush.jsx";
@@ -7,7 +6,7 @@ const needs=[
   ["I need comfort","Pull the quilt up around your plush. You can take a minute here.","Blanket"],
   ["I’m overwhelmed","Set one thing down. Follow the movement at your own pace or just watch.","Breathe"],
   ["I feel little","Find something familiar and soft. Pick a color for the petals.","Color"],
-  ["I can’t sleep","Let the last thing on your list wait. Pick a short bedtime story.","Story"],
+  ["I can’t sleep","Your list can wait. Try soft sounds on a timer, or take a quiet minute.","Sounds"],
   ["I can’t focus","Choose one pair of matching shapes. Nothing else needs your attention just now.","Pairs"],
   ["I need to eat","What sounds easy? Pick a snack or a meal you already have.","Pause"],
   ["I need water","Grab a drink if you want one. Your list can wait.","Pause"],
@@ -18,22 +17,6 @@ const needs=[
   ["I feel stiff","Get comfortable first. Try an easy stretch or rest instead.","Stretch"]
 ];
 const words=["I’m allowed to start small.","A break can be part of my plan.","I can ask for company.","It’s okay to change my mind.","This is one moment in a much bigger story.","I can leave something for tomorrow."];
-const tales=[
-  ["The button moon","found a button at the very bottom of the sewing basket. Round as a saucer, it shone blue in the dark.","“You must belong to the sky,” whispered the plush. Together they climbed a ladder made of folded towels.","There was a little gap in the clouds. The button slipped right in. Moonlight spilled over the quilt and lit the way back to bed."],
-  ["The late train","heard a tiny whistle under the pillow. A train of walnut shells waited on a ribbon track.","The conductor punched two holes in a leaf. “One ticket to the quietest place I know.” Out the window, sleepy houses turned into fields of stars.","When the train stopped, the platform felt soft and familiar. It was the other side of the pillow, still cool and waiting."],
-  ["A pocket of rain","found a rain cloud curled up in a coat pocket. It had been trying to make a rainbow all day.","They sat by the window, sharing a blanket and listening to the taps on the glass. The taps grew farther and farther apart.","Just before the last drop fell, a streetlamp shone through it. Seven tiny colors appeared on the wall. The little cloud was already asleep."]
-];
-export function Story({name}){
-  const [index,setIndex]=React.useState(0);
-  const [page,setPage]=React.useState(1);
-  return <div className="tr-card">
-    <label>Choose a story <select value={index} onChange={e=>{setPage(1);setIndex(Number(e.target.value))}}>{tales.map(([title],i)=><option key={title} value={i}>{title}</option>)}</select></label>
-    <ReadAloud text={"Your plush "+tales[index].slice(1).join(" ")}/>
-    <p aria-live="polite">{page===1?name+" ":""}{tales[index][page]}</p>
-    <div className="tr-row"><button type="button" disabled={page===1} onClick={()=>setPage(page-1)}>Back</button><span>{page} / 3</span><button type="button" onClick={()=>setPage(page%3+1)}>{page===3?"Read again":"Next"}</button></div>
-  </div>;
-}
-
 function Pairs(){
   const deal=()=>{
     const items=Array.from("🌷⭐🍓☁🌷⭐🍓☁");
@@ -141,7 +124,7 @@ function Breathing({quiet}){
     <button type="button" onClick={()=>{if(!running)setSeconds(0);setRunning(!running)}}>{running?"Stop":"Start six breaths"}</button>
   </div>;
 }
-export default function Calm({name,saved,update,quiet,go,calm}){
+export default function Calm({saved,update,quiet,go,calm}){
   const room=React.useContext(RoomContext);
   const [selected,setSelected]=React.useState(null);
   const [word,setWord]=React.useState(0);
@@ -154,7 +137,6 @@ export default function Calm({name,saved,update,quiet,go,calm}){
     <strong>{needs[selected][0]}</strong><span>{needs[selected][1]}</span>
     {action==="Blanket"&&<button type="button" aria-pressed={blanket} onClick={()=>setBlanket(v=>!v)}><div style={{width:136,margin:"auto"}}><LivingPlush tucked={blanket} reaction={blanket?"":"hug"}/></div>{blanket?"Fold blanket":"Tuck us in"}</button>}
     {action==="Breathe"&&<Breathing quiet={quiet}/>}
-    {action==="Story"&&<Story name={name}/>}
     {action==="Color"&&<Color saved={saved} update={update}/>}
     {action==="Sounds"&&<Mixer/>}
     {action==="Pairs"&&<Pairs/>}

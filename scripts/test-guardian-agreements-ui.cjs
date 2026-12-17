@@ -30,6 +30,10 @@ const button=(tree,label)=>tree.root.findAllByType("button").find(b=>b.children.
   await act(async()=>{tree=create(React.createElement(GuardianAgreements,{client,user,links:[link,second],ready:true}));await flush()});
   assert.equal(calls.length,0,"optional tool does not read before opening");
   await act(async()=>{tree.root.findByType("details").props.onToggle({currentTarget:{open:true}});await flush()});
+  const chooser=tree.root.findByProps({"aria-label":"Agreement relationship"});
+  assert.equal(chooser.props.value,"","Opening an agreement list does not choose the first person");
+  assert.equal(tree.root.findAllByProps({"aria-label":"Agreement mode"}).length,0);
+  await act(async()=>{chooser.props.onChange({target:{value:link.id}});await flush()});
   assert.equal(tree.root.findByProps({"aria-label":"Agreement mode"}).props.value,"supportive");
   const propose=()=>button(tree,"Propose for mutual acceptance");
   assert.equal(propose().props.disabled,true);

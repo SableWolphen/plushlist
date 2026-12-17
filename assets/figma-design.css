@@ -490,14 +490,13 @@ button.pl-guide-launch {width:100%;margin:8px 0}
 .pl-quick-check[open],.pl-extra-progress[open],.pl-extra-today[open]{padding-bottom:14px}
 .pl-extra-today[open]>*+*,.pl-extra-progress[open]>*+*{margin-top:10px}
 .pl-quick-check{order:2}
-.pl-extra-story,.pl-extra-progress .tr-card {
+.pl-extra-progress .tr-card {
   padding:0 14px;margin:10px 0;border-radius:18px;background:var(--pl-theme-surface);
   color:var(--pl-theme-ink);line-height:1.55;overflow-wrap:anywhere;
 }
-.pl-extra-story summary,.pl-extra-progress summary {cursor:pointer;min-height:48px;align-content:center;font-weight:800}
-.pl-extra-story label,.pl-extra-progress label {display:block;margin:10px 0}
-.pl-extra-story :is(select,button),.pl-extra-progress select {min-height:44px;font:inherit;color:inherit;background:var(--pl-theme-surface);padding:6px 12px;border:1px solid currentColor;border-radius:14px;margin:4px}
-.pl-extra-story button {margin-bottom:14px}
+.pl-extra-progress summary {cursor:pointer;min-height:48px;align-content:center;font-weight:800}
+.pl-extra-progress label {display:block;margin:10px 0}
+.pl-extra-progress select {min-height:44px;font:inherit;color:inherit;background:var(--pl-theme-surface);padding:6px 12px;border:1px solid currentColor;border-radius:14px;margin:4px}
 
 /* Today keeps the recommended step and its controls within thumb reach. */
 #main-content#main-content#main-content#main-content .pl3-home {

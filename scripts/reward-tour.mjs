@@ -5,21 +5,29 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { fixtures, returningSession, serveWww, answerSupabase, keepRealtimeLocal, SUPABASE_HOST, USER_ID } from "./screen-tour.mjs";
+import { quiltKeepsakes } from "../src/plushworld.mjs";
 import { companionAccountKey } from "../src/companion-account-storage.mjs";
 
 export async function rewardTour(browser,base,out) {
   const key=companionAccountKey("room:v1",USER_ID);
-  for(const mode of ["returning","new","checkin","partial","revoked","blocked"]){
-    const dark=mode==="returning" || mode==="blocked";
-    const width=dark?320:390;
-    const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+  for(const mode of ["returning","new","checkin","partial","legacy-mobile","legacy-desktop","revoked","blocked"]){
+    const legacy=mode.startsWith("legacy-");
+    const desktop=mode==="legacy-desktop";
+    const dark=["returning","blocked","legacy-mobile"].includes(mode);
+    const width=desktop?1380:dark?320:390;
+    const context=await browser.newContext({viewport:{width,height:800},isMobile:!desktop,hasTouch:!desktop,serviceWorkers:"block",reducedMotion:"reduce"});
     const data=fixtures({dark_mode:dark,reduced_motion:true,appearance_theme:dark?"ocean":null});
     const legacyDays=Object.fromEntries([1,3,7,10,19,22,24,28].map(day=>["2025-11-"+String(day).padStart(2,"0"),{hello:1}]));
-    const prior={owned:["bear","cloth-0-0","pjs"],layout:{A:{"Right shelf":"bear"}},spent:80,days:legacyDays,patches:{99:1},blanket:99,custom:{keep:true}};
+    const prior={owned:["bear","cloth-0-0","pjs"],layout:{A:{"Right shelf":"bear"}},spent:80,days:legacyDays,patches:{0:0,99:1},blanket:99,storyVoice:"Quiet",favorite:"A bedtime story",custom:{keep:true}};
     const partial={owned:[],layout:{},days:{"2025-11-02":{hello:1},"2025-11-12":{calm:1},"2025-11-30":{rest:1}}};
+    const older=Object.fromEntries(Array.from({length:68},(_,i)=>[new Date(Date.UTC(2025,8,i+1)).toISOString().slice(0,10),{hello:1}]));
+    const legacyRecord={...prior,days:older,patches:{},blanket:null,roomPacks:{A:"stars",B:"beach"},
+      layout:{A:{"Right shelf":"bear"},B:{"Left floor":"lamp"},C:{"Left shelf":"plant"}},owned:["bear","plant","lamp"],
+      design:{A:{rug:"Meadow"},B:{floor:"Walnut"}},charms:["🌱"],wear:""};
+    assert.deepEqual(quiltKeepsakes(Object.keys(older),legacyRecord),{eligible:11,patches:[],partial:2});
     const guardianWrites=[];
     const errors=[];
-    if(["new","checkin","partial"].includes(mode)){
+    if(legacy||["new","checkin","partial"].includes(mode)){
       data.daily_progress=[];
       data.daily_check_ins=[];
     }
@@ -29,9 +37,9 @@ export async function rewardTour(browser,base,out) {
         {id:"wait",title:"Movie night",active:true,target_percent:1,approval_required:true}];
     }
     await returningSession(context);
-    if(["returning","partial","blocked"].includes(mode)) await context.addInitScript(([key,value])=>{
+    if(legacy||["returning","partial","blocked"].includes(mode)) await context.addInitScript(([key,value])=>{
       if(localStorage.getItem(key)===null)localStorage.setItem(key,value);
-    },[key,mode==="blocked"?"{":JSON.stringify(mode==="partial"?partial:prior)]);
+    },[key,mode==="blocked"?"{":JSON.stringify(legacy?legacyRecord:mode==="partial"?partial:prior)]);
     await context.route("**/*",route=>{
       const req=route.request();
       const url=new URL(req.url());
@@ -59,7 +67,13 @@ export async function rewardTour(browser,base,out) {
     const doors=tab.getByRole("navigation",{name:"My Plush and Rewards"});
     const myPlush=()=>doors.getByRole("button",{name:"My Plush",exact:true}).click();
     const rewards=()=>doors.getByRole("button",{name:"Rewards",exact:true}).click();
-    const archive=tab.getByRole("region",{name:"Saved blankets & patches"});
+    const room=tab.getByRole("region",{name:"My Plush and Rewards"});
+    const noLegacy=async()=>{assert.equal(await room.getByText(/Saved blankets & patches|Ready to save|saved patches from earlier days|Room packs|Bedtime story/i).count(),0);};
+    const rewardOnly=async()=>{
+      await room.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
+      assert.equal(await room.getByText(/Decorate my room|Personalize my plush|Weekly adventures|My little friends|Comfort me/).count(),0);
+      assert.equal(await room.locator(".tr-scene").count(),0);
+    };
     try {
       await tab.goto(base+"?view=today");
       await tab.locator("button.tr-link").waitFor();
@@ -68,9 +82,12 @@ export async function rewardTour(browser,base,out) {
         await hub();
         await btn("Check in · +25 stitches").waitFor();
         await myPlush();
-        await click("Keepsakes");
-        assert.equal(await archive.count(),0);
-        await click("Keep this charm");
+        await room.getByRole("button",{name:"Collection",exact:true}).click();
+        await noLegacy();
+        assert.equal(await btn("Unwrap free charm").count(),0);
+        await rewards();
+        await rewardOnly();
+        await click("Unwrap free charm");
         await tab.getByText(/Today’s charm is already yours/).waitFor();
         assert.equal((await saved()).charms.length,1);
         assert.equal((await saved()).spent??0,0);
@@ -87,7 +104,7 @@ export async function rewardTour(browser,base,out) {
         assert.match(breakdown,/First activity\s*\+20/);
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
-        await click("Browse stitch shop");
+        await click("Shop with Stitches");
         await tab.getByRole("region",{name:"Mallow",exact:true}).getByRole("button",{name:"Save as goal"}).click();
         assert.equal((await saved()).goal,"rabbit");
         assert.equal((await saved()).spent??0,0);
@@ -124,16 +141,38 @@ export async function rewardTour(browser,base,out) {
       } else if(mode==="partial"){
         await tab.locator("button.pl-storybook-mascot").click();
         await tab.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
-        await click("Keepsakes");
-        await archive.getByText("3 saved patches from earlier days").waitFor();
-        assert.equal(await archive.locator("button").count(),0);
-        assert.equal(await archive.getByRole("progressbar").count(),0);
+        await room.getByRole("button",{name:"Collection",exact:true}).click();
+        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await noLegacy();
         assert.deepEqual((await saved()).days,partial.days);
         await shot("partial");
+      } else if(legacy){
+        await tab.locator("button.pl-storybook-mascot").click();
+        await room.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
+        await noLegacy();
+        await shot("toybox-room");
+        await room.getByRole("button",{name:"Collection",exact:true}).click();
+        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await noLegacy();
+        assert.equal(await btn("Unwrap free charm").count(),0);
+        await shot("toybox-collection");
+        await myPlush();
+        await click("Decorate my room");
+        await room.getByRole("heading",{name:"Decorate my room"}).waitFor();
+        assert.equal(await tab.locator('.tr-bedroom image[href$="/galaxy.svg"]').count(),1);
+        await noLegacy();
+        await shot("toybox-editor");
+        await rewards();
+        await rewardOnly();
+        await noLegacy();
+        await shot("toybox-rewards");
+        const retained=await saved();
+        for(const prop of ["days","patches","blanket","roomPacks","layout","design","owned","charms","spent"])
+          assert.deepEqual(retained[prop],legacyRecord[prop],prop+" must not change just by visiting");
       } else if(mode==="blocked"){
         await hub();
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
-        await click("Browse stitch shop");
+        await click("Shop with Stitches");
         assert.equal(await btn(/Review ·/).count(),0);
         assert.equal(await tab.evaluate(key=>localStorage.getItem(key),key),"{");
         await shot("unreadable");
@@ -151,31 +190,32 @@ export async function rewardTour(browser,base,out) {
         await shot("hub");
         assert.equal(await btn(/Memory Quilt/).count(),0);
         await myPlush();
-        await click("Dress up");
+        assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
+        await click("Dress my plush");
         await tab.getByRole("region",{name:"Room outfits"}).getByRole("button",{name:"Berry pajamas"}).click();
         await tab.getByText("Berry pajamas selected.",{exact:true}).waitFor();
         assert.equal((await saved()).wear,"pjs");
         assert.equal((await saved()).spent,80);
         await myPlush();
-        await click("Keepsakes");
-        await archive.getByText("Cloudberry blanket · Ready for bedtime",{exact:true}).waitFor();
-        await archive.getByText("Moonlight blanket · Ready to save",{exact:true}).click();
-        await click("Moon");
-        await btn("Use at bedtime").waitFor();
-        assert.equal((await saved()).blanket,99);
-        const taken=await saved();
-        assert.equal(taken.spent,80);
-        assert.equal(taken.patches[0],0);
-        assert.equal(taken.patches[99],1);
-        await click("Use at bedtime");
-        await btn("Put blanket away").waitFor();
+        await room.getByRole("button",{name:"Collection",exact:true}).click();
+        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await noLegacy();
+        await myPlush();
+        await click("Dress my plush");
+        const blanket=tab.getByRole("combobox",{name:"Bedtime blanket"});
+        assert.equal(await blanket.inputValue(),"99");
+        await blanket.selectOption("0");
+        await tab.getByText("Your plush will use this blanket when tucked in.",{exact:true}).waitFor();
         assert.equal((await saved()).blanket,0);
+        assert.equal((await saved()).spent,80);
         await shot("keepsake");
         await myPlush();
+        await click("Spend time together");
         await click("Tuck in");
         await tab.locator('.tr-scene [role="img"][aria-label^="Moonlight"]').waitFor();
         await rewards();
-        await click("Browse stitch shop");
+        await rewardOnly();
+        await click("Shop with Stitches");
         await click("Review · 25 stitches");
         assert.equal((await saved()).spent,80);
         await shot("review");
@@ -184,8 +224,12 @@ export async function rewardTour(browser,base,out) {
         await click("Review · 25 stitches");
         await click("Spend 25 stitches");
         const fern=tab.getByRole("region",{name:"Fern",exact:true});
-        await fern.getByRole("button",{name:"Place in room"}).click();
-        await tab.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf");
+        await fern.getByRole("button",{name:"Use in My Plush"}).click();
+        await tab.getByRole("heading",{name:"Decorate my room",exact:true}).waitFor();
+        assert.equal(await tab.getByRole("combobox",{name:"Owned decoration"}).inputValue(),"plant");
+        await tab.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf");
+        assert.equal((await saved()).layout.A["Left shelf"],undefined);
+        await click("Save layout");
         await tab.getByTitle("Fern").waitFor();
         await tab.reload();
         await hub();
@@ -198,11 +242,13 @@ export async function rewardTour(browser,base,out) {
         assert.deepEqual(result.patches,{0:0,99:1});
         assert.equal(result.blanket,0);
         assert.equal(result.wear,"pjs");
+        assert.equal(result.storyVoice,prior.storyVoice);
+        assert.equal(result.favorite,prior.favorite);
         await myPlush();
-        await click("Keepsakes");
-        await archive.getByText("Moonlight blanket · Ready for bedtime",{exact:true}).click();
-        await btn("Put blanket away").waitFor();
-        assert.equal(await btn("Moon").count(),0);
+        await click("Dress my plush");
+        assert.equal(await tab.getByRole("combobox",{name:"Bedtime blanket"}).inputValue(),"0");
+        await myPlush();
+        await room.getByRole("button",{name:"Collection",exact:true}).click();
         await click(/^Badges/);
         await tab.getByRole("tab",{name:"Badges",selected:true}).waitFor();
         await shot("collection");

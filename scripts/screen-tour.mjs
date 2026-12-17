@@ -260,20 +260,17 @@ async function firstDay(browser, base) {
     await tab.goto(base + "?view=guardian");
     await tab.getByRole("button", {name: "Invite someone"}).click();
     const sharing = tab.getByRole("region", {name: "Guardian sharing"});
-    const preview = sharing.getByRole("status");
-    assert.match(await preview.innerText(), /They can see: Progress\s+They can do: View only/);
-    await sharing.getByRole("button", {name: "Notes & rewards"}).click();
-    assert.match(await preview.innerText(), /None of your activity\s+They can do: Send notes, Add rewards/);
-    assert.equal(invitations.length, 0, "Previewing permissions must not send an invite");
     await sharing.getByLabel("Guardian email address").fill("friend@example.invalid");
-    await sharing.getByRole("button", {name: "Send invite"}).click();
+    await sharing.getByRole("button", {name: "Review invitation"}).click();
+    await sharing.getByText("friend@example.invalid", {exact:true}).waitFor();
+    assert.equal(invitations.length, 0, "Review must not create an invitation");
+    await sharing.getByRole("button", {name: "Send invitation"}).click();
     await tab.getByText(/Invitation sent\./).waitFor();
     assert.equal(invitations.length, 1);
-    assert.equal(invitations[0].can_view_progress, false);
-    assert.equal(invitations[0].can_send_notes, true);
-    assert.equal(invitations[0].can_add_rewards, true);
-    assert.equal(await sharing.getByRole("button", {name: "Progress only", pressed: true}).count(), 1,
-      "A second invitation starts with the least sharing, not the last person's access");
+    assert.equal(invitations[0].caregiver_email,"friend@example.invalid");
+    for (const field of ["can_view_progress","can_view_tasks","can_view_schedule","can_view_mood","can_send_notes","can_add_rewards","can_suggest_tasks","can_use_together"]) {
+      assert.equal(invitations[0][field], false, "An invitation grants no extra visibility or actions");
+    }
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
@@ -332,16 +329,25 @@ async function main() {
         await tab.waitForTimeout(2500);
         await verifyTabBar(tab,4);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
+        if (page.name === "care") {
+          await tab.getByRole("button",{name:"Sleep",exact:true}).click();
+          await tab.getByRole("button",{name:/Gentle Rain/}).waitFor({timeout:5000});
+          assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
+        }
         if (page.name === "room") {
           const room = tab.getByRole("region", {name:"My Plush and Rewards"});
           const doors = room.getByRole("navigation",{name:"My Plush and Rewards"});
           await room.waitFor({timeout:10000});
+          assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Browse stitch shop", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Shop with Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Review · 25 stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
-          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Place in room"}).click({timeout:5000});
-          await room.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf", {timeout:5000});
+          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Use in My Plush"}).click({timeout:5000});
+          await room.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf", {timeout:5000});
+          await room.getByRole("button",{name:"Save layout",exact:true}).click();
+          await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});
+          await room.getByRole("button",{name:"Spend time together",exact:true}).click();
           await room.getByText("Personalize my plush",{exact:true}).click({timeout:5000});
           await room.getByRole("combobox",{name:"Personality"}).selectOption("Playful",{timeout:5000});
           await room.getByRole("button", {name:"Comfort me",exact:true}).click({timeout:5000});

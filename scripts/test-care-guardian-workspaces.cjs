@@ -58,7 +58,7 @@ const {GuardianPanel}=load('src/components/guardian-panel.jsx',[
   [/import \{ CozySharing, SharedCozyCard \}[^;]+;/,'const CozySharing=()=>React.createElement("p",null,"Shared card"),SharedCozyCard=CozySharing;'],
   [/import \{ CozyRewardWishlist \}[^;]+;/,'const CozyRewardWishlist=()=>null;'],
   [/import \{ ToolPanel \}[^;]+;/,'const ToolPanel=({children})=>React.createElement("div",null,children);'],
-  [/import \{ GuardianSpaceHeader \}[^;]+;/,headerSource],
+  [/import \{ (?:GuardianLetter, )?GuardianSpaceHeader \}[^;]+;/,headerSource],
   [/const LazyGuardianAgreements[^;]+;/,'const LazyGuardianAgreements=()=>React.createElement("p",null,"Relationship workspace");'],
   [/import \{ openPlushGuardian, useGuardianState \}[^;]+;/,'const openPlushGuardian=()=>{},useGuardianState=()=>({prefs:{automaticReminders:true}});'],
 ],scope);
@@ -75,7 +75,7 @@ assert.equal(people.length,1,'Home lists each Guardian');
 assert(JSON.stringify(people[0].children.map(c=>c.children)).includes('Connected'),'Each Guardian shows whether they are connected');
 act(()=>button(guardian,'＋ Add a Guardian').props.onClick());
 assert(guardian.root.findAllByProps({'aria-label':'Guardian email address'}).length===1,'Add a Guardian opens the invite form');
-assert(button(guardian,'Send invite').props.disabled,'An empty invite cannot be sent');
+assert(button(guardian,'Review invitation').props.disabled,'An empty invite cannot be sent');
 assert(!text(guardian).includes('Change what they can see'),'Inviting is separate from changing access');
 act(()=>button(guardian,'People').props.onClick());
 assert.equal(guardian.root.findAllByProps({className:'pl-guardian-person-row'}).length,1,'People tab returns to the list');
