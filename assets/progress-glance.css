@@ -94,3 +94,42 @@
 @media (prefers-reduced-motion:reduce){
   #main-content#main-content :is(.pl-glance-ring-fill,.pl-glance-bar i){transition:none}
 }
+
+/* Toybox Progress: words and symbols matter independently of color. */
+#main-content .pl-toy-week {
+  --tw-tint:#edf4ee;--tw-line:#a7bfad;--tw-ink:#1d513e;
+  min-width:0;max-width:100%;display:grid;gap:12px;margin:0 0 14px;padding:clamp(12px,4vw,20px);
+  border:1px solid var(--pl-theme-line);border-radius:20px;
+  background:var(--pl-theme-surface);color:var(--pl-theme-ink);
+}
+#main-content[data-pl-dark=true] .pl-toy-week{
+  --tw-tint:var(--pl-theme-surface-2);--tw-line:var(--pl-theme-line);--tw-ink:var(--pl-theme-ink);
+}
+.pl-toy-week :is(h2,p,ul,ol){margin:0}
+.pl-toy-week h2{font:750 clamp(20px,5vw,30px)/1.1 Georgia,serif;letter-spacing:-.02em}
+.pl-toy-week header{display:flex;justify-content:space-between;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.pl-toy-week-range,.pl-toy-week-empty,.pl-toy-week-legend,.pl-toy-week details p{color:var(--pl-theme-muted);font-size:13px;font-weight:650}
+.pl-toy-week-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pl-toy-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;list-style:none;gap:clamp(3px,1vw,8px)}
+.pl-toy-week-days time{display:grid;gap:3px;justify-items:center;min-width:0;padding:7px 1px;border:1px solid var(--pl-theme-line);border-radius:9px}
+.pl-toy-week-days small{font-size:clamp(9px,2.65vw,13px);font-weight:800}
+.pl-toy-week-days b{font-size:16px;line-height:1}
+.pl-toy-week-days [data-kind=done] time{background:var(--tw-tint);color:var(--tw-ink);border-color:var(--tw-line)}
+.pl-toy-week-days [data-kind=rest] time{background:var(--pl-theme-surface-2);border-style:dashed}
+.pl-toy-week-days [aria-current=date] time{outline:2px solid var(--tw-ink);outline-offset:-2px}
+.pl-toy-week-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px}
+.pl-toy-week-metrics>div,.pl-toy-week-goal{display:grid;gap:3px;padding:10px 12px;border:1px dashed var(--tw-line);border-radius:12px;background:var(--tw-tint);color:var(--tw-ink)}
+.pl-toy-week-metrics strong{font-size:21px;font-weight:900;line-height:1.12}
+.pl-toy-week-metrics span,.pl-toy-week-goal p{font-size:13px;font-weight:650}
+.pl-toy-week-goal>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.pl-toy-week-goal>div strong:last-child{font-size:18px;white-space:nowrap}
+#main-content .pl-toy-week summary{min-height:44px;padding:4px;align-content:center;cursor:pointer;font-weight:800;border-block-start:1px solid var(--pl-theme-line)}
+.pl-toy-week :is(summary,select):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.pl-toy-week details[open]{display:grid;gap:7px}
+.pl-toy-week-history ul{padding:0;list-style:none}
+.pl-toy-week-history li{display:flex;flex-wrap:wrap;gap:1px 8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--pl-theme-line)}
+.pl-toy-week-history time{font-weight:800}
+.pl-toy-week-picker label{display:grid;gap:3px;font-weight:800}
+.pl-toy-week-picker select{min-height:44px;width:100%;color:inherit;background:var(--pl-theme-surface);font:inherit;border:1px solid var(--pl-theme-line);border-radius:9px;padding:6px}
+.pl-toy-week-legend{display:flex;flex-wrap:wrap;gap:3px 12px}
+.pl-toy-week-goal summary{overflow-wrap:anywhere}

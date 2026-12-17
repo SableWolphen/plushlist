@@ -1,35 +1,51 @@
 import assert from "node:assert/strict";
-import React from "react";
-import { buildSync } from "esbuild";
+import { progressWeek, configuredWeekGoals } from "../src/progress-week-model.mjs";
 
-// Progress opens with "You showed up N of M days" and one bar per day this week.
-globalThis.React = React;
-globalThis.window = globalThis.window || {};
-const build = buildSync({ entryPoints: ["src/components/progress-panel.jsx"], bundle: true, write: false, format: "esm", platform: "browser", loader: { ".jsx": "jsx", ".js": "jsx" }, logLevel: "silent" });
-const { weekSummary } = await import("data:text/javascript;base64," + Buffer.from(build.outputFiles[0].text).toString("base64"));
-
-const week = weekSummary([
-  { date: "2026-10-26", done: 2, possible: 3 },
-  { date: "2026-10-27", done: 0, possible: 3, rest: true },
-  { date: "2026-10-28", done: 3, possible: 3 },
-  { date: "2026-10-29", done: 0, possible: 3 },
-]);
-assert.equal(week.taskCount, 5, "The weekly task count is distinct from days visited");
-assert.equal(week.headline, "You showed up 2 of 4 days");
-assert.equal(week.note, "Rest counts too. You took 1 rest day.");
-assert.equal(week.bars.length, 7, "Always seven bars, with the rest of the week shown ahead");
-assert.deepEqual(week.bars.map((bar) => bar.kind), ["done", "rest", "done", "empty", "ahead", "ahead", "ahead"]);
-assert.deepEqual(week.bars.map((bar) => bar.letter), ["M", "T", "W", "T", "F", "S", "S"]);
-assert.ok(week.bars[2].height > week.bars[0].height, "A fuller day has a taller bar");
-const emptyWeek = weekSummary([{ date: "2026-10-26", done: 0, possible: 2 }]);
-assert.equal(emptyWeek.headline, "Your week starts whenever you’re ready", "No guilt on an empty week");
-assert.equal(emptyWeek.empty, true, "An empty week hides its row of empty bars");
-assert.equal(weekSummary([]).bars.length, 0);
-const joined = weekSummary([
-  { date: "2026-10-26", done: 2, possible: 2 }, { date: "2026-10-27", done: 0, possible: 2 },
-  { date: "2026-10-28", done: 1, possible: 2 },
-], "2026-10-28");
-assert.equal(joined.taskCount,1,"Days before joining never count");
-assert.equal(joined.headline, "You showed up 1 of 1 day", "Days before someone joined are not counted against them");
-assert.deepEqual(joined.bars.slice(0, 3).map((bar) => bar.kind), ["before", "before", "done"]);
-console.log("Progress week summary passed: headline, rest days, seven bars and an empty week.");
+const history = [
+  {progress_date:"2026-10-19",completed_keys:["old"]},
+  {progress_date:"2026-10-26",completed_keys:["walk","walk","teeth"]},
+  {progress_date:"2026-10-26",completed_keys:["walk","water"]},
+  {progress_date:"2026-10-27",completed_keys:["walk"]},
+  {progress_date:"2026-10-28",completed_keys:["walk"]},
+  {progress_date:"2026-10-30",completed_keys:["stale-tick"]},
+  {progress_date:"2026-10-31",completed_keys:["future"]},
+  {progress_date:"2026-10-99",completed_keys:["bad-date"]}
+];
+const today="2026-10-30", restDates=["2026-10-27"];
+const metadata={today,history,restDates,todayKeys:[]};
+const week=progressWeek(metadata);
+assert.equal(week.from,"2026-10-26");
+assert.equal(week.to,"2026-11-01");
+assert.deepEqual(week.days.map(d=>d.kind),["done","rest","done","empty","empty","ahead","ahead"]);
+assert.equal(week.days[0].done,3,"Only unique actual day/task pairs count");
+assert.equal(week.days[1].done,1,"A real completed step remains visible on a rest day");
+assert.equal(week.days[4].done,0,"A current undo supersedes stale history");
+assert.equal(week.doneSteps,5);
+assert.equal(week.doneDays,3);
+assert.equal(week.restDays,1);
+assert.deepEqual(week.weeks,["2026-10-26","2026-10-19"]);
+const goal={weeklyTarget:3,weeklyMode:"calendar",weeklySince:"2026-10-26"};
+const studio={tasks:[{task:"Walk",task_key:"walk"}],state:{goals:{walk:goal},logs:{
+  "2026-10-26":{walk:{amount:100,unit:"min",minimum:true}},
+  "2026-10-27":{walk:{amount:10,unit:"min",minimum:true}},
+  "2026-10-29":{walk:{amount:3.5,unit:"min",minimum:false}},
+  "2026-10-30":{walk:{amount:5,unit:"min",minimum:false,lighter:true}},
+  "2026-10-31":{walk:{amount:10,unit:"min",minimum:true}}
+}}};
+const [row]=configuredWeekGoals(studio,week);
+assert.deepEqual([row.done,row.target,row.partial,row.lighter,row.rest],[2,3,1,1,1]);
+assert.deepEqual(row.days.map(d=>d.status),["done","rest","done","partial","lighter"]);
+assert.equal(row.days[3].amount,3.5,"A real fractional amount is displayed, not credited as half a day");
+const old=progressWeek({...metadata,anchor:"2026-10-22"});
+assert.equal(old.current,false);
+assert.equal(old.doneSteps,1);
+assert.equal(configuredWeekGoals(studio,old).length,0,"No current threshold backfilled into older weeks");
+assert.equal(configuredWeekGoals({...studio,state:{...studio.state,goals:{walk:{weeklyTarget:3}}}},week).length,0,"Legacy rolling targets stay separate");
+const joined=progressWeek({...metadata,joinedAt:"2026-10-28"});
+assert.deepEqual(joined.days.map(d=>d.kind),["before","before","done","empty","empty","ahead","ahead"]);
+assert.equal(joined.doneSteps,1);
+assert.equal(joined.restDays,0);
+assert.equal(progressWeek({today,history:[],weekDays:[{date:today,done:2}]}).doneSteps,2);
+assert.equal(progressWeek({today}).doneDays,0);
+assert.equal(progressWeek({today:"2026-02-30"}),null);
+console.log("Weekly Progress counts deduplicated saved activity, respects rest and today’s Undo, and does not reconstruct past targets.");

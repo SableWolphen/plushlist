@@ -99,3 +99,57 @@
   background:#356854!important;color:#fffdf7!important;
 }
 #main-content [data-toybox-garden] .pl3-row-next-label {color:#356854}
+
+/* Toybox Core: calm, accessible habit forms and an intentional one-step routine. */
+#main-content :is(.pl-next-routine,.pl-next-amount) {
+  min-width:0; max-width:100%; color:var(--pl-theme-ink); overflow-wrap:anywhere;
+}
+#main-content .pl-next-routine {
+  margin-block:8px 12px; padding:12px; border:1px dashed var(--pl-theme-line);
+  border-radius:14px; background:var(--pl-theme-surface); display:grid; gap:5px;
+}
+#main-content .pl-next-routine :is(h3,p), #main-content .pl-next-amount p {margin:4px 0;line-height:1.4}
+#main-content :is(.pl-next-routine,.pl-next-amount) :is(button,select,input,summary) {
+  min-height:44px; max-width:100%; height:auto; white-space:normal; line-height:1.25;
+}
+#main-content :is(.pl-next-routine,.pl-next-amount) button {
+  color:var(--pl-theme-ink)!important; background:var(--pl-theme-surface)!important; border:1px solid var(--pl-theme-line)!important;
+  border-radius:10px!important; padding:5px 9px; font-weight:700; cursor:pointer;
+}
+#main-content :is(.pl-next-routine,.pl-next-amount) .pl-next-primary {
+  color:var(--pl-theme-on-accent,#fff)!important; background:var(--pl-theme-accent)!important;
+}
+#main-content :is(.pl-next-routine,.pl-next-amount) button:disabled {opacity:.58;cursor:not-allowed}
+#main-content :is(.pl-next-routine,.pl-next-amount) :is(h3,button,select,input,summary):focus-visible {
+  outline:2px solid currentColor; outline-offset:2px;
+}
+#main-content .pl-next-routine summary, #main-content .pl-next-amount summary {
+  align-content:center; font-weight:800; font-size:13px; cursor:pointer;
+}
+#main-content .pl-next-routine label, #main-content .pl-next-amount label {display:grid;gap:4px}
+#main-content :is(.pl-next-routine,.pl-next-amount) :is(input,select) {
+  width:100%;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);border-radius:9px;padding:4px 8px;
+}
+#main-content .pl-next-routine :is(form,li) {display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+#main-content .pl-next-routine form label {flex:1 1 160px}
+#main-content .pl-next-routine ol {list-style:decimal;margin:4px 0;padding-inline-start:20px}
+#main-content .pl-next-routine li {display:list-item;padding-block:3px}
+#main-content .pl-next-routine li > div {display:flex;flex-wrap:wrap;gap:5px}
+#main-content .pl-next-routine li small {display:inline-block;margin-inline-start:6px}
+#main-content .pl-next-actions {display:flex;flex-wrap:wrap;gap:5px}
+#main-content .pl-next-amount {grid-column:1/-1;width:100%;font-size:13px}
+#main-content .pl-next-amount[open] {border-top:1px dashed var(--pl-theme-line);padding-block:4px}
+#main-content .pl-next-amount :is(input,button,summary), #main-content .pl-next-routine :is(select,button,summary) {touch-action:manipulation}
+@media (prefers-reduced-motion:reduce) {
+  #main-content :is(.pl-next-routine,.pl-next-amount) * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* Move identical inline menu boxes out of the critical Plan/Today JS. */
+.pl-task-page .pl-plan-relative{position:relative;flex:0 0 auto}
+.pl-task-page .pl-plan-relative > summary{list-style:none;cursor:pointer;display:grid;place-items:center}
+.pl-task-page .pl-plan-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:132px;padding:6px;border-radius:11px;background:var(--pl-theme-surface,#FFF);border:1px solid var(--pl-theme-line,#E9DDF6);box-shadow:0 10px 26px rgba(74,45,94,.16)}
+.pl-task-page .pl-plan-menu-wide{display:grid;gap:4px;min-width:176px;border-radius:12px}
+.pl-task-page .pl-plan-menu-delete{width:100%;min-height:38px;border:0;border-radius:8px;background:transparent;text-align:left;color:var(--pl-theme-muted,#C45D74);font-weight:850;cursor:pointer}
+.pl-task-page .pl-plan-box{margin-bottom:14px;padding:16px;border-radius:16px;background:var(--pl-theme-surface);border:1px solid var(--pl-theme-line,#E9DDF6)}
+.pl-task-page .pl-plan-box-time{border-radius:18px;box-shadow:0 8px 22px rgba(103,65,122,.06),inset 0 1px 0 rgba(255,255,255,.9)}
+.pl-task-page .pl-plan-box-saved{margin-bottom:18px;background:rgba(255,255,255,.82)}
