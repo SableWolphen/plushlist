@@ -15,8 +15,9 @@ class FakeDate extends Date {
 }
 const ALICE = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
-function loadBridge({ pending = [], signedInAs = ALICE } = {}) {
-  const cancelled = [];
+function loadBridge({ pending = [], signedInAs = ALICE, gate = () => {} } = {}) {
+  const cancelled = [], scheduled = [];
+  let clearedDelivered = 0;
   const listeners = {};
   const store = new Map();
   if (signedInAs) store.set("sb-pvitdhixycegmcovapyh-auth-token", JSON.stringify({ access_token: "token", user: { id: signedInAs } }));
@@ -32,8 +33,9 @@ function loadBridge({ pending = [], signedInAs = ALICE } = {}) {
       createChannel: noop, registerActionTypes: noop,
       addListener: (name, callback) => { listeners[name] = callback; },
       cancel: async ({ notifications }) => { cancelled.push(...notifications.map((item) => item.id)); },
-      getPending: async () => ({ notifications: pending }),
-      schedule: async () => {},
+      getPending: async () => { await gate(); return { notifications: pending }; },
+      schedule: async ({notifications}) => { scheduled.push(...notifications); },
+      removeAllDeliveredNotifications: async () => {clearedDelivered++;},
     } } },
     PlushLifeCare: {
       DAY_IDS: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"],
@@ -44,10 +46,10 @@ function loadBridge({ pending = [], signedInAs = ALICE } = {}) {
   const document = { addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [], getElementById: () => null };
   const context = vm.createContext({ window, document, localStorage, console: { error() {}, warn() {}, log() {} }, Date: FakeDate, Promise, setTimeout, clearTimeout, CustomEvent: class {}, KeyboardEvent: class {}, Event: class {} });
   vm.runInContext(bundle.outputFiles[0].text, context);
-  return { native: window.PlushLifeNativeNotifications, cancelled, listeners, store };
+  return { native: window.PlushLifeNativeNotifications, cancelled, listeners, store, scheduled, get clearedDelivered(){return clearedDelivered;} };
 }
 
-const snooze = (id, taskKey) => ({ id, extra: { plushlifeKind: "task-snooze", taskKey } });
+const snooze = (id, taskKey) => ({ id, extra: { plushlifeKind: "task-snooze", taskKey, owner: ALICE } });
 const pending = [
   snooze(1, "walk"), // still open today
   snooze(2, "water"), // done today
@@ -60,13 +62,13 @@ const pending = [
 // 2a: re-syncing cancels snoozes for tasks that are done today or deleted.
 {
   const { native, cancelled } = loadBridge({ pending });
-  await native.syncDailyReminders({ enabled: true, times: ["12:30"], restDates: [], taskReminders: [], openTaskKeys: ["walk", "bins"] });
+  await native.syncDailyReminders({ owner: ALICE, enabled: true, times: ["12:30"], restDates: [], taskReminders: [], openTaskKeys: ["walk", "bins"] });
   assert.deepEqual(cancelled.sort(), [2, 3, 5], "done and deleted tasks lose their snoozes; open tasks and care-path nudges keep theirs");
 }
 // Without the list of open tasks (an older caller), snoozes are left alone.
 {
   const { native, cancelled } = loadBridge({ pending });
-  await native.syncDailyReminders({ enabled: true, times: ["12:30"], restDates: [], taskReminders: [] });
+  await native.syncDailyReminders({ owner: ALICE, enabled: true, times: ["12:30"], restDates: [], taskReminders: [] });
   assert.deepEqual(cancelled, [5]);
 }
 // Switching reminders off or signing out cancels every snooze, like every task reminder.
@@ -86,7 +88,7 @@ const pending = [
 {
   const { listeners, store } = loadBridge({ pending: [] });
   store.set("plushlife:notification-events:v1", JSON.stringify([{ id: "old", action: "opened" }]));
-  listeners.localNotificationActionPerformed({ actionId: "tap", notification: { id: 9, extra: { plushlifeKind: "task-reminder", taskKey: "walk" } } });
+  listeners.localNotificationActionPerformed({ actionId: "tap", notification: { id: 9, extra: { plushlifeKind: "task-reminder", taskKey: "walk", owner: ALICE } } });
   assert.equal(store.has("plushlife:notification-events:v1"), false, "the shared log is moved to the signed-in account");
   const events = JSON.parse(store.get(`plushlife:notification-events:v1:${ALICE}`));
   assert.deepEqual(events.map((event) => event.id.split(":")[0]), ["old", "9"]);
@@ -95,6 +97,38 @@ const pending = [
   const { listeners, store } = loadBridge({ pending: [], signedInAs: null });
   listeners.localNotificationActionPerformed({ actionId: "tap", notification: { id: 9, extra: {} } });
   assert.deepEqual([...store.keys()].filter((key) => key.includes("notification-events")), [], "nothing is logged while signed out");
+}
+
+// Only the signed-in app can set a named task snooze. The tray cannot carry a
+// stale Done or a stale label into a second account.
+{
+  const { native, listeners, scheduled, store } = loadBridge();
+  const recipe = { owner: ALICE, enabled: true, discreet: true, times: ["12:30"], quietStart:"10:00", quietEnd:"11:00" };
+  await native.syncDailyReminders(recipe);
+  const firstCount = scheduled.length;
+  assert.ok(await native.snoozeTask({ owner: ALICE, taskKey: "walk", label: "Sensitive local label", minutes: 30, discreet: false }));
+  const next = scheduled.at(-1);
+  assert.equal(next.extra.plushlifeKind, "task-snooze");
+  assert.doesNotMatch(JSON.stringify(next), /Sensitive local label|actionTypeId/);
+  assert.equal(await native.snoozeTask({ owner: ALICE, taskKey: "walk", label: "Secret", minutes: 90 }), false, "quiet hours");
+  assert.equal(await native.snoozeTask({ owner: "someone-else", taskKey: "walk", label: "Secret", minutes: 30 }), false, "wrong owner");
+  const old = { id: 17, title: "Sensitive local label", extra: { taskKey: "walk", plushlifeKind:"task-reminder", owner: ALICE } };
+  for (const actionId of ["DONE","TINY","SKIP","START","SNOOZE_30"]) listeners.localNotificationActionPerformed({ actionId, notification:old });
+  assert.equal(scheduled.length,firstCount+1,"old notification snooze never clones the old title");
+  assert.equal(store.has("plushlife:pending-notification-action:v1"),false,"old notification Done never queues a check");
+  store.delete("sb-pvitdhixycegmcovapyh-auth-token");
+  listeners.localNotificationActionPerformed({ actionId:"tap", notification:old });
+  assert.ok(!store.has(`plushlife:notification-events:v1:${ALICE}`),"old tray tap is not attributed after sign-out");
+}
+{
+  let release;
+  const blocked = new Promise(resolve => {release=resolve;});
+  const { native, scheduled } = loadBridge({gate: () => blocked});
+  const enabled = native.syncDailyReminders({ owner:ALICE, enabled:true });
+  const disabled = native.syncDailyReminders({ enabled:false });
+  release();
+  await Promise.all([enabled,disabled]);
+  assert.equal(scheduled.length,0,"a late enabled recipe cannot override sign-out");
 }
 
 // 2b + wiring in the app.

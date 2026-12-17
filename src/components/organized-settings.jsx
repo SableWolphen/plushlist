@@ -1,11 +1,11 @@
 const NestedSettings = React.createContext(false);
 import { CozyComfortContext } from "./cozy-space.jsx";
-import { WidgetSettings } from "./widget-settings.jsx";
 import { HomeLayoutEditor } from "./home-layout-editor.jsx";
 import { ToolPanel } from "./shared.jsx";
 import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
 
+const LazyWidgetSettings = React.lazy(() => import("./widget-settings.jsx").then(module => ({ default: module.WidgetSettings })));
 const LazyInviteFriendCard = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.InviteFriendCard })));
 const LazyPrivateExportPanel = React.lazy(() => import("./private-export-panel.jsx"));
 const LazyAppearanceThemePicker = React.lazy(() => import("./appearance-theme-picker.jsx").then((module) => ({ default: module.AppearanceThemePicker })));
@@ -393,7 +393,9 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
     <>
       <DetailHeader title="Phone widget" onBack={() => setSection("home")} />
       <SectionTitle icon="📱" title="Home-screen widget" description="Your phone widget settings live here." />
-      <WidgetSettings rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} pct={pct} weeklyOverallPct={weeklyOverallPct} />
+      <React.Suspense fallback={<p role="status">Loading widget settings…</p>}>
+        <LazyWidgetSettings rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} pct={pct} weeklyOverallPct={weeklyOverallPct} />
+      </React.Suspense>
     </>
   );
 

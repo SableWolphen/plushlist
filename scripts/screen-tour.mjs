@@ -318,6 +318,19 @@ async function main() {
     console.error(error);
     problems.push("Toybox routines and private amounts: " + error.message);
   }
+  try {
+    const {widgetOccurrenceTour}=await import("./widget-occurrence-tour.mjs");
+    await widgetOccurrenceTour(browser,base);
+  } catch (error) {
+    console.error(error);
+    problems.push("Native widget handoff: " + error.message);
+  }
+  try {
+    await import("./recurrence-preview-guard-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Schedule preview safety: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {

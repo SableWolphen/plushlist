@@ -83,24 +83,20 @@ if (fs.existsSync(providerPath)) {
     if (!provider.includes(`${lifecycle}(`)) failures.push(`Widget provider is missing ${lifecycle}.`);
   }
   if (!provider.includes("refreshAll(context)")) failures.push("Widget provider does not refresh all widget instances.");
-  if (!provider.includes("ACTION_TOGGLE_TASK") || !provider.includes("getBroadcast") || !provider.includes("queuePendingAction")) failures.push("Widget task rows no longer support in-place check/uncheck actions.");
+  if (!provider.includes("ACTION_TOGGLE_TASK") || !provider.includes("getBroadcast") || !provider.includes("WidgetActionQueue.enqueue")) failures.push("Widget task rows no longer support in-place check/uncheck actions.");
   if (!provider.includes("anyOpenTask")) failures.push("Widget all-done state is no longer guarded by open-task detection.");
 }
 
 if (fs.existsSync(bridgePath)) {
   const bridge = read(bridgePath);
   for (const marker of [
-    "window.__plushlifeWidgetSyncInstalled",
-    "document.addEventListener('change'",
-    "document.addEventListener('plushlife-widget-action',consumeAction)",
-    "setInterval(sync,30000)",
-    "plugin.updateWidget",
-    "consumeWidgetAction",
     "MainActivity.stripTaskActionExtras",
-    "PENDING_ACTIONS_KEY",
-    "action==='undo'",
-    "dayMode=function()",
-    "getBridge().getWebView().evaluateJavascript",
+    "peekWidgetAction",
+    "acknowledgeWidgetAction",
+    "WidgetActionQueue.LOCK",
+    "WidgetActionQueue.acknowledge",
+    "requestHomeWidget",
+    "updateWidget",
   ]) {
     if (!bridge.includes(marker)) failures.push(`Widget bridge integration marker is missing: ${marker}`);
   }

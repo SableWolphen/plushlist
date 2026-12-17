@@ -27,9 +27,9 @@ if (badFiles.length) {
 
 const app = read("src/app-source.jsx");
 const rowsDeclaration = app.indexOf("const rows = scheduledTasksForView");
-const notificationEffect = app.indexOf('document.addEventListener("plushlife-notification-task-action"');
-if (rowsDeclaration < 0 || notificationEffect < 0 || rowsDeclaration > notificationEffect) {
-  console.error("Render safety failed: task notification effect must stay after rows initialization.");
+const widgetEffect = app.indexOf('const widgetState = React.useRef(null)');
+if (rowsDeclaration < 0 || widgetEffect < 0 || rowsDeclaration > widgetEffect) {
+  console.error("Render safety failed: widget action handlers must stay after rows initialization.");
   process.exit(1);
 }
 

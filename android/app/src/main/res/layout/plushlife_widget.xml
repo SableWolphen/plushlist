@@ -194,7 +194,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
         android:gravity="center"
-        android:text="Tap ○ to check it off · tiny steps count ✨"
+        android:text="Tap a circle, then open PlushLife to save"
         android:textColor="#8A708F"
         android:textSize="11sp"
         android:textStyle="bold" />

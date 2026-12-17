@@ -15,6 +15,19 @@ assert.deepEqual(care.parseNaturalSchedule("weekdays at 8pm", reference), {
 assert.equal(care.parseNaturalSchedule("Tuesday and Friday at 7:30 am", reference).summary, "Tue, Fri at 07:30");
 assert.equal(care.parseNaturalSchedule("tomorrow at 9pm", reference).one_time_date, "2026-08-02");
 assert.equal(care.parseNaturalSchedule("whenever I feel like it", reference).recognized, false);
+for (const text of ["every 5 days at 08:00","every five days at 8am","every 0 days at 8am","every -3 days at 8am","every 2.5 days at 8am","every 2 weeks on Tuesday at 8am","every other Tuesday at 7am","alternating Tuesdays at 7am","the 31st of each month at 8am","monthly at 08:00","2 times per week at 8am","every year on January 31 at 8am","on the 31st at 8am","weekly at 8am","every week at 8am","once a week on Tuesday and Friday at 8am"]) {
+  const parsed = care.parseNaturalSchedule(text, reference);
+  assert.equal(parsed.recognized, false, text);
+  assert.equal(parsed.schedule_type, undefined, `unsupported phrase cannot change the draft: ${text}`);
+  assert.equal(parsed.reminder_time, undefined, `partial time match cannot alter the reminder: ${text}`);
+  assert.match(parsed.summary, /schedule didn’t change/i);
+}
+assert.equal(care.parseNaturalSchedule("every Tuesday at 8am", reference).summary, "Tue at 08:00");
+assert.equal(care.parseNaturalSchedule("every day at 8am", reference).summary, "Every day at 08:00");
+assert.equal(care.parseNaturalSchedule("once a day at 8am", reference).summary, "Every day at 08:00");
+assert.equal(care.parseNaturalSchedule("once a week on Tuesday at 8am", reference).summary, "Tue at 08:00");
+
+
 assert.equal(care.taskTargetsDate({ day_id: "daily", archived_at: "2026-08-01" }, "2026-08-03", () => "mon"), false);
 assert.equal(care.taskTargetsDate({ day_id: "daily", schedule_days: ["tue", "fri"] }, "2026-08-04", () => "tue"), true);
 assert.equal(care.isSnoozed({ snoozed_until: "2026-08-01T13:00:00" }, reference), true);

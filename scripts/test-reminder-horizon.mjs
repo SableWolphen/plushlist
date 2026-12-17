@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { build } from "esbuild";
 
 const bundle = await build({ entryPoints: [new URL("../src/native-bridge.js", import.meta.url).pathname], bundle: true, write: false, format: "iife", platform: "browser", logLevel: "silent" });
+const OWNER = "fixture-owner-one";
 const FIXED = new Date(2026, 11, 12, 8, 0).getTime();
 class FakeDate extends Date {
   constructor(...args) { if (args.length) super(...args); else super(FIXED); }
@@ -13,7 +14,7 @@ class FakeDate extends Date {
 }
 function loadBridge() {
   const scheduled = [];
-  const memory = new Map();
+  const memory = new Map([["sb-pvitdhixycegmcovapyh-auth-token",JSON.stringify({access_token:"fixture",user:{id:OWNER}})]]);
   const localStorage = { getItem: (key) => (memory.has(key) ? memory.get(key) : null), setItem: (key, value) => memory.set(key, String(value)), removeItem: (key) => memory.delete(key) };
   const noop = () => Promise.resolve();
   const window = {
@@ -34,7 +35,7 @@ function loadBridge() {
   vm.runInContext(bundle.outputFiles[0].text, context);
   return { native: window.PlushLifeNativeNotifications, scheduled };
 }
-const base = { enabled: true, times: ["12:00"], quietStart: "22:00", quietEnd: "07:00", restDates: [] };
+const base = { owner: OWNER, enabled: true, times: ["12:00"], quietStart: "22:00", quietEnd: "07:00", restDates: [] };
 
 // A daily task reminder at 09:00 is scheduled for 21 days, the last one 20 days out.
 let bridge = loadBridge();

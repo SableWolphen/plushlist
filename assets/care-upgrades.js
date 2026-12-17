@@ -46,6 +46,14 @@
     const text = source.toLowerCase().replace(/[,.]/g, " ").replace(/\s+/g, " ").trim();
     const now = referenceDate instanceof Date ? new Date(referenceDate) : new Date();
     if (!text) return { recognized: false, summary: "Type a schedule such as “weekdays at 8 AM”." };
+    // A valid clock time does not make an unsupported repeat rule valid.
+    // Refuse it before extracting a day/time, so the editor keeps its old fields.
+    const unsupportedCadence = /\b(?:months?|monthly|years?|yearly|annual(?:ly)?|quarters?|quarterly|fortnight(?:ly)?|biweekly)\b|\b(?:alternat(?:e|ing)|every other)\b|\b(?:every|each)\s+(?:[+-]?\d+(?:st|nd|rd|th)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b|\b(?:twice|thrice|\d+\s+times?)\s+(?:a|per|each)\s+(?:day|week)\b|\b(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th)\b/i;
+    const unsupported = { recognized: false, summary: "This repeat isn’t supported here yet. Your schedule didn’t change." };
+    if (unsupportedCadence.test(text)) return unsupported;
+    const dailyWords = /\bevery day\b|\bdaily\b|\beach day\b|\bonce (?:a|per|each) day\b/;
+    const singleWeekly = /\bonce (?:a|per|each) week\b/.test(text);
+    const weeklyWords = /\b(?:every|each) week\b|\bweekly\b/.test(text);
     const timeMatch = text.match(/(?:\bat\s*)?\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/) || text.match(/(?:\bat\s*)\b([01]?\d|2[0-3]):([0-5]\d)\b/);
     const time = timeMatch ? normalizeTime(timeMatch[1], timeMatch[2], timeMatch[3]) : null;
     let scheduleDays = [];
@@ -61,11 +69,13 @@
       scheduleDays = ["mon", "tue", "wed", "thu", "fri"];
     } else if (/\bweekends?\b/.test(text)) {
       scheduleDays = ["sat", "sun"];
-    } else if (!/\bevery day\b|\bdaily\b|\beach day\b/.test(text)) {
+    } else if (!dailyWords.test(text)) {
       scheduleDays = Object.entries(DAY_ALIASES).filter(([label]) => new RegExp(`\\b${label}\\b`).test(text)).map(([, value]) => value).filter((value, index, values) => values.indexOf(value) === index);
       if (scheduleDays.length === 1) dayId = scheduleDays[0];
     }
-    const recognized = scheduleType === "once" || scheduleDays.length > 0 || /\bevery day\b|\bdaily\b|\beach day\b/.test(text) || !!time;
+    if ((singleWeekly || weeklyWords) && (scheduleType !== "weekly" || scheduleDays.length === 0 ||
+      (singleWeekly && scheduleDays.length !== 1))) return unsupported;
+    const recognized = scheduleType === "once" || scheduleDays.length > 0 || dailyWords.test(text) || !!time;
     if (!recognized) return { recognized: false, summary: "I couldn't confidently read that schedule. You can still use the regular controls." };
     const daySummary = scheduleType === "once"
       ? new Date(`${oneTimeDate}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })

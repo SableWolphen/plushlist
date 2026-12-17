@@ -7,7 +7,7 @@ const {buildSync}=require('esbuild');
 function load(file,replace=[]){let contents=fs.readFileSync(file,'utf8');for(const [a,b]of replace)contents=contents.replace(a,b);const code=buildSync({stdin:{contents,resolveDir:process.cwd()+'/src/components',loader:'jsx'},bundle:true,format:'cjs',write:false,platform:'node'}).outputFiles[0].text;const context={module:{exports:{}},React,console,window:new EventTarget()};vm.runInNewContext(code,context);return context.module.exports;}
 const {SettingsPanel}=load('src/components/organized-settings.jsx',[
  [/import \{ CozyComfortContext \}[^;]+;/,'const CozyComfortContext=React.createContext(null);'],
- [/import \{ WidgetSettings \}[^;]+;/,'const WidgetSettings=()=>React.createElement("p",null,"Widget controls");'],
+ [/const LazyWidgetSettings[^;]+;/,'const LazyWidgetSettings=()=>React.createElement("p",null,"Widget controls");'],
  [/import \{ HomeLayoutEditor \}[^;]+;/,'const HomeLayoutEditor=()=>null;'],
  [/import \{ ToolPanel \}[^;]+;/,'const ToolPanel=({children})=>React.createElement("div",null,children);'],
  [/import \{ PlushGoldPreview \}[^;]+;/,'const PlushGoldPreview=()=>null;'],

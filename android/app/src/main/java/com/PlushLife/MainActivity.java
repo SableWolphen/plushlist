@@ -145,6 +145,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        dispatchWidgetAction();
         if (!updateCheckScheduled) {
             updateCheckScheduled = true;
             updateHandler.postDelayed(() -> {
@@ -195,7 +196,7 @@ public class MainActivity extends BridgeActivity {
     private boolean hasQueuedWidgetActions() {
         try {
             String queue = getSharedPreferences(PlushLifeWidgetProvider.PREFS, MODE_PRIVATE)
-                .getString(PlushLifeWidgetProvider.PENDING_ACTIONS_KEY, "[]");
+                .getString(WidgetActionQueue.QUEUE, "[]");
             return new org.json.JSONArray(queue == null ? "[]" : queue).length() > 0;
         } catch (Throwable ignored) {
             return false;
@@ -208,10 +209,10 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
 
-        // singleTask means tapping the launcher while PlushLife is already
-        // alive arrives here too. Only notify the web app for an actual
-        // widget task action; ordinary launcher/home-screen taps should just
-        // bring the existing activity forward without re-running app logic.
+        dispatchWidgetAction();
+    }
+
+    private void dispatchWidgetAction() {
         if (hasQueuedWidgetActions() && bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript("document.dispatchEvent(new CustomEvent('plushlife-widget-action'))", null));
         }

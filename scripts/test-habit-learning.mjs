@@ -43,16 +43,16 @@ assert.ok(withReminders.suggestions.some((item) => item.type === "adjust_reminde
 const bridge = fs.readFileSync(new URL("../src/native-bridge.js", import.meta.url), "utf8");
 assert.match(bridge, /plushlifeKind === "daily-reminder" \|\| item\.extra\.plushlifeKind === "task-reminder"/);
 assert.match(bridge, /extra: \{ plushlifeKind: "task-reminder"/);
-assert.match(bridge, /\{ id: "DONE", title: "Done" \}/);
-assert.match(bridge, /plushlife:pending-notification-action:v1/);
+assert.doesNotMatch(bridge, /id: "(DONE|TINY|SKIP|SNOOZE_10)"/);
+assert.match(bridge, /removeItem\("plushlife:pending-notification-action:v1"\)/);
 // The 15-second anchor follow-up nudge was intentionally removed: finishing an
 // anchor task no longer schedules an interruption-style reminder.
 assert.doesNotMatch(bridge, /Date\.now\(\) \+ 15000/);
 
 const app = fs.readFileSync(new URL("../src/app-source.jsx", import.meta.url), "utf8");
 assert.match(app, /measurableMatch = task\.match/);
-assert.match(app, /consumeWidgetAction/);
+assert.match(app, /connectWidgetActions/);
 const widget = fs.readFileSync(new URL("../android/app/src/main/java/com/PlushLife/PlushLifeWidgetProvider.java", import.meta.url), "utf8");
 assert.match(widget, /ACTION_TOGGLE_TASK/);
-assert.match(widget, /queuePendingAction/);
+assert.match(widget, /WidgetActionQueue.enqueue/);
 console.log("Habit background learning checks passed.");

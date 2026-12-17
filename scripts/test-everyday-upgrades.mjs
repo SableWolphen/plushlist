@@ -55,5 +55,5 @@ assert.ok(app.includes('schedule_type: quickSchedule.recurring || someday ? "wee
 assert.ok(app.includes("littleWinHistory={habitHistory}"),"Little Wins reuse recorded account data");
 assert.ok(progress.includes("<LittleWins userId={user?.id}"),"Little Wins is reachable from Progress");
 assert.ok(together.includes("Easy shared activity ideas"),"Guardian shared activities have one-tap starters");
-assert.ok(notification.includes('title: "Move later · 1 hour"'),"Android reminders expose a clear later choice");
-console.log("Everyday upgrade checks passed: safe day rescue, private search, Little Wins, Guardian Together and actionable reminders.");
+assert.ok(app.includes("snoozeTaskReminder") && notification.includes("snoozeTask: function"),"The in-app task menu still provides Snooze");
+console.log("Everyday upgrade checks passed: safe day rescue, private search, Little Wins, Guardian Together and private reminders.");
