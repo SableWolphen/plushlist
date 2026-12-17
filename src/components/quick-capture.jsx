@@ -2,10 +2,12 @@
 export function QuickCapture({ compact = false, habit = false, selectedDate = "", isTomorrow = false, onQuickAdd, quickAddMessage }) {
   const [text, setText] = React.useState("");
   const selectedLabel = selectedDate ? new Date(selectedDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "";
-  const [when, setWhen] = React.useState(isTomorrow ? "tomorrow" : selectedDate ? "selected" : "today");
+  const initialDay = isTomorrow ? "tomorrow" : selectedDate ? "selected" : "today";
+  const [when, setWhen] = React.useState(initialDay);
   const [repeat, setRepeat] = React.useState(habit ? "daily" : "once");
   const [kind, setKind] = React.useState(habit ? "build" : "regular");
   const [reminder,setReminder]=React.useState("");
+  const schedule = repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : when === "selected" ? selectedLabel : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today";
   const [busy, setBusy] = React.useState(false);
   const savingRef = React.useRef(false);
   const [justAdded, setJustAdded] = React.useState("");
@@ -21,7 +23,12 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
     setDeclined("");
     try {
       const ok = await onQuickAdd?.(name, repeat === "once" ? when : "today", { kind, repeat, ...(when === "selected" && repeat === "once" ? { selectedDate } : {}), reminder: repeat==="once" && when==="someday" ? "" : reminder });
-      if (ok) { setReminder(""); setText(""); setJustAdded(name); }
+      if (ok) {
+        setReminder(""); setText("");
+        setJustAdded(`Added “${name}” · ${schedule} ✓`);
+        // Repeating one task does not mean every subsequent task repeats.
+        if (!habit) { setRepeat("once"); setWhen(initialDay); }
+      }
       else { setJustAdded(""); setDeclined("Couldn’t save that yet. Your task is still here—please try again."); }
     } catch (_error) { setJustAdded(""); setError("Couldn't save. Your task is still here; please try again."); }
     finally { savingRef.current = false; setBusy(false); }
@@ -39,7 +46,7 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
         </button>
       </div>
         <details style={{ marginTop: 8 }}>
-          <summary style={{ minHeight: 44, cursor: "pointer", alignContent: "center", fontSize: 13 }}>{repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : when === "selected" ? selectedLabel : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today"} · Change schedule{habit ? " or habit type" : ""}</summary>
+          <summary style={{ minHeight: 44, cursor: "pointer", alignContent: "center", fontSize: 13 }}>{schedule} · Change schedule{habit ? " or habit type" : ""}</summary>
           <fieldset disabled={busy} className="pl-quick-capture-options" style={{ display: "grid", gap: 10, border:0, margin:0, minWidth:0, padding: "8px 0" }}>
             <label>Repeat <select aria-label="Quick add repeat" value={repeat} onChange={event => setRepeat(event.target.value)}>
               {!habit && <option value="once">Just once</option>}<option value="daily">Every day</option><option value="weekdays">Weekdays</option>
@@ -50,8 +57,8 @@ export function QuickCapture({ compact = false, habit = false, selectedDate = ""
             {reminder && (repeat!=="once" || when!=="someday") && <small>Check notification permissions in Settings for alerts.</small>}
           </fieldset>
         </details>
-      {(justAdded || quickAddMessage) && <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 13 }}>{justAdded ? `Added “${justAdded}” ✓` : quickAddMessage}</div>}
-      {(error || (declined && !quickAddMessage)) && <div role="alert">{error || declined}</div>}
+      {justAdded && <div role="status" aria-live="polite" style={{ marginTop: 8, fontSize: 13, overflowWrap: "anywhere" }}>{justAdded}</div>}
+      {(error || declined) && <div role="alert" style={{overflowWrap:"anywhere"}}>{error || quickAddMessage || declined}</div>}
     </div>
   );
 }

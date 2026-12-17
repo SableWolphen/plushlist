@@ -77,13 +77,13 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const { DAYS, TEMPLATE_PACKS } = window.PlushLifeContent;
   const { WEEKDAY_PRESET_IDS, WEEKEND_PRESET_IDS, scheduleLabelForTask, taskIsScheduledForDate, offsetDate } = window.PlushLifeSchedule;
   // A row only gets a second line when it has something to say (a time, a length, or when it is due).
-  const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : `Due another day · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes` : "";
+  const taskCaption = (row) => row.later ? (isSomedayTask(row.sourceTask) ? "Someday" : row.sourceTask?.one_time_date ? `Due ${friendlyDate(row.sourceTask.one_time_date)}` : `Due another day · ${scheduleLabelForTask(row.sourceTask)}`) : row.sourceTask?.reminder_time && window.PlushLifeSchedule?.formatTime12 ? `${window.PlushLifeSchedule.formatTime12(String(row.sourceTask.reminder_time).slice(0, 5))}${row.sourceTask?.estimated_minutes ? ` · ${row.sourceTask.estimated_minutes} minutes` : ""}` : row.sourceTask?.estimated_minutes ? `${row.sourceTask.estimated_minutes} minutes` : "";
   // Keep the composer next to the date it will use.
   const planDay = inline && taskView === "today";
   const planDate = selectedProgressDate || period?.date || "";
   const planDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(planDate) ? new Date(planDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Today";
   const composer = <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
-              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={planDay && !!period?.date && planDate === offsetDate(period.date, 1)} selectedDate={planDay && planDate !== period?.date ? planDate : ""} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
+              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={taskView === "later" || (planDay && !!period?.date && planDate === offsetDate(period.date, 1))} selectedDate={planDay && planDate !== period?.date ? planDate : ""} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
             </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
@@ -105,7 +105,11 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               {(() => {
                 const query = taskSearchQuery.trim().toLowerCase();
                 const visible = taskView === "later"
-                  ? trackerTasks.filter(task => !task.archived_at && (isSomedayTask(task) || (!taskIsScheduledForDate(task, selectedProgressDate || period.date) && (task.one_time_date > (selectedProgressDate || period.date) || Array.from({length:7}, (_, index) => offsetDate(selectedProgressDate || period.date, index + 1)).some(date => taskIsScheduledForDate(task, date)))))).map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: true }))
+                  // Later is relative to today, not the last date viewed in Day.
+                  ? trackerTasks.filter(task => !task.archived_at && (isSomedayTask(task) ||
+                      (!taskIsScheduledForDate(task, period.date) && (task.one_time_date > period.date ||
+                        Array.from({length:7}, (_, index) => offsetDate(period.date, index + 1)).some(date => taskIsScheduledForDate(task, date))))))
+                    .map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: true }))
                   : taskView === "habits"
                     ? trackerTasks.filter(task => !task.archived_at && habitTypeForRow(task) !== "regular").map(task => ({ key: task.task_key, label: task.task, sourceTask: task, later: !rows.some(row => row.key === task.task_key) }))
                     : rows.filter(Boolean);
@@ -121,7 +125,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   </button>
                 );
                 if (!displayRows.length) return <>
-                  <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "No tasks for this day. Use + to add one." : "Nothing here yet. A small start is enough."}</p>
+                  <p className="pl-design-empty">{query ? "No tasks match that search." : taskView === "today" && matching.length ? "You’re caught up for now ✨" : taskView === "today" ? "No tasks for this day. Use + to add one." : taskView === "later" ? "Add a task for tomorrow, or choose Someday for no date." : "Nothing here yet. A small start is enough."}</p>
                   {doneToggle && <div className="pl-task-list-more">{doneToggle}</div>}
                 </>;
                 const grouped = taskView === "today" && !query ? groupByTimeOfDay(displayRows) : [{ id: "all", label: "", rows: displayRows }];

@@ -279,6 +279,11 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
           details.querySelector("input")?.focus();
         }
       }}>＋ Add a task</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
+      {dayType !== "rest" && reached && completed > 0 && tomorrowDateString && openTaskManager &&
+        <button type="button" className="pl3-tomorrow-link" onClick={() => openTaskManager(tomorrowDateString)}>
+          {tomorrowPreviewRows.length ? "View tomorrow’s plan" : "Plan for tomorrow"} ›
+          <small>{tomorrowPreviewRows.length ? tomorrowPreviewRows[0].label : "Tomorrow is open. Add a step if you like."}</small>
+        </button>}
       <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>

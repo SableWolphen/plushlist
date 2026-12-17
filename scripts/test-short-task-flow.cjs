@@ -34,10 +34,14 @@ const button=(tree,label)=>tree.root.findAllByType('button').find(b=>b.children.
   assert(!button(tree,'Custom dates, reminders & details'));
   await act(async()=>byLabel(tree,label).props.onKeyDown({key:'Enter',preventDefault(){}}));
   assert.equal(saved[1][2].repeat,'weekdays');if(habit)assert.equal(saved[1][2].kind,'reduce');
+  assert.match(tree.root.findByProps({role:'status'}).children.join(''),/Weekdays/);
+  assert.equal(byLabel(tree,"Quick add repeat").props.value,habit?'weekdays':'once','A new task does not inherit a repeat setting');
   act(()=>tree.unmount());
  }
  let tomorrow;
- act(()=>{tomorrow=create(React.createElement(QuickCapture,{selectedDate:"2026-10-21",isTomorrow:true}));});
+ act(()=>{tomorrow=create(React.createElement(QuickCapture,{selectedDate:"2026-10-21",isTomorrow:true,quickAddMessage:"Previous view error"}));});
+ assert.equal(tomorrow.root.findAllByProps({role:"status"}).length,0,"No errors from a different composer");
+ assert.equal(tomorrow.root.findAllByProps({role:"alert"}).length,0);
  const dayChoice=byLabel(tomorrow,"Quick add day");
  assert.equal(dayChoice.props.value,"tomorrow");
  assert.deepEqual(dayChoice.findAllByType("option").map(o=>o.props.value),["today","tomorrow","someday"]);

@@ -20,6 +20,7 @@ import { useCalendarNavigation } from "./hooks/use-calendar-navigation.js";
 import { HabitStudioProvider } from "./components/habit-studio.jsx";
 import { FocusTimer, startFocusTimer } from "./components/focus-timer.jsx";
 import { privateSave, deviceStorage } from "./private-save.js";
+import { DialogLayer } from "./components/dialog-layer.jsx";
 import { GentleOnboarding } from "./components/gentle-onboarding.jsx";
 import { CozyGuideSuggestions } from "./components/cozy-daily.jsx";
 import { normalizeCozyProfile, cozyReminderCopy } from "./cozy-profile.js";
@@ -3319,11 +3320,13 @@ function GlowUpTracker() {
       return false;
     }
     const targetDayId = quickSchedule.recurring ? "daily" : quickDate === period.date ? todayDayId : dayIdForDate(quickDate);
-    const matchingTask = trackerTasks.find((item) =>
-      !item.archived_at &&
-      (item.day_id === targetDayId || (targetDayId !== "daily" && item.day_id === "daily")) &&
-      item.task.trim().toLocaleLowerCase() === task.toLocaleLowerCase()
-    );
+    // A Monday last week is not this Monday. Use the same date, custom
+    // weekday and pause rules as the checklist for one-time additions.
+    const matchingTask = trackerTasks.find((item) => {
+      if (item.archived_at || item.task.trim().toLocaleLowerCase() !== task.toLocaleLowerCase()) return false;
+      if (quickSchedule.recurring || when === "someday") return item.day_id === targetDayId || item.day_id === "daily";
+      return taskIsScheduledForDate(item, quickDate) && !isTaskPausedOnDate(item, quickDate);
+    });
     if (matchingTask) {
       setQuickAddMessage(`You already have “${matchingTask.task}” — kept the original.`);
       return false;
@@ -7458,62 +7461,38 @@ function GlowUpTracker() {
       {comfortToolOpen && (() => {
         const tool = COMFORT_TOOLS.find((t) => t.id === comfortToolOpen);
         if (!tool) return null;
-        const showBreathingPacer = !!tool.breathingPacer && !preferences.reduced_motion;
+        const showBreathingPacer = !!tool.breathingPacer && !preferences.reduced_motion && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
         return (
-          <div role="dialog" aria-modal="true" aria-labelledby="comfort-tool-title" onClick={() => setComfortToolOpen(null)} style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
-            <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 380px)", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <div style={{ fontSize: 32 }}>{tool.icon}</div>
-                  <div id="comfort-tool-title" style={{ marginTop: 6, fontSize: 19, fontWeight: 900, color: "#75428C" }}>{tool.name}</div>
+          <DialogLayer aria-labelledby="comfort-tool-title" onClick={() => setComfortToolOpen(null)} className="pl-care-overlay">
+            <div className="pl-care-session" onClick={event => event.stopPropagation()}>
+              <PopupCloseButton label="Close care tool" onClick={() => setComfortToolOpen(null)}/>
+              <h2 id="comfort-tool-title"><span aria-hidden="true">{tool.icon}</span> {tool.name}</h2>
+              {showBreathingPacer ? <>
+                <div className="pl-breath-guide" data-phase={breathPhase} aria-live="polite">
+                  {breathPhase === "in" ? "Breathe in…" : breathPhase === "hold" ? "Hold…" : "Breathe out…"}
                 </div>
-                <button type="button" onClick={() => setComfortToolOpen(null)} aria-label="Close" style={{ padding: "4px 8px", borderRadius: 8, border: "1px solid #D9B8E8", background: "white", color: "#8E4EAA", fontWeight: 900, cursor: "pointer", flexShrink: 0 }}>✕</button>
-              </div>
-              {showBreathingPacer ? (
-                <div style={{ display: "grid", justifyItems: "center", marginTop: 20 }}>
-                  <div aria-live="polite" style={{
-                    width: breathPhase === "out" ? 90 : 150,
-                    height: breathPhase === "out" ? 90 : 150,
-                    borderRadius: "50%",
-                    display: "grid",
-                    placeItems: "center",
-                    background: "radial-gradient(circle at 35% 30%, #EBC8F6, #B64CCB)",
-                    color: "white",
-                    fontWeight: 900,
-                    fontSize: 14,
-                    transition: `width ${breathPhase === "in" ? 4 : breathPhase === "out" ? 6 : 0.3}s ease-in-out, height ${breathPhase === "in" ? 4 : breathPhase === "out" ? 6 : 0.3}s ease-in-out`,
-                  }}>
-                    {breathPhase === "in" ? "Breathe in…" : breathPhase === "hold" ? "Hold…" : "Breathe out…"}
-                  </div>
-                  <div style={{ marginTop: 16, fontSize: 12, color: "#7B6888", textAlign: "center", lineHeight: 1.5 }}>Follow the circle for as many rounds as feel helpful, then tap Done.</div>
-                </div>
-              ) : (
-                <div style={{ display: "grid", gap: 9, marginTop: 14 }}>
-                  {tool.steps.map((step, index) => (
-                    <div key={index} style={{ display: "flex", gap: 9, fontSize: 13.5, lineHeight: 1.5, color: "#5B4B6B" }}>
-                      <span style={{ flexShrink: 0, color: "#A65DC1", fontWeight: 900 }}>{index + 1}.</span>
-                      <span>{step.replace(/Tigger/gi, comfortItemName)}</span>
-                    </div>
-                  ))}
-                </div>
+                <p>Go at your own pace. Tap Done whenever you’re ready.</p>
+              </> : (
+                <ol>{tool.steps.map((step, index) => <li key={index}>{step.replace(/Tigger/gi, comfortItemName)}</li>)}</ol>
               )}
-              <button type="button" onClick={finishCareSession} style={{ marginTop: 16, width: "100%", padding: "10px 14px", borderRadius: 12, border: 0, background: "#A65DC1", color: "white", fontWeight: 900, cursor: "pointer" }}>Done</button>
+              <button type="button" className="pl-care-finish" onClick={finishCareSession}>Done</button>
             </div>
-          </div>
+          </DialogLayer>
         );
       })()}
       {careOutcomeTool && (
-        <div role="dialog" aria-modal="true" aria-labelledby="care-outcome-title" onClick={() => setCareOutcomeTool(null)} style={{ position: "fixed", inset: 0, zIndex: 61, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
-          <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%,390px)", padding: 20, borderRadius: 24, background: "linear-gradient(145deg,#F2FFFB,#FFF7FC)", border: "2px solid #73B7A8", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
+        <DialogLayer aria-labelledby="care-outcome-title" onClick={() => setCareOutcomeTool(null)} className="pl-care-overlay">
+          <div className="pl-care-session" onClick={event => event.stopPropagation()}>
             <PopupCloseButton label="Close care feedback" onClick={() => setCareOutcomeTool(null)} />
-            <div id="care-outcome-title" style={{ fontSize: 18, fontWeight: 900, color: "#4F625D" }}>Did that help?</div>
-            <div style={{ marginTop: 5, color: "#6B7F78", fontSize: 12, lineHeight: 1.5 }}>Your answer stays private and helps PlushLife learn which tools are useful for you. It never becomes a diagnosis.</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 8, marginTop: 13 }}>
-              {[["helped","💚 Yes"],["a_little","🌱 A little"],["not_really","🤍 Not really"],["worse","♥ It made things worse"]].map(([value,label]) => <button key={value} type="button" onClick={() => saveCareOutcome(value)} style={{ padding: "10px 8px", borderRadius: 11, border: "1px solid #BFE5D2", background: "white", color: "#526F67", fontWeight: 900, fontSize: 11.5, cursor: "pointer" }}>{label}</button>)}
+            <h2 id="care-outcome-title">Did that help?</h2>
+            <p>Your answer is private. It helps PlushLife suggest tools that work for you.</p>
+            <div className="pl-care-feedback">
+              {[["helped","Yes"],["a_little","A little"],["not_really","Not really"],["worse","It made things worse"]].map(([value,label]) =>
+                <button key={value} type="button" onClick={() => saveCareOutcome(value)}>{label}</button>)}
             </div>
-            <button type="button" onClick={() => saveCareOutcome("skipped")} style={{ marginTop: 9, width: "100%", padding: "8px", borderRadius: 10, border: 0, background: "transparent", color: "#7B8F89", fontWeight: 800, cursor: "pointer" }}>Skip</button>
+            <button type="button" className="pl-care-skip" onClick={() => saveCareOutcome("skipped")}>Skip</button>
           </div>
-        </div>
+        </DialogLayer>
       )}
       {autoPopupToShow === "notification_nudge" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="notif-nudge-title" tabIndex={-1}>
