@@ -12,8 +12,8 @@ import { hasThemePreferenceChange, readThemeSelection, rememberThemeSelection, a
 import { DARK_THEME_PALETTES } from "./theme-atmosphere.js";
 import { useAppearanceMode } from "./hooks/use-appearance-mode.js";
 import { createStartupClient } from "./startup-client.js";
-import { tickSaveOutcome } from "./progress-save-result.mjs";
-import { canApplyRemoteProgress, pendingProgressForDate, latestProgressReplay, replayToQueueItems } from "./progress-intent-guard.mjs";
+import { canApplyRemoteProgress, pendingProgressForDate } from "./progress-intent-guard.mjs";
+import { clearProgressIntents, overlayProgressIntents, progressIntentKey, readProgressIntents, writeProgressIntent } from "./safe-progress-write.mjs";
 import { suggestionTaskKey } from "./guardian-action-selection.mjs";
 import { useJournalPresentation } from "./hooks/use-journal-presentation.js";
 import { useCalendarNavigation } from "./hooks/use-calendar-navigation.js";
@@ -709,16 +709,15 @@ function GlowUpTracker() {
   const cozyComfort = useCozyComfort(user, supabase);
   const [syncStatus, setSyncStatus] = useState("loading");
   const pendingQueueRef = React.useRef([]);
-  // Newest completed keys per day as this device last set them; the offline
-  // replay sends these rather than the snapshot that was queued.
-  const latestLocalProgressRef = React.useRef({});
-  const rememberLocalProgress = (date, keys) => {
-    latestLocalProgressRef.current[date] = [...keys];
-    // Queued entries for this day carry the newest state too, so a replay
-    // after an app restart sends it rather than an older snapshot.
-    if (!user || !pendingQueueRef.current.some((item) => item.progressDate === date)) return;
-    pendingQueueRef.current = pendingQueueRef.current.map((item) => item.progressDate === date ? { ...item, completedKeys: [...keys] } : item);
-    try { window.localStorage.setItem(`plushlist-pending-${user.id}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {}
+  const [progressReview,setProgressReview] = useState(null);
+  const applyProgressKeys = (date,keys) => {
+    if (date===progressTodayRef.current) {
+      doneRef.current=Object.fromEntries(keys.map(key=>[key,true]));
+      setDone(doneRef.current);
+    }
+    const update=rows=>[...rows.filter(row=>row.progress_date!==date),{progress_date:date,completed_keys:keys}];
+    setWeeklyHistory(update);setHabitHistory(update);
+    if (date!==progressTodayRef.current) setLongHistory(update);
   };
   const progressRevisionRef = React.useRef({});
   const activeProgressWritesRef = React.useRef({});
@@ -757,6 +756,8 @@ function GlowUpTracker() {
   const [emailChangeDraft, setEmailChangeDraft] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [period, setPeriod] = useState(() => trackerPeriod());
+  const progressTodayRef = React.useRef(period.date);
+  progressTodayRef.current = period.date;
 
   useEffect(() => {
     // Restore the currently signed-in Cozy's personal world before waiting
@@ -1233,86 +1234,87 @@ function GlowUpTracker() {
   const [celebrateKey, setCelebrateKey] = useState(null);
   const [recentlyCompletedKeys, setRecentlyCompletedKeys] = useState([]);
   const queueFlushRef = React.useRef(null);
+  const getProgressQueue = owner => {
+    let queue;
+    try { queue=readProgressIntents(window.localStorage,owner); }
+    catch { queue={ops:[],legacy:false,unavailable:true}; }
+    pendingQueueRef.current=queue.ops;
+    setProgressReview({owner,...queue});
+    return queue;
+  };
   const flushPendingQueue = async () => {
     if (queueFlushRef.current) return queueFlushRef.current;
-    if (!user || !navigator.onLine || pendingQueueRef.current.length === 0) return;
-    const ownerId = user.id;
-    const run = (async () => {
-      setSyncStatus("syncing");
-      // The disk outbox is not cleared until all replay attempts finish.
-      const queue = [...pendingQueueRef.current];
-      pendingQueueRef.current = [];
-      const failed = [];
-      // Each day is written once, with the newest local state for that day
-      // read now, so a stale queued snapshot never undoes a later change.
-      for (const item of latestProgressReplay(queue, latestLocalProgressRef.current)) {
-        const revision = beginProgressWrite(item.progressDate);
-        const writtenAt = new Date().toISOString();
-        let acknowledged = "";
-        try {
-          const { dailyError, taskError } = await serializeProgressWrite(async () => {
-            const { error: dailyError } = await supabase.from("daily_progress").upsert({
-              user_id: ownerId,
-              progress_date: item.progressDate,
-              completed_keys: item.completedKeys,
-              updated_at: writtenAt,
-            }, { onConflict: "user_id,progress_date" });
-            let taskError = null;
-            for (const task of dailyError ? [] : item.tasks) {
-              const result = await supabase.from("tracker_progress").upsert(
-                { user_id: ownerId, task_key: task.taskKey, completed: task.completed, updated_at: writtenAt },
-                { onConflict: "user_id,task_key" }
-              );
-              if (result.error) { taskError = result.error; break; }
-            }
-            return { dailyError, taskError };
-          });
-          if (dailyError || taskError) failed.push(...replayToQueueItems(item));
-          else acknowledged = writtenAt;
-        } catch (_error) {
-          failed.push(...replayToQueueItems(item));
-        } finally {
-          endProgressWrite(item.progressDate, revision, acknowledged);
-        }
-      }
-      // Do not apply an old account's pending queue to the next Cozy.
-      if (activeUserIdRef.current !== ownerId) return;
-      // An edit made during replay must remain after the retried earlier edits.
-      pendingQueueRef.current = [...failed, ...pendingQueueRef.current];
-      try { window.localStorage.setItem(`plushlist-pending-${ownerId}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {
-        setSyncStatus("error");
+    if (!user || !navigator.onLine) return;
+    const owner=user.id, current=()=>activeUserIdRef.current===owner;
+    const run=Promise.resolve().then(async()=>{
+      if (!current()) return;
+      const initial=getProgressQueue(owner);
+      flushStartedOrder.current=initial.ops.at(-1)?.order || 0;
+      if (!initial.ops.length) {
+        if (initial.legacy || initial.unavailable) setSyncStatus("error");
         return;
       }
-      if (pendingQueueRef.current.length === 0) {
-        setSyncStatus("ready");
-        setLastSyncedAt(new Date().toISOString());
-      } else {
-        setSyncStatus(navigator.onLine ? "error" : "offline");
+      const blocked=new Set();
+      for (const item of initial.ops) {
+        if (!current()) return;
+        const key=progressIntentKey(owner,item.id);
+        const revision=beginProgressWrite(item.progressDate);
+        const collisionKeys=item.edits.map(edit=>item.progressDate+":"+edit.key);
+        let acknowledged="";
+        try {
+          const contents=window.localStorage.getItem(key);
+          if (!contents) continue;
+          const op=JSON.parse(contents);
+          if (op.blocked || collisionKeys.some(key=>blocked.has(key))) {
+            collisionKeys.forEach(key=>blocked.add(key));continue;
+          }
+          const checkpoint=next=>{
+            if (!current() || !window.localStorage.getItem(key)) return false;
+            window.localStorage.setItem(key,JSON.stringify(next));return true;
+          };
+          const result=await writeProgressIntent(supabase,owner,op,{current,checkpoint});
+          if (!current()) return;
+          if (result==="retry") break;
+          if (result==="blocked") {
+            checkpoint({...op,blocked:true});collisionKeys.forEach(key=>blocked.add(key));continue;
+          }
+          window.localStorage.removeItem(key);
+          const {ops}=getProgressQueue(owner);
+          applyProgressKeys(op.progressDate,overlayProgressIntents(result.keys,op.progressDate,ops));
+          acknowledged=result.updatedAt;
+          // Maintain the compatibility mirror only for today's occurrence.
+          if (op.progressDate===progressTodayRef.current && current()) {
+            void supabase.from("tracker_progress").upsert(op.edits.map(edit=>({user_id:owner,task_key:edit.key,completed:edit.done,updated_at:acknowledged||new Date().toISOString()})),{onConflict:"user_id,task_key"}).then(()=>{},()=>{});
+          }
+        } catch { break; }
+        finally { if (current()) endProgressWrite(item.progressDate,revision,acknowledged); }
       }
-    })();
-    queueFlushRef.current = run;
-    try { return await run; } finally { if (queueFlushRef.current === run) queueFlushRef.current = null; }
+      if (!current()) return;
+      const next=getProgressQueue(owner);
+      setSyncStatus(!navigator.onLine?"offline":next.ops.length || next.unavailable || next.legacy?"error":"ready");
+      if (!next.ops.length && !next.unavailable && !next.legacy) setLastSyncedAt(new Date().toISOString());
+    });
+    queueFlushRef.current=run;
+    try { return await run; } finally {
+      if (queueFlushRef.current===run) queueFlushRef.current=null;
+      if (user && activeUserIdRef.current===user.id &&
+          pendingQueueRef.current.some(op=>op.order>flushStartedOrder.current) && navigator.onLine) void flushPendingQueue();
+    }
   };
-
+  const flushStartedOrder = React.useRef(0);
   useEffect(() => {
     pendingQueueRef.current = [];
-    latestLocalProgressRef.current = {};
     progressRevisionRef.current = {};
     activeProgressWritesRef.current = {};
     acknowledgedProgressAtRef.current = {};
     queueFlushRef.current = null;
+    setProgressReview(null);
     if (!user) return;
-    try {
-      const stored = window.localStorage.getItem(`plushlist-pending-${user.id}`);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        pendingQueueRef.current = Array.isArray(parsed) ? parsed.filter(item => item?.progressDate && Array.isArray(item.completedKeys)) : [];
-      }
-    } catch (_error) {}
-    flushPendingQueue();
-    const handleOnline = () => flushPendingQueue();
-    window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
+    getProgressQueue(user.id);
+    void flushPendingQueue();
+    const reconnect = () => { void flushPendingQueue(); };
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
   }, [user?.id]);
 
   const triggerCelebrate = (key) => {
@@ -1555,7 +1557,7 @@ function GlowUpTracker() {
     let active = true;
     const warmCache = readWarmStartCache(user.id, period.date);
     if (warmCache) {
-      setDone(warmCache.done || {});
+      setDone(Object.fromEntries(overlayProgressIntents(Object.keys(warmCache.done || {}).filter(key=>warmCache.done[key]),period.date,pendingQueueRef.current).map(key=>[key,true])));
       setTrackerProfile(warmCache.profile || null);
       setDisplayNameDraft(warmCache.profile?.display_name || "");
       setComfortItemDraft(warmCache.profile?.comfort_item_name || "");
@@ -1594,17 +1596,20 @@ function GlowUpTracker() {
         // them on a separate, unsynchronized timer previously let a brief
         // window with an empty task list masquerade as "today undone" and
         // wipe (then immediately re-fire) the 100% celebration.
-        setTrackerProfile(profileResult.data || null);
-        setDisplayNameDraft(profileResult.data?.display_name || "");
-        setComfortItemDraft(profileResult.data?.comfort_item_name || "");
-        setTrackerTasks((tasksResult.data || []).filter((task) => task.user_id === user.id));
-        setTaskSnoozes(snoozesResult.data || []);
-        setPersonalSchedules(schedulesResult.data || []);
-        setScheduleExceptions(exceptionsResult.data || []);
+        if (!profileResult.error) {
+          setTrackerProfile(profileResult.data || null);
+          setDisplayNameDraft(profileResult.data?.display_name || "");
+          setComfortItemDraft(profileResult.data?.comfort_item_name || "");
+        }
+        if (!tasksResult.error) setTrackerTasks((tasksResult.data || []).filter(task=>task.user_id===user.id));
+        if (!snoozesResult.error) setTaskSnoozes(snoozesResult.data || []);
+        if (!schedulesResult.error) setPersonalSchedules(schedulesResult.data || []);
+        if (!exceptionsResult.error) setScheduleExceptions(exceptionsResult.data || []);
+
         if (profileResult.error || tasksResult.error || schedulesResult.error || exceptionsResult.error || snoozesResult.error) setTaskMessage("Couldn't load your private tracker.");
 
         if (dailyResult.error || legacyResult.error) {
-          setSyncStatus("error");
+          setSyncStatus(navigator.onLine?"error":"offline");
           return;
         }
 
@@ -1620,6 +1625,10 @@ function GlowUpTracker() {
               .map((row) => row.task_key);
 
         // An old response must not erase taps made after this load began.
+        if (pendingQueueRef.current.some(op=>op.progressDate===period.date) && !activeProgressWritesRef.current[period.date] &&
+            startedRevision===(progressRevisionRef.current[period.date] || 0)) {
+          applyProgressKeys(period.date,overlayProgressIntents(completedKeys,period.date,pendingQueueRef.current));
+        }
         if (!canApplyRemoteProgress({
           unsynced: hasUnsyncedProgress(period.date),
           atRequest: startedRevision,
@@ -1647,15 +1656,13 @@ function GlowUpTracker() {
         try { window.PlushLifeRuntime?.metric("tracker-sync-ready", performance.now(), String((tasksResult.data || []).length) + " tasks"); } catch (_error) {}
 
         if (!hasDatedProgress) {
-          const { error: migrationError } = await supabase.from("daily_progress").upsert({
-            user_id: user.id,
-            progress_date: period.date,
-            completed_keys: completedKeys,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: "user_id,progress_date" });
+          const { error: migrationError } = await supabase.from("daily_progress").insert({
+            user_id:user.id, progress_date:period.date, completed_keys:completedKeys
+          });
           if (!active) return;
           if (migrationError) {
-            setSyncStatus("error");
+            if (migrationError.code==="23505") void syncNow();
+            else setSyncStatus("error");
             return;
           }
         }
@@ -4985,6 +4992,39 @@ function GlowUpTracker() {
     }
   };
 
+  const downloadPendingProgress = () => {
+    if (!user || activeUserIdRef.current!==user.id) return false;
+    try {
+      const {ops}=readProgressIntents(window.localStorage,user.id);
+      const old=window.localStorage.getItem(`plushlist-pending-${user.id}`);
+      const payload={format:"plushlife-waiting-completions-v1",savedAt:new Date().toISOString(),legacySnapshotText:old,
+        waiting:ops.map(({progressDate,edits,blocked})=>({date:progressDate,heldForReview:!!blocked,
+          edits:edits.map(edit=>({...edit,label:trackerTasks.find(task=>task.task_key===edit.key)?.task || edit.key}))}))};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="plushlife-waiting-changes.json";document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),3000);
+      return true;
+    } catch { setSettingsMessage("Couldn’t prepare the waiting changes file."); return false; }
+  };
+  const discardHeldProgress = async () => {
+    if (!user || activeUserIdRef.current!==user.id) return false;
+    const owner=user.id, legacyKey=`plushlist-pending-${owner}`;
+    try {
+      const storage=window.localStorage, snapshot=storage.getItem(legacyKey);
+      const held=readProgressIntents(storage,owner).ops.filter(op=>op.blocked);
+      if (!(await askConfirmation({title:"Clear changes held for review?",message:"Only older snapshots and changes with an unconfirmed result are cleared. This won’t change your synced progress or other waiting edits.",confirmLabel:"Clear held changes",danger:true})) ||
+          activeUserIdRef.current!==owner) return false;
+      if (storage.getItem(legacyKey)===snapshot) storage.removeItem(legacyKey);
+      for (const op of held) {
+        const key=progressIntentKey(owner,op.id);
+        if (storage.getItem(key)===JSON.stringify(op)) storage.removeItem(key);
+      }
+      getProgressQueue(owner);
+      await syncNow();
+      return true;
+    } catch { setSettingsMessage("Couldn’t clear changes held for review."); return false; }
+  };
+
   const restoreFromBackup = async (file) => {
     if (!user || !file) return;
     setSettingsMessage("Reading your backup file…");
@@ -5111,6 +5151,7 @@ function GlowUpTracker() {
     }
     try { window.localStorage.removeItem(companionAccountKey("room:v1",user?.id)); window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); } catch (_) {}
     clearAccountDeviceData(window.localStorage, user?.id);
+    try { clearProgressIntents(window.localStorage,user?.id); } catch (_) {}
     // Nothing scheduled for a deleted account may still fire on this phone.
     try {
       await Promise.race([
@@ -5309,9 +5350,10 @@ function GlowUpTracker() {
     setOnline(true);
     setSyncStatus("syncing");
     // Never replace a newer local check with an older cloud snapshot.
-    if (pendingQueueRef.current.length) await flushPendingQueue();
+    await flushPendingQueue();
+    if (activeUserIdRef.current!==user.id) return;
     if (hasUnsyncedProgress(period.date)) {
-      setSyncStatus(navigator.onLine ? "syncing" : "offline");
+      setSyncStatus(navigator.onLine ? "error" : "offline");
       return;
     }
     const startedRevision = progressRevisionRef.current[period.date] || 0;
@@ -5346,137 +5388,42 @@ function GlowUpTracker() {
     setSyncStatus("ready");
   };
 
-  const toggle = (key, targetDate = selectedProgressDate) => {
-    if (!user || targetDate > period.date) return;
-    if (targetDate !== period.date) {
-      const dateDoneKeys = targetDate === selectedProgressDate
-        ? new Set(longHistoryByDate.get(targetDate) || historicalDoneKeys)
-        : new Set((longHistoryByDate.get(targetDate) || weeklyHistory.find((entry) => entry.progress_date === targetDate)?.completed_keys || []));
-      const nextKeys = new Set(dateDoneKeys);
-      if (nextKeys.has(key)) nextKeys.delete(key);
-      else { nextKeys.add(key); triggerCelebrate(key); }
-      const completedKeys = [...nextKeys];
-      const previousHistory = [...weeklyHistory];
-      const previousLongHistory = [...longHistory];
-      const previousHabitHistory = [...habitHistory];
-      rememberLocalProgress(targetDate, completedKeys);
-      setWeeklyHistory((entries) => [
-        ...entries.filter((entry) => entry.progress_date !== targetDate),
-        { progress_date: targetDate, completed_keys: completedKeys },
-      ]);
-      setLongHistory((entries) => [
-        ...entries.filter((entry) => entry.progress_date !== targetDate),
-        { progress_date: targetDate, completed_keys: completedKeys },
-      ]);
-      setHabitHistory((entries) => [
-        ...entries.filter((entry) => entry.progress_date !== targetDate),
-        { progress_date: targetDate, completed_keys: completedKeys },
-      ]);
-      setSyncStatus("syncing");
-      const writeRevision = beginProgressWrite(targetDate);
-      const writtenAt = new Date().toISOString();
-      let acknowledgedAt = "";
-      serializeProgressWrite(() => supabase.from("daily_progress").upsert({
-        user_id: user.id,
-        progress_date: targetDate,
-        completed_keys: completedKeys,
-        updated_at: writtenAt,
-      }, { onConflict: "user_id,progress_date" })).then(({ error }) => {
-        if (error) {
-          if (!navigator.onLine) {
-            pendingQueueRef.current.push({ progressDate: targetDate, completedKeys, taskKey: null, completed: null });
-            try { window.localStorage.setItem(`plushlist-pending-${user.id}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {}
-            setSyncStatus("offline");
-            return;
-          }
-          if (progressRevisionRef.current[targetDate] === writeRevision) {
-            rememberLocalProgress(targetDate, dateDoneKeys);
-            setWeeklyHistory(previousHistory);
-            setLongHistory(previousLongHistory);
-            setHabitHistory(previousHabitHistory);
-            setSyncStatus("error");
-          }
-          return;
-        }
-        acknowledgedAt = writtenAt;
-        if (progressRevisionRef.current[targetDate] === writeRevision) {
-          setSyncStatus("ready");
-          setLastSyncedAt(writtenAt);
-        }
-      }).catch(() => setSyncStatus("error"))
-        .finally(() => endProgressWrite(targetDate, writeRevision, acknowledgedAt));
-      return;
+  const saveProgressEdits = (date,knownKeys,edits) => {
+    if (!user || activeUserIdRef.current!==user.id) return false;
+    if (!edits.length) return true;
+    const owner=user.id;
+    try {
+      const ops=getProgressQueue(owner).ops;
+      const id=window.crypto.randomUUID();
+      const order=Math.max(Date.now(),(ops.at(-1)?.order || 0)+1);
+      const op={id,progressDate:date,order,edits};
+      window.localStorage.setItem(progressIntentKey(owner,id),JSON.stringify(op));
+      getProgressQueue(owner);
+      applyProgressKeys(date,overlayProgressIntents(knownKeys,date,[op]));
+      beginProgressWrite(date);endProgressWrite(date,progressRevisionRef.current[date]);
+      setSyncStatus(navigator.onLine?"syncing":"offline");
+      void flushPendingQueue();
+      return true;
+    } catch {
+      setSyncStatus("error");
+      setTaskMessage("Couldn’t save that change to this device. Your previous progress is unchanged.");
+      return false;
     }
-
-    const next = !doneRef.current[key];
-    if (next) triggerCelebrate(key);
-    if (next && taskSnoozes.some((item) => item.task_key === key)) clearTaskSnooze(key);
-    const previousDone = { ...doneRef.current };
-    const nextDone = { ...doneRef.current, [key]: next };
-    if (!next) delete nextDone[key];
-    const completedKeys = Object.keys(nextDone).filter((taskKey) => nextDone[taskKey]);
-    rememberLocalProgress(period.date, completedKeys);
-    doneRef.current = nextDone;
-    setDone(nextDone);
-    setWeeklyHistory((entries) => [
-      ...entries.filter((entry) => entry.progress_date !== period.date),
-      { progress_date: period.date, completed_keys: completedKeys },
-    ]);
-    setHabitHistory((entries) => [
-      ...entries.filter((entry) => entry.progress_date !== period.date),
-      { progress_date: period.date, completed_keys: completedKeys },
-    ]);
-    setSyncStatus("syncing");
-    const writeRevision = beginProgressWrite(period.date);
-    const writtenAt = new Date().toISOString();
-    let acknowledgedAt = "";
-    serializeProgressWrite(() => Promise.all([
-      supabase.from("tracker_progress").upsert(
-        { user_id: user.id, task_key: key, completed: next, updated_at: writtenAt },
-        { onConflict: "user_id,task_key" }
-      ),
-      supabase.from("daily_progress").upsert({
-        user_id: user.id,
-        progress_date: period.date,
-        completed_keys: completedKeys,
-        updated_at: writtenAt,
-      }, { onConflict: "user_id,progress_date" }),
-    ])).then((results) => {
-        const outcome = tickSaveOutcome(results);
-        if (outcome.legacyFailed && !outcome.failed) console.warn("PlushLife: the older per-task progress row did not save; today's tick is kept.");
-        if (outcome.failed) {
-          if (!navigator.onLine) {
-            pendingQueueRef.current.push({ progressDate: period.date, completedKeys, taskKey: key, completed: next });
-            try { window.localStorage.setItem(`plushlist-pending-${user.id}`, JSON.stringify(pendingQueueRef.current)); } catch (_error) {}
-            setSyncStatus("offline");
-            return;
-          }
-          if (progressRevisionRef.current[period.date] === writeRevision) {
-            rememberLocalProgress(period.date, Object.keys(previousDone).filter((taskKey) => previousDone[taskKey]));
-            doneRef.current = previousDone;
-            setDone(previousDone);
-            setWeeklyHistory((entries) => [
-              ...entries.filter((entry) => entry.progress_date !== period.date),
-              { progress_date: period.date, completed_keys: Object.keys(previousDone).filter((taskKey) => previousDone[taskKey]) },
-            ]);
-            setHabitHistory((entries) => [
-              ...entries.filter((entry) => entry.progress_date !== period.date),
-              { progress_date: period.date, completed_keys: Object.keys(previousDone).filter((taskKey) => previousDone[taskKey]) },
-            ]);
-            setSyncStatus("error");
-          }
-          return;
-        }
-        acknowledgedAt = writtenAt;
-        if (progressRevisionRef.current[period.date] === writeRevision) {
-          setSyncStatus("ready");
-          setLastSyncedAt(writtenAt);
-        }
-      }).catch(() => setSyncStatus("error"))
-        .finally(() => endProgressWrite(period.date, writeRevision, acknowledgedAt));
   };
-
-
+  const toggle = async (key,targetDate=selectedProgressDate,forceCompleted) => {
+    if (!key || !user || targetDate>period.date) return false;
+    const known = targetDate===period.date ? Object.keys(doneRef.current).filter(k=>doneRef.current[k])
+      : [...(longHistoryByDate.get(targetDate) || weeklyHistory.find(entry=>entry.progress_date===targetDate)?.completed_keys || [])];
+    const prior=known.includes(key);
+    const next=typeof forceCompleted==="boolean" ? forceCompleted : !prior;
+    if (prior===next) return true;
+    const saved=saveProgressEdits(targetDate,known,[{key,done:next}]);
+    if (saved && next) {
+      triggerCelebrate(key);
+      if (targetDate===period.date && taskSnoozes.some(item=>item.task_key===key)) clearTaskSnooze(key);
+    }
+    return saved;
+  };
 
   // Normalize an item — either a plain string, or { label, how } for expandable ones
   const norm = (it) => (typeof it === "string" ? { label: it, how: null } : it);
@@ -6202,31 +6149,8 @@ function GlowUpTracker() {
     const missingKeys = taskKeys.filter((key) => !alreadyDone.has(key));
     if (missingKeys.length === 0) return;
     if (!(await askConfirmation({ title: `Mark ${missingKeys.length} activities as done?`, message: `For ${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. You can still uncheck any one afterward.`, confirmLabel: "Mark as done" }))) return;
-    const completedKeys = [...new Set([...alreadyDone, ...taskKeys])];
-    const previousHistory = [...weeklyHistory];
-    const previousLongHistory = [...longHistory];
-    const previousHabitHistory = [...habitHistory];
-    const entry = { progress_date: date, completed_keys: completedKeys };
-    setWeeklyHistory((entries) => [...entries.filter((item) => item.progress_date !== date), entry]);
-    setLongHistory((entries) => [...entries.filter((item) => item.progress_date !== date), entry]);
-    setHabitHistory((entries) => [...entries.filter((item) => item.progress_date !== date), entry]);
-    setSyncStatus("syncing");
-    const { error } = await supabase.from("daily_progress").upsert({
-      user_id: user.id,
-      progress_date: date,
-      completed_keys: completedKeys,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id,progress_date" });
-    if (error) {
-      setWeeklyHistory(previousHistory);
-      setLongHistory(previousLongHistory);
-      setHabitHistory(previousHabitHistory);
-      setSyncStatus(navigator.onLine ? "error" : "offline");
-      return;
-    }
-    rememberLocalProgress(date, completedKeys);
-    setSyncStatus("ready");
-    setLastSyncedAt(new Date().toISOString());
+    if (activeUserIdRef.current!==user.id) return false;
+    return saveProgressEdits(date,[...alreadyDone],missingKeys.map(key=>({key,done:true})));
   };
   const dayCompletionPct = (date) => {
     if (date > period.date) return null;
@@ -8105,7 +8029,7 @@ function GlowUpTracker() {
         </header>}
 
         {whatsChangedOpen && <WhatsChanged key={user.id} unread={preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION} onMarkRead={() => savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION})} onClose={() => { setWhatsChangedOpen(false); if (preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION) savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION}); }}/>}
-        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
+        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} progressReview={progressReview?.owner===user?.id ? progressReview : null} onDownloadPendingProgress={downloadPendingProgress} onDiscardHeldProgress={discardHeldProgress} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
                 {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel guardianWaiting={guardianLinksReady && ownedSupportLinks.some(link => link.active && !link.accepted_at)} hasGuardian={guardianLinksReady && hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}

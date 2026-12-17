@@ -115,6 +115,8 @@ function DetailHeader({ title, onBack }) {
   );
 }
 
+const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(module=>({default:module.ProgressWaiting})).catch(()=>({default:()=> <p>Waiting changes are kept. Connect to review.</p>})));
+
 function formatSyncStatus(online, syncStatus, lastSyncedAt) {
   if (!online || syncStatus === "offline") return "Offline — changes will sync when you're connected";
   if (syncStatus === "syncing") return "Syncing…";
@@ -123,7 +125,7 @@ function formatSyncStatus(online, syncStatus, lastSyncedAt) {
   try { return `Synced ${new Date(lastSyncedAt).toLocaleString()}`; } catch (_error) { return "Synced"; }
 }
 
-export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, exportMyData, restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
+export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,exportMyData, restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
   const cozy = React.useContext(CozyComfortContext);
@@ -501,6 +503,9 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
         <div style={{ marginTop: 3, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}>{user?.email || "—"}</div>
         <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 11.5, fontWeight: 750 }}>{formatSyncStatus(online, syncStatus, lastSyncedAt)}</div>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
+        {progressReview && (progressReview.ops.length || progressReview.legacy || progressReview.unavailable) ? <React.Suspense fallback={<p role="status">Loading waiting changes…</p>}>
+          <ProgressWaiting key={user?.id} review={progressReview} onDownload={onDownloadPendingProgress} onClear={onDiscardHeldProgress} buttonStyle={secondaryButton}/>
+        </React.Suspense> : null}
         {openWhatsChanged && <button type="button" onClick={openWhatsChanged} style={{ ...secondaryButton, marginTop: 8 }}>What’s new in PlushLife</button>}
       </Card>
       <details className="pl-settings-related"><summary>Change email</summary>

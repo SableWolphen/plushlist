@@ -12,6 +12,6 @@ assert.equal(tickSaveOutcome(undefined).failed, true, "no result is not a succes
 
 // The tick handler goes by this outcome, not by either error.
 const source = fs.readFileSync(new URL("../src/app-source.jsx", import.meta.url), "utf8");
-assert.ok(source.includes("const outcome = tickSaveOutcome(results);"), "tick handler uses tickSaveOutcome");
+assert.ok(source.includes("await writeProgressIntent(supabase,owner,op"), "The live and queued tick handler use the same checked-state writer");
 assert.ok(!source.includes("legacyResult.error || dailyResult.error"), "old coupled check removed");
 console.log("progress save result: ok");

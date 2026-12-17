@@ -299,6 +299,12 @@ async function main() {
     console.error(error);
     problems.push("Rewards: " + error.message);
   }
+  try {
+    await import("./progress-two-device-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Two-device progress: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {

@@ -1,11 +1,10 @@
 // Accepting a Guardian task suggestion adds one task however often it is
-// tapped or retried, and the offline progress replay sends the newest local
-// state for each day. The real app functions are cut out of app-source.jsx
-// and run against a fake Supabase client.
+// tapped or retried. Private completion writes are exercised against a
+// synthetic store with real CAS and ambiguous response behavior.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suggestionTaskKey } from "../src/guardian-action-selection.mjs";
-import { latestProgressReplay, replayToQueueItems } from "../src/progress-intent-guard.mjs";
+
 
 const app = fs.readFileSync(new URL("../src/app-source.jsx", import.meta.url), "utf8");
 const between = (start, end) => {
@@ -78,72 +77,105 @@ const suggestion = { id: "sugg-1", task: "Drink water", caregiver_name: "Sam", s
 }
 console.log("Task suggestion double-tap and retry checks passed.");
 
-// --- 6. Offline progress replay ----------------------------------------------
-{
-  const queue = [
-    { progressDate: "2026-12-10", completedKeys: ["a"], taskKey: null, completed: null },
-    { progressDate: "2026-12-11", completedKeys: ["walk"], taskKey: "walk", completed: true },
-    { progressDate: "2026-12-11", completedKeys: ["walk", "water"], taskKey: "water", completed: true },
-  ];
-  const replay = latestProgressReplay(queue, { "2026-12-11": ["water"] });
-  assert.deepEqual(replay, [
-    { progressDate: "2026-12-10", completedKeys: ["a"], tasks: [] },
-    { progressDate: "2026-12-11", completedKeys: ["water"], tasks: [{ taskKey: "walk", completed: false }, { taskKey: "water", completed: true }] },
-  ], "one write per day, carrying the newest local state");
-  assert.deepEqual(replayToQueueItems(replay[0]), [{ progressDate: "2026-12-10", completedKeys: ["a"], taskKey: null, completed: null }]);
-  assert.equal(replayToQueueItems(replay[1]).length, 2);
-}
+import { clearProgressIntents,overlayProgressIntents, progressIntentKey, readProgressIntents, writeProgressIntent } from "../src/safe-progress-write.mjs";
 
-const flushSource = between("  const queueFlushRef = React.useRef(null);", "  useEffect(() => {\n    pendingQueueRef.current = [];");
-async function runFlush({ queue, latest, failDaily = false }) {
-  const writes = [];
-  const supabase = {
-    from(table) {
-      return { upsert: async (row) => { writes.push({ table, ...row }); return { error: failDaily && table === "daily_progress" ? { message: "offline" } : null }; } };
-    },
-  };
-  const stored = {};
-  const refs = { pendingQueueRef: { current: queue }, latestLocalProgressRef: { current: latest }, activeUserIdRef: { current: "owner-1" } };
-  const factory = new Function("React", "user", "navigator", "supabase", "window", "pendingQueueRef", "latestLocalProgressRef", "activeUserIdRef", "setSyncStatus", "setLastSyncedAt", "beginProgressWrite", "endProgressWrite", "serializeProgressWrite", "latestProgressReplay", "replayToQueueItems",
-    `${flushSource}\nreturn flushPendingQueue;`);
-  const flush = factory({ useRef: (value) => ({ current: value }) }, { id: "owner-1" }, { onLine: true }, supabase,
-    { localStorage: { setItem: (key, value) => { stored[key] = JSON.parse(value); } } },
-    refs.pendingQueueRef, refs.latestLocalProgressRef, refs.activeUserIdRef, () => {}, () => {}, () => 1, () => {}, (request) => request(), latestProgressReplay, replayToQueueItems);
-  await flush();
-  return { writes, stored, queue: refs.pendingQueueRef.current };
+const date="2026-12-17", account="fake-account";
+const row=(keys,updated_at="2026-12-17T12:00:00.000Z")=>({completed_keys:keys,updated_at});
+function clientWith(initial=null,{beforeWrite,missResponse,stopBeforeWrite}={}) {
+  const api={row:initial,writes:[],reads:0};
+  const client={from(table){
+    assert.equal(table,"daily_progress");
+    let kind="get",patch,filters={};
+    const query={
+      select(){return query;},
+      abortSignal(signal){assert.ok(signal instanceof AbortSignal);return query;},
+      eq(k,v){filters[k]=v;return query;},
+      update(value){kind="update";patch=value;return query;},
+      insert(value){kind="insert";patch=value;return query;},
+      async maybeSingle(){
+        if(kind==="insert"){assert.equal(patch.user_id,account);assert.equal(patch.progress_date,date);}
+        else {assert.equal(filters.user_id,account);assert.equal(filters.progress_date,date);}
+        if(kind==="get"){api.reads++;return {data:api.row,error:null};}
+        beforeWrite?.(api);
+        if(stopBeforeWrite)throw Error("Simulated disconnect");
+        api.writes.push({kind,filters:{...filters},patch});
+        if(kind==="update" && (filters.updated_at!==api.row?.updated_at || filters.completed_keys!==JSON.stringify(api.row?.completed_keys)))return {data:null,error:null};
+        if(kind==="insert" && api.row)return {data:null,error:{code:"23505"}};
+        api.row=row(patch.completed_keys,patch.updated_at);
+        if(missResponse)throw Error("Response disappeared after commit");
+        return {data:{updated_at:api.row.updated_at},error:null};
+      }
+    };
+    return query;
+  }};
+  return {api,client};
+}
+const intent=(key,done)=>({id:"intent",order:12,progressDate:date,edits:[{key,done}]});
+const run=(client,op,checkpoint=()=>true,current=()=>true)=>writeProgressIntent(client,account,op,{checkpoint,current});
+{
+  let raced=false;
+  const {api,client}=clientWith(row(["water"]),{beforeWrite(state){if(!raced){raced=true;state.row=row(["water","walk"],"2026-12-17T12:01:00.000Z");}}});
+  const result=await run(client,intent("teeth",true));
+  assert.deepEqual(new Set(result.keys),new Set(["water","walk","teeth"]),"The losing CAS rereads and keeps the other device's independent check");
+  assert.equal(api.reads,2);
+  assert.equal(api.writes.length,2);
+  assert.match(api.writes[0].filters.completed_keys,/water/);
+  assert.deepEqual((await run(client,intent("teeth",true))).keys,result.keys);
+  assert.equal(api.writes.length,2,"A known completed occurrence is not rewritten");
 }
 {
-  // Offline: ticked walk, then water. Back online the person unticked walk
-  // before the replay ran. The replay must not tick walk again.
-  const queue = [
-    { progressDate: "2026-12-11", completedKeys: ["walk"], taskKey: "walk", completed: true },
-    { progressDate: "2026-12-11", completedKeys: ["walk", "water"], taskKey: "water", completed: true },
-  ];
-  const { writes, queue: left } = await runFlush({ queue, latest: { "2026-12-11": ["water"] } });
-  const daily = writes.filter((write) => write.table === "daily_progress");
-  assert.equal(daily.length, 1, "one daily write for the day");
-  assert.deepEqual(daily[0].completed_keys, ["water"], "the newest local state wins");
-  assert.deepEqual(writes.filter((write) => write.table === "tracker_progress").map((write) => [write.task_key, write.completed]), [["walk", false], ["water", true]]);
-  assert.deepEqual(left, []);
+  const {api,client}=clientWith(row(["water","walk"]));
+  const result=await run(client,intent("water",false));
+  assert.deepEqual(result.keys,["walk"],"Undo unchecks only that occurrence");
+  assert.deepEqual(api.row.completed_keys,["walk"]);
 }
 {
-  // After an app restart there is no in-memory state: the newest queued snapshot is used.
-  const queue = [
-    { progressDate: "2026-12-11", completedKeys: ["walk"], taskKey: "walk", completed: true },
-    { progressDate: "2026-12-11", completedKeys: ["walk", "water"], taskKey: "water", completed: true },
-  ];
-  const { writes } = await runFlush({ queue, latest: {} });
-  assert.deepEqual(writes.find((write) => write.table === "daily_progress").completed_keys, ["walk", "water"]);
+  let raced=false;
+  const {client,api}=clientWith(null,{beforeWrite(state){if(!raced){raced=true;state.row=row(["walk"]);}}});
+  assert.deepEqual((await run(client,intent("teeth",true))).keys,["walk","teeth"]);
+  assert.deepEqual(api.writes.map(w=>w.kind),["insert","update"],"An insert losing the unique row race never upserts the other client");
 }
 {
-  // A failed replay stays queued, now holding the newest state.
-  const queue = [{ progressDate: "2026-12-11", completedKeys: ["walk"], taskKey: "walk", completed: true }];
-  const { queue: left, stored } = await runFlush({ queue, latest: { "2026-12-11": [] }, failDaily: true });
-  assert.deepEqual(left, [{ progressDate: "2026-12-11", completedKeys: [], taskKey: "walk", completed: false }]);
-  assert.deepEqual(stored["plushlist-pending-owner-1"], left);
+  const {client,api}=clientWith(null);
+  assert.deepEqual((await run(client,intent("water",false))).keys,[]);
+  assert.equal(api.writes[0].kind,"insert","An empty dated row is still recorded so old progress cannot resurrect it");
 }
-// Every local change to a day's completion updates what the replay will send.
-const rememberCalls = app.match(/rememberLocalProgress\(/g) || [];
-assert.equal(rememberCalls.length, 5, "toggle (today and past days, with their rollbacks) and mark-past-done record the newest state");
-assert.match(between("  const rememberLocalProgress = (date, keys) => {", "  };"), /pendingQueueRef\.current\.map\(\(item\) => item\.progressDate === date \? \{ \.\.\.item, completedKeys: \[\.\.\.keys\] \} : item\)/);
-console.log("Offline progress replay checks passed: newest state per day, restart fallback, failed replay kept.");
+{
+  const {client}=clientWith(row(["water"]),{missResponse:true});
+  let retained;
+  await assert.rejects(run(client,intent("teeth",true),op=>{retained=op;return true;}),/Response disappeared/);
+  assert.ok(Object.hasOwn(retained,"attempt"),"An uncertain write was checkpointed before dispatch");
+  const retry=clientWith(row(["water"],"2026-12-17T12:02:00.000Z"));
+  assert.equal(await run(retry.client,retained),"blocked","A delayed retry cannot reapply a check over a later Undo");
+  assert.equal(retry.api.writes.length,0);
+}
+{
+  let retained;
+  const {client,api}=clientWith(row(["water"]),{stopBeforeWrite:true});
+  await assert.rejects(run(client,intent("teeth",true),op=>{retained=op;return true;}),/disconnect/);
+  assert.deepEqual(api.row.completed_keys,["water"]);
+  const retry=clientWith(api.row);
+  assert.deepEqual((await run(retry.client,retained)).keys,["water","teeth"],"An identical observed row permits safe retry after a disconnect");
+}
+{
+  const {client,api}=clientWith(null);
+  assert.equal(await run(client,intent("teeth",true),()=>false),"retry","No dispatch if writing the local operation checkpoint failed");
+  assert.equal(api.writes.length,0);
+  assert.equal(await run(client,intent("teeth",true),()=>true,()=>false),"retry","A switched account prevents any dispatch");
+  assert.equal(api.reads,1);
+}
+{
+  // Old queues contain replacement snapshots, not verified operation history.
+  const oldKey="plushlist-pending-"+account,key=progressIntentKey(account,"intent"), other=progressIntentKey("other","secret");
+  const legacy=JSON.stringify([{progressDate:date,completedKeys:["unverified"]}]);
+  const items={[oldKey]:legacy,[key]:JSON.stringify(intent("teeth",true)),[other]:JSON.stringify({...intent("private",true),id:"secret"})};
+  const storage={getItem:k=>items[k]??null,key:i=>Object.keys(items)[i],removeItem:k=>delete items[k],get length(){return Object.keys(items).length;}};
+  const recovered=readProgressIntents(storage,account);
+  assert.equal(recovered.legacy,true);
+  assert.deepEqual(recovered.ops,[intent("teeth",true)],"Reload reads only the signed-in account's validated operations");
+  assert.deepEqual(overlayProgressIntents(["walk"],date,recovered.ops),["walk","teeth"]);
+  assert.equal(items[oldKey],legacy,"Legacy snapshots are not auto-converted, replayed or removed");
+  clearProgressIntents(storage,account);
+  assert.deepEqual(Object.keys(items),[other],"Deleting one account keeps the other account’s device data intact");
+}
+console.log("Completion intent replay: two writers, bounded conflict retries, insert races, per-task Undo, lost acknowledgement, storage and account guards passed.");

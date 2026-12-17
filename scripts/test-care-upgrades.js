@@ -51,9 +51,11 @@ assert.ok(rescue.guardian_prompt);
 
 async function testReadDeduper() {
   let networkCalls = 0;
+  const cacheModes=[];
   const host = {
-    fetch: async () => {
+    fetch: async (_url,options) => {
       networkCalls += 1;
+      cacheModes.push(options?.cache || "default");
       await new Promise((resolve) => setTimeout(resolve, 10));
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -85,6 +87,12 @@ async function testReadDeduper() {
   await Promise.all([host.fetch(access),host.fetch(access)]);
   await host.fetch(access);
   assert.equal(networkCalls, 6, "Guardian permission reads never reuse an in-flight or stale response");
+  const progress="https://example.supabase.co/rest/v1/daily_progress?progress_date=eq.2026-12-17";
+  await host.fetch(progress);
+  const signal=new AbortController().signal;
+  await Promise.all([host.fetch(progress,{signal}),host.fetch(progress,{signal})]);
+  assert.equal(networkCalls,9,"Progress compare-and-set requests always go out to the server");
+  assert.deepEqual(cacheModes.slice(-3),["default","no-store","no-store"]);
 }
 
 testReadDeduper()
