@@ -127,11 +127,7 @@ try {
         if(place.id==="camp")await click("Meet Robin");
         await back();
       }
-      await click(/Memory Quilt/);
-      await click("Moon");
-      await btn("Fold this blanket").waitFor();
-      await shot("quilt");
-      await back();
+      assert.equal(await btn(/Memory Quilt|Read a quilt story/).count(),0);
       await click(/Stitch workshop/);
       await tab.getByLabel("Make a piece").selectOption("1");
       await click(/Craft for/);
@@ -156,13 +152,15 @@ try {
       await click("Visit my room");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
-      const roomNav=tab.getByRole("navigation",{name:"PlushWorld"});
-      assert.deepEqual(await roomNav.locator("button").allTextContents(),["Room","Shop","Adventures"]);
-      await roomNav.getByText("Shop").click();
-      await tab.getByLabel("How your plush grows").waitFor();
-      await roomNav.getByText("Adventures").click();
+      const roomNav=tab.getByRole("navigation",{name:"My Plush and Rewards"});
+      assert.deepEqual(await roomNav.locator("button").allTextContents(),["My Plush","Rewards"]);
+      await roomNav.getByRole("button",{name:"Rewards"}).click();
+      await click("Browse stitch shop");
+      await heading("Stitch shop");
+      await roomNav.getByRole("button",{name:"My Plush"}).click();
+      await click("Explore PlushWorld");
       await tab.locator(".pw-map").waitFor();
-      await roomNav.getByText("Room").click();
+      await roomNav.getByRole("button",{name:"My Plush"}).click();
       await tab.locator(".tr-packs summary").click();
       await click("Tide pool");
       await click("Remove room pack");
@@ -176,7 +174,7 @@ try {
       await btn(/Explore PlushWorld/).first().waitFor();
       const saved=await room();
       assert.equal(saved.buddy,"nest");
-      assert.equal(saved.patches[0],0);
+      assert.equal(saved.patches,undefined);
       assert.equal(saved.accessory,"cloth-1-0");
       assert.equal(saved.sky,"Rain");
       assert.equal(saved.roomPacks.A,"stars");

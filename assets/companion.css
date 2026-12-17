@@ -1,31 +1,42 @@
-/* Motion is opt-in at both the app and operating-system levels. */
+/* Resting poses work without animation, even in a static reward preview. */
 .lp-character{height:100%;width:100%;display:block;overflow:visible;pointer-events:none}
+.lp-character,.lp-character *{transition:none!important}
+/* Show the chosen quilt instead of a second blanket. Keep the smile visible. */
+.pw-friend:has(> .pw-quilt) .lp-blanket{display:none}
+.pw-friend .lp-character~.pw-quilt{transform:scaleY(.55)}
 .lp-body{transform-origin:50px 94px}
+.lp-shadow{transform-origin:50px 96px}
 .lp-eyes{transform-origin:50px 52px}
 .lp-tail{transform-origin:82px 66px}
-.lp-ear{transform-origin:32px 32px}
-.lp-paw{transform-origin:30px 88px}
-.lp-paw2{transform-origin:70px 88px}
-@keyframes lp-breathe{50%{transform:scale(1.012,.972)}}
-@keyframes lp-blink{0%,91%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.05)}}
-@keyframes lp-twitch{0%,85%,100%{transform:rotate(0)}90%{transform:rotate(13deg)}94%{transform:rotate(-8deg)}}
-@keyframes lp-wave{0%,100%{transform:none}27%,62%{transform:translate(-14px,-23px) rotate(52deg)}45%,80%{transform:translate(-11px,-19px) rotate(16deg)}}
-@keyframes lp-bounce{0%,100%{transform:none}16%{transform:scale(1.03,.94)}45%{transform:translateY(-10px) rotate(-6deg)}65%{transform:rotate(5deg)}80%{transform:scale(1.03,.96)}}
-@keyframes lp-snuggle{50%{transform:translate(9px,-9px) rotate(22deg)}}
-@keyframes lp-snuggle-right{50%{transform:translate(-9px,-9px) rotate(-22deg)}}
-@keyframes lp-hearts{from{opacity:0;transform:translateY(14px)}45%{opacity:1}to{opacity:0;transform:translateY(-9px)}}
+.lp-paw{transform-origin:29px 88px}
+.lp-paw2{transform-origin:71px 88px}
+.lp-character[data-mood=hug] .lp-paw{transform:translate(6px,-5px) rotate(17deg)}
+.lp-character[data-mood=hug] .lp-paw2{transform:translate(-6px,-5px) rotate(-17deg)}
+.lp-character[data-mood=win] .lp-paw{transform:translate(-13px,-17px) rotate(48deg)}
+.lp-character[data-mood=win] .lp-paw2{transform:translate(13px,-17px) rotate(-48deg)}
+.lp-character[data-mood=dance] .lp-paw{transform:translate(-12px,-17px) rotate(36deg)}
+.lp-character[data-mood=dance] .lp-paw2{transform:translate(5px,-4px) rotate(-25deg)}
+
+/* Short, event-specific gestures. No background loop or motion while resting. */
+@keyframes lp-blink{50%{transform:scaleY(.08)}}
+@keyframes lp-wag{30%{transform:rotate(7deg)}70%{transform:rotate(-5deg)}}
+@keyframes lp-wave{30%,66%{transform:translate(-13px,-19px) rotate(49deg)}47%,79%{transform:translate(-10px,-15px) rotate(23deg)}}
+@keyframes lp-stretch{50%{transform:translate(13px,-18px) rotate(-42deg)}}
+@keyframes lp-win{16%{transform:scale(1.02,.96)}45%{transform:translateY(-6px) rotate(-3deg)}76%{transform:scale(1.02,.97)}}
+@keyframes lp-lift{45%{transform:scaleX(.78);opacity:.08}}
+@keyframes lp-dance{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes lp-snuggle{50%{transform:scale(1.02,.95)}}
+@keyframes lp-rise{from{opacity:0;transform:translateY(5px)}35%{opacity:1}to{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:no-preference){
- .lp-character[data-still=no] .lp-body{animation:lp-breathe 4s ease-in-out infinite}
- .lp-character[data-still=no] .lp-eyes{animation:lp-blink 5s ease-in-out infinite}
- .lp-character[data-still=no] .lp-ear{animation:lp-twitch 6.7s ease-in-out infinite}
- .lp-character[data-still=no] .lp-tail{animation:lp-twitch 3.3s ease-in-out infinite}
- .lp-character[data-still=no]:is([data-mood=hello],[data-mood=stretch]) .lp-paw{animation:lp-wave 1.6s ease-in-out}
- .lp-character[data-still=no][data-mood=stretch] .lp-paw2{animation:lp-wave 1.6s ease-in-out reverse}
- .lp-character[data-still=no]:is([data-mood=win],[data-mood=dance]) .lp-body{animation:lp-bounce .72s ease-out}
- .lp-character[data-still=no][data-mood=dance] .lp-body{animation-iteration-count:3}
- .lp-character[data-still=no][data-mood=hug] .lp-paw{animation:lp-snuggle 1.3s ease-in-out}
- .lp-character[data-still=no][data-mood=hug] .lp-paw2{animation:lp-snuggle-right 1.3s ease-in-out}
- .lp-character[data-still=no] .lp-hearts{animation:lp-hearts 1.3s ease-out both}
+ .lp-character[data-still=no] .lp-eyes{animation:lp-blink .2s 1.65s ease-in-out}
+ .lp-character[data-still=no]:is([data-mood=hello],[data-mood=stretch]) .lp-tail{animation:lp-wag .8s .35s ease-in-out}
+ .lp-character[data-still=no]:is([data-mood=hello],[data-mood=stretch]) .lp-paw{animation:lp-wave 1.35s ease-in-out}
+ .lp-character[data-still=no][data-mood=stretch] .lp-paw2{animation:lp-stretch 1.35s ease-in-out}
+ .lp-character[data-still=no][data-mood=win] .lp-body{animation:lp-win .72s ease-out}
+ .lp-character[data-still=no][data-mood=win] .lp-shadow{animation:lp-lift .72s ease-out}
+ .lp-character[data-still=no][data-mood=dance] .lp-body{animation:lp-dance .72s ease-in-out 3}
+ .lp-character[data-still=no][data-mood=hug] .lp-body{animation:lp-snuggle 1.1s ease-in-out}
+ .lp-character[data-still=no] .lp-moment{animation:lp-rise .65s ease-out both}
 }
 .tr-link,.tr-route{width:100%;min-height:46px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font:800 14px/1.4 Nunito,system-ui,sans-serif;color:var(--pl-theme-ink);background:var(--pl-theme-surface);padding:10px 17px;border-radius:18px;border:1px solid var(--pl-theme-line);text-align:left}
 .tr-link small,.tr-route small{display:block;flex-basis:100%;font:600 13px/1.4 Nunito,system-ui,sans-serif}
@@ -45,8 +56,6 @@
 .tr-tools .tr-help{font:800 14px/1.2 Nunito,system-ui,sans-serif;background:var(--plm-sage);color:#27382d;border:0;border-radius:18px;min-height:46px;padding:8px 14px}
 [data-pl-dark=true] .tr-tools .tr-help{background:#c7dfc7!important;color:#27382d!important}
 .tr-credit{float:right;text-transform:none;letter-spacing:normal}
-.tr-spark{position:absolute;top:0;left:0;right:0;font-size:20px;color:#b5742f;pointer-events:none}
-@media(prefers-reduced-motion:no-preference){.tr-spark{animation:lp-hearts 1s ease-out both}}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-banner:has(.lp-character) .pl-storybook-mascot{background:transparent!important;box-shadow:none!important;overflow:visible!important;position:relative!important;width:clamp(86px,29vw,127px)!important;height:clamp(86px,29vw,127px)!important;margin-top:24px}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-banner .pl-storybook-mascot .lp-character{width:100%!important;height:100%!important;transform:none!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl3-home .pl-storybook-banner .pl-storybook-settings{min-width:44px!important;height:44px!important;top:2px;right:4px;z-index:4}
@@ -193,3 +202,27 @@
   #main-content .threadroom .rh-item {grid-template-columns:1fr}
   .rh-wallet,.rh-group {padding:12px}
 }
+
+/* The same two doors stay visible in the room, rewards and their subpages. */
+#main-content .threadroom .rh-switch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface-2);padding:5px;border-radius:18px}
+#main-content .threadroom .rh-switch button[aria-pressed=true] {background:#733653!important;color:#fff!important;text-decoration:underline;text-underline-offset:4px}
+#main-content.pl-calm-shell[data-pl-dark=true] .threadroom .rh-switch button[aria-pressed=true] {background:#f6daec!important;color:#48213a!important}
+.rh-plush-title h1,.rh-plush-title p {margin:0}
+.rh-plush-title h1 {font:800 25px/1.24 var(--pl-heading-font,system-ui)}
+.rh-plush-message {display:grid;gap:3px;padding:10px 14px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface-2)}
+.rh-plush-message > span {font-size:14px}
+.rh-plush-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#main-content .threadroom .rh-plush-actions button {padding-inline:4px;overflow-wrap:anywhere}
+#main-content .threadroom .tr-scene .tr-pat {transform:scale(.86)}
+#main-content .threadroom .rh-blanket summary {display:flex;align-items:center;min-height:44px;font-weight:800}
+#main-content .threadroom .rh-blanket summary::before {content:"›";margin-inline-end:9px}
+#main-content .threadroom .rh-blanket[open] summary::before {transform:rotate(90deg)}
+.rh-blanket-content,.rh-patch-memento,.rh-room-looks {display:grid;gap:10px;min-width:0}
+.rh-blanket-content .pw-quilt {width:min(144px,90%);margin:8px auto}
+.rh-blanket-content article {display:grid;gap:10px}
+.rh-blanket-content article h3 {margin:0}
+.rh-patch-choices,.rh-memento-row {display:flex;flex-wrap:wrap;gap:7px}
+.rh-patch-choices .pw-swatch,.rh-memento-row .pw-swatch {display:inline-grid;vertical-align:middle;width:28px;border-radius:7px}
+#main-content.pl-calm-shell[data-pl-dark=true] .threadroom :is(.rh-room-looks,.rh-keepsakes) button[aria-pressed=true] {background:#f6daec!important;color:#48213a!important}
+
+#main-content .pl-storybook-mascot .rh-today-plush-label {position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:99px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);border:1px solid var(--pl-theme-line);font-size:11px;font-weight:800;white-space:nowrap}

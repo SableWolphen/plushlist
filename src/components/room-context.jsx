@@ -7,7 +7,7 @@ export { RoomContext };
 const Room = React.lazy(()=>import("./plush-room.jsx"));
 export function RoomPanel({collection}){
   const room=React.useContext(RoomContext);
-  return room ? <React.Suspense fallback={<p>Opening your room…</p>}><Room {...room} collection={collection}/></React.Suspense> : null;
+  return room ? <React.Suspense fallback={<p>Opening My Plush…</p>}><Room {...room} collection={collection}/></React.Suspense> : null;
 }
 export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
@@ -23,7 +23,7 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
     togetherRequest.current=true;
     go("guardian");
   }
-  const [tab,setTab]=React.useState("Rewards");
+  const [tab,setTab]=React.useState("Room");
   const [saved,setSaved]=React.useState(initial.value);
   const persisted=React.useRef(initial.raw??null);
   const [conflict,setConflict]=React.useState(false);
@@ -65,7 +65,7 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
   function calm(){
     update(old=>({days:{...old.days,[today]:{...old.days[today],calm:1}}}));
   }
-  // Never announce a purchase, new quilt or saved goal until the complete
+  // Never announce a purchase, keepsake or saved goal until the complete
   // account record is written. A stale callback cannot undo a newer spend.
   function commitReward(change){
     if(failed || days!==saved.days || persisted.current!==JSON.stringify(saved))return false;
@@ -92,12 +92,17 @@ export function RoomLink({open,style}){
   const unavailable=failed || !Number.isSafeInteger(balance) || balance<0;
   const goal=saved.goal && !saved.owned.includes(saved.goal) && !(saved.goal==="mint" && stats.level>=10) && saved.goalInfo;
   return <button type="button" className="tr-link" style={style} onClick={()=>room.open("Rewards")}>
-    <strong>My rewards</strong><span>{unavailable?"View details":balance+" stitches"} ›</span>
+    <strong>Rewards</strong><span>{unavailable?"View details":balance+" stitches"} ›</span>
     <small aria-live="polite">{unavailable?"Your balance is unavailable.":receipt.total
       ? "+"+receipt.total+" from today’s activities · View details"
-      : "Earn stitches and grow your quilt"}</small>
+      : "Earn stitches and pick a reward"}</small>
     {!unavailable && typeof goal?.name==="string" && Number.isSafeInteger(goal.cost) && <small>{goal.name} · {balance>=goal.cost?"Ready in the shop":(goal.cost-balance)+" stitches to go"}</small>}
   </button>;
+}
+
+export function MyPlushButton({children,beforeOpen,...props}){
+  const room=React.useContext(RoomContext);
+  return <button type="button" {...props} onClick={()=>{beforeOpen?.();room?.open("Room");}}>{children}</button>;
 }
 
 export function JourneyLink(){

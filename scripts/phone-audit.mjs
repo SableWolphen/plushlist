@@ -320,7 +320,7 @@ async function sweepButtons(browser, base, look, phone, page) {
       await t.waitForTimeout(1200);
       if (page.name === "plan-list" && /^close/i.test(label)) {
         await dialog.waitFor({state:"hidden",timeout:5000});
-        await t.getByRole("button",{name:"Open your plush room"}).click({trial:true,timeout:5000});
+        await t.getByRole("button",{name:"Open My Plush"}).click({trial:true,timeout:5000});
       }
       if (await t.getByText("Something went a little sideways").count()) errors.push("crash screen shown");
       const overflow = await t.evaluate(() => (document.scrollingElement?.scrollWidth || 0) - document.documentElement.clientWidth);

@@ -21,14 +21,14 @@ export function chime(){
     setTimeout(()=>audio.close().catch(()=>{}),850);
   }catch{}
 }
-export function TodayFriend({complete,outfit}){
-  const {saved={},today,quiet,canChime}=React.useContext(RoomContext)||{};
+export function TodayFriend({complete,outfit,rest}){
+  const {saved={},today,canChime}=React.useContext(RoomContext)||{};
   const [win,setWin]=React.useState(0);
   React.useEffect(()=>{
     if(!window.addEventListener)return;
     let timer;
     function cheer(event){
-      if(!event.detail?.completed)return;
+      if(!event.detail?.completed){clearTimeout(timer);setWin(0);return;}
       if(saved?.sound&&canChime())chime();
       setWin(Date.now());
       clearTimeout(timer);
@@ -37,8 +37,10 @@ export function TodayFriend({complete,outfit}){
     window.addEventListener("plushlife:task-completion-feedback",cheer);
     return ()=>{clearTimeout(timer);window.removeEventListener("plushlife:task-completion-feedback",cheer)};
   },[saved?.sound,canChime]);
-  return <><DressedPlush saved={saved} bedtime={!!today&&saved.tuckedDate===today}><LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit}/></DressedPlush>
-    {!!win&&!quiet&&<span className="tr-spark" aria-hidden="true">✦　✧　✦</span>}</>;
+  const tucked=!!today&&saved.tuckedDate===today;
+  return <DressedPlush saved={saved} bedtime={tucked}>
+    <LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit} rest={rest} tucked={tucked}/>
+  </DressedPlush>;
 }
 // What the plush says right after you tick a step, in its chosen voice,
 // naming the step you actually did. Labels are trimmed so the line stays short.

@@ -9,15 +9,17 @@ import { companionAccountKey } from "../src/companion-account-storage.mjs";
 
 export async function rewardTour(browser,base,out) {
   const key=companionAccountKey("room:v1",USER_ID);
-  for(const mode of ["returning","new","revoked","blocked"]){
+  for(const mode of ["returning","new","checkin","partial","revoked","blocked"]){
     const dark=mode==="returning" || mode==="blocked";
     const width=dark?320:390;
     const context=await browser.newContext({viewport:{width,height:800},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
     const data=fixtures({dark_mode:dark,reduced_motion:true,appearance_theme:dark?"ocean":null});
-    const prior={owned:["bear","cloth-0-0"],layout:{A:{"Right shelf":"bear"}},spent:80,days:{},custom:{keep:true}};
+    const legacyDays=Object.fromEntries([1,3,7,10,19,22,24,28].map(day=>["2025-11-"+String(day).padStart(2,"0"),{hello:1}]));
+    const prior={owned:["bear","cloth-0-0","pjs"],layout:{A:{"Right shelf":"bear"}},spent:80,days:legacyDays,patches:{99:1},blanket:99,custom:{keep:true}};
+    const partial={owned:[],layout:{},days:{"2025-11-02":{hello:1},"2025-11-12":{calm:1},"2025-11-30":{rest:1}}};
     const guardianWrites=[];
     const errors=[];
-    if(mode==="new"){
+    if(["new","checkin","partial"].includes(mode)){
       data.daily_progress=[];
       data.daily_check_ins=[];
     }
@@ -27,9 +29,9 @@ export async function rewardTour(browser,base,out) {
         {id:"wait",title:"Movie night",active:true,target_percent:1,approval_required:true}];
     }
     await returningSession(context);
-    if(mode==="returning" || mode==="blocked") await context.addInitScript(([key,value])=>{
+    if(["returning","partial","blocked"].includes(mode)) await context.addInitScript(([key,value])=>{
       if(localStorage.getItem(key)===null)localStorage.setItem(key,value);
-    },[key,mode==="blocked"?"{":JSON.stringify(prior)]);
+    },[key,mode==="blocked"?"{":JSON.stringify(mode==="partial"?partial:prior)]);
     await context.route("**/*",route=>{
       const req=route.request();
       const url=new URL(req.url());
@@ -52,18 +54,30 @@ export async function rewardTour(browser,base,out) {
     };
     const hub=async()=>{
       await tab.locator("button.tr-link").click();
-      await tab.getByRole("heading",{name:"My rewards",exact:true}).waitFor();
+      await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
     };
+    const doors=tab.getByRole("navigation",{name:"My Plush and Rewards"});
+    const myPlush=()=>doors.getByRole("button",{name:"My Plush",exact:true}).click();
+    const rewards=()=>doors.getByRole("button",{name:"Rewards",exact:true}).click();
+    const archive=tab.getByRole("region",{name:"Saved blankets & patches"});
     try {
       await tab.goto(base+"?view=today");
       await tab.locator("button.tr-link").waitFor();
       await shot("today");
       if(mode==="new"){
         await hub();
-        await btn("Check in for 25+ stitches").waitFor();
+        await btn("Check in · +25 stitches").waitFor();
+        await myPlush();
+        await click("Keepsakes");
+        assert.equal(await archive.count(),0);
+        await click("Keep this charm");
+        await tab.getByText(/Today’s charm is already yours/).waitFor();
+        assert.equal((await saved()).charms.length,1);
+        assert.equal((await saved()).spent??0,0);
+        await rewards();
         assert.equal(await btn(/Guardian gifts/).count(),0);
         await shot("empty");
-        await click("Back to Today");
+        await tab.locator('.pl-app-bottom-nav').getByRole("button",{name:/Today/}).click();
         await click("Done: Drink a glass of water");
         await tab.locator("button.tr-link").filter({hasText:"+30 from today"}).waitFor();
         await shot("earned");
@@ -73,7 +87,7 @@ export async function rewardTour(browser,base,out) {
         assert.match(breakdown,/First activity\s*\+20/);
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
-        await click("Open shop");
+        await click("Browse stitch shop");
         await tab.getByRole("region",{name:"Mallow",exact:true}).getByRole("button",{name:"Save as goal"}).click();
         assert.equal((await saved()).goal,"rabbit");
         assert.equal((await saved()).spent??0,0);
@@ -89,10 +103,37 @@ export async function rewardTour(browser,base,out) {
         assert.deepEqual(await saved(),before);
         assert.equal(await tab.getByText(/Fern is yours/).count(),0);
         await shot("full");
+      } else if(mode==="checkin"){
+        await hub();
+        await click("Check in · +25 stitches");
+        const popup=tab.getByRole("region",{name:"How are you today?"});
+        await popup.getByRole("button",{name:/Happy/}).click();
+        if(await popup.isVisible())await popup.getByRole("button",{name:"Close",exact:true}).click();
+        await hub();
+        await tab.locator(".rh-breakdown > summary").filter({hasText:"+25 from today"}).click();
+        const first=await tab.locator(".rh-breakdown").innerText();
+        assert.match(first,/First activity\s*\+20/);
+        assert.match(first,/Check-in\s*\+5/);
+        assert.equal(await btn("Check in · +5 stitches").count(),0);
+        const after=await saved();
+        await tab.reload();
+        await hub();
+        await tab.locator(".rh-breakdown > summary").filter({hasText:"+25 from today"}).waitFor();
+        assert.deepEqual((await saved()).days,after.days);
+        await shot("checkin");
+      } else if(mode==="partial"){
+        await tab.locator("button.pl-storybook-mascot").click();
+        await tab.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
+        await click("Keepsakes");
+        await archive.getByText("3 saved patches from earlier days").waitFor();
+        assert.equal(await archive.locator("button").count(),0);
+        assert.equal(await archive.getByRole("progressbar").count(),0);
+        assert.deepEqual((await saved()).days,partial.days);
+        await shot("partial");
       } else if(mode==="blocked"){
         await hub();
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
-        await click("Open shop");
+        await click("Browse stitch shop");
         assert.equal(await btn(/Review ·/).count(),0);
         assert.equal(await tab.evaluate(key=>localStorage.getItem(key),key),"{");
         await shot("unreadable");
@@ -108,12 +149,33 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await tab.getByText("Picnic",{exact:true}).count(),0);
         const initialBalance=parseInt(await tab.locator(".rh-top strong").textContent());
         await shot("hub");
-        await click(/Memory Quilt/);
-        await click("Moon");
-        await btn("Fold this blanket").waitFor();
+        assert.equal(await btn(/Memory Quilt/).count(),0);
+        await myPlush();
+        await click("Dress up");
+        await tab.getByRole("region",{name:"Room outfits"}).getByRole("button",{name:"Berry pajamas"}).click();
+        await tab.getByText("Berry pajamas selected.",{exact:true}).waitFor();
+        assert.equal((await saved()).wear,"pjs");
         assert.equal((await saved()).spent,80);
-        await click("‹ My rewards");
-        await click("Open shop");
+        await myPlush();
+        await click("Keepsakes");
+        await archive.getByText("Cloudberry blanket · Ready for bedtime",{exact:true}).waitFor();
+        await archive.getByText("Moonlight blanket · Ready to save",{exact:true}).click();
+        await click("Moon");
+        await btn("Use at bedtime").waitFor();
+        assert.equal((await saved()).blanket,99);
+        const taken=await saved();
+        assert.equal(taken.spent,80);
+        assert.equal(taken.patches[0],0);
+        assert.equal(taken.patches[99],1);
+        await click("Use at bedtime");
+        await btn("Put blanket away").waitFor();
+        assert.equal((await saved()).blanket,0);
+        await shot("keepsake");
+        await myPlush();
+        await click("Tuck in");
+        await tab.locator('.tr-scene [role="img"][aria-label^="Moonlight"]').waitFor();
+        await rewards();
+        await click("Browse stitch shop");
         await click("Review · 25 stitches");
         assert.equal((await saved()).spent,80);
         await shot("review");
@@ -130,14 +192,21 @@ export async function rewardTour(browser,base,out) {
         assert.equal(parseInt(await tab.locator(".rh-top strong").textContent()),initialBalance-25);
         const result=await saved();
         assert.equal(result.spent,105);
-        assert.deepEqual(result.owned,["bear","cloth-0-0","plant"]);
+        assert.deepEqual(result.owned,["bear","cloth-0-0","pjs","plant"]);
         assert.deepEqual(result.custom,prior.custom);
         assert.deepEqual(result.layout.A,{"Right shelf":"bear","Left shelf":"plant"});
-        assert.equal(result.patches[0],0);
+        assert.deepEqual(result.patches,{0:0,99:1});
+        assert.equal(result.blanket,0);
+        assert.equal(result.wear,"pjs");
+        await myPlush();
+        await click("Keepsakes");
+        await archive.getByText("Moonlight blanket · Ready for bedtime",{exact:true}).click();
+        await btn("Put blanket away").waitFor();
+        assert.equal(await btn("Moon").count(),0);
         await click(/^Badges/);
         await tab.getByRole("tab",{name:"Badges",selected:true}).waitFor();
         await shot("collection");
-        await click("‹ My rewards");
+        await rewards();
         await click(/Guardian gifts/);
         await tab.getByText("Picnic",{exact:true}).waitFor();
         await tab.getByText("Locked & pending rewards",{exact:true}).click();
@@ -151,7 +220,7 @@ export async function rewardTour(browser,base,out) {
         assert.equal((await saved()).spent,105);
         await tab.locator('.pl-app-bottom-nav').getByRole("button",{name:/Progress/}).click();
         await click("My Plush & Rewards");
-        await tab.getByRole("heading",{name:"My rewards",exact:true}).waitFor();
+        await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
         assert.equal(await tab.getByRole("heading",{name:"My progress",exact:true}).count(),0);
       }
       assert.deepEqual(errors,[]);

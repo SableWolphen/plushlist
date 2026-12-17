@@ -1,9 +1,10 @@
-export const CURRENT_CHANGELOG_VERSION = "2026-12-13-plushworld";
-export const CHANGELOG_EYEBROW = "A little world of your own";
-export const CHANGELOG_HEADLINE = "Explore PlushWorld on Today.";
+export const CURRENT_CHANGELOG_VERSION = "2026-12-17-rewards";
+export const CHANGELOG_EYEBROW = "Make it yours";
+export const CHANGELOG_HEADLINE = "A simpler home for your plush and your rewards.";
 export const CHANGELOG_ITEMS = [
-  "Visit eight places with your plush. Grow a tree with focus time, earn a friend on a quest or make a new outfit.",
-  "Every six caring days, sew a quilt and unlock a story. Breaks are welcome.",
+  "Open My Plush to dress up, decorate and revisit your keepsakes.",
+  "Rewards shows how many stitches you’ve earned today and what you can get in the shop.",
+  "The quilt is no longer a new goal. The blankets and patches you already earned are in My Plush, under Keepsakes.",
   "On Today, Tiny means one step and Soft means up to two. Start with two minutes or take a rest day.",
   "Open Care for short guided practices, optional private feedback and bedtime stories. In Habit Studio, try a weekly goal or a new routine.",
   "Your room, new keepsakes, practice ratings and habit plans stay on this device for your account. Choose what you send to a human Guardian.",

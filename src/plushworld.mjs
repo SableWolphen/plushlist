@@ -9,16 +9,22 @@ export function dayGoal(rows, done, mode) {
   return { total, completed, available: required.length, reached: total > 0 && completed === total };
 }
 
-export function quilts(dates, saved) {
-  const count = Math.floor(dates.length / 6);
-  const sewn = Object.keys(saved.patches || {}).filter(id => Number(id) < count && Number(id) >= 0).length;
-  return { count, sewn, ready: count > sewn, left: 6 - dates.length % 6, progress: dates.length % 6 };
+// Local activity through the deployment day remains eligible. Update this once
+// to the actual rollout date; never advance it after the retirement ships.
+export const QUILT_CUTOVER_DAY = "2026-12-17";
+
+export function quiltKeepsakes(dates, saved, cutover=QUILT_CUTOVER_DAY) {
+  const days=new Set(dates.filter(date=>validDate(date)&&date<=cutover)).size;
+  const eligible=Math.floor(days/6);
+  const patches=Object.keys(saved.patches || {}).map(Number).filter(index=>
+    Number.isSafeInteger(index) && index>=0 && [0,1,2].includes(saved.patches[index]));
+  return {eligible, patches:[...new Set(patches)].sort((a,b)=>b-a), partial:days%6};
 }
 
-export function sew(saved, index, pattern, count) {
-  if (!Number.isSafeInteger(index) || index < 0 || index >= count || ![0,1,2].includes(pattern) ||
-      saved.patches?.[index] != null) return {};
-  return {patches:{...saved.patches,[index]:pattern}, blanket:index};
+export function claimQuilt(saved,index,pattern,eligible) {
+  if (!Number.isSafeInteger(index) || index<0 || index>=eligible || ![0,1,2].includes(pattern) ||
+      saved.patches?.[index]!=null) return saved;
+  return {...saved,patches:{...saved.patches,[index]:pattern}};
 }
 
 // A separate earned day may come from a partial start, rest or a guided session.

@@ -36,7 +36,7 @@ const TOURS = [
 
 const PAGES = [
   { name: "today", url: "?view=today" },
-  { name: "room", url: "?view=today", click: ["Open your plush room"] },
+  { name: "room", url: "?view=today", click: ["Open My Plush"] },
   { name: "plan", url: "?view=week" },
   { name: "care", url: "?view=care" },
   { name: "progress", url: "?view=progress" },
@@ -333,9 +333,11 @@ async function main() {
         await verifyTabBar(tab,4);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "room") {
-          const room = tab.getByRole("region", {name:"My plush room"});
+          const room = tab.getByRole("region", {name:"My Plush and Rewards"});
+          const doors = room.getByRole("navigation",{name:"My Plush and Rewards"});
           await room.waitFor({timeout:10000});
-          await room.getByRole("button", {name:"Shop", exact:true}).click({timeout:5000});
+          await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Browse stitch shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Review · 25 stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
           await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Place in room"}).click({timeout:5000});
@@ -346,7 +348,7 @@ async function main() {
           await room.getByRole("button", {name:"I’m overwhelmed"}).click({timeout:5000});
           await room.getByRole("button", {name:"Start six breaths"}).click({timeout:5000});
           await room.getByRole("button", {name:"I took a moment"}).click({timeout:5000});
-          await room.getByRole("button", {name:"Room",exact:true}).click({timeout:5000});
+          await doors.getByRole("button", {name:"My Plush",exact:true}).click({timeout:5000});
           if (!await room.getByTitle("Fern").isVisible()) errors.push("decoration not placed");
           await room.getByRole("button", {name:"Give your plush a hug"}).click({timeout:5000});
           await tab.waitForTimeout(500);

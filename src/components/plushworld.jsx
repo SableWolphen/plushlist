@@ -1,11 +1,10 @@
-import { trails, quilts, missionList, worldSummary } from "../plushworld.mjs";
+import { trails, missionList, worldSummary } from "../plushworld.mjs";
 import { RoomContext, HabitStudioContext } from "./companion-contexts.js";
 import { HabitStudio } from "./habit-studio.jsx";
 import { startFocusTimer } from "./focus-timer.jsx";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { WorldMap, PatchIcon } from "./world-map.jsx";
-import { QuiltBook, Tailor } from "./workshop.jsx";
-import { Quilt } from "./textiles.jsx";
+import { Tailor } from "./workshop.jsx";
 import { ReadAloud } from "./read-aloud.jsx";
 import { Story, Mixer } from "./companion-calm.jsx";
 import { CareGuide } from "./wellness-guide.jsx";
@@ -110,7 +109,7 @@ export function Favorites({room}){
 export default function PlushWorld({petName}){
   const room=React.useContext(RoomContext);
   const {stats,saved}=room;
-  const [page,setPage]=React.useState(({Dream:"dream",Quilt:"quilt",Workshop:"shop",Camp:"camp"})[room.tab]||"map");
+  const [page,setPage]=React.useState(({Dream:"dream",Workshop:"shop",Camp:"camp"})[room.tab]||"map");
   const [hour,setHour]=React.useState(()=>new Date().getHours());
   const heading=React.useRef(null);
   const moved=React.useRef(false);
@@ -126,12 +125,11 @@ export default function PlushWorld({petName}){
     moved.current=true;setPage(id);
   };
   const place=trails.find(p=>p.id===page);
-  const q=quilts(stats.dates,saved);
   const season=seasonFor(room.today);
   const ritual=hour<12?["Morning hello","Pick how much you have today",room.onCheck]:
     hour<18?["Afternoon pause","Take two minutes to focus",()=>startFocusTimer({minutes:2})]:
     ["Evening wind-down","Settle in with a story",()=>visit("dream")];
-  const title=place?.title||({map:"PlushWorld",quilt:"Memory Quilt",shop:"Stitch workshop"})[page];
+  const title=place?.title||({map:"PlushWorld",shop:"Stitch workshop"})[page];
   return <section className="pw" aria-label="PlushWorld">
     <div className="pw-row">
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
@@ -140,10 +138,6 @@ export default function PlushWorld({petName}){
     {page==="map"?<>
       <button type="button" className="pw-ritual" onClick={ritual[2]}><strong>{ritual[0]}</strong><span>{ritual[1]} ›</span></button>
       <WorldMap onChoose={visit}/>
-      <button type="button" className="pw-door" onClick={()=>visit("quilt")}>
-        <Quilt index={q.sewn} size={q.ready?5:q.progress}/>
-        <span><strong>Memory Quilt</strong><small>{q.ready?"Your last patch is ready":q.progress+" of 6 patches · "+q.sewn+" finished"}</small></span><b>›</b>
-      </button>
       <button type="button" onClick={()=>visit("shop")}>Stitch workshop{!room.failed && room.balance>=0?" · "+room.balance+" stitches":""}</button>
     </>:<>
       {place&&<div className="pw-banner" data-scene={place.scene}><img src={"./assets/worlds/"+place.scene+".svg"} alt=""/><PatchIcon id={page}/></div>}
@@ -153,12 +147,10 @@ export default function PlushWorld({petName}){
       {page==="camp"&&<Camp room={room} visit={visit}/>}
       {page==="library"&&<Letters room={room} petName={petName}/>}
       {page==="shop"&&<Tailor room={room}/>}
-      {page==="quilt"&&<QuiltBook room={room}/>}
       {page==="beach"&&<CareGuide room={room}/>}
       {page==="dream"&&<>
         <p>Pick a bedtime story or set a sound timer. Close this view to end playback.</p>
         <Story name={petName}/><Mixer/>
-        <button type="button" onClick={()=>visit("quilt")}>Read a quilt story</button>
         <button type="button" className="pw-cta" onClick={()=>{room.calm();room.setTab("Room");room.update({tuckedDate:room.today});}}>Tuck my plush in</button>
       </>}
       {page==="park"&&<>
