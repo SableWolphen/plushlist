@@ -44,12 +44,30 @@
     if (x<left || y<top || x>=left+w || y>=top+h || !b.contains(document.elementFromPoint(x,y))) {
       return {...context,phase:"obscured or clipped"};
     }
-    const receipt={clicked:false,touched:false};
-    state.tapReceipt=receipt;
-    b.addEventListener("pointerdown",e=>{if(e.isTrusted)receipt.touched=true;},{capture:true,once:true});
-    b.addEventListener("click",e=>{if(e.isTrusted)receipt.clicked=true;},{capture:true,once:true});
-    return {phase:"ready",x:x-left,y:y-top,w,h};
+    state.tapReceipt={clicked:false,touched:false,events:[]};
+    hitTarget=b;
+    return {phase:"ready",x:x-left,y:y-top,w,h,clientX:x,clientY:y,visualLeft:left,visualTop:top,
+      scale:vv?vv.scale:1,devicePixelRatio:window.devicePixelRatio};
   };
+  let hitTarget=null;
+  // Read-only diagnostics separate native delivery from coordinate and usable-page
+  // issues. Report only whitelisted event names/flags/geometry, never page text.
+  ["touchstart","touchend","touchcancel","pointerdown","pointerup","pointercancel","click"].forEach(name=>{
+    document.addEventListener(name,event=>{
+      const r=state.tapReceipt;
+      if(!r||!hitTarget)return;
+      const match=hitTarget.contains(event.target);
+      const touch=(event.changedTouches&&event.changedTouches[0])||event;
+      if(r.events.length<20)r.events.push({type:name,trusted:event.isTrusted,target:match,
+        x:Number.isFinite(touch.clientX)?Math.round(touch.clientX):null,
+        y:Number.isFinite(touch.clientY)?Math.round(touch.clientY):null});
+      if(match&&event.isTrusted&&(name==="pointerdown"||name==="touchstart"))r.touched=true;
+      if(match&&event.isTrusted&&name==="click")r.clicked=true;
+    },{capture:true,passive:true});
+  });
+  state.tapDiagnostics=()=>({ready:document.readyState,visibility:document.visibilityState,
+    main:!!document.querySelector("#main-content"),settings:!!document.querySelector("[data-plush-panel=Settings] .pl-settings-workspace"),
+    dialog:!!document.querySelector("[role=dialog]"),seen:state.tapReceipt||null});
   window[globalKey] = state;
   // The runner's WebViewClient separately denies all non-local connections. This shim
   // is the only path to these pretend responses, including the normal SDK identity call.

@@ -6,6 +6,7 @@ import android.app.Instrumentation;
 import android.content.Intent;
 import android.content.ContentResolver;
 import android.database.Cursor;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -214,7 +215,7 @@ final class PrivateExportDeviceCheck {
         ActivityResultLauncher<Intent> chooser = launchReadPicker(result, elapsed);
         try {
             downloads();
-            click(node(n->hasText(n,name),"Re-select own synthetic file through ACTION_OPEN_DOCUMENT"),"Open exact test file");
+            tapSelectedDocument(name);
             require("Read picker callback returned", elapsed.await(25,TimeUnit.SECONDS));
             ActivityResult chosen=result.get();
             require("Read picker succeeded", chosen!=null && chosen.getResultCode()==Activity.RESULT_OK && chosen.getData()!=null);
@@ -236,6 +237,19 @@ final class PrivateExportDeviceCheck {
             require("Read actual valid UTF-8 bytes",actual.length>0 && Arrays.equals(actual,text.getBytes(StandardCharsets.UTF_8)));
             if (json) {
                 JSONObject copy=new JSONObject(text);
+                String exportedAt=copy.getString("exported_at");
+                require("Only a fresh, real UTC timestamp can fill the synthetic oracle's variable field",
+                    exportedAt.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z")
+                    && Math.abs(java.time.Instant.parse(exportedAt).toEpochMilli()-System.currentTimeMillis())<=300_000);
+                String oracle;
+                try (InputStream manifest=test.getContext().getAssets().open("private-export-expected.json")) {
+                    oracle=new String(readBounded(manifest,16_000),StandardCharsets.UTF_8);
+                }
+                String token="TEST_DYNAMIC_ISO8601";
+                require("Known synthetic JSON bytes have exactly one dynamic field",
+                    oracle.indexOf(token)>0 && oracle.indexOf(token)==oracle.lastIndexOf(token));
+                require("Entire independently selected JSON file matches exact expected UTF-8 bytes",
+                    Arrays.equals(actual,oracle.replace(token,exportedAt).getBytes(StandardCharsets.UTF_8)));
                 require("Exported owner and exact synced test payload", TEST_OWNER.equals(copy.getJSONObject("export_manifest").getString("owner_id"))
                     && "Synthetic UTF-8 🧸 reflection".equals(copy.getJSONArray("private_reflections").getJSONObject(0).getString("body")));
                 JSONObject habits=copy.getJSONObject("on_device_habit_amounts");
@@ -251,6 +265,26 @@ final class PrivateExportDeviceCheck {
             require("Cleanup uses the transient user-granted write scope only", (data.getFlags() & Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=0);
             require("Delete only the exact validated test output", DocumentsContract.deleteDocument(resolver,uri));
         } finally { test.runOnMainSync(chooser::unregister); }
+    }
+
+    private void tapSelectedDocument(String expectedName) throws Exception {
+        require("Only tap a uniquely named fixture document",
+            expectedName.matches("plushlife-saf-device-[0-9a-f]{8}\\.(json|csv)"));
+        AccessibilityNodeInfo row=node(n->hasText(n,expectedName)&&n.isEnabled(),
+            "Re-select own visible synthetic file through ACTION_OPEN_DOCUMENT");
+        require("Exact file is still visible and enabled in the actual picker",
+            row.refresh() && row.isVisibleToUser() && row.isEnabled() && hasText(row,expectedName)
+                && isStockDocumentsUi(row));
+        AccessibilityNodeInfo active=test.getUiAutomation().getRootInActiveWindow();
+        require("Only tap while the visible system DocumentsUI is active", active!=null&&isStockDocumentsUi(active));
+        Rect target=new Rect(), viewport=new Rect();
+        row.getBoundsInScreen(target);
+        active.getBoundsInScreen(viewport);
+        require("Target point stays inside the exact filename and the visible system window",
+            !target.isEmpty()&&!viewport.isEmpty()&&target.intersect(viewport));
+        // Some stock DocumentsUI file rows ignore ACTION_CLICK from accessibility.
+        // This is the ordinary system touchscreen path, never a constructed URI.
+        tapScreen(target.exactCenterX(),target.exactCenterY(),"Open exact synthetic file");
     }
 
     private void verifyEmptyDownloadsAfterCancel(String cancelled) throws Exception {
@@ -296,14 +330,18 @@ final class PrivateExportDeviceCheck {
         long deadline=SystemClock.uptimeMillis()+20_000L;
         do {
             AccessibilityNodeInfo root=test.getUiAutomation().getRootInActiveWindow();
-            String pkg=root==null?"":String.valueOf(root.getPackageName());
-            if (pkg.equals("com.android.documentsui")||pkg.equals("com.google.android.documentsui")) {
+            if (root!=null&&isStockDocumentsUi(root)) {
                 AccessibilityNodeInfo found=find(root,predicate);
                 if(found!=null)return found;
             }
             SystemClock.sleep(150);
         } while(SystemClock.uptimeMillis()<deadline);
         throw new AssertionError(label+" unavailable in the stock DocumentsUI");
+    }
+
+    private static boolean isStockDocumentsUi(AccessibilityNodeInfo n) {
+        String pkg=String.valueOf(n.getPackageName());
+        return pkg.equals("com.android.documentsui")||pkg.equals("com.google.android.documentsui");
     }
 
     private static AccessibilityNodeInfo find(AccessibilityNodeInfo root,Predicate<AccessibilityNodeInfo> match) {
@@ -355,29 +393,41 @@ final class PrivateExportDeviceCheck {
                 JSONObject p=new JSONObject(point);
                 if ("ready".equals(p.optString("phase"))) {
                     AtomicReference<float[]> coords=new AtomicReference<>();
+                    AtomicReference<String> nativeFrame=new AtomicReference<>();
                     test.runOnMainSync(()->{
-                        int[] loc=new int[2];web.getLocationOnScreen(loc);
+                        int[] loc=new int[2], window=new int[2];
+                        web.getLocationOnScreen(loc);
+                        web.getLocationInWindow(window);
+                        Rect visible=new Rect();
+                        web.getGlobalVisibleRect(visible);
                         double scale=web.getWidth()/p.optDouble("w");
                         double x=p.optDouble("x")*scale,y=p.optDouble("y")*scale;
+                        nativeFrame.set("frame="+web.getWidth()+"x"+web.getHeight()+" screenOrigin="+Arrays.toString(loc)
+                            +" windowOrigin="+Arrays.toString(window)+" visibleRect="+visible.toShortString()
+                            +" focused="+web.hasWindowFocus()+" shown="+web.isShown()+" widthScale="+scale
+                            +" deviceScaleHint="+p.optDouble("scale")*p.optDouble("devicePixelRatio"));
                         if (Double.isFinite(scale)&&scale>0&&x>=0&&y>=0&&x<web.getWidth()&&y<web.getHeight()
                             && web.isShown()&&web.hasWindowFocus()) {
                             coords.set(new float[]{loc[0]+(float)x,loc[1]+(float)y});
                         }
                     });
                     float[] pos=coords.get();
-                    if (pos==null) {diagnostics="WebView not focused or point outside its visible surface";SystemClock.sleep(150);continue;}
-                    long downTime=SystemClock.uptimeMillis();
-                    MotionEvent down=MotionEvent.obtain(downTime,downTime,MotionEvent.ACTION_DOWN,pos[0],pos[1],0);
-                    down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                    try {require(label+" real touchscreen down",test.getUiAutomation().injectInputEvent(down,true));}
-                    finally {down.recycle();}
-                    SystemClock.sleep(60);
-                    MotionEvent up=MotionEvent.obtain(downTime,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,pos[0],pos[1],0);
-                    up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-                    try {require(label+" real touchscreen up",test.getUiAutomation().injectInputEvent(up,true));}
-                    finally {up.recycle();}
-                    waitJs("window.__plushAndroidSafFixture.tapReceipt && window.__plushAndroidSafFixture.tapReceipt.clicked===true",
-                        label+" received a trusted touchscreen click");
+                    if (pos==null) {diagnostics=nativeFrame.get();SystemClock.sleep(150);continue;}
+                    try {
+                        tapScreen(pos[0],pos[1],label);
+                        waitJs("window.__plushAndroidSafFixture.tapReceipt && window.__plushAndroidSafFixture.tapReceipt.clicked===true",
+                            label+" received a trusted touchscreen click");
+                    } catch (Exception | AssertionError failure) {
+                        android.util.Log.i("PlushLifeTestExport", label+" native "+nativeFrame.get()+" injected="+Arrays.toString(pos)
+                            +" observedHit="+point+" receipt="+eval("window.__plushAndroidSafFixture.tapDiagnostics()"));
+                        throw failure;
+                    }
+                    // The 35/36 comparison uses exactly the same selectors/coordinates
+                    // until there is native evidence justifying a transform change.
+                    if (label.equals("Open Settings")) {
+                        android.util.Log.i("PlushLifeTestExport", label+" native "+nativeFrame.get()+" injected="+Arrays.toString(pos)
+                            +" observedHit="+point+" receipt="+eval("window.__plushAndroidSafFixture.tapDiagnostics()"));
+                    }
                     return;
                 }
                 // Only synthetic boolean/phase metadata, never DOM contents or account data.
@@ -386,6 +436,19 @@ final class PrivateExportDeviceCheck {
             SystemClock.sleep(150);
         } while (SystemClock.uptimeMillis()<till);
         throw new AssertionError(label+" not available as an unobscured app control: "+diagnostics);
+    }
+
+    private void tapScreen(float x,float y,String label) {
+        long time=SystemClock.uptimeMillis();
+        MotionEvent down=MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,x,y,0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try {require(label+" real touchscreen down",test.getUiAutomation().injectInputEvent(down,true));}
+        finally {down.recycle();}
+        SystemClock.sleep(60);
+        MotionEvent up=MotionEvent.obtain(time,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,x,y,0);
+        up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try {require(label+" real touchscreen up",test.getUiAutomation().injectInputEvent(up,true));}
+        finally {up.recycle();}
     }
 
     private void backFromPicker() {
