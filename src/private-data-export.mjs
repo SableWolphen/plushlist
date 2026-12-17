@@ -105,16 +105,17 @@ function localMap(values, fields, numeric) {
   }));
 }
 
-function readOwnHabits(storage, userId) {
+function readOwnHabits(storage, userId, localPlatform) {
   try {
     // Never enumerate localStorage and never use the guest or most-recent key.
     if (!storage) throw new ExportStop("local");
     const raw = storage.getItem("plushlife:habit-studio:"+userId+":v1");
-    if (raw === null) return {source:"this browser, this account",status:"no_records"};
+    const source = localPlatform === "android" ? "this Android app, this account" : "this browser, this account";
+    if (raw === null) return {source,status:"no_records"};
     if (raw.length * 2 > MAX_BYTES) throw new ExportStop("large");
     const data = JSON.parse(raw);
     if (!safeRecord(data) || data.version !== 1 || !safeRecord(data.logs)) throw new ExportStop("local");
-    return {source:"this browser, this account",status:"saved",version:1,
+    return {source,status:"saved",version:1,
       goals:localMap(data.goals,habitFields,["minimum","stretch"]),
       amount_logs:Object.fromEntries(Object.entries(data.logs).map(([day,logs])=>{
         if (!date(day)) throw new ExportStop("local");
@@ -133,7 +134,7 @@ function dailyCsv(records) {
   return "date,completed_steps,rest_day\r\n" + dates.map(day=>[day,checked.get(day)||0,rest.has(day)?"yes":"no"].join(",")).join("\r\n") + (dates.length?"\r\n":"");
 }
 
-export async function preparePrivateExport(client, {format, userId, includeHabits=false, storage, signal, online=()=>true, now=()=>new Date()}={}) {
+export async function preparePrivateExport(client, {format, userId, includeHabits=false, storage, localPlatform, signal, online=()=>true, now=()=>new Date()}={}) {
   const context = {userId,signal,online};
   try {
     if (!["json","csv"].includes(format)) throw new ExportStop("incomplete");
@@ -143,7 +144,7 @@ export async function preparePrivateExport(client, {format, userId, includeHabit
     const records = {};
     for (const table of selected) records[table.key] = await readRows(client,table,context,limit);
     await verifyExportOwner(client,context);
-    const local = format === "json" && includeHabits ? readOwnHabits(storage,userId) : null;
+    const local = format === "json" && includeHabits ? readOwnHabits(storage,userId,localPlatform) : null;
     const stamp = now().toISOString();
     const content = format === "csv" ? dailyCsv(records) : JSON.stringify({
       exported_at:stamp,

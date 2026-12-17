@@ -70,6 +70,7 @@ const TESTS = [
   "test-companion-experience.cjs",
   "test-private-save.mjs",
   "test-private-data-export.mjs",
+  "test-android-private-export.mjs",
   "test-reward-moment.cjs",
   "test-home-return.cjs",
   "test-gentle-onboarding.cjs",

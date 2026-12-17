@@ -18,3 +18,6 @@ for mode in gestural threebutton; do
   adb logcat -d -s PlushLifeEdgeTest:I AndroidRuntime:E '*:S' | tee "$evidence/layout.txt"
   grep -F 'OK (1 test)' "$evidence/instrumentation.txt"
 done
+
+# A separate normal-user DocumentsUI case uses the same installed optimized APKs.
+bash scripts/test-android-private-export-device.sh "$1"

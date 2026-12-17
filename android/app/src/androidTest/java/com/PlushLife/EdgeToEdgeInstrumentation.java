@@ -26,14 +26,24 @@ import org.json.JSONObject;
 /** Real optimized WebView + production CSS; no login, backend writes or test hooks in the app. */
 public class EdgeToEdgeInstrumentation extends Instrumentation {
     private final Instrumentation instrumentation = this;
+    private boolean checkAndroidExport;
 
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        checkAndroidExport = arguments != null && "android-export".equals(arguments.getString("plushlifeCase"));
+        start();
+    }
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
-            nativeWidgetActionsAreExactAndDurable();
-            portraitLandscapeDialogAndKeyboardRespectInsets();
-            result.putString("stream", "OK (1 test)");
+            if (checkAndroidExport) {
+                new PrivateExportDeviceCheck(this).run();
+                result.putString("stream", "OK (1 test): real DocumentsUI save, selected-grant byte read-back, cleanup and cancel");
+            } else {
+                nativeWidgetActionsAreExactAndDurable();
+                portraitLandscapeDialogAndKeyboardRespectInsets();
+                result.putString("stream", "OK (1 test)");
+            }
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
             result.putString("stream", android.util.Log.getStackTraceString(error));
