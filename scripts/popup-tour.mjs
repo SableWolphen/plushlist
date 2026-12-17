@@ -255,10 +255,15 @@ async function main() {
     };
     const helpers = {
       tab, watch, look,
-      async tick(label) {
+      async tick(label, { complete = true } = {}) {
         const more = tab.locator("button.pl-storybook-more:visible", { hasText: "Show all" });
         if (await more.count()) await more.first().click().catch(() => {});
-        await tab.locator(`button[aria-label="Done: ${label}"]:visible`).first().click({ timeout: 8000 });
+        const action = complete ? "Done" : "Undo";
+        const next = complete ? "Undo" : "Done";
+        await tab.locator(`button[aria-label="${action}: ${label}"][aria-pressed="${!complete}"]:visible`).first().click({ timeout: 8000 });
+        // This may be underneath the completion dialog. Assert the real
+        // state flip without dismissing a pop-up or changing overlap checks.
+        await tab.locator(`button[aria-label="${next}: ${label}"][aria-pressed="${complete}"]`).first().waitFor({ state: "attached", timeout: 4500 });
       },
       // Closes whatever pop-up is on top, the way a person would.
       async closeTop(step) {
@@ -321,7 +326,7 @@ async function main() {
         if (!(await closeTop(`close pop-up ${i}`))) break;
         await watch(`after closing pop-up ${i}`, 9000);
       }
-      await tick("Read a few pages");
+      await tick("Read a few pages", { complete: false });
       await watch("untick the last task", 3000);
       await tick("Read a few pages");
       await watch("tick it again", 9000);

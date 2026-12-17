@@ -1,4 +1,3 @@
-const CareStory=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.CareStory})));
 import { CareDoor, UrgentHelp } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
@@ -255,7 +254,6 @@ function OpenCarePanel(props) {
         {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
         <CalmLink/>
       </>}
-      {section === "sleep" && <React.Suspense fallback={null}><CareStory/></React.Suspense>}
       {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
           <div className="pl-care-kicker">Something that helped before</div>

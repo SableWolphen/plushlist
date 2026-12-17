@@ -279,3 +279,54 @@
 @media(min-width:340px) {
   #main-content .pl-care-shell .pl3-care-people { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px }
 }
+
+/* Toybox Guardian boards. The app shell and account theme stay outside this scope. */
+.pl-toyg {
+  --pl-toyg-ink:var(--pl-theme-ink,#432b42);
+  --pl-toyg-primary:#3f627f;
+  --pl-toyg-dark:#304761;
+  --pl-toyg-paper:var(--pl-theme-surface,#fffaf1);
+  --pl-toyg-tint:color-mix(in srgb,var(--pl-toyg-primary) 14%,var(--pl-toyg-paper));
+  --pl-toyg-stitch:color-mix(in srgb,var(--pl-toyg-primary) 58%,var(--pl-toyg-paper));
+  --pl-toyg-link:color-mix(in srgb,var(--pl-toyg-primary) 34%,var(--pl-toyg-ink));
+}
+#main-content#main-content.pl-calm-shell .pl-toyg :is(.pl-calm-relationship-heading h1,.pl-guardian-page-title h2) {
+  font-family:Georgia,serif; letter-spacing:-.025em; color:var(--pl-toyg-ink);
+  font-size:clamp(25px,6vw,36px); margin:.22em 0;
+}
+.pl-toyg .pl-toyg-kicker { color:var(--pl-toyg-link); font-size:.76rem; font-weight:900; text-transform:uppercase; letter-spacing:.09em }
+.pl-toyg .pl-calm-relationship-heading p { max-width:54ch }
+#main-content#main-content.pl-calm-shell .pl-toyg .pl-calm-guardian-tabs button[aria-pressed=true] { background:var(--pl-toyg-tint)!important; color:var(--pl-toyg-ink)!important; border:1px dashed var(--pl-toyg-stitch)!important }
+#main-content#main-content.pl-calm-shell .pl-toyg .pl-guardian-person-row { background:var(--pl-toyg-tint); color:var(--pl-toyg-ink); border:1px dashed var(--pl-toyg-stitch) }
+.pl-toyg button:focus-visible,.pl-toyg summary:focus-visible,.pl-toyg input:focus-visible { outline:3px solid var(--pl-toyg-link); outline-offset:2px }
+.pl-toyg .pl-toyg-letter {
+  position:relative; min-width:0; overflow:hidden; display:grid; place-items:center; min-height:102px;
+  background:#d8ecfa; border:1px solid #9db6cd; border-radius:18px; margin:0 0 12px; isolation:isolate;
+}
+.pl-toyg .pl-toyg-letter:after { position:absolute; inset:4px; border:1px dashed #fff; border-radius:14px; content:""; pointer-events:none }
+.pl-toyg .pl-toyg-letter svg { display:block; width:100%; height:clamp(94px,22vw,142px); object-fit:contain }
+.pl-toyg .pl-toyg-letter span { position:absolute; inset:8px auto auto 10px; z-index:1; color:#304761; background:#f1f7fe; padding:4px 8px; border-radius:14px; font-size:12px; font-weight:800; max-width:calc(100% - 24px) }
+.pl-toyg :is(.pl-toyg-primary,.pl-toyg-route) {
+  min-width:0; min-height:46px; width:100%; border-radius:12px; font:inherit; font-weight:850; white-space:normal;
+  overflow-wrap:anywhere; cursor:pointer;
+}
+.pl-toyg .pl-toyg-primary {
+  display:block; background:var(--pl-toyg-primary); color:#fff; border:1px solid var(--pl-toyg-dark);
+  box-shadow:0 2px 0 var(--pl-toyg-dark); padding:8px 14px; margin-block:9px;
+}
+.pl-toyg .pl-toyg-primary:disabled { box-shadow:none; opacity:.68; cursor:default }
+.pl-toyg .pl-toyg-route { display:flex; align-items:center; gap:7px; text-align:start; background:none; color:var(--pl-toyg-link); border:0; padding:7px 3px }
+.pl-toyg .pl-toyg-card { max-width:720px; min-width:0; overflow-wrap:anywhere }
+.pl-toyg .pl-toyg-card .pl-guardian-invite,.pl-toyg .pl-toyg-card .pl-guardian-invite input { display:grid; gap:5px; min-height:44px; width:100%; box-sizing:border-box }
+.pl-toyg .pl-toyg-card .pl-guardian-invite input { border:1px solid var(--pl-theme-line); border-radius:12px; background:var(--pl-toyg-paper); color:var(--pl-toyg-ink); padding:9px; font:inherit }
+.pl-toyg .pl-toyg-review dl div { border-bottom:1px solid var(--pl-theme-line); padding:8px 0; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.pl-toyg .pl-toyg-review dt { font-weight:800 }
+.pl-toyg .pl-toyg-review dd { margin:0 }
+.pl-toyg .pl-toyg-permissions { border:0; padding:6px 0; min-width:0; margin:0 }
+.pl-toyg .pl-toyg-permissions legend { font-weight:800 }
+.pl-toyg .pl-toyg-permissions label { min-height:44px; background:var(--pl-toyg-tint); padding:6px 9px; margin-top:5px; border-radius:9px; display:flex; align-items:center; justify-content:space-between; gap:9px; font-weight:750 }
+.pl-toyg .pl-toyg-permissions input { flex:0 0 auto; accent-color:var(--pl-toyg-primary); width:22px; height:22px }
+.pl-toyg .pl-guardian-permissions textarea { display:block; width:100%; min-height:86px; box-sizing:border-box; font:inherit }
+.pl-toyg .pl-toyg-incoming { display:grid; gap:10px; margin-bottom:14px }
+.pl-toyg .pl-toyg-incoming button { min-height:44px }
+@media(min-width:1050px){.pl-toyg .pl-home-guardian,.pl-toyg .pl-toyg-letter{max-width:720px}.pl-toyg .pl-calm-relationship-heading h1{font-size:36px}}

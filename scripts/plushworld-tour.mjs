@@ -22,6 +22,14 @@ try {
     }));
     const errors=[],writes=[];
     await returningSession(context);
+    await context.addInitScript(key=>{
+      if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({days:{},owned:["plant"],layout:{A:{"Left floor":"plant"}},roomPacks:{A:"stars",B:"beach"}}));
+      window.__closedSleepSounds=0;
+      const Audio=window.AudioContext || window.webkitAudioContext;
+      if(!Audio)return;
+      const close=Audio.prototype.close;
+      Audio.prototype.close=function(){window.__closedSleepSounds++;return close.call(this);};
+    },companionAccountKey("room:v1",USER_ID));
     await context.route("https://"+SUPABASE_HOST+"/**",route=>{
       const req=route.request();
       if(["PUT","POST","PATCH","DELETE"].includes(req.method()))writes.push({url:req.url(),body:req.postData()});
@@ -82,6 +90,7 @@ try {
       assert.equal(await tab.locator("#weekly-kickoff-title").count(),0);
       await shot("map");
       const back=async()=>{await click("‹ Map");await heading("PlushWorld");};
+      assert.equal(await btn("Dreamland").count(),0);
       for(const place of trails){
         console.log(width,place.id);
         await click(place.title);
@@ -91,6 +100,18 @@ try {
           await tab.getByLabel("Favorite snack").selectOption("Warm toast");
           await tab.getByLabel("Weather outside our window").selectOption("Rain");
           assert.equal((await room()).snack,"Warm toast");
+        }
+        if(place.id==="dream"){
+          assert.equal(await tab.getByLabel("Choose a story").count(),0);
+          await tab.getByLabel("Stop after").selectOption("5");
+          await click("Play sounds");
+          await btn("Stop sounds").waitFor();
+          const closedBefore=await tab.evaluate(()=>window.__closedSleepSounds);
+          await back();
+          await tab.waitForFunction(n=>window.__closedSleepSounds===n+1,closedBefore);
+          assert.equal(await btn("Stop sounds").count(),0);
+          await click("Sleep sounds");
+          await btn("Tuck my plush in").waitFor();
         }
         if(place.id==="garden"){
           await click(/My Habit Studio/);
@@ -149,26 +170,31 @@ try {
       });
       assert.ok(contrast>=4.5,"Workshop selected state contrast "+contrast);
       await shot("craft");
-      await click("Visit my room");
+      await click("Go to My Plush");
       await tab.locator(".tr-scene .pw-cut1").waitFor();
       await shot("room");
       const roomNav=tab.getByRole("navigation",{name:"My Plush and Rewards"});
       assert.deepEqual(await roomNav.locator("button").allTextContents(),["My Plush","Rewards"]);
       await roomNav.getByRole("button",{name:"Rewards"}).click();
-      await click("Browse stitch shop");
+      await click("Shop with Stitches");
       await heading("Stitch shop");
       await roomNav.getByRole("button",{name:"My Plush"}).click();
+      await click("Spend time together");
       await click("Explore PlushWorld");
       await tab.locator(".pw-map").waitFor();
       await roomNav.getByRole("button",{name:"My Plush"}).click();
-      await tab.locator(".tr-packs summary").click();
-      await click("Tide pool");
-      await click("Remove room pack");
+      assert.equal(await tab.getByText(/Room packs/i).count(),0);
       const before=await room();
-      await click("Star cabin");
-      await tab.locator(".tr-packs button[aria-pressed=true]").waitFor();
+      await click("Decorate my room");
+      await tab.getByText("Choose another layout or change its look",{exact:true}).click();
+      await click("B");
+      await tab.getByLabel("Wallpaper").selectOption("Mint");
+      assert.equal((await room()).slot,undefined);
+      await click("Save layout");
+      await tab.getByText("Layout B saved.",{exact:true}).waitFor();
+      assert.deepEqual((await room()).roomPacks,before.roomPacks);
       await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
-      await shot("pack");
+      await shot("legacy-style");
       await tab.reload();
       await tab.locator(".pl-extra-today > summary").click();
       await btn(/Explore PlushWorld/).first().waitFor();
@@ -177,7 +203,9 @@ try {
       assert.equal(saved.patches,undefined);
       assert.equal(saved.accessory,"cloth-1-0");
       assert.equal(saved.sky,"Rain");
-      assert.equal(saved.roomPacks.A,"stars");
+      assert.deepEqual(saved.roomPacks,{A:"stars",B:"beach"});
+      assert.equal(saved.slot,"B");
+      assert.equal(saved.design.B.wall,"Mint");
       assert.deepEqual(saved.owned,before.owned);
       assert.deepEqual(saved.layout,before.layout);
       assert.equal(saved.spent,before.spent);

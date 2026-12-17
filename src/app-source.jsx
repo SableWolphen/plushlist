@@ -630,13 +630,8 @@ const MAKE_IT_EASIER_SUGGESTIONS = [
   "Ask yourself: what's the smallest version of this I could still call done?",
 ];
 
-const GUARDIAN_ROLE_PRESETS = [
-  { id: "view_only", label: "Progress only", permissions: { can_view_progress: true, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: false } },
-  { id: "accountability", label: "Tasks & progress", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: true } },
-  { id: "encouragement", label: "Notes & rewards", permissions: { can_view_progress: false, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: false } },
-  { id: "full", label: "Full support", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: true, can_view_mood: true, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: true } },
-];
-
+// An invitation establishes a connection, not consent to share tracker data.
+const PRIVATE_GUARDIAN = {can_view_progress:false,can_view_tasks:false,can_view_schedule:false,can_view_mood:false,can_send_notes:false,can_add_rewards:false,can_suggest_tasks:false,can_use_together:false};
 // Tables restorable from a "Download my data" export. Guardian-relationship
 // tables (caregiver_links, support_notes, support_rewards, task_suggestions,
 // guardian_support_requests) are deliberately excluded — they reference
@@ -831,7 +826,6 @@ function GlowUpTracker() {
   const [suggestedTask, setSuggestedTask] = useState("");
   const [suggestedTaskDay, setSuggestedTaskDay] = useState("daily");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [guardianRolePreset, setGuardianRolePreset] = useState("view_only");
   const [supportRequestType, setSupportRequestType] = useState("encouragement");
   const [supportRequestText, setSupportRequestText] = useState("");
   const [newNote, setNewNote] = useState("");
@@ -1770,10 +1764,11 @@ function GlowUpTracker() {
 
   const loadSupportOwner = async (targetOwnerId) => {
     const request = { ownerId: targetOwnerId, accountId: user?.id };
+    const prior = latestSupportOwnerRequestRef.current;
     latestSupportOwnerRequestRef.current = request;
     setSupportProgressSummary(null);
-    if (!targetOwnerId) {
-      setSupportOwnerId(null);
+    // Never render the previous person's rows or unfinished drafts under a new name.
+    if (!targetOwnerId || prior?.ownerId !== targetOwnerId || prior?.accountId !== request.accountId) {
       setSupportNotes([]);
       setSupportRewards([]);
       setSupportProgress([]);
@@ -1783,9 +1778,15 @@ function GlowUpTracker() {
       setSupportScheduleExceptions([]);
       setSupportMoodSummary(null);
       setSupportAchievements(null);
-      return;
+      setOwnerIsRestingToday(false);
+      setTaskSuggestions([]);
+      setNewNote("");
+      setSuggestedTask("");
+      setRewardTitle("");
+      setRewardDetails("");
     }
-    setSupportOwnerId(targetOwnerId);
+    setSupportOwnerId(targetOwnerId || null);
+    if (!targetOwnerId) return;
     const [notesResult, rewardsResult, progressResult, historyResult, tasksResult, schedulesResult, exceptionsResult, moodResult, suggestionsResult, achievementsResult, restResult, summaryResult] = await Promise.all([
       supabase.from("support_notes").select("id, caregiver_name, body, is_read, suggested_tool_id, created_at").eq("owner_user_id", targetOwnerId).order("created_at", { ascending: false }),
       supabase.from("support_rewards").select("id, title, details, target_percent, active, week_start, earned_at, claimed_at, approval_required, approved_at, caregiver_user_id, created_at").eq("owner_user_id", targetOwnerId).eq("active", true).order("created_at", { ascending: false }),
@@ -1889,16 +1890,15 @@ function GlowUpTracker() {
   // A recipient and their access choices belong only to this account.
   useEffect(() => {
     setInviteEmail("");
-    setGuardianRolePreset("view_only");
     setSupportRequestText("");
     setTaskHelpDraft(null);
     setSupportRequestType("encouragement");
     setSupportMessage("");
   }, [user?.id]);
 
-  const inviteSupportAdult = async () => {
+  const inviteSupportAdult = async (reviewedAddress) => {
     const address = inviteEmail.trim().toLowerCase();
-    if (!address || !address.includes("@")) {
+    if (!address || address !== reviewedAddress || !address.includes("@")) {
       setSupportMessage("Enter the guardian's email address first.");
       return;
     }
@@ -1917,11 +1917,10 @@ function GlowUpTracker() {
       return;
     }
     setSupportMessage("Sending invitation…");
-    const rolePermissions = GUARDIAN_ROLE_PRESETS.find((role) => role.id === guardianRolePreset)?.permissions || GUARDIAN_ROLE_PRESETS[0].permissions;
     // An existing relationship added on another device must never be
     // resumed or given new permissions by a duplicate invitation.
     const { error } = await supabase.from("caregiver_links").insert(
-      { owner_user_id: user.id, caregiver_email: address, label: "Guardian", active: true, ...rolePermissions }
+      { owner_user_id: user.id, caregiver_email: address, label: "Guardian", active: true, ...PRIVATE_GUARDIAN }
     );
     if (currentAccountIdRef.current !== user.id) return;
     if (error) {
@@ -1930,9 +1929,9 @@ function GlowUpTracker() {
       return;
     }
     setInviteEmail("");
-    setGuardianRolePreset("view_only");
-    setSupportMessage("Invitation sent. They'll see it once they sign in with that exact email, and nothing is shared until they accept.");
+    setSupportMessage("Invitation sent. They'll see it once they sign in with that exact email, and no tracker activity is shared unless you turn on access.");
     await loadSupportData(user, { preserveMessage: true });
+    return true;
   };
 
   // A refresh, pause or removal must never switch a private draft to
@@ -1978,22 +1977,35 @@ function GlowUpTracker() {
     setGuardianSupportRequests((rows) => rows.map((row) => row.id === requestId ? { ...row, status } : row));
   };
 
-  const updateCaretakerPermission = async (link, permission, enabled) => {
-    setSupportMessage("Updating guardian permissions…");
-    const { error } = await supabase.from("caregiver_links").update({ [permission]: enabled }).eq("id", link.id).eq("owner_user_id", user.id);
-    if (error) {
-      setSupportMessage("That permission couldn't be changed.");
-      return;
+  const updateCaretakerPermission = async (link, draft) => {
+    if (!draft || !guardianLinksReady || !user || currentAccountIdRef.current !== user.id || !link.active || !link.accepted_at || link.owner_user_id !== user.id) return false;
+    const fields = Object.keys(PRIVATE_GUARDIAN).filter(key => typeof draft[key] === "boolean" && draft[key] !== !!link[key]);
+    if (!fields.length) return false;
+    const changes = Object.fromEntries(fields.map(key => [key,draft[key]]));
+    setSupportMessage("Updating Guardian permissions…");
+    let request = supabase.from("caregiver_links").update(changes).eq("id",link.id).eq("owner_user_id",user.id)
+      .eq("caregiver_email",link.caregiver_email).eq("accepted_at",link.accepted_at).eq("active",true);
+    for (const key of fields) request = request.eq(key,!!link[key]);
+    const {data,error} = await request.select("id").maybeSingle();
+    if (currentAccountIdRef.current !== user.id) return false;
+    if (error || data?.id !== link.id) {
+      setSupportMessage("Permissions weren’t saved. Check the latest connection and try again.");
+      await loadSupportData(user,{preserveMessage:true});
+      return false;
     }
-    setSupportLinks((items) => items.map((item) => item.id === link.id ? { ...item, [permission]: enabled } : item));
+    setSupportLinks(items=>items.map(item=>item.id===link.id ? {...item,...changes} : item));
     setSupportMessage("Guardian permissions updated.");
+    return true;
   };
 
   const updateCareAgreement = async (link, agreement) => {
+    if (!guardianLinksReady || !user || currentAccountIdRef.current !== user.id || !link.active || !link.accepted_at || link.owner_user_id !== user.id) return;
     const cleaned = agreement.trim().slice(0, 1000);
     setSupportMessage("Saving your care agreement…");
-    const { error } = await supabase.from("caregiver_links").update({ care_agreement: cleaned || null }).eq("id", link.id).eq("owner_user_id", user.id);
-    if (error) { setSupportMessage("That care agreement couldn't be saved."); return; }
+    const {data,error} = await supabase.from("caregiver_links").update({care_agreement:cleaned || null}).eq("id",link.id).eq("owner_user_id",user.id)
+      .eq("caregiver_email",link.caregiver_email).eq("accepted_at",link.accepted_at).eq("active",true).select("id").maybeSingle();
+    if (currentAccountIdRef.current !== user.id) return;
+    if (error || data?.id !== link.id) { setSupportMessage("Couldn’t confirm this note. Check the connection and try again."); return; }
     setSupportLinks((items) => items.map((item) => item.id === link.id ? { ...item, care_agreement: cleaned || null } : item));
     setSupportMessage("Care agreement saved. You can change it whenever you need.");
   };
@@ -2078,51 +2090,61 @@ function GlowUpTracker() {
     const pending = !link.accepted_at;
     if (!(await askConfirmation({
       title: pending ? "Cancel this invitation?" : "Remove this Guardian?",
-      message: pending ? link.caregiver_email + " will no longer be able to accept." : link.caregiver_email + " will lose access. You can invite them again later.",
+      message: pending ? link.caregiver_email + " will no longer be able to accept." : link.caregiver_email + " will lose access. Agreement records for this relationship may be removed. Your own tracker history stays. To reconnect, send a new invitation.",
       confirmLabel: pending ? "Cancel invite" : "Remove Guardian", danger: true
     })) || currentAccountIdRef.current !== user.id) return;
-    const { error } = await supabase.from("caregiver_links").delete().eq("id", linkId).eq("owner_user_id", user.id);
+    let request = supabase.from("caregiver_links").delete().eq("id",linkId).eq("owner_user_id",user.id).eq("caregiver_email",link.caregiver_email);
+    request = pending ? request.is("accepted_at",null) : request.eq("accepted_at",link.accepted_at);
+    const {data,error} = await request.select("id").maybeSingle();
     if (currentAccountIdRef.current !== user.id) return;
-    setSupportMessage(error ? "Couldn't end access. Try again." : pending ? "Invitation canceled." : "Guardian removed.");
-    if (!error) await loadSupportData(user, { preserveMessage: true });
+    setSupportMessage(error || data?.id !== linkId ? "Connection changed or wasn’t confirmed. Check your Guardian list." : pending ? "Invitation canceled." : "Guardian removed.");
+    await loadSupportData(user,{preserveMessage:true});
   };
 
   const acceptSupportInvitation = async (linkId) => {
     const invitation = supportLinks.find((link) => link.id === linkId);
+    if (!guardianLinksReady || !user || currentAccountIdRef.current !== user.id || !invitation?.active || invitation.accepted_at ||
+        invitation.owner_user_id === user.id || invitation.caregiver_email !== user.email?.toLowerCase()) return;
     setSupportMessage("Accepting invitation…");
     const { error } = await supabase.rpc("accept_support_invitation", { link_id: linkId });
+    if (currentAccountIdRef.current !== user.id) return;
     if (error) {
       setSupportMessage("Couldn't accept that invitation. Please try again.");
       return;
     }
     setSupportMessage("Invitation accepted 💛");
-    await loadSupportData(user);
-    if (invitation?.owner_user_id) {
+    await loadSupportData(user,{preserveMessage:true});
+    if (currentAccountIdRef.current === user.id && invitation.owner_user_id) {
       setSupportViewMode("caretaker");
       await loadSupportOwner(invitation.owner_user_id);
     }
   };
 
   const declineSupportInvitation = async (linkId) => {
-    if (!(await askConfirmation({ title: "Decline this invitation?", message: "The invitation will go away quietly.", confirmLabel: "Decline invitation" }))) return;
-    const { error } = await supabase.rpc("decline_support_invitation", { link_id: linkId });
+    const invitation = pendingSupportInvites.find(link=>link.id===linkId);
+    if (!guardianLinksReady || !invitation || !user || currentAccountIdRef.current !== user.id) return;
+    if (!(await askConfirmation({ title:"Decline this invitation?", message:"Only this invitation will go away. No data was shared.", confirmLabel:"Decline invitation" })) ||
+        currentAccountIdRef.current!==user.id) return;
+    const {error} = await supabase.rpc("decline_support_invitation",{link_id:linkId});
+    if (currentAccountIdRef.current !== user.id) return;
     setSupportMessage(error ? "Couldn't decline that invitation." : "Invitation declined.");
-    if (!error) await loadSupportData(user);
+    if (!error) await loadSupportData(user,{preserveMessage:true});
   };
 
   const setSupportAdultActive = async (linkId, active) => {
-    setSupportMessage(active ? "Resuming guardian access…" : "Pausing guardian access…");
-    const { error } = await supabase
-      .from("caregiver_links")
-      .update({ active })
-      .eq("id", linkId)
-      .eq("owner_user_id", user.id);
-    if (error) {
-      setSupportMessage(active ? "Couldn't resume access." : "Couldn't pause access.");
-      return;
-    }
-    setSupportMessage(active ? "Guardian access resumed." : "Guardian access paused. Your relationship setup is saved.");
-    await loadSupportData(user);
+    const link = ownedSupportLinks.find(item=>item.id===linkId && item.active!==active && item.accepted_at);
+    if (!link || !guardianLinksReady || !user || currentAccountIdRef.current !== user.id) return;
+    const accepted = await askConfirmation({
+      title: active ? "Resume sharing?" : "Pause sharing?",
+      message: active ? link.caregiver_email + " will regain the access you last chose. Old agreements stay ended." : link.caregiver_email + " won’t be able to see shared activity while paused. Existing agreements end. Your private history stays.",
+      confirmLabel: active ? "Resume sharing" : "Pause sharing"
+    });
+    if (!accepted || currentAccountIdRef.current !== user.id) return;
+    const {data,error} = await supabase.from("caregiver_links").update({active}).eq("id",linkId).eq("owner_user_id",user.id)
+      .eq("caregiver_email",link.caregiver_email).eq("accepted_at",link.accepted_at).eq("active",!active).select("id").maybeSingle();
+    if (currentAccountIdRef.current !== user.id) return;
+    setSupportMessage(error || data?.id !== linkId ? "Sharing change wasn’t confirmed. Check the latest connection." : active ? "Guardian access resumed." : "Guardian access paused.");
+    await loadSupportData(user,{preserveMessage:true});
   };
 
   const addSupportNote = async () => {
@@ -3354,6 +3376,10 @@ function GlowUpTracker() {
   const quickAddTrackerTask = (name, when, options = {}) => runSingleFlight(batchSaveInFlightRef.current, "quick-add", () => quickAddTrackerTaskNow(name, when, options)).then((added) => added === true);
   const quickAddTrackerTaskNow = async (name, when, options = {}) => {
     const quickSchedule = quickTaskSchedule(options);
+    if (quickSchedule.invalid) {
+      setQuickAddMessage("Choose at least one repeating day.");
+      return false;
+    }
     if (!user) {
       setQuickAddMessage("Sign in first, then your quick adds will save.");
       return false;
@@ -3422,7 +3448,7 @@ function GlowUpTracker() {
     }
     forgetAttempt(taskAddAttemptsRef.current, "quick-add");
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
-    setTrackerTasks((tasks) => [...tasks.filter((item) => item.day_id !== targetDayId), ...dayTasks, row]);
+    setTrackerTasks((tasks) => tasks.some((item) => item.task_key === row.task_key) ? tasks : [...tasks, row]);
     setQuickAddMessage("");
     return true;
   };
@@ -8121,7 +8147,7 @@ function GlowUpTracker() {
 
 
         {user && !collectionOpen && dashboard === "guardian" && !guardianTabVisible && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
-        <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} GUARDIAN_ROLE_PRESETS={GUARDIAN_ROLE_PRESETS} guardianRolePreset={guardianRolePreset} setGuardianRolePreset={setGuardianRolePreset} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
+        <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>
         <TodayPanel onSendFeedback={sendQuickFeedback} hasGuardian={hasOwnGuardian} onOpenGuardian={() => goToDashboard("guardian")} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} selectedSchedule={homeSelectedSchedule} selectedScheduleExceptionEntries={homeScheduleExceptionEntries} scheduleDayId={scheduleDayId} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />

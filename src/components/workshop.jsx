@@ -30,6 +30,6 @@ export function Tailor({room}){
       <StitchSpend key={id} craft name={item.title} cost={item.cost} balance={balance} onSpend={()=>buy(id,item.cost)}/>}
     <p role="status">{owned?(worn?"In use · ":"Yours to keep · "):""}{collection.length} crafted {collection.length===1?"item":"items"}.</p>
     {collection.length>0&&<details><summary>My crafted pieces</summary><div className="pw-grid">{collection.map(piece=><button type="button" key={piece.id} onClick={()=>{setCut(piece.cut);setTone(piece.n%12);setPrint(Math.floor(piece.n/12));}}><Textile id={piece.id}/>{piece.title}</button>)}</div></details>}
-    <button type="button" onClick={()=>room.setTab("Room")}>Visit my room</button>
+    <button type="button" onClick={()=>room.setTab("Room")}>Go to My Plush</button>
   </section>;
 }

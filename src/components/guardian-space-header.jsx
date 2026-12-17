@@ -1,4 +1,20 @@
-import { CozyScene, DesignIcon } from "./theme-world.jsx";
+import { DesignIcon } from "./theme-world.jsx";
+
+// Decorative letter echoes the approved Toybox boards without adding a bitmap.
+export function GuardianLetter({label="Private until you share"}) {
+  return <div className="pl-toyg-letter">
+    <span>{label}</span>
+    <svg viewBox="0 0 360 114" width="360" height="114" aria-hidden="true" focusable="false">
+      <path d="M0 88Q67 55 132 91T360 83V114H0Z" fill="#b6dbeb"/>
+      <path d="M34 58l5 11 11 5-11 5-5 11-5-11-11-5 11-5zm265-37 5 11 11 5-11 5-5 11-5-11-11-5 11-5zm31 51 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="var(--pl-toyg-letter-star,#fff8df)"/>
+      <g transform="rotate(-11 158 55)"><rect x="126" y="15" width="67" height="76" rx="10" fill="#fff9ed" stroke="#81a4b9" strokeWidth="2"/>
+      <path d="M138 38h42m-42 12h32m-32 12h24" stroke="#9eb8cc" strokeWidth="3" strokeLinecap="round"/></g>
+      <g transform="rotate(9 195 75)"><rect x="148" y="46" width="100" height="62" rx="9" fill="#aebfe1" stroke="#566d9d" strokeWidth="2.5"/>
+      <path d="m151 51 47 37 47-37m-93 52 30-25m62 25-30-25" fill="none" stroke="#647ba8" strokeWidth="2.5"/>
+      <circle cx="198" cy="82" r="12" fill="#eda1b0" stroke="#b75f83" strokeWidth="2"/><path d="M192 81q0-5 6-2 6-3 6 2 0 4-6 7-6-3-6-7" fill="#fff6ee"/></g>
+    </svg>
+  </div>;
+}
 
 export const GUARDIAN_TABS = [["home","People"],["care","Shared"],["overview","Permissions"]];
 export const GUARDIAN_HOME_ROWS = [
@@ -15,14 +31,15 @@ const CARE_PAGES = GUARDIAN_HOME_ROWS.map(([id]) => id);
 const PAGES = {
   support: ["Help and notes", ""],
   care: ["Shared activities", ""],
-  invite: ["Add a Guardian", "Nothing is shared until they accept."],
+  invite: ["Invite a Guardian", "Ask someone you know. They’ll need to accept, and you can cancel before they do."],
+  reviewInvite: ["Review invitation", "Check who will receive this invitation. This doesn’t share your activity."],
   ...Object.fromEntries(GUARDIAN_HOME_ROWS.map(([id, title, line]) => [id, [title, line]])),
 };
 
-export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading, caretaker, onSupport, onRewards, connected, hasPeople, inviteCount = 0, quote, name, children }) {
+export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupport, onRewards, connected, hasPeople, inviteCount = 0, guardianDisplayName, quote, name, children }) {
   const who = name || "they";
   const Who = name || "They";
-  const back = CARE_PAGES.includes(area) ? "care" : ["support", "invite"].includes(area) ? "home" : "";
+  const back = CARE_PAGES.includes(area) ? "care" : ["support", "invite", "reviewInvite"].includes(area) ? "home" : "";
   const tab = back || area;
   const [title, line] = area === "overview" ? [caretaker ? "What I can see" : "What they can see"]
     : area === "support" && inviteCount > 0 ? ["Guardian invitations"] : PAGES[area] || [];
@@ -31,7 +48,10 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     : ["Your Guardian only sees what you turn on.", "You decide whether to add each task they suggest.", "You can pause or remove them anytime."];
   return <>
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
-      <div><h1>{caretaker ? "Guardian" : "My Guardians"}</h1><p>{loading ? "Checking your connections…" : relationshipLabel}</p></div>
+      <div><div className="pl-toyg-kicker">{caretaker ? "Guardian · Their shared space" : "Guardian · Your people"}</div>
+        <h1>{caretaker ? name ? `Supporting ${name}` : "People I support" : "Your Guardians"}</h1>
+        <p>{loading ? "Checking your connections…" : caretaker ? "You only see what they choose to share. This is not their private tracker." : "Invite someone you trust. You don't need a Guardian to use PlushLife."}</p>
+      </div>
     </header>
     <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
       {GUARDIAN_TABS.map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>onSelect(id)}>{label}</button>)}
@@ -40,20 +60,12 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     {title && <div className="pl-guardian-page-title"><h2>{title}</h2>{line && <p>{line}</p>}</div>}
     {area === "home" && <>
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
-      {!loading && !caretaker && !hasPeople && !connected && <section className="pl-guardian-welcome">
-        <div className="pl-guardian-stitch" aria-hidden="true"><DesignIcon name="guardian"/><DesignIcon name="heart"/></div>
-        <h2>Invite a Guardian</h2>
-        <p>Choose a friend or partner you trust. Ask for a check-in, a little encouragement or quiet company.</p>
-        <button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
-        <p>You can invite more than one person. Choose what each can see, pause sharing or remove access anytime.</p>
-        <small>You don't need a Guardian to use PlushLife.</small>
-      </section>}
-      {!caretaker && connected && <section className="pl-guardian-welcome">
-        {quote ? <><h2>Latest note</h2><blockquote>{quote}</blockquote></> : <><h2>What would help today?</h2><p>Ask for a check-in, a hand getting started or just some company.</p></>}
-        <button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>
-      </section>}
-      {caretaker && <CozyScene title="Here for each other." subtitle="Small steps and kind words."/>}
+      {!caretaker && <GuardianLetter/>}
+      {!loading && !caretaker && !hasPeople && !connected && <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>}
       {children}
+      {!caretaker && connected && quote && <section className="pl-guardian-welcome"><h2>Latest encouragement</h2><blockquote>{quote}</blockquote></section>}
+      {!caretaker && guardianDisplayName && <p className="pl-toyg-connected">Connected: {guardianDisplayName}</p>}
+      {!caretaker && connected && <button type="button" className="pl-toyg-route" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>}
       {(caretaker || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How it works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
     </>}
     {area === "care" && (loading ? <p role="status">Checking your connections…</p> :

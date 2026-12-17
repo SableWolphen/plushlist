@@ -70,6 +70,7 @@ try {
       await shot("room","hello");
       await click("Give your plush a hug");
       await shot("hug","hug");
+      await click("Spend time together");
       await click("Dance");
       await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
       await shot("dance","dance");

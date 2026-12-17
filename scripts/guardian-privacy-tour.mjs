@@ -15,7 +15,7 @@ const A = friend("alex"), B = friend("robin");
 const waiting = friend("friend-with-an-unusually-long-email", {accepted_at:null});
 const paused = friend("morgan", {active:false});
 async function start(links, width, dark=false) {
-  const ctx = await browser.newContext({ viewport:{width,height:720},isMobile:true,hasTouch:true,serviceWorkers:"block" });
+  const ctx = await browser.newContext({ viewport:{width,height:720},isMobile:width<=480,hasTouch:width<=480,serviceWorkers:"block" });
   const data = { ...fixtures({appearance_theme:null,dark_mode:dark}), caregiver_links:links };
   const writes = [], errors = [];
   await returningSession(ctx);
@@ -25,6 +25,16 @@ async function start(links, width, dark=false) {
     if (req.url().startsWith(base)) return route.continue();
     if (url.hostname !== SUPABASE_HOST) return route.abort();
     const table = url.pathname.split("/").at(-1);
+    if (table==="accept_support_invitation" && req.method()==="POST") {
+      const id=req.postDataJSON().link_id;
+      writes.push({table,id});
+      data.caregiver_links=data.caregiver_links.map(link=>link.id===id?{...link,accepted_at:"2026-12-01"}:link);
+    }
+    if (table==="support_notes" && req.method()==="GET") {
+      const owner=url.searchParams.get("owner_user_id")?.slice(3);
+      if (data.delayNotesFor===owner && data.delayNotesFor) return new Promise(resolve=>{data.releaseNotes=()=>Promise.resolve(answerSupabase(route,{...data,support_notes:[]})).finally(resolve);});
+      if (owner && data.notesFor?.[owner]) return answerSupabase(route,{...data,support_notes:data.notesFor[owner]});
+    }
     if (table === "caregiver_links" && req.method() === "GET") {
       if (data.offline) return route.fulfill({status:403,contentType:"application/json",body:'{"message":"Not available"}',headers:{"access-control-allow-origin":"*"}});
       const id=url.searchParams.get("id")?.slice(3);
@@ -34,7 +44,17 @@ async function start(links, width, dark=false) {
       const body = req.postData() ? req.postDataJSON() : {};
       const id = url.searchParams.get("id")?.slice(3);
       writes.push({table,body,id});
-      if (table==="caregiver_links" && req.method()==="PATCH") data.caregiver_links = data.caregiver_links.map(x=>x.id===id?{...x,...body}:x);
+      if(table==="caregiver_links"){
+        const link=data.caregiver_links.find(x=>x.id===id);
+        const matches=link && ["active","accepted_at","owner_user_id","caregiver_email","can_view_tasks"].every(key=>{
+          const term=url.searchParams.get(key);
+          return !term || (term==="is.null"?link[key]==null:term==="eq."+String(link[key]??false));
+        });
+        if (req.method()==="PATCH" && matches) data.caregiver_links = data.caregiver_links.map(x=>x.id===id?{...x,...body}:x);
+        if (req.method()==="DELETE" && matches) data.caregiver_links = data.caregiver_links.filter(x=>x.id!==id);
+        if (req.method()==="POST") data.caregiver_links.push({id:"pending",accepted_at:null,...body});
+        else return route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(matches?[{id}]:[])});
+      }
     }
     return answerSupabase(route,data);
   });
@@ -55,14 +75,15 @@ try {
     await p.goto(base + "?view=care");
     await p.locator(".pl3-care-people button").click();
     await button("Invite someone").waitFor();
-    assert.equal(await p.locator(".pl-app-bottom-nav button").count(),4);
+    assert.ok(await p.getByRole("navigation",{name:"Main navigation"}).isVisible());
     await snap("private");
     await button("Invite someone").click();
     await p.getByLabel("Guardian email address").fill("bad-address");
-    await button("Send invite").click();
+    await button("Review invitation").click();
     assert.equal(await p.evaluate(()=>document.activeElement.type),"email");
     await p.getByLabel("Guardian email address").fill("tour@example.invalid");
-    await button("Send invite").click();
+    await button("Review invitation").click();
+    await button("Send invitation").click();
     await p.getByText(/not your own/).waitFor();
     assert.deepEqual(writes,[]);
     await close();
@@ -72,7 +93,7 @@ try {
     await p.goto(base+"?view=guardian");
     const rows=p.locator(".pl-guardian-person-row");
     await rows.nth(3).waitFor();
-    assert.equal(await p.locator(".pl-app-bottom-nav button").count(),5);
+    assert.ok(await p.getByRole("navigation",{name:"Main navigation"}).isVisible());
     await snap("people");
     await rows.nth(2).click();
     await button("Cancel invite").waitFor();
@@ -87,12 +108,90 @@ try {
     await p.getByText(/Change what they can see and do/).click();
     assert.deepEqual(writes,[]);
     await p.getByLabel("Today's tasks").click();
+    assert.deepEqual(writes,[],"A draft grants nothing until saved");
+    await button("Save permissions").click();
     await p.getByText("Guardian permissions updated.").waitFor();
     assert.ok(await p.getByLabel("Today's tasks").isChecked());
     assert.deepEqual(writes,[{table:"caregiver_links",id:B.id,body:{can_view_tasks:true}}]);
     await picker.selectOption(A.id);
     await p.getByText(/Change what they can see and do/).click();
     assert.ok(!(await p.getByLabel("Today's tasks").isChecked()));
+    await close();
+  }
+  {
+    const {p,writes,button,snap,close} = await start([A,B],1200);
+    await p.goto(base+"?view=guardian");
+    await p.locator(".pl-guardian-person-row").nth(1).click();
+    await button("Pause").click();
+    const dialog = p.getByRole("dialog",{name:"Pause sharing?"});
+    await dialog.getByText(/robin@example.invalid won’t be able/).waitFor();
+    assert.deepEqual(writes,[]);
+    await dialog.getByRole("button",{name:"Never mind"}).click();
+    await button("Pause").click();
+    await dialog.getByRole("button",{name:"Pause sharing",exact:true}).click();
+    await button("Turn back on").waitFor();
+    assert.deepEqual(writes,[{table:"caregiver_links",body:{active:false},id:B.id}]);
+    await button("Remove Guardian").click();
+    const end=p.getByRole("dialog",{name:"Remove this Guardian?"});
+    await end.getByText(/Your own tracker history stays/).waitFor();
+    assert.equal(writes.length,1);
+    await end.getByRole("button",{name:"Remove Guardian",exact:true}).click();
+    await p.getByText("Guardian removed.",{exact:true}).waitFor();
+    assert.deepEqual(writes[1],{table:"caregiver_links",body:{},id:B.id});
+    await snap("desktop-revoked");
+    await close();
+  }
+  {
+    const {p,data,writes,button,snap,close} = await start([],390);
+    await p.goto(base+"?view=guardian");
+    await button("Invite someone").click();
+    await p.getByLabel("Guardian email address").fill("preview@example.invalid");
+    await button("Review invitation").click();
+    await p.getByText("preview@example.invalid",{exact:true}).waitFor();
+    assert.deepEqual(writes,[]);
+    await snap("review");
+    await button("Edit recipient").click();
+    await p.getByLabel("Guardian email address").fill("correct@example.invalid");
+    await button("Review invitation").click();
+    await p.getByText("correct@example.invalid",{exact:true}).waitFor();
+    await button("Send invitation").click();
+    await p.getByText(/Invitation sent\./).waitFor();
+    assert.equal(writes.length,1);
+    assert.equal(writes[0].body.caregiver_email,"correct@example.invalid");
+    assert.equal(data.caregiver_links.find(x=>x.id==="pending").accepted_at,null);
+    assert.deepEqual(Object.entries(writes[0].body).filter(([name])=>name.startsWith("can_")).map(([,value])=>value),Array(8).fill(false));
+    await close();
+  }
+  {
+    const from = (id,extra) => friend(id,{owner_user_id:"owner-"+id,caregiver_email:"tour@example.invalid",can_view_progress:false,...extra});
+    const incoming=from("alex",{accepted_at:null}), connected=from("robin",{can_send_notes:true}), second=from("casey",{can_send_notes:true});
+    const {p,data,writes,button,snap,close}=await start([incoming,connected,second],390);
+    data.tracker_profiles.push({user_id:incoming.owner_user_id,display_name:"Alex"},{user_id:connected.owner_user_id,display_name:"Robin"},{user_id:second.owner_user_id,display_name:"Casey"});
+    data.notesFor={[connected.owner_user_id]:[{id:"note",body:"A note for Robin only",caregiver_name:"Tour",created_at:"2026-12-01"}]};
+    await p.goto(base+"?view=guardian");
+    const accept=button("Accept invitation");
+    await accept.waitFor();
+    await p.getByText(/doesn’t share your activity or start an accountability agreement/).waitFor();
+    assert.deepEqual(writes,[]);
+    await accept.click();
+    await accept.waitFor({state:"hidden"});
+    assert.deepEqual(writes,[{table:"accept_support_invitation",id:incoming.id}]);
+    assert.equal(await button("Send note 💛").count(),0,"Accepting a default-off invite does not enable new actions");
+    const picker=p.getByRole("combobox",{name:"Who you’re supporting"});
+    await picker.selectOption(connected.owner_user_id);
+    await button("See updates and send a note").click();
+    const draft=p.getByPlaceholder(/How are you doing/);
+    await draft.fill("For Robin, not Casey");
+    await p.getByText("A note for Robin only",{exact:true}).waitFor();
+    data.delayNotesFor=second.owner_user_id;
+    await picker.selectOption(second.owner_user_id);
+    try {
+      await p.getByRole("heading",{name:"Supporting Casey",exact:true}).waitFor();
+      assert.equal(await draft.inputValue(),"","A new person must never inherit an unfinished note");
+      assert.equal(await p.getByText("A note for Robin only",{exact:true}).count(),0,"Old shared content must not appear during loading");
+    } finally {await data.releaseNotes?.(); data.delayNotesFor=null;}
+    assert.equal(writes.length,1,"Switching recipients does not write consent or send a note");
+    await snap("new-recipient");
     await close();
   }
   for (const reason of ["removed","paused","unconfirmed","offline"]) {
@@ -128,5 +227,5 @@ try {
     }
     await close();
   }
-  console.log("Guardian: private Care entry, 4/5 tabs, per-person controls, paused/pending, no fallback and offline retry passed.");
+  console.log("Guardian: private Care entry, personal and dedicated navigation, per-person controls, paused/pending, no fallback and offline retry passed.");
 } finally { await browser.close(); server.close(); }

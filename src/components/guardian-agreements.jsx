@@ -2,19 +2,22 @@ import { agreementMode, loadAgreements, agreementAction, loadGuardianWorkspace, 
 import { GUARDIAN_AREAS } from "../guardian-workspace-rules.mjs";
 
 const emptyTerms = () => ({ mode:"supportive", expectations:"", boundaries:"", rewards:"", consequences:"" });
-export function GuardianAgreements({client,user,links=[],ready=false,embedded=false,area}) {
+export function GuardianAgreements({client,user,links=[],ready=false,embedded=false,area,preferredLinkId}) {
   const [expanded,setExpanded] = React.useState(false);
   const [selected,setSelected] = React.useState("");
-  const link = links.find(l=>l.id===selected) || links[0];
+  const requested = selected || preferredLinkId;
+  const link = requested ? links.find(l=>String(l.id)===String(requested)) : links.length===1 ? links[0] : null;
   const Container = embedded ? "section" : "details";
-  return <Container onToggle={embedded ? undefined : event=>setExpanded(event.currentTarget.open)} className={embedded ? "pl-calm-agreements" : "pl-design-card"} aria-label={embedded ? "Your relationship workspace" : undefined}>
+  return <Container onToggle={embedded ? undefined : event=>setExpanded(event.currentTarget.open)} className={embedded ? "pl-calm-agreements" : "pl-design-card"} aria-label={embedded ? "Your relationship" : undefined}>
     {!embedded && <summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Optional Guardian Agreements</summary>}
     {(!embedded || area==="agreement") && <p>Gentle support is the default. Accountability starts only if you both agree to the same terms. Either of you can stop anytime.</p>}
-    {(embedded || expanded) && (!ready ? <p role="status">Check your connections before opening agreements.</p> : !link ? <p>Connect with a trusted person first. No agreement is needed for everyday support.</p> : <>
-      <label>Relationship <select aria-label="Agreement relationship" value={link.id} onChange={e=>setSelected(e.target.value)}>
-        {links.map(l=><option key={l.id} value={l.id}>{l.label || l.caregiver_email || "Trusted person"}{!l.active ? " · paused" : !l.accepted_at ? " · invitation pending" : ""}</option>)}
+    {(embedded || expanded) && (!ready ? <p role="status">Check your connections before opening agreements.</p> : !links.length ? <p>Connect with a trusted person first. No agreement is needed for everyday support.</p> : <>
+      <label>Relationship <select aria-label="Agreement relationship" value={link?.id || ""} onChange={event=>setSelected(event.target.value)}>
+        {!link && <option value="" disabled>Choose a relationship</option>}
+        {links.map(l=><option key={l.id} value={l.id}>{l.label && l.label!=="Guardian" ? l.label : l.caregiver_email || "Trusted person"}{!l.active ? " · paused" : !l.accepted_at ? " · invitation pending" : ""}</option>)}
       </select></label>
-      <AgreementWorkspace key={`${user?.id}:${link.id}`} client={client} user={user} link={link} area={area}/>
+      {link ? <AgreementWorkspace key={`${user?.id}:${link.id}`} client={client} user={user} link={link} area={area}/>
+        : <p>Pick the person whose shared space you want to see.</p>}
     </>)}
   </Container>;
 }

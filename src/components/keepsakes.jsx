@@ -1,5 +1,5 @@
 import { RoomContext } from "./companion-contexts.js";
-import { charms, gift, memoryPages, recap, returnRun, tale } from "../day-guide.mjs";
+import { charms, gift, memoryPages, recap, returnRun } from "../day-guide.mjs";
 import { summarize, stickerFor } from "../companion-journey.mjs";
 
 export function WeeklyReview({write}) {
@@ -27,36 +27,33 @@ export function WeeklyReview({write}) {
 export function CharmShelf(){
   const {today,saved,commitReward,failed}=React.useContext(RoomContext);
   const symbol=gift(today);
-  const collection=charms.filter(c=>saved.charms?.includes(c));
-  const owned=collection.includes(symbol) || saved.giftDate===today;
-  return <section className="rh-group" aria-labelledby="rh-charms">
-    <h2 id="rh-charms">Charms</h2>
-    <p>These little keepsakes are free. Designs come back, so there’s no rush to collect them.</p>
-    <p role="status">{owned?symbol+" Today’s charm is already yours.":symbol+" Today’s free charm"}</p>
-    {!owned && <button type="button" disabled={failed} onClick={()=>commitReward(old=>
+  const owned=saved.charms?.includes(symbol) || saved.giftDate===today;
+  return <section className="rh-group tb-charm" aria-labelledby="rh-charms">
+    <div className="tb-charm-art" aria-hidden="true">
+      <svg width="168" height="94" viewBox="0 0 168 94" fill="none">
+        <path d="M19 34l3 8 8 3-8 3-3 8-3-8-8-3 8-3zm128 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM134 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff7db"/>
+        <g transform="rotate(-12 84 47)">
+          <path d="M32 28q7 19 0 38h104q-7-19 0-38z" fill="#bf6f88" stroke="#743b65" strokeWidth="2"/>
+          <rect x="48" y="28" width="72" height="38" rx="4" fill="#ef9ab2" stroke="#743b65" strokeWidth="2"/>
+          <rect x="52" y="32" width="64" height="30" rx="3" stroke="#fff3da" strokeDasharray="2 2"/>
+          <path d="M84 56c-23-13-11-23 0-13 10-10 23 0 0 13z" fill="#fff1ca" stroke="#a45575"/>
+        </g>
+      </svg>
+    </div>
+    <div className="tr-row"><h2 id="rh-charms">Daily charm</h2><strong>{owned?"Already yours":"Free to claim"}</strong></div>
+    <p role="status">{owned?symbol+" Today’s charm is already yours.":"Designs come back. No rush, and no Stitches needed."}</p>
+    {!owned && <button type="button" className="tr-buy" disabled={failed} onClick={()=>commitReward(old=>
       old.giftDate===today || old.charms?.includes(symbol)?old:
-        {...old,giftDate:today,charms:[...(old.charms||[]),symbol]})}>Keep this charm</button>}
-    {collection.length>0&&<details><summary>My charms · {collection.length}</summary><p>{collection.join(" ")}</p></details>}
+        {...old,giftDate:today,charms:[...(old.charms||[]),symbol]})}>Unwrap free charm</button>}
   </section>;
 }
 
-export function StoryCorner({storyOnly=false}) {
-  const {today,saved,stats,update,failed}=React.useContext(RoomContext);
-  const [variant,change]=React.useState(0);
-  const [voice,setVoice]=React.useState(saved.storyVoice||"Gentle");
-  const story=tale(today,saved.days,voice,variant);
-  return <div className={storyOnly?"pl-extra-story":"tr-card"}>
-    <details><summary>Bedtime story</summary>
-      <label>Story voice <select value={voice} onChange={e=>{setVoice(e.target.value);if(saved.storyVoice)update({storyVoice:e.target.value})}}>
-        {["Gentle","Quiet","Playful"].map(v=><option key={v}>{v}</option>)}</select></label>
-      <label><input type="checkbox" checked={!!saved.storyVoice} disabled={failed} onChange={e=>update({storyVoice:e.target.checked?voice:null})}/> Remember my voice choice on this device</label>
-      <h3>{story.title}</h3>
-      <p>{story.greeting} {stats.level>=5?"By now we knew the way without a map.":"It was our first time down this path."}</p>
-      {story.text.map(t=><p key={t}>{t}</p>)}
-      <button type="button" onClick={()=>change((variant+1)%4)}>Another path</button>
-    </details>
-  </div>;
+export function CharmCollection(){
+  const {saved}=React.useContext(RoomContext);
+  const collection=charms.filter(c=>saved.charms?.includes(c));
+  return collection.length>0?<details className="rh-group"><summary>Charms · {collection.length} owned</summary><p>{collection.join(" ")}</p></details>:null;
 }
+
 export function MemoryBook({today,saved}){
   const pages=memoryPages(saved.days,today);
   const months=Object.keys(pages);
@@ -79,10 +76,6 @@ export function MemoryBook({today,saved}){
   </details>;
 }
 
-export function CareStory(){
-  const room=React.useContext(RoomContext);
-  return room?<StoryCorner key={room.userId} storyOnly/>:null;
-}
 export function ProgressMemories(){
   const room=React.useContext(RoomContext);
   return room?<MemoryBook key={room.userId} saved={room.saved} today={room.today}/>:null;

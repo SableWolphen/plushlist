@@ -49,6 +49,7 @@ const TESTS = [
   "test-calendar-sync.mjs",
   "test-adaptive-day.mjs",
   "test-short-task-flow.cjs",
+  "test-toybox-quick-schedule.mjs",
   "test-workspace-simplicity.cjs",
   "test-play-promotion.py",
   "test-play-rollout.py",
