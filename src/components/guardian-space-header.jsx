@@ -15,7 +15,7 @@ const CARE_PAGES = GUARDIAN_HOME_ROWS.map(([id]) => id);
 const PAGES = {
   support: ["Help and notes", ""],
   care: ["Shared activities", ""],
-  invite: ["Add a Guardian", "Invite someone you trust. Nothing is shared until they accept."],
+  invite: ["Add a Guardian", "Nothing is shared until they accept."],
   ...Object.fromEntries(GUARDIAN_HOME_ROWS.map(([id, title, line]) => [id, [title, line]])),
 };
 
@@ -40,15 +40,27 @@ export function GuardianSpaceHeader({ area, onSelect, relationshipLabel, loading
     {title && <div className="pl-guardian-page-title"><h2>{title}</h2>{line && <p>{line}</p>}</div>}
     {area === "home" && <>
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
-      {!loading && !caretaker && connected === false && !hasPeople && <section className="pl-design-card"><h2>Invite a Guardian</h2><p>A Guardian is a person you trust, like a friend or partner. Invite one or more people and choose what each can see. You don't need a Guardian to use PlushLife.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Invite someone</button></section>}
+      {!loading && !caretaker && !hasPeople && !connected && <section className="pl-guardian-welcome">
+        <div className="pl-guardian-stitch" aria-hidden="true"><DesignIcon name="guardian"/><DesignIcon name="heart"/></div>
+        <h2>Invite a Guardian</h2>
+        <p>Choose a friend or partner you trust. Ask for a check-in, a little encouragement or quiet company.</p>
+        <button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
+        <p>You can invite more than one person. Choose what each can see, pause sharing or remove access anytime.</p>
+        <small>You don't need a Guardian to use PlushLife.</small>
+      </section>}
+      {!caretaker && connected && <section className="pl-guardian-welcome">
+        {quote ? <><h2>Latest note</h2><blockquote>{quote}</blockquote></> : <><h2>What would help today?</h2><p>Ask for a check-in, a hand getting started or just some company.</p></>}
+        <button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>
+      </section>}
       {caretaker && <CozyScene title="Here for each other." subtitle="Small steps and kind words."/>}
       {children}
       {(caretaker || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How it works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
-      {!caretaker && connected && quote && <section className="pl-design-card"><h2>Latest note from your Guardian</h2><blockquote>{quote}</blockquote></section>}
-      {!caretaker && connected && <div className="pl-calm-hero-actions"><button type="button" className="pl-calm-primary" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button></div>}
     </>}
     {area === "care" && (loading ? <p role="status">Checking your connections…</p> :
-      !caretaker && connected === false && !hasPeople ? <section className="pl-design-card"><p>Invite someone you trust to share activities with you.</p><button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Add a Guardian</button></section> :
+      connected === false ? <section className="pl-design-card">
+        <p>{hasPeople || caretaker ? "Shared activities need an active connection. Check People to see who’s connected." : "Invite someone you trust to share activities with you."}</p>
+        {hasPeople || caretaker ? <button type="button" className="pl-calm-primary" onClick={()=>onSelect("home")}>View people</button> : <button type="button" className="pl-calm-primary" onClick={()=>onSelect("invite")}>Add a Guardian</button>}
+      </section> :
       <nav className="pl-mockup-guardian-rows" aria-label="Shared activities">
       {GUARDIAN_HOME_ROWS.map(([id,rowTitle,subtitle,icon])=><button key={id} type="button" onClick={()=>id==="rewards" ? onRewards() : onSelect(id)}><DesignIcon name={icon}/><span><strong>{rowTitle}</strong><small>{subtitle}</small></span><DesignIcon name="chevron" className="pl-mockup-chevron"/></button>)}
     </nav>)}

@@ -201,7 +201,10 @@
       canonicalWriteBody(details),
     ].join("\n");
     const isSupabaseRest = (url) => /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\//.test(url);
-    const isSafeRead = ({ url, method, signal }) => !signal && (method === "GET" || method === "HEAD") && isSupabaseRest(url);
+    // Refresh and send-time consent checks need the current relationship,
+    // never a recent result from before a pause, revocation or account change.
+    const isSafeRead = ({ url, method, signal }) => !signal && (method === "GET" || method === "HEAD") &&
+      isSupabaseRest(url) && !/\/rest\/v1\/caregiver_links(?:\?|$)/.test(url);
     const isDedupableWrite = ({ url, method, signal, body }) => !signal && isSupabaseRest(url) && ["POST", "PUT", "PATCH", "DELETE"].includes(method) && (body === null || typeof body === "string");
     const trimRecent = (now) => {
       for (const [key, entry] of recent) if (now - entry.savedAt > ttlMs) recent.delete(key);

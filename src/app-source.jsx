@@ -833,7 +833,6 @@ function GlowUpTracker() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [guardianRolePreset, setGuardianRolePreset] = useState("view_only");
   const [supportRequestType, setSupportRequestType] = useState("encouragement");
-  const [supportRequestGuardian, setSupportRequestGuardian] = useState("");
   const [supportRequestText, setSupportRequestText] = useState("");
   const [newNote, setNewNote] = useState("");
   const [rewardTitle, setRewardTitle] = useState("");
@@ -1824,13 +1823,16 @@ function GlowUpTracker() {
     }
   };
 
+  const guardianRefresh = React.useRef(0);
   const loadSupportData = async (currentUser = user, { preserveMessage = false } = {}) => {
-    if (!currentUser) return;
+    if (!currentUser || currentAccountIdRef.current !== currentUser.id) return;
+    const refresh = ++guardianRefresh.current;
     if (!preserveMessage) setSupportMessage("");
     const { data: links, error: linksError } = await supabase
       .from("caregiver_links")
       .select("id, owner_user_id, caregiver_email, label, active, can_view_progress, can_view_tasks, can_view_schedule, can_view_mood, can_use_together, can_send_notes, can_add_rewards, can_suggest_tasks, care_agreement, created_at, last_viewed_at, accepted_at")
       .order("created_at", { ascending: false });
+    if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
     if (linksError) {
       setSupportLinksLoadedFor(null); // Unknown is not equivalent to no Guardian.
       setSupportMessage("Couldn't load guardian access right now.");
@@ -1840,6 +1842,7 @@ function GlowUpTracker() {
     setSupportLinks(linkRows);
     setSupportLinksLoadedFor(currentUser.id);
     const { data: requestRows } = await supabase.from("guardian_support_requests").select("id, owner_user_id, caregiver_email, request_type, message, status, created_at").ilike("caregiver_email", currentUser.email || "").order("created_at", { ascending: false }).limit(30);
+    if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
     setGuardianSupportRequests(requestRows || []);
     const adultLink = linkRows.find((link) =>
       link.owner_user_id !== currentUser.id &&
@@ -1853,8 +1856,10 @@ function GlowUpTracker() {
     const { data: people } = invitedOwnerIds.length
       ? await supabase.from("tracker_profiles").select("user_id, display_name").in("user_id", invitedOwnerIds)
       : { data: [] };
+    if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
     setSupportPeople(people || []);
     const { data: relationships } = await supabase.rpc("list_my_support_relationships");
+    if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
     setSupportRelationships(relationships || []);
     const currentTargetStillAvailable = supportViewMode === "caretaker" && invitedOwnerIds.includes(supportOwnerId);
     const targetOwnerId = currentTargetStillAvailable
@@ -1885,12 +1890,21 @@ function GlowUpTracker() {
   useEffect(() => {
     setInviteEmail("");
     setGuardianRolePreset("view_only");
+    setSupportRequestText("");
+    setTaskHelpDraft(null);
+    setSupportRequestType("encouragement");
+    setSupportMessage("");
   }, [user?.id]);
 
   const inviteSupportAdult = async () => {
     const address = inviteEmail.trim().toLowerCase();
     if (!address || !address.includes("@")) {
       setSupportMessage("Enter the guardian's email address first.");
+      return;
+    }
+    if (!guardianLinksReady || !user || currentAccountIdRef.current !== user.id) return;
+    if (address === user.email?.toLowerCase()) {
+      setSupportMessage("Use the email of someone you trust, not your own.");
       return;
     }
     // Inviting someone who is already linked would quietly turn a paused
@@ -1902,15 +1916,17 @@ function GlowUpTracker() {
         : "That person is already in your list, paused. You can turn them back on from your Guardian list.");
       return;
     }
-    setSupportMessage("Adding guardian access…");
+    setSupportMessage("Sending invitation…");
     const rolePermissions = GUARDIAN_ROLE_PRESETS.find((role) => role.id === guardianRolePreset)?.permissions || GUARDIAN_ROLE_PRESETS[0].permissions;
-    const { error } = await supabase.from("caregiver_links").upsert(
-      { owner_user_id: user.id, caregiver_email: address, label: "Guardian", active: true, ...rolePermissions },
-      { onConflict: "owner_user_id,caregiver_email" }
+    // An existing relationship added on another device must never be
+    // resumed or given new permissions by a duplicate invitation.
+    const { error } = await supabase.from("caregiver_links").insert(
+      { owner_user_id: user.id, caregiver_email: address, label: "Guardian", active: true, ...rolePermissions }
     );
     if (currentAccountIdRef.current !== user.id) return;
     if (error) {
-      setSupportMessage("Couldn't add that invitation. Please try again.");
+      setSupportMessage(error.code === "23505" ? "They’re already listed. Check People to review their access." : "Couldn't add that invitation. Please try again.");
+      if (error.code === "23505") await loadSupportData(user, { preserveMessage: true });
       return;
     }
     setInviteEmail("");
@@ -1919,12 +1935,28 @@ function GlowUpTracker() {
     await loadSupportData(user, { preserveMessage: true });
   };
 
+  // A refresh, pause or removal must never switch a private draft to
+  // somebody else. Recheck the exact same connection before either send.
+  const verifyRequestRecipient = async ({linkId, email}) => {
+    if (!guardianLinksReady || !email || !linkId || currentAccountIdRef.current !== user?.id ||
+        !ownedSupportLinks.some(link => link.id === linkId && link.caregiver_email === email && link.active && link.accepted_at)) return false;
+    const { data, error } = await supabase.from("caregiver_links")
+      .select("id,owner_user_id,caregiver_email,active,accepted_at")
+      .eq("id",linkId).eq("owner_user_id",user.id).maybeSingle();
+    return !error && currentAccountIdRef.current === user.id && data?.id === linkId &&
+      data.owner_user_id === user.id && data.caregiver_email === email && data.active && !!data.accepted_at;
+  };
+
   const sendGuardianSupportRequest = async (options = {}) => {
-    const activeGuardians = supportLinks.filter((link) => link.owner_user_id === user?.id && link.active && link.accepted_at);
-    // A Guardian picked earlier may have been paused or removed since.
-    const pickedStillActive = activeGuardians.some((link) => link.caregiver_email === supportRequestGuardian);
-    const address = (pickedStillActive ? supportRequestGuardian : "") || activeGuardians[0]?.caregiver_email || "";
-    if (!address) { setSupportMessage("Connect with an active Guardian before sending a support request."); return; }
+    setSupportMessage("Checking this connection…");
+    if (!(await verifyRequestRecipient(options))) {
+      if (currentAccountIdRef.current !== user.id) return;
+      setSupportMessage("Couldn’t verify this Guardian. Nothing was sent. Choose a connected person or refresh to try again.");
+      await loadSupportData(user, { preserveMessage: true });
+      return;
+    }
+    if (currentAccountIdRef.current !== user.id) return;
+    const address = options.email;
     setSupportMessage("Sending your support request…");
     const { error } = await supabase.from("guardian_support_requests").insert({
       owner_user_id: user.id,
@@ -1932,6 +1964,7 @@ function GlowUpTracker() {
       request_type: supportRequestType,
       message: [supportRequestText.trim(), [30,60].includes(options.delayMinutes) ? `Please check on me in ${options.delayMinutes} minutes (around ${new Date(Date.now()+options.delayMinutes*60000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",timeZone:preferences.timezone || "America/Chicago"})}, ${preferences.timezone || "America/Chicago"}).` : ""].filter(Boolean).join("\n").slice(0,500) || null,
     });
+    if (currentAccountIdRef.current !== user.id) return;
     if (error) { setSupportMessage("That request could not be sent yet."); return; }
     setSupportRequestText("");
     setSupportMessage("Your request is saved for your Guardian. They’ll see it when they open Support. You stay in control.");
@@ -2040,10 +2073,18 @@ function GlowUpTracker() {
   };
 
   const removeSupportAdult = async (linkId) => {
-    if (!(await askConfirmation({ title: "End this guardian relationship?", message: "They will immediately lose access. You can invite them again anytime.", confirmLabel: "End relationship", danger: true }))) return;
-    const { error } = await supabase.from("caregiver_links").delete().eq("id", linkId);
-    setSupportMessage(error ? "Couldn't end access." : "Guardian relationship ended.");
-    if (!error) await loadSupportData(user);
+    const link = ownedSupportLinks.find(item => item.id === linkId);
+    if (!link || !guardianLinksReady) return;
+    const pending = !link.accepted_at;
+    if (!(await askConfirmation({
+      title: pending ? "Cancel this invitation?" : "Remove this Guardian?",
+      message: pending ? link.caregiver_email + " will no longer be able to accept." : link.caregiver_email + " will lose access. You can invite them again later.",
+      confirmLabel: pending ? "Cancel invite" : "Remove Guardian", danger: true
+    })) || currentAccountIdRef.current !== user.id) return;
+    const { error } = await supabase.from("caregiver_links").delete().eq("id", linkId).eq("owner_user_id", user.id);
+    if (currentAccountIdRef.current !== user.id) return;
+    setSupportMessage(error ? "Couldn't end access. Try again." : pending ? "Invitation canceled." : "Guardian removed.");
+    if (!error) await loadSupportData(user, { preserveMessage: true });
   };
 
   const acceptSupportInvitation = async (linkId) => {
@@ -2725,23 +2766,28 @@ function GlowUpTracker() {
   };
 
   const openTaskHelp = (task) => {
-    const defaultGuardian = ownedSupportLinks.find((link) => link.active && link.accepted_at)?.caregiver_email || "";
-    setTaskHelpDraft({ task, caregiver_email: defaultGuardian, request_type: "encouragement", note: "" });
+    setTaskHelpDraft({ task, linkId: "", email: "", request_type: "encouragement", note: "" });
   };
 
   const sendTaskHelpRequest = async () => {
-    if (!user || !taskHelpDraft?.task) return;
-    if (!taskHelpDraft.caregiver_email) { setTaskMessage("Connect with an active Guardian before asking for help."); return; }
+    if (!user || !taskHelpDraft?.task || taskHelpDraft.busy) return;
+    setTaskHelpDraft(draft => ({ ...draft, busy:true, error:"" }));
+    if (!(await verifyRequestRecipient(taskHelpDraft))) {
+      if (currentAccountIdRef.current === user.id) setTaskHelpDraft(draft => draft && ({ ...draft, busy:false, linkId:"", email:"", error:"Couldn’t verify this Guardian. Nothing was sent." }));
+      return;
+    }
+    if (currentAccountIdRef.current !== user.id) return;
     const message = [`Task: ${taskHelpDraft.task.task}`, taskHelpDraft.note.trim()].filter(Boolean).join("\n").slice(0, 500);
     const { error } = await supabase.from("guardian_support_requests").insert({
       owner_user_id: user.id,
-      caregiver_email: taskHelpDraft.caregiver_email,
+      caregiver_email: taskHelpDraft.email,
       request_type: taskHelpDraft.request_type,
       message,
     });
-    if (error) { setTaskMessage("Couldn't send that support request."); return; }
+    if (currentAccountIdRef.current !== user.id) return;
+    if (error) { setTaskHelpDraft(draft => draft && ({ ...draft, busy:false, error:"Couldn’t send that support request." })); return; }
     setTaskHelpDraft(null);
-    setTaskMessage("Your Guardian received the support request 💛");
+    setTaskMessage("Your support request was sent.");
   };
 
   const moveAllOneTimeTasksToTomorrow = async () => {
@@ -7581,8 +7627,12 @@ function GlowUpTracker() {
             <div id="task-help-title" style={{ fontSize: 19, fontWeight: 900, color: "#8E4E75" }}>Ask for help with this task</div>
             <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 10, background: "#FFF8FC", color: "#5B4B6B", fontWeight: 900 }}>{taskHelpDraft.task.task}</div>
             <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>GUARDIAN
-              <select value={taskHelpDraft.caregiver_email} onChange={(event) => setTaskHelpDraft((draft) => ({ ...draft, caregiver_email: event.target.value }))} style={{ padding: 9, borderRadius: 9, border: "1px solid #E3C9EC", background: "white" }}>
-                {ownedSupportLinks.filter((link) => link.active && link.accepted_at).map((link) => <option key={link.id} value={link.caregiver_email}>{link.label || link.caregiver_email}</option>)}
+              <select disabled={taskHelpDraft.busy} value={taskHelpDraft.linkId} onChange={(event) => {
+                const link = ownedSupportLinks.find(item => String(item.id) === event.target.value);
+                setTaskHelpDraft(draft => ({ ...draft, linkId:link?.id, email:link?.caregiver_email, error:"" }));
+              }} style={{padding:9}}>
+                <option value="" disabled>Choose a Guardian</option>
+                {ownedSupportLinks.filter(link => link.active && link.accepted_at).map(link => <option key={link.id} value={link.id}>{link.caregiver_email}</option>)}
               </select>
             </label>
             <div style={{ marginTop: 10, fontSize: 10.5, fontWeight: 900, color: "#7D668C" }}>WHAT WOULD HELP?</div>
@@ -7592,7 +7642,8 @@ function GlowUpTracker() {
             <textarea value={taskHelpDraft.note} onChange={(event) => setTaskHelpDraft((draft) => ({ ...draft, note: event.target.value }))} maxLength={380} placeholder="Optional note — say what would feel useful." aria-label="Optional Guardian help note" style={{ width: "100%", boxSizing: "border-box", minHeight: 72, marginTop: 10, padding: 9, borderRadius: 9, border: "1px solid #E3C9EC", resize: "vertical" }} />
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 13 }}>
               <button type="button" onClick={() => setTaskHelpDraft(null)} style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid #D8C8E2", background: "white", color: "#76558A", fontWeight: 900 }}>Never mind</button>
-              <button type="button" onClick={sendTaskHelpRequest} style={{ padding: "8px 12px", borderRadius: 10, border: 0, background: "#A65DC1", color: "white", fontWeight: 900 }}>Send request 💛</button>
+              {taskHelpDraft.error && <p role="alert">{taskHelpDraft.error}</p>}
+              <button type="button" disabled={taskHelpDraft.busy || !guardianLinksReady || !ownedSupportLinks.some(link => link.id === taskHelpDraft.linkId && link.caregiver_email === taskHelpDraft.email && link.active && link.accepted_at)} onClick={sendTaskHelpRequest} style={{ padding: "8px 12px", borderRadius: 10, border: 0, background: "#A65DC1", color: "white", fontWeight: 900 }}>Send request 💛</button>
             </div>
           </div>
         </div>
@@ -8027,7 +8078,7 @@ function GlowUpTracker() {
         <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
-                {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel hasGuardian={hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
+                {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel guardianWaiting={guardianLinksReady && ownedSupportLinks.some(link => link.active && !link.accepted_at)} hasGuardian={guardianLinksReady && hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
         <ProfilePanel open={profileOpen} onClose={() => setProfileOpen(false)} pendingSupportInvites={pendingSupportInvites} hasOwnGuardian={hasOwnGuardian} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} setSafetyOpen={setSafetyOpen} setHelpOpen={setHelpOpen} goToFeedback={goToFeedback} isAdminUser={isAdminUser} setAdminOpen={setAdminOpen} loadAdminData={loadAdminData} nativeBuildInfo={nativeBuildInfo} />
 
         <MoodViewer checkInViewerDate={checkInViewerDate} onClose={() => setCheckInViewerDate(null)} dailyCheckInHistory={dailyCheckInHistory} reflectionDateSet={reflectionDateSet} setReflectionViewerDate={setReflectionViewerDate} deleteDailyCheckIn={deleteDailyCheckIn} CHECKIN_MOODS={CHECKIN_MOODS} ENERGY_LEVELS={ENERGY_LEVELS} DAY_TYPES={DAY_TYPES} SUPPORT_PREFERENCES={SUPPORT_PREFERENCES} />
@@ -8066,7 +8117,7 @@ function GlowUpTracker() {
 
 
         {user && !collectionOpen && dashboard === "guardian" && !guardianTabVisible && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
-        <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} GUARDIAN_ROLE_PRESETS={GUARDIAN_ROLE_PRESETS} guardianRolePreset={guardianRolePreset} setGuardianRolePreset={setGuardianRolePreset} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestGuardian={supportRequestGuardian} setSupportRequestGuardian={setSupportRequestGuardian} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
+        <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} GUARDIAN_ROLE_PRESETS={GUARDIAN_ROLE_PRESETS} guardianRolePreset={guardianRolePreset} setGuardianRolePreset={setGuardianRolePreset} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>
         <TodayPanel onSendFeedback={sendQuickFeedback} hasGuardian={hasOwnGuardian} onOpenGuardian={() => goToDashboard("guardian")} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} selectedSchedule={homeSelectedSchedule} selectedScheduleExceptionEntries={homeScheduleExceptionEntries} scheduleDayId={scheduleDayId} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />
