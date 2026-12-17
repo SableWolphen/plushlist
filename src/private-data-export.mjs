@@ -91,6 +91,58 @@ async function readRows(client, table, context, limit) {
   return rows;
 }
 
+const DAYPARTS = new Set(["morning","afternoon","evening","anytime"]);
+const missingRpc = response => response?.status===404 && response.error?.code==="PGRST202";
+const utf8 = new TextEncoder();
+function afterKey(key,previous) {
+  if (previous===null) return true;
+  const a=utf8.encode(key), b=utf8.encode(previous);
+  for (let i=0;i<Math.min(a.length,b.length);i++) if (a[i]!==b[i]) return a[i]>b[i];
+  return a.length>b.length;
+}
+async function exportRpc(client,name,args,context) {
+  blocked(context);
+  let query=client.rpc(name,args);
+  if (context.signal) query=query.abortSignal(context.signal);
+  const response=await query;
+  blocked(context);
+  return response;
+}
+async function readTaskDayparts(client,tasks,context,limit) {
+  if (typeof client.rpc!=="function") return null; // legacy/mocked client contract
+  const known=new Set(tasks.map(row=>row.task_key));
+  const rows=[];
+  let cursor=null;
+  do {
+    const response=await exportRpc(client,"export_task_dayparts_v1",{after_key:cursor,page_limit:PAGE},context);
+    if (cursor===null && missingRpc(response)) {
+      // A runtime with Dayparts but without its export service must not quietly make an incomplete copy.
+      const capability=await exportRpc(client,"read_task_dayparts_v1",{},context);
+      if (missingRpc(capability)) return null;
+      throw new ExportStop("incomplete");
+    }
+    const data=response?.data;
+    if (response?.error || !safeRecord(data) || data.version!==1 || !Array.isArray(data.items) ||
+        data.items.length>PAGE) throw new ExportStop("incomplete");
+    if (data.owner!==context.userId) throw new ExportStop("account");
+    let previous=cursor;
+    for (const item of data.items) {
+      if (!safeRecord(item) || typeof item.task_key!=="string" || !known.has(item.task_key)
+        || !DAYPARTS.has(item.part) || !afterKey(item.task_key,previous)) throw new ExportStop("incomplete");
+      if (Object.hasOwn(item,"user_id") && item.user_id!==context.userId) throw new ExportStop("account");
+      const projected={task_key:item.task_key,part:item.part};
+      limit.bytes+=JSON.stringify(projected).length*2;
+      if (limit.bytes>MAX_BYTES || rows.length>=MAX_ROWS) throw new ExportStop("large");
+      rows.push(projected);
+      previous=item.task_key;
+    }
+    const next=data.items.length===PAGE?previous:null;
+    if (data.next_after!==next) throw new ExportStop("incomplete");
+    cursor=next;
+  } while (cursor!==null);
+  return rows;
+}
+
 const habitFields = ["minimum","stretch","unit","direction","weeklyTarget","weeklyMode","weeklySince"];
 const logFields = ["amount","unit","minimum","stretch","lighter","at"];
 function localMap(values, fields, numeric) {
@@ -142,12 +194,14 @@ export async function preparePrivateExport(client, {format, userId, includeHabit
     const limit = {bytes:0};
     const records = {};
     for (const table of selected) records[table.key] = await readRows(client,table,context,limit);
+    const dayparts=format==="json"?await readTaskDayparts(client,records.tasks,context,limit):null;
+    if (dayparts!==null) records.task_dayparts=dayparts;
     await verifyExportOwner(client,context);
     const local = format === "json" && includeHabits ? readOwnHabits(storage,userId) : null;
     const stamp = now().toISOString();
     const content = format === "csv" ? dailyCsv(records) : JSON.stringify({
       exported_at:stamp,
-      export_manifest:{version:1,owner_id:userId,source:"synced account records for the listed categories; not a single database snapshot",
+      export_manifest:{version:dayparts===null?1:2,owner_id:userId,source:"synced account records for the listed categories; not a single database snapshot",
         records:Object.fromEntries(Object.entries(records).map(([key,rows])=>[key,rows.length])),
         exclusions:["Guardian-linked data","account credentials and device tokens","billing","preferences and room inventory","legacy private chats","offline changes waiting to sync","other on-device data"],
         on_device_habits:local?.status || "not_requested"},

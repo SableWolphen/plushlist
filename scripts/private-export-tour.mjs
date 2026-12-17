@@ -40,12 +40,24 @@ async function scenario(kind, run) {
       refresh_token:"synthetic-table-token"}],
     support_notes:[{owner_user_id:USER_ID,caregiver_user_id:OTHER,body:"other-person-note"}],
   };
-  const state={mode:"ok",exportQueries:[],authRequests:0,downloads:[],wait:null};
+  const state={mode:"ok",dayparts:kind==="desktop"||kind==="switched-daypart"?"available":"legacy",daypartQueries:0,exportQueries:[],authRequests:0,downloads:[],wait:null};
   await context.route("**/*",async route=>{
     const url=new URL(route.request().url());
     if (url.href.startsWith(base)) return route.continue();
     if (url.hostname!==SUPABASE_HOST) return route.abort();
     if (route.request().method()==="OPTIONS") return answerSupabase(route,fixture);
+    if (url.pathname.endsWith("/rpc/export_task_dayparts_v1")) {
+      state.daypartQueries++;
+      if (state.mode==="pending-daypart") {state.wait?.start();await state.wait?.release;}
+      if (state.dayparts==="legacy" || state.dayparts==="missing-export") return json(route,{code:"PGRST202",message:"Synthetic absent RPC"},404);
+      if (state.dayparts==="error") return json(route,{code:"unavailable",message:"Synthetic failure"},503);
+      if (state.dayparts==="foreign") return json(route,{version:1,owner:OTHER,items:[],next_after:null});
+      return json(route,{version:1,owner:USER_ID,items:[{task_key:"tour-walk",part:"anytime",revision:5,retry_digest:"synthetic-private-daypart-digest"}],next_after:null});
+    }
+    if (url.pathname.endsWith("/rpc/read_task_dayparts_v1")) {
+      if (state.dayparts==="legacy") return json(route,{code:"PGRST202",message:"Synthetic absent RPC"},404);
+      return json(route,{version:1,owner:USER_ID,editable:false,items:[]});
+    }
     if (url.pathname.startsWith("/auth/v1/user")) {
       state.authRequests++;
       if (state.mode==="foreign-auth") return json(route,{...session().user,id:OTHER});
@@ -104,6 +116,11 @@ try {
     const payload=JSON.parse(bytes);
     assert.equal(payload.daily_progress.length,431);
     assert.equal(payload.export_manifest.records.daily_progress,431);
+    assert.equal(payload.export_manifest.version,2);
+    assert.deepEqual(payload.task_dayparts,[{task_key:"tour-walk",part:"anytime"}]);
+    assert.equal(payload.export_manifest.records.task_dayparts,1);
+    assert.ok(!bytes.includes("synthetic-private-daypart-digest"));
+    await panel.getByText(/can’t be used to restore the app/).waitFor();
     assert.deepEqual(state.exportQueries.filter(r=>r.table==="daily_progress").map(r=>r.offset),[0,200,400]);
     assert.ok(state.exportQueries.every(r=>r.owner==="eq."+USER_ID && !r.columns.includes("*")));
     assert.equal(payload.on_device_habit_amounts.amount_logs["2025-01-01"].walk.amount,2.5);
@@ -115,6 +132,7 @@ try {
     for (const item of ["other-person-note","other-account-local-secret","synthetic-table-token","not-for-export","synthetic-routine-only-key","synthetic-unsynced-held-key",OTHER]) assert.ok(!bytes.includes(item));
     assert.ok(!state.exportQueries.some(r=>/guardian|caregiver|support_|auth|payment/.test(r.table)));
 
+    const daypartBeforeCsv=state.daypartQueries;
     await panel.getByRole("button",{name:"Prepare daily progress CSV"}).click();
     const [csv]=await Promise.all([page.waitForEvent("download"),panel.getByRole("button",{name:"Save CSV file"}).click()]);
     assert.match(csv.suggestedFilename(),/^plushlife-daily-progress-.*\.csv$/);
@@ -122,6 +140,7 @@ try {
     assert.ok(rows.startsWith("date,completed_steps,rest_day\r\n2025-01-01,1,no\r\n"));
     assert.ok(rows.includes("2025-01-03,1,yes"));
     assert.ok(!/reflection|miles|token/.test(rows));
+    assert.equal(state.daypartQueries,daypartBeforeCsv,"CSV never probes Dayparts");
     assert.equal(rows.trim().split("\r\n").length,432);
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),legacyKey),heldLegacy,"portable exports must not read, merge, or erase held changes");
     await page.getByRole("button",{name:/Back/}).click();
@@ -151,6 +170,13 @@ try {
     await panel.getByText(/We couldn’t verify this account/).waitFor();
     assert.equal(await save.count(),0);
     state.mode="ok";
+    for (const mode of ["missing-export","error","foreign"]) {
+      state.dayparts=mode;
+      await prepare.click();
+      await panel.getByText(mode==="foreign"?/We couldn’t verify this account/:/Some of the selected records couldn’t be verified/).waitFor();
+      assert.equal(await save.count(),0,"unverified Daypart must not generate a partial file");
+    }
+    state.dayparts="legacy";
     await prepare.click();
     await save.waitFor();
     state.mode="foreign-auth";
@@ -164,6 +190,8 @@ try {
     const [download]=await Promise.all([page.waitForEvent("download"),save.click()]);
     const payload=JSON.parse(fs.readFileSync(await download.path(),"utf8"));
     assert.equal(payload.export_manifest.on_device_habits,"not_requested");
+    assert.equal(payload.export_manifest.version,1);
+    assert.ok(!Object.hasOwn(payload,"task_dayparts"));
     assert.ok(!Object.hasOwn(payload,"on_device_habit_amounts"),"private local habits must be explicitly selected");
   });
   await scenario("switched",async({panel,state,page})=>{
@@ -173,6 +201,32 @@ try {
     const waiting=new Promise(resolve=>{start=resolve});
     state.wait={start,release:new Promise(resolve=>{release=resolve})};
     state.mode="pending";
+    await prepare.click();
+    await waiting;
+    await page.evaluate(([key,user])=>{
+      const channel=new BroadcastChannel(key);channel.postMessage({event:"SIGNED_IN",session:{user:{id:user,email:"second@example.invalid"}}});channel.close();
+    },[STORAGE_KEY,OTHER]);
+    try {
+      await page.waitForFunction(() => !document.querySelector('[aria-labelledby="pl-private-export-title"]')?.textContent.includes("Checking your synced records"));
+      const before=state.exportQueries.length;
+      release();
+      await page.waitForFunction(() => {
+        const panel=document.querySelector('[aria-labelledby="pl-private-export-title"]');
+        return !panel || !panel.textContent.includes("Checking your synced records");
+      });
+      await new Promise(resolve=>setTimeout(resolve,220));
+      assert.equal(state.exportQueries.length,before,"a late reply cannot start the next table under a switched user");
+    } finally {release();}
+    assert.equal(await panel.getByRole("button",{name:"Save JSON file"}).count(),0);
+    assert.equal(state.downloads.length,0,"a pending request must not issue a file after account switch");
+  });
+  await scenario("switched-daypart",async({panel,state,page})=>{
+    const prepare=panel.getByRole("button",{name:"Prepare private JSON"});
+    let release;
+    let start;
+    const waiting=new Promise(resolve=>{start=resolve});
+    state.wait={start,release:new Promise(resolve=>{release=resolve})};
+    state.mode="pending-daypart";
     await prepare.click();
     await waiting;
     await page.evaluate(([key,user])=>{

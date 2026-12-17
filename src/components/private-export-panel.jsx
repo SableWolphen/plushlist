@@ -121,7 +121,7 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
     <p style={small}><strong>We don’t sell your data.</strong> No data brokers and no sale of your habits, moods, or reflections.</p>
     {isNative ? <p style={{...small,overflowWrap:"anywhere"}}>To save a file, open PlushLife in your phone’s browser at plushlife.plushlife-app.workers.dev. Sign in, then go to Settings → Privacy &amp; Data. This app’s on-device habits aren’t saved in the browser.</p>
       : <>
-        <p style={small}>Save a private copy of your synced tasks, schedules, reflections, intentions, check-ins and progress. This is a plain file, not an encrypted backup.</p>
+        <p style={small}>Save a private copy of your synced tasks, schedules, reflections, intentions, check-ins and progress. JSON also includes saved time-of-day groups when available. This file isn’t encrypted and can’t be used to restore the app.</p>
         <details style={small}><summary style={{minHeight:44,alignContent:"center",cursor:"pointer"}}>What’s not included</summary>
           <p style={small}>Guardian records, billing, account credentials, room items, preferences, legacy chats and changes still waiting to sync are not included. Only the listed synced records are checked. There’s no guest or full offline export.</p></details>
         <label style={{display:"flex",gap:8,alignItems:"center",minHeight:44,fontSize:13}}>
