@@ -80,6 +80,10 @@ try {
         const bounds = await next.boundingBox();
         assert.ok(bounds.width >= 44 && bounds.height >= 44, JSON.stringify(bounds));
       }
+      const doneBounds = await next.boundingBox();
+      const copyBounds = await checklist.locator(".pl3-row-next .pl-storybook-task-copy").boundingBox();
+      const labelGap = copyBounds.x - (doneBounds.x + doneBounds.width);
+      assert.ok(labelGap >= 0 && labelGap <= 32, `Done and next step name drifted apart at ${name}: ${labelGap}px`);
       await tab.screenshot({path:path.join(out,name+"-today.png")});
       hold = "next";
       await next.focus();
