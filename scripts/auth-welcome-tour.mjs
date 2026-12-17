@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// Runs the built signed-out app against an isolated local auth fixture. No
+// mail, tokens, account actions or OAuth requests leave the browser fixture.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+import { SUPABASE_HOST, answerSupabase, fixtures, keepRealtimeLocal, serveWww, session } from "./screen-tour.mjs";
+
+const EMAIL = "sam@example.invalid";
+
+export async function authWelcomeTour(browser, base, output) {
+  await mkdir(output, {recursive:true});
+  for (const [name, size, start] of [
+    ["auth-phone", {width:390,height:844}, ""],
+    ["auth-narrow", {width:320,height:610}, "login.html?create=1"],
+    ["auth-desktop", {width:1200,height:800}, "login.html"],
+  ]) {
+    const context = await browser.newContext({ viewport:size, reducedMotion:"reduce", serviceWorkers:"block" });
+    try {
+      const data=fixtures({onboarding_complete:true});
+      const requests=[];
+      const fixture={...session()};
+      await keepRealtimeLocal(context);
+      await context.route("**/*", route => {
+        const req=route.request(), u=new URL(req.url());
+        if (req.url().startsWith(base)) return route.continue();
+        if (u.hostname!==SUPABASE_HOST) return route.abort();
+        const send=(body,status=200)=>route.fulfill({status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
+        if (u.pathname==="/auth/v1/otp") {
+          const payload=req.postDataJSON();
+          requests.push({type:"otp",payload});
+          return requests.filter(x=>x.type==="otp").length===1
+            ? send({code:"server_error",msg:"Mock unavailable"},400)
+            : send({});
+        }
+        if (u.pathname==="/auth/v1/verify") {
+          const payload=req.postDataJSON();
+          requests.push({type:"verify",payload});
+          return payload.token==="123456" ? send(fixture) : send({code:"otp_expired",msg:"Mock expired"},400);
+        }
+        if (u.pathname==="/auth/v1/token" && u.searchParams.get("grant_type")==="password") {
+          requests.push({type:"password",payload:req.postDataJSON()});
+          return send(fixture);
+        }
+        return answerSupabase(route,data);
+      });
+      const tab=await context.newPage();
+      const errors=[];
+      tab.on("pageerror",error=>errors.push(error.message));
+      tab.setDefaultTimeout(12000);
+      await tab.goto(base+start);
+      const heading=name==="auth-narrow"?"Create your account":"Welcome back";
+      await tab.getByRole("heading",{name:heading,exact:true}).waitFor();
+      const layout=()=>tab.evaluate(()=>({
+        w:document.documentElement.clientWidth,
+        full:document.documentElement.scrollWidth,
+        button:document.querySelector(".pl-google-action")?.getBoundingClientRect().height,
+        body:getComputedStyle(document.querySelector(".pl-toybox-auth .pl-welcome-auth")).backgroundColor,
+      }));
+      const dimensions=await layout();
+      assert.equal(dimensions.w,dimensions.full,name+" horizontal overflow");
+      assert.ok(dimensions.button >= 44);
+      assert.equal(dimensions.body,"rgb(255, 250, 241)");
+      await tab.screenshot({path:path.join(output,name+"-entry.png")});
+      if (name==="auth-desktop") {
+        await tab.getByRole("button",{name:"Use a password instead"}).click();
+        await tab.getByRole("heading",{name:"Sign in with a password",exact:true}).waitFor();
+        assert.equal(await tab.evaluate(()=>document.activeElement.id),"email");
+        await tab.getByLabel("Email address").fill(EMAIL);
+        await tab.getByLabel("Password",{exact:true}).fill("browser-fixture-only");
+        await tab.getByRole("button",{name:"Show password",exact:true}).click();
+        assert.equal(await tab.getByLabel("Password",{exact:true}).getAttribute("type"),"text");
+        await tab.getByRole("button",{name:"Hide password",exact:true}).click();
+        await tab.getByRole("button",{name:"Sign in",exact:true}).click();
+        await tab.getByRole("button",{name:"Open My Plush"}).waitFor();
+        assert.equal(requests[0]?.type,"password");
+      } else {
+        if (name==="auth-narrow") {
+          const signIn=tab.getByRole("button",{name:"Sign in",exact:true});
+          await signIn.focus();
+          await tab.keyboard.press("Space");
+          await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+        }
+        const create=tab.getByRole("button",{name:"Create account",exact:true});
+        await create.focus();
+        await tab.keyboard.press("Space");
+        assert.ok(await create.evaluate(button=>document.activeElement===button),"Account choice keeps keyboard focus");
+        await tab.keyboard.press("Tab");
+        await tab.locator(".pl-google-action:focus").waitFor();
+        await tab.getByRole("heading",{name:"Create your account",exact:true}).waitFor();
+        assert.equal(await tab.getByRole("button",{name:"Create account",exact:true}).getAttribute("aria-pressed"),"true");
+        assert.equal(await tab.getByRole("button",{name:"Use a password instead"}).isVisible(),false);
+        await tab.screenshot({path:path.join(output,name+"-create.png")});
+        const email=tab.getByLabel("Email address");
+        await email.fill(EMAIL);
+        await tab.getByRole("button",{name:"Email me a code",exact:true}).click();
+        await tab.getByText(/^(We )?couldn't send the code\. Please try again\.$/i).waitFor();
+        assert.equal(await tab.getByLabel("Email code (6–8 digits)").isVisible(),false);
+        await tab.getByRole("button",{name:"Email me a code",exact:true}).click();
+        await tab.getByRole("heading",{name:"Check your email",exact:true}).waitFor();
+        const code=tab.getByLabel("Email code (6–8 digits)");
+        await code.waitFor();
+        await tab.locator("input[autocomplete=one-time-code]:focus").waitFor();
+        assert.equal(await email.getAttribute("readonly"),"");
+        assert.equal(await tab.getByRole("button",{name:/Send again in/}).isEnabled(),false);
+        await tab.screenshot({path:path.join(output,name+"-email-code.png")});
+        await code.fill("222222");
+        await tab.getByRole("button",{name:"Verify and continue"}).click();
+        await tab.getByText("That code didn’t work. Check the latest email or request a new code.",{exact:true}).waitFor();
+        await tab.getByRole("button",{name:"Change email"}).click();
+        await tab.getByRole("heading",{name:"Create your account",exact:true}).waitFor();
+        await tab.locator("input[type=email]:focus").waitFor();
+        await tab.getByRole("button",{name:"Enter your code",exact:true}).click();
+        await tab.getByRole("heading",{name:"Check your email",exact:true}).waitFor();
+        await code.fill("123456");
+        await tab.getByRole("button",{name:"Verify and continue"}).click();
+        await tab.getByRole("button",{name:"Open My Plush"}).waitFor();
+        assert.equal(requests.filter(x=>x.type==="otp").length,2,"Already sent code must not issue another OTP request");
+        assert.ok(requests.filter(x=>x.type==="otp").every(x=>x.payload.email===EMAIL));
+      }
+      assert.deepEqual(errors,[]);
+    } finally { await context.close(); }
+  }
+
+  // Check Google button starts the already-supported Google flow, and the
+  // conditional native route still opens its PKCE verifier. Do not load a provider.
+  for (const native of [false,true]) {
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try {
+      if (native) await context.addInitScript(()=>{
+        window.Capacitor={isNativePlatform:()=>true,Plugins:{App:{addListener(){},getLaunchUrl:async()=>null}}};
+        window.open=(url,target)=>{window.__mockGoogleOpen={url,target};return {}};
+      });
+      await keepRealtimeLocal(context);
+      const attempted=[];
+      await context.route("**/*", route=>{
+        const req=route.request(), u=new URL(req.url());
+        if (req.url().startsWith(base)) return route.continue();
+        if (u.hostname!==SUPABASE_HOST) return route.abort();
+        if(u.pathname==="/auth/v1/authorize"){
+          attempted.push(u);
+          return route.fulfill({status:200,contentType:"text/html",body:"<title>Mock Google OAuth destination</title>"});
+        }
+        return answerSupabase(route,fixtures());
+      });
+      const tab=await context.newPage();
+      await tab.goto(base+"login.html?create=1");
+      await tab.getByRole("button",{name:"Continue with Google",exact:true}).click();
+      if (native) {
+        let opened;
+        for (let checks=0; checks<40 && !opened; checks++) {
+          opened=await tab.evaluate(()=>window.__mockGoogleOpen);
+          if(!opened) await new Promise(resolve=>setTimeout(resolve,50));
+        }
+        assert.ok(opened,"Native Google handoff opened");
+        const url=new URL(opened.url);
+        assert.equal(opened.target,"_system");
+        assert.equal(url.searchParams.get("provider"),"google");
+        assert.equal(url.searchParams.get("redirect_to"),"plushlife://login-callback");
+        assert.equal(url.searchParams.get("code_challenge_method"),"s256");
+        assert.ok(url.searchParams.get("code_challenge"));
+        assert.equal(attempted.length,0);
+      } else {
+        await tab.waitForURL(/\/auth\/v1\/authorize/);
+        assert.equal(attempted.length,1);
+        assert.equal(attempted[0].searchParams.get("provider"),"google");
+        assert.equal(attempted[0].searchParams.get("redirect_to"),base);
+      }
+    } finally { await context.close(); }
+  }
+  console.log("Auth welcome tour: phones/desktop, email verification + invalid/retry/cooldown/focus, returning password, web Google and native PKCE launch (all mocked).");
+}
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+  const server=await serveWww(), browser=await chromium.launch();
+  try {await authWelcomeTour(browser,`http://127.0.0.1:${server.address().port}/`,path.resolve(process.argv[3]||"auth-welcome-tour"));}
+  finally {await browser.close();server.close();}
+}

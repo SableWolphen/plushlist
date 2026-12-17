@@ -86,10 +86,12 @@ function ToyboxGarden() {
 }
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
 const GreetingLine=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.GreetingLine})));
-export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, hasGuardian=false, onOpenGuardian}) {
+export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, hasGuardian=false, onOpenGuardian}) {
   const companion=useGuardianState(userId);
   const routineIsNext=useHabitRoutineFocus(period?.date,rows,dayType==="rest");
   const room=React.useContext(RoomContext);
+  const showFirstMinuteSupport = firstMinuteSupport && dayType!=="rest" &&
+    typeof onOpenGuardian==="function" && viewDone[firstMinuteSupport] === true;
   const [guiding,setGuiding]=React.useState(false);
   // Ignore a second tap that lands within a moment of the first, so one
   // double-tap can't finish two tasks or finish and undo the same one.
@@ -113,7 +115,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
     if (!row?.key || (row.key === lastTapRef.current.key && now-lastTapRef.current.at < 450 && (!row.done || event?.detail > 1))) return;
     lastTapRef.current={key:row.key,at:now};
     setRecent(row.done?null:{key:row.key,user:userId,date:period?.date});
-    toggle?.(row.key);
+    toggle?.(row.key,period?.date,!row.done,true);
   };
   // Skip rotates suggestions only. The plan, completion history and reminders stay intact.
   const [skipped, setSkipped] = React.useState([]);
@@ -282,6 +284,14 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
         <span>✓ {undoRow.label}</span>
         <button type="button" onClick={()=>{setRecent(null);toggle?.(undoRow.key)}}>Undo</button>
       </div>}
+      {showFirstMinuteSupport && <aside className="pl3-ask pl-first-minute-support" aria-label="Optional Guardian support">
+        <h2>Want someone in your corner?</h2>
+        <p>A Guardian is a real person you trust. Nothing is shared unless you choose to share it.</p>
+        <div className="pl3-ask-actions">
+          <button type="button" className="pl3-ask-yes" onClick={()=>{onDismissFirstMinuteSupport?.();onOpenGuardian();}}>Explore Guardian</button>
+          <button type="button" className="pl3-ask-skip" onClick={onDismissFirstMinuteSupport}>Not now</button>
+        </div>
+      </aside>}
       {dayType !== "rest" && (expanded || available>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${available} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
       <details className="pl-storybook-capture" open={dayType !== "rest" && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
         const details=event.currentTarget.parentElement;

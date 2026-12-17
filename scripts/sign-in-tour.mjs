@@ -51,7 +51,7 @@ async function test(path,width,height,mode) {
     };
     await btn("Sign in").waitFor();
     await check("initial");
-    assert.ok(await p.locator(".pl-welcome-copy").innerText().then(text=>text.includes("Guardian")));
+    assert.match(await form.locator(".pl-auth-privacy").innerText(),/Guardian invite\? Use the email your friend entered\./);
     if (mode==="native") {
       await p.waitForSelector("html.plushlife-native-landing");
       assert.equal(await p.locator(".landing-detail-section:visible").count(),0);

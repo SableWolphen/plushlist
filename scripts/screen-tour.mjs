@@ -293,6 +293,15 @@ async function main() {
     problems.push("First day: " + error.message);
   }
   try {
+    const {authWelcomeTour}=await import("./auth-welcome-tour.mjs");
+    await authWelcomeTour(browser,base,OUT);
+    const {firstMinuteTour}=await import("./first-minute-tour.mjs");
+    await firstMinuteTour(browser,base,OUT);
+  } catch (error) {
+    console.error(error);
+    problems.push("Account setup and first win: " + error.message);
+  }
+  try {
     const {rewardTour}=await import("./reward-tour.mjs");
     await rewardTour(browser,base,OUT);
   } catch (error) {

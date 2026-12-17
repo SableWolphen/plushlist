@@ -277,3 +277,19 @@
   .toybox-plush .tb-shop {grid-template-columns:repeat(2,minmax(0,1fr))}
   #main-content .toybox-plush .tb-shop .rh-item {grid-template-columns:1fr;align-content:start}
 }
+
+/* First-win only: same plush, two raised paws and a short, soft landing. */
+.lp-character[data-mood=first-win] .lp-paw{transform:translate(-6px,-7px) rotate(19deg)}
+.lp-character[data-mood=first-win] .lp-paw2{transform:translate(6px,-7px) rotate(-19deg)}
+.lp-character[data-mood=first-win] .lp-ear{transform:translateY(-2px)}
+@keyframes lp-first-win{15%{transform:scale(1.025,.96)}47%{transform:translateY(-6px) scale(.986,1.03)}77%{transform:scale(1.025,.96)}}
+@keyframes lp-first-win-paw{0%,100%{transform:none}44%{transform:translate(-8px,-9px) rotate(25deg)}}
+@keyframes lp-first-win-paw2{0%,100%{transform:none}44%{transform:translate(8px,-9px) rotate(-25deg)}}
+@keyframes lp-first-win-ear{0%,100%{transform:none}44%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:no-preference){
+ .lp-character[data-still=no][data-mood=first-win] .lp-body{animation:lp-first-win .66s ease-out both}
+ .lp-character[data-still=no][data-mood=first-win] .lp-paw{animation:lp-first-win-paw .66s ease-out both}
+ .lp-character[data-still=no][data-mood=first-win] .lp-paw2{animation:lp-first-win-paw2 .66s ease-out both}
+ .lp-character[data-still=no][data-mood=first-win] .lp-ear{animation:lp-first-win-ear .66s ease-out both}
+ .lp-character[data-still=no][data-mood=first-win] .lp-shadow{animation:lp-lift .66s ease-out both}
+}

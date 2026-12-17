@@ -588,6 +588,38 @@ button.pl-guide-launch {width:100%;margin:8px 0}
 .pl-welcome button[type="submit"] {display:block; width:100%; min-height:48px; font-size:16px}
 .pl-welcome .pl-welcome-role {width:100%; background:transparent; border:0; text-decoration:underline; font-size:14px; padding:10px 0}
 
+/* The new-account welcome stays on one screen; larger text can still scroll. */
+#main-content > .pl-welcome.pl-first-minute[role="dialog"] {
+  --fm-ink:#432b42;--fm-muted:#654a61;--fm-paper:#fff9ef;--fm-tint:#f9edf2;--fm-line:#cba9bb;
+  --fm-bg:radial-gradient(ellipse at 47% 34%,#fff8ea,#f6e6ce);
+  background:var(--fm-bg)!important;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--fm-ink);overflow:auto!important;
+}
+#main-content[data-pl-dark=true] > .pl-first-minute[role="dialog"] {
+  --fm-ink:var(--pl-theme-ink);--fm-muted:var(--pl-theme-muted);--fm-paper:var(--pl-theme-surface);
+  --fm-tint:var(--pl-theme-surface-2);--fm-line:var(--pl-theme-line);--fm-bg:var(--pl-theme-surface-2);
+}
+.pl-first-minute form {width:min(100%,392px);padding:clamp(12px,3vw,17px);background:transparent;border:0;overflow-wrap:anywhere}
+.pl-first-minute label input {color:var(--fm-ink);border-color:var(--fm-line);background:var(--fm-tint)}
+#main-content .pl-first-minute button[type="submit"] {background:#704675!important;color:white!important}
+.pl-first-minute .pl-welcome-role {color:var(--fm-ink)}
+.pl-first-minute .pl-first-minute-brand {font:700 20px/1.1 Quicksand,sans-serif;color:var(--fm-ink)}
+.pl-first-minute .pl-first-minute-brand b {color:#9b6093}
+.pl-first-minute .pl-first-minute-hero {text-align:center;margin:23px 0 20px}
+.pl-first-minute .pl-first-minute-plush {width:clamp(77px,25vw,112px);height:clamp(77px,25vw,112px);margin:0 auto 7px;display:grid;place-items:center;border:1px dashed var(--pl-theme-line);border-radius:50%;background:var(--pl-theme-surface-2)}
+.pl-first-minute .pl-first-minute-plush svg {width:91%;height:91%;display:block;overflow:visible}
+.pl-first-minute .pl-first-minute-hero small {font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--pl-theme-muted)}
+.pl-first-minute .pl-first-minute-hero h2 {font-size:clamp(26px,7vw,35px);line-height:1.08;margin:5px auto 8px;max-width:11em}
+.pl-first-minute .pl-first-minute-hero p {margin:0 auto;max-width:30ch;font-size:15px;line-height:1.36;color:var(--fm-muted)}
+.pl-first-minute fieldset.pl-first-minute-card {padding:12px;border:1px solid var(--fm-line);border-radius:19px;background:var(--fm-paper)}
+.pl-first-minute label.pl-first-minute-field {padding:10px;border:1px dashed var(--fm-line);border-radius:13px}
+.pl-first-minute label input {min-height:48px}
+.pl-first-minute label small {display:block;font-size:13px;font-weight:600;margin-top:6px;color:var(--fm-muted)}
+.pl-first-minute button[type="submit"] {margin-top:10px}
+.pl-first-minute .pl-first-minute-status {font-size:13px;margin:7px 0}
+.pl-first-minute .pl-first-minute-status:empty {margin:0}
+#main-content .pl-first-minute-support {background:var(--pl-theme-surface-2);border-style:dashed}
+#main-content .pl-first-minute-support .pl3-ask-actions button {min-height:44px}
+
 /* Keep Done still during an exhale. Only the background circle moves. */
 #main-content > .pl-care-overlay[role="dialog"] {
   position:fixed; inset:0; z-index:1100; display:grid; place-items:center; padding:12px;
