@@ -57,7 +57,7 @@ expect(guardian.includes("TogetherCorner") && guardian.includes("Change what the
 expect(together.includes("Do It Together") && together.includes("setParticipationState") && together.includes("startTimer"), "Do It Together retains co-op participation and timers");
 
 expect(rewards.includes("Next unlock") && rewards.includes("winsJarEntries"), "Rewards retains unlock progress and wins jar");
-expect(settings.includes("Download my data") && settings.includes("Restore from backup") && settings.includes("Privacy & Data"), "Settings retains backup, restore, and privacy tools");
+expect(read("src/components/private-export-panel.jsx").includes("Download my data") && settings.includes("LazyPrivateExportPanel") && settings.includes("Restore from backup") && settings.includes("Privacy & Data"), "Settings retains private export, backup, restore, and privacy tools");
 
 expect(app.includes("PopupCloseButton") && app.includes('aria-label="Close"'), "popup escape controls remain present");
 expect(app.includes("swUpdate") || app.includes("update notice") || app.includes("Update now"), "app update notice path remains present");
