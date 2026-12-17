@@ -1,7 +1,7 @@
 const ProgressMemories=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.ProgressMemories})));
 const WeeklyReview=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.WeeklyReview})));
 import { WorldReview } from "./world-review.jsx";
-import { JourneyLink } from "./room-context.jsx";
+import { JourneyLink, RoomContext } from "./room-context.jsx";
 import { DesignIcon } from "./design-icon.jsx";
 import { WorkspaceNavigation } from "./workspace-navigation.jsx";
 import { HabitStudio } from "./habit-studio.jsx";
@@ -83,6 +83,7 @@ function WeekSummary({ weekDays, joinedAt, today = "" }) {
 // <GrowthNextMove /> · Why PlushLife thinks this: · insightsOpen
 // LazyWeeklyHabitReview was retired: Habit Studio › My week (inside "This month, habits & memories") is the one weekly review.
 export function ProgressPanel(props) {
+  const room=React.useContext(RoomContext);
   if (!props.open) return null;
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const content = goldInsights && props.progressView === "story" ? <LazyGoldStoryView {...props} hideNavigation />
@@ -107,11 +108,11 @@ export function ProgressPanel(props) {
     </div>}
     {props.progressView==="overview" && props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
     {props.progressView === "overview" && props.earnedBadges?.length > 0 && <section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map((item) => <div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
-    {props.progressView === "overview" && <details className="pl-extra-progress"><summary>Memories &amp; rewards</summary>
+    {props.progressView === "overview" && <button type="button" className="pl-progress-plush-link" onClick={() => room ? room.open("Rewards") : props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>}
+    {props.progressView === "overview" && <details className="pl-extra-progress"><summary>Memories &amp; scrapbook</summary>
     <React.Suspense fallback={null}><ProgressMemories/></React.Suspense>
     <JourneyLink/>
     <WorldReview/>
-    <button type="button" className="pl-progress-plush-link" onClick={() => props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     </details>}
     {/* Less on screen: the overview opens on the week, rings and routines; the numbers, patterns and month wait in one row. */}
     {props.progressView === "overview"

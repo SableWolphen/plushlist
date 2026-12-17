@@ -135,6 +135,7 @@ try {
       await click(/Stitch workshop/);
       await tab.getByLabel("Make a piece").selectOption("1");
       await click(/Craft for/);
+      await click("Spend 40 stitches");
       await click("Wear this");
       // Text on the selected button must stay readable during the switch,
       // including the first frame after putting an item on.

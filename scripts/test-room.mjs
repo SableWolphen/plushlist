@@ -41,3 +41,25 @@ assert.ok(stickerSet.includes(stickerFor("2026-12-31")));
 const longHistory=Object.fromEntries(Array.from({length:300},(_,i)=>[new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),{calm:1}]));
 assert.equal(score(longHistory,day).title,friendship.at(-1)[1]);
 console.log("Navigation, calm activities, recap, seasonal stickers and comeback bonuses passed.");
+
+// Receipts must reconcile with the ledger. Never invent a badge award date.
+import {todayReceipt} from "../src/room-model.mjs";
+const details=(days,date=day,badges=3)=>todayReceipt(days,date,score(days,date,badges));
+assert.equal(details(first).total,30);
+assert.equal(details(first,day,99).total,30);
+assert.equal(details(next).total,85);
+assert.equal(details(next).credits.steps,50);
+assert.equal(details(next,"2026-12-13").total,0);
+assert.equal(details(resumed,"2026-12-15").credits.returning,10);
+assert.equal(details(week).credits.week,50);
+assert.equal(details({[day]:{rest:1}}).total,20);
+assert.equal(details({[day]:{focus:500}}).total,20);
+assert.equal(details({[day]:{adventure:1}}).total,25);
+for(const days of [week,resumed,longHistory]){
+  let running=0;
+  for(const date of Object.keys(days).sort()){
+    running+=details(days,date).total;
+    assert.equal(running,score(days,date).earned);
+  }
+}
+console.log("Stitch receipts match daily caps, one-time bonuses, rest, focus, return and week boundaries.");

@@ -110,7 +110,7 @@ export function Favorites({room}){
 export default function PlushWorld({petName}){
   const room=React.useContext(RoomContext);
   const {stats,saved}=room;
-  const [page,setPage]=React.useState(room.tab==="Dream"?"dream":"map");
+  const [page,setPage]=React.useState(({Dream:"dream",Quilt:"quilt",Workshop:"shop",Camp:"camp"})[room.tab]||"map");
   const [hour,setHour]=React.useState(()=>new Date().getHours());
   const heading=React.useRef(null);
   const moved=React.useRef(false);
@@ -144,7 +144,7 @@ export default function PlushWorld({petName}){
         <Quilt index={q.sewn} size={q.ready?5:q.progress}/>
         <span><strong>Memory Quilt</strong><small>{q.ready?"Your last patch is ready":q.progress+" of 6 patches · "+q.sewn+" finished"}</small></span><b>›</b>
       </button>
-      <button type="button" onClick={()=>visit("shop")}>Stitch workshop · {room.balance} stitches</button>
+      <button type="button" onClick={()=>visit("shop")}>Stitch workshop{!room.failed && room.balance>=0?" · "+room.balance+" stitches":""}</button>
     </>:<>
       {place&&<div className="pw-banner" data-scene={place.scene}><img src={"./assets/worlds/"+place.scene+".svg"} alt=""/><PatchIcon id={page}/></div>}
       {page==="cottage"&&<><button type="button" className="pw-cta" onClick={()=>room.setTab("Room")}>Visit {petName} and decorate</button><Favorites room={room}/><button type="button" onClick={()=>visit("shop")}>Make something together</button></>}

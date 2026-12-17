@@ -1,24 +1,29 @@
 import { roomLoad, roomPurchase, recordFocus } from "../plushworld.mjs";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { isQuietMinute } from "../daily-return.mjs";
-import { earn, score } from "../room-model.mjs";
+import { earn, score, todayReceipt } from "../room-model.mjs";
 import { RoomContext } from "./companion-contexts.js";
 export { RoomContext };
 const Room = React.lazy(()=>import("./plush-room.jsx"));
-export function RoomPanel(){
+export function RoomPanel({collection}){
   const room=React.useContext(RoomContext);
-  return room ? <React.Suspense fallback={<p>Opening your room…</p>}><Room {...room}/></React.Suspense> : null;
+  return room ? <React.Suspense fallback={<p>Opening your room…</p>}><Room {...room} collection={collection}/></React.Suspense> : null;
 }
 export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
   const [initial]=React.useState(()=>roomLoad({getItem:k=>localStorage.getItem(k)},key));
   const [failed,setFailed]=React.useState(!!initial.blocked);
   const togetherRequest=React.useRef(false);
+  const giftRequest=React.useRef(false);
+  function visitGifts(){
+    giftRequest.current=true;
+    go("guardian");
+  }
   function visitTogether(){
     togetherRequest.current=true;
     go("guardian");
   }
-  const [tab,setTab]=React.useState("Room");
+  const [tab,setTab]=React.useState("Rewards");
   const [saved,setSaved]=React.useState(initial.value);
   const persisted=React.useRef(initial.raw??null);
   const [conflict,setConflict]=React.useState(false);
@@ -35,28 +40,42 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
   const days=React.useMemo(()=>earn(saved.days,today,history,checks,reflections,done,checked,care),[saved.days,today,history,checks,reflections,doneCount,checked,care]);
   const stats=React.useMemo(()=>score(days,today,badges),[days,today,badges]);
   const balance=stats.earned-(saved.spent||0);
+  const receipt=React.useMemo(()=>todayReceipt(days,today,stats),[days,today,stats]);
+  function persist(value){
+    if(initial.blocked || conflict) return false;
+    try {
+      const current=localStorage.getItem(key);
+      if(current!==persisted.current){setConflict(true);setFailed(true);return false;}
+      const next=JSON.stringify(value);
+      if(next!==current) localStorage.setItem(key,next);
+      persisted.current=next;
+      setFailed(false);
+      return true;
+    }catch{setFailed(true);return false;}
+  }
   React.useEffect(()=>{
     if(days!==saved.days){
       setSaved(old=>({...old,days:earn(old.days,today,history,checks,reflections,done,checked,care)}));
       return;
     }
-    if (initial.blocked || conflict) return;
-    try {
-      const current=localStorage.getItem(key);
-      if(current!==persisted.current){setConflict(true);setFailed(true);return;}
-      const next=JSON.stringify(saved);
-      if(next!==current) localStorage.setItem(key,next);
-      persisted.current=next;
-      setFailed(false);
-    }catch{setFailed(true)}
+    persist(saved);
   },[key,saved,days]);
   function update(change){setSaved(old=>({...old,...(typeof change==="function"?change(old):change)}))}
   function open(name="Room"){setTab(name);go("plush")}
   function calm(){
     update(old=>({days:{...old.days,[today]:{...old.days[today],calm:1}}}));
   }
+  // Never announce a purchase, new quilt or saved goal until the complete
+  // account record is written. A stale callback cannot undo a newer spend.
+  function commitReward(change){
+    if(failed || days!==saved.days || persisted.current!==JSON.stringify(saved))return false;
+    const next=change(saved);
+    if(!next || next===saved || !persist(next))return false;
+    setSaved(next);
+    return true;
+  }
   function buy(id,cost){
-    if(!failed)setSaved(old=>roomPurchase(old,stats.earned,id,cost));
+    return commitReward(old=>roomPurchase(old,stats.earned,id,cost));
   }
   function finishFocus(seconds,id){
     update(old=>recordFocus(old,today,seconds,id));
@@ -64,16 +83,20 @@ export function RoomProvider({userId,today,history,checks,reflections,done,check
   function rest(){
     update(old=>({days:{...old.days,[today]:{...old.days[today],rest:1}}}));
   }
-  return <RoomContext.Provider value={{saved,stats,balance,togetherRequest,visitTogether,update,buy,failed,conflict,finishFocus,rest,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
+  return <RoomContext.Provider value={{saved,stats,balance,receipt,badges,giftRequest,visitGifts,togetherRequest,visitTogether,update,buy,commitReward,failed,conflict,finishFocus,rest,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
 }
-export function RoomLink({open}){
+export function RoomLink({open,style}){
   const room=React.useContext(RoomContext);
   if(!room || !open)return null;
-  const {balance,stats,saved,today}=room;
-  const goal=saved.goal && !saved.owned.includes(saved.goal) && saved.goalInfo;
-  return <button type="button" className="tr-link" onClick={()=>room.open("Room")}>
-    <span>My Plush · Lv {stats.level}</span><span>{saved.days[today]?"✓ ":""}{balance} stitches ›</span>
-    {goal&&<small>{goal.name} · {balance>=goal.cost?"Ready in Shop":goal.cost-balance+" stitches to go"}</small>}
+  const {balance,receipt,failed,saved,stats}=room;
+  const unavailable=failed || !Number.isSafeInteger(balance) || balance<0;
+  const goal=saved.goal && !saved.owned.includes(saved.goal) && !(saved.goal==="mint" && stats.level>=10) && saved.goalInfo;
+  return <button type="button" className="tr-link" style={style} onClick={()=>room.open("Rewards")}>
+    <strong>My rewards</strong><span>{unavailable?"View details":balance+" stitches"} ›</span>
+    <small aria-live="polite">{unavailable?"Your balance is unavailable.":receipt.total
+      ? "+"+receipt.total+" from today’s activities · View details"
+      : "Earn stitches and grow your quilt"}</small>
+    {!unavailable && typeof goal?.name==="string" && Number.isSafeInteger(goal.cost) && <small>{goal.name} · {balance>=goal.cost?"Ready in the shop":(goal.cost-balance)+" stitches to go"}</small>}
   </button>;
 }
 
@@ -101,7 +124,7 @@ export function WelcomeRoom(){
           <img alt="" src={"./assets/worlds/"+(id||"cloud")+".svg"} style={{width:"100%",borderRadius:10}}/>{label}
         </button>)}
     </div>
-    <small>Your first check-in earns enough stitches for a fern. Open My Plush on Today to decorate.</small>
+    <small>Your first check-in earns enough stitches for a fern. Open My rewards on Today to decorate.</small>
   </details>;
 }
 

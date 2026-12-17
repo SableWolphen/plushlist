@@ -295,6 +295,13 @@ async function main() {
     console.error(error);
     problems.push("First day: " + error.message);
   }
+  try {
+    const {rewardTour}=await import("./reward-tour.mjs");
+    await rewardTour(browser,base,OUT);
+  } catch (error) {
+    console.error(error);
+    problems.push("Rewards: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {
@@ -329,7 +336,8 @@ async function main() {
           const room = tab.getByRole("region", {name:"My plush room"});
           await room.waitFor({timeout:10000});
           await room.getByRole("button", {name:"Shop", exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Buy · 25", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Review · 25 stitches", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
           await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Place in room"}).click({timeout:5000});
           await room.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf", {timeout:5000});
           await room.getByText("Personalize my plush",{exact:true}).click({timeout:5000});

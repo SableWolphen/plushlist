@@ -246,7 +246,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
           return <li key={row.key} data-habit-kind={row.habitType} className={isNext ? "pl3-row-next" : undefined}>
             {!isNext && check}
             <span className="pl-storybook-task-copy">
-              {isNext && <span className="pl3-row-next-label">Next up{room && (room.saved.days[room.today]?.steps || 0) < 5 && completed >= (room.saved.days[room.today]?.steps || 0) ? " · +10 stitches" : ""}</span>}
+              {isNext && <span className="pl3-row-next-label">Next up{room && !room.failed && (room.saved.days[room.today]?.steps || 0) < 5 && completed >= (room.saved.days[room.today]?.steps || 0) ? " · +10 stitches" : ""}</span>}
               <span className={row.done ? "pl-storybook-complete" : "pl-storybook-task-title"}>{row.label}</span>
               <HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/>
               {row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}
@@ -287,6 +287,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
       <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
+    {simpleToday && <RoomLink open={onOpenRewards} style={{order:cardStyle("tasks").order+1}}/>}
     {simpleToday && reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     <details className="pl-extra-today" key={"tools:"+userId+period?.date+simpleToday} open={!simpleToday} style={{order:actionsOrder+5}}>
       <summary>More for today · PlushWorld &amp; tools</summary>
@@ -301,7 +302,7 @@ export function StorybookHome({moveTaskToTomorrow,reward,userId,world="soft",row
     {simpleToday && <button type="button" className="pl3-moment-link" style={{order:cardStyle("tasks").order + 1}} onClick={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard?.("care");}}><DesignIcon name="care"/><strong>Need a moment?</strong><small>Breathe · Comfort</small><span aria-hidden="true">›</span></button>}
     {!simpleToday && <nav className="pl-mockup-comfort-row" style={{order:cardStyle("tasks").order + 1}} aria-label="Comfort and rewards">
       <button type="button" className="pl-mockup-comfort" onClick={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard?.("care");}}><DesignIcon name="care"/><strong>Comfort me</strong><small>A moment for you</small></button>
-      {typeof onOpenRewards === "function" && <button type="button" className="pl-mockup-rewards" onClick={()=>room?room.open("Shop"):onOpenRewards()}><DesignIcon name="gift"/><strong>My rewards</strong><small>Celebrate your wins</small></button>}
+      {typeof onOpenRewards === "function" && <button type="button" className="pl-mockup-rewards" onClick={()=>room?room.open("Rewards"):onOpenRewards()}><DesignIcon name="gift"/><strong>My rewards</strong><small>Celebrate your wins</small></button>}
     </nav>}
     {/* Usage data (Dec 2026): almost nobody had reminders on, so the gentle reminder offer appears right after the first tick. */}{returnHook && dayType !== "rest" && (!simpleToday || completed > 0) && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} reward={returnHook.reward} tomorrowFirst={tomorrowPreviewRows[0]?.label || ""} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
     {schedulePreview && <details className="pl-storybook-schedule" style={{order:actionsOrder + 1}}><summary>Today’s schedule{scheduleNext && <span className="pl-storybook-schedule-next"> · Next {window.PlushLifeSchedule?.formatTime12?.(scheduleNext.time) || scheduleNext.time} {scheduleNext.text}</span>}</summary>{schedulePreview}</details>}
