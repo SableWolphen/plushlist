@@ -43,6 +43,7 @@ const TESTS = [
   "test-calendar-notifications.mjs",
   "test-progress-save-result.mjs",
   "test-task-add-once.mjs",
+  "test-first-minute.mjs",
   "test-edge-function-guards.mjs",
   "test-google-pkce.mjs",
   "test-email-code-send.mjs",

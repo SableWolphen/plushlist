@@ -271,7 +271,7 @@
     return messages[(Math.max(2, count) - 2) % messages.length];
   }
 
-  function recordCompletionSignal() {
+  function recordCompletionSignal(feedback) {
     const current = readState();
     const counts = { ...(current.completionCountByDate || {}) };
     counts[today] = Number(counts[today] || 0) + 1;
@@ -285,7 +285,7 @@
     // Only the first step of the day asks how it felt, and only when the app
     // is not already showing something. Later steps get the small mascot
     // note instead of a second, longer card.
-    if (count !== 1 || document.documentElement.dataset.plushlifePopup) return;
+    if (count !== 1 || feedback?.inline || document.documentElement.dataset.plushlifePopup) return;
     const [title, body] = celebrationCopy(count);
     showToast(title, `${body} Did that step feel manageable?`, [
       { label: "Yep", primary: true, action: () => { writeState({ lastFeedback: "manageable", lastFeedbackDate: today }); showToast("Nice.", "I’ll keep aiming for steps that feel doable.", [{ label: "Share this win", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]); } },
@@ -295,10 +295,18 @@
 
   // Count actual task completions only. Guardian settings checkboxes and generic
   // buttons such as "Done" must never create task celebration popups.
+  let stagedFeedback;
+  // Existing counts stay intact. The verified first minute already has its
+  // own in-list moment, so do not add the older feedback question on top.
+  window.addEventListener("plushlife:first-minute-win", () => { if (stagedFeedback) stagedFeedback.inline=true; });
   window.addEventListener("plushlife:task-completion-feedback", (event) => {
     if (event.detail?.completed !== true) return;
     if (document.querySelector('.pl-tool-panel, .pl-companion-modal, [role="dialog"][aria-modal="true"]')) return;
-    window.setTimeout(recordCompletionSignal, 160);
+    const feedback = stagedFeedback = {};
+    window.setTimeout(() => {
+      if (stagedFeedback===feedback) stagedFeedback=null;
+      recordCompletionSignal(feedback);
+    }, 160);
   });
 
   let scheduled = false;

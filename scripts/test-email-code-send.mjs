@@ -150,7 +150,9 @@ function run(otpResults) {
   assert.match(elements.message.textContent, /code may be on its way/);
   advance(30);
   assert.equal(elements.send.disabled, false, "the button comes back after a minute");
-  assert.equal(elements.send.textContent, "Email me a code", "the button keeps its own words");
+  assert.equal(elements.send.textContent, "Send another code", "verification labels a retry as sending another code");
+  elements.changeEmail.listeners.click();
+  assert.equal(elements.send.textContent, "Email me a code", "the email entry stage restores the first-send label");
   await elements.send.listeners.click();
   assert.equal(otpCalls.length, 2);
   assert.equal(reports.length, 0, "a normal send is not recorded as trouble");

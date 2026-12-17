@@ -29,7 +29,7 @@ function Moment({mood}) {
   return null;
 }
 
-export default function LivingPlush({happy=false, reaction="", preview, outfit, tucked=false, playing=false, rest=false}){
+export default function LivingPlush({happy=false, reaction="", preview, outfit, tucked=false, playing=false, rest=false, still=false}){
   const theme=React.useContext(ThemeWorldContext);
   const room=React.useContext(RoomContext);
   const {saved={},quiet=false}=room||{};
@@ -46,7 +46,7 @@ export default function LivingPlush({happy=false, reaction="", preview, outfit, 
   const mood=reaction||(playing?"dance":sleepy?"sleep":rest?"rest":happy?"happy":hour<10?"stretch":"hello");
   const calm=mood==="sleep"||mood==="rest";
   const layer=(which)=><use href={"./assets/plush-outfits.svg#"+id+"-"+which} width="100" height="100"/>;
-  return <svg viewBox="-7 -11 114 116" aria-hidden="true" className="lp-character" data-mood={mood} data-still={quiet||preview!=null?"yes":"no"}>
+  return <svg viewBox="-7 -11 114 116" aria-hidden="true" className="lp-character" data-mood={mood} data-still={quiet||still||preview!=null?"yes":"no"}>
     <ellipse className="lp-shadow" cx="50" cy="96" rx="40" ry="5" fill="#673459" opacity=".15"/>
     <g className="lp-body">
       <g className="lp-tail" fill="none" strokeLinecap="round">
@@ -56,7 +56,7 @@ export default function LivingPlush({happy=false, reaction="", preview, outfit, 
       {REAR_OUTFITS.has(id)&&layer("back")}
       <circle cx="50" cy="56" r="39" fill="#FFF4FC" stroke="#AE49C7" strokeWidth="4"/>
       <path d="M36 21L41 3L48 22Z M53 22L61 6L66 25Z" fill="#24BFA5" stroke="#159C89" strokeWidth="1.8"/>
-      {[23,77].map(x=><g key={x}>
+      {[23,77].map(x=><g className="lp-ear" key={x}>
         <circle cx={x} cy="25" r="13" fill="#FFF4FC" stroke="#AE49C7" strokeWidth="4"/>
         <circle cx={x} cy="26" r="7" fill="#F5ABDB" opacity=".6"/>
       </g>)}

@@ -22,6 +22,8 @@ import { FocusTimer, startFocusTimer } from "./components/focus-timer.jsx";
 import { privateSave, deviceStorage } from "./private-save.js";
 import { DialogLayer } from "./components/dialog-layer.jsx";
 import { GentleOnboarding } from "./components/gentle-onboarding.jsx";
+import { FIRST_MINUTE_TASK, FIRST_WIN_EVENT, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "./first-minute.mjs";
+const FirstMinuteWelcome = React.lazy(() => import("./components/first-minute-welcome.jsx").then(m => ({default:m.FirstMinuteWelcome})));
 import { CozyGuideSuggestions } from "./components/cozy-daily.jsx";
 import { normalizeCozyProfile, cozyReminderCopy } from "./cozy-profile.js";
 import { CozyComfortContext, useCozyComfort } from "./components/cozy-space.jsx";
@@ -804,6 +806,7 @@ function GlowUpTracker() {
   const { journalHistoryExpanded, setJournalHistoryExpanded, reflectionCalendarMonth, setReflectionCalendarMonth, reflectionViewerDate, setReflectionViewerDate, checkInViewerDate, setCheckInViewerDate, reflectionViewerNote, setReflectionViewerNote, reflectionViewerPrompt, setReflectionViewerPrompt, reflectionViewerLoading, setReflectionViewerLoading } = useJournalPresentation(trackerPeriod);
   const [supportViewMode, setSupportViewMode] = useState("mine");
   const [supportLinks, setSupportLinks] = useState([]);
+  const [welcomeLinksCheckedFor, setWelcomeLinksCheckedFor] = useState(null);
   const [supportLinksLoadedFor, setSupportLinksLoadedFor] = useState(null);
   const [supportNotes, setSupportNotes] = useState([]);
   const [unreadNoteCount, setUnreadNoteCount] = useState(0);
@@ -857,7 +860,10 @@ function GlowUpTracker() {
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [onboardingMessage, setOnboardingMessage] = useState("");
   const onboardingSaving = React.useRef(null);
-  useEffect(() => { onboardingSaving.current = null; setOnboardingBusy(false); setOnboardingMode("cozy"); setOnboardingReason(null); setOnboardingMessage(""); }, [user?.id]);
+  const [welcomeTracker, setWelcomeTracker] = useState(null);
+  const [firstMoment, setFirstMoment] = useState(null);
+  const firstWinHistory = React.useRef(null);
+  useEffect(() => { setFirstMoment(null); onboardedOnDateRef.current = null; onboardingSaving.current = null; setOnboardingBusy(false); setOnboardingMode("cozy"); setOnboardingReason(null); setOnboardingMessage(""); }, [user?.id]);
   const [privateNote, setPrivateNote] = useState("");
   const [privateNotePrompt, setPrivateNotePrompt] = useState("");
   const [privateNoteLoaded, setPrivateNoteLoaded] = useState(false);
@@ -1022,7 +1028,9 @@ function GlowUpTracker() {
     else if (view === "guardian") setDashboard("guardian");
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
-  const [onboardingStep, setOnboardingStep] = useState(0);
+  const [welcomeRequest, setWelcomeRequest] = useState(null);
+  const onboardingStep = welcomeRequest?.owner === user?.id ? welcomeRequest?.step || 0 : 0;
+  const setOnboardingStep = step => setWelcomeRequest({owner:user?.id,step});
   useEffect(() => {
     const ready = !!user?.id && cozyComfort.status === "ready";
     const style = ready ? cozyComfort.profile.reminder_style : "Gentle";
@@ -1035,16 +1043,6 @@ function GlowUpTracker() {
     window.dispatchEvent(new CustomEvent("plushlife:cozy-preferences-changed"));
     return () => {window.PlushLifeCozyPreferences=null;window.dispatchEvent(new CustomEvent("plushlife:cozy-preferences-changed"));};
   }, [user?.id,cozyComfort.status,cozyComfort.profile.reminder_style,cozyComfort.profile.return_reminders,cozyComfort.profile.reminder_time,preferences.notifications_enabled,preferences.quiet_start,preferences.quiet_end]);
-
-  useEffect(() => {
-    if (!user || onboardingStep < 1) return;
-    supabase.from("onboarding_events").insert({
-      user_id: user.id,
-      step: onboardingStep,
-      onboarding_mode: onboardingMode || "undecided",
-      event: "step_viewed",
-    }).then(() => {});
-  }, [user?.id, onboardingStep, onboardingMode]);
 
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
@@ -1459,7 +1457,7 @@ function GlowUpTracker() {
       // succeeded.
       if (!error) setReminderPrefsOwner(user.id);
       if (error) setSettingsMessage("Your preferences couldn't be loaded yet.");
-      else if (!data || !data.onboarding_complete) setOnboardingStep(1);
+      else setOnboardingStep(data?.onboarding_complete ? 0 : 1);
       // Keep the stored timezone in sync with this device's actual local timezone,
       // so scheduled notifications are bucketed (morning/midday/evening/night)
       // against real local time instead of a hardcoded fallback.
@@ -1613,6 +1611,9 @@ function GlowUpTracker() {
           setComfortItemDraft(profileResult.data?.comfort_item_name || "");
         }
         if (!tasksResult.error) setTrackerTasks((tasksResult.data || []).filter(task=>task.user_id===user.id));
+        const welcomeReadsOk = !profileResult.error && !tasksResult.error && !dailyResult.error && !legacyResult.error;
+        setWelcomeTracker({owner:user.id,eligible:welcomeReadsOk && firstMinuteCandidate(user,profileResult.data,tasksResult.data||[],
+          !!dailyResult.data?.completed_keys?.length || (legacyResult.data||[]).some(row=>row.completed))});
         if (!snoozesResult.error) setTaskSnoozes(snoozesResult.data || []);
         if (!schedulesResult.error) setPersonalSchedules(schedulesResult.data || []);
         if (!exceptionsResult.error) setScheduleExceptions(exceptionsResult.data || []);
@@ -1773,7 +1774,10 @@ function GlowUpTracker() {
       .order("progress_date")
       .then(({ data, error }) => {
         if (!active) return;
-        if (!error) setHabitHistory(data || []);
+        if (!error) {
+          setHabitHistory(data || []);
+          firstWinHistory.current={owner:user.id,date:period.date,hasDone:(data||[]).some(row=>row.completed_keys?.length)};
+        }
       });
     return () => { active = false; };
   }, [user?.id, period.date]);
@@ -1853,6 +1857,7 @@ function GlowUpTracker() {
       .select("id, owner_user_id, caregiver_email, label, active, can_view_progress, can_view_tasks, can_view_schedule, can_view_mood, can_use_together, can_send_notes, can_add_rewards, can_suggest_tasks, care_agreement, created_at, last_viewed_at, accepted_at")
       .order("created_at", { ascending: false });
     if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
+    setWelcomeLinksCheckedFor(currentUser.id);
     if (linksError) {
       setSupportLinksLoadedFor(null); // Unknown is not equivalent to no Guardian.
       setSupportMessage("Couldn't load guardian access right now.");
@@ -1890,6 +1895,7 @@ function GlowUpTracker() {
 
   useEffect(() => {
     if (!user) {
+      setWelcomeLinksCheckedFor(null);
       setSupportLinksLoadedFor(null);
       setSupportLinks([]);
       setSupportNotes([]);
@@ -4472,10 +4478,11 @@ function GlowUpTracker() {
     setSettingsMessage(data.comfort_item_name ? "Comfort item saved 💛" : "Comfort item cleared.");
   };
 
-  const completeOnboarding = async ({ tasks = [], daily = false } = {}) => {
+  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false } = {}) => {
     if (!user || currentAccountIdRef.current !== user.id || onboardingSaving.current) return;
+    if (firstMinute && !firstMinuteWelcome) return;
     const displayName = displayNameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
-    if (!displayName) {
+    if (!firstMinute && !displayName) {
       setOnboardingMessage("Add your name first.");
       setOnboardingStep(1);
       return;
@@ -4485,21 +4492,43 @@ function GlowUpTracker() {
     setOnboardingBusy(true);
     try {
     setOnboardingMessage("Saving your space…");
-    const { data: profileData, error: profileError } = await supabase.from("tracker_profiles").upsert({
-      user_id: user.id,
-      display_name: displayName,
-      comfort_item_name: comfortItemDraft.trim().replace(/\s+/g, " ").slice(0, 80),
-      guardian_read_only: true,
-      show_personal_schedule: false,
-      account_type: onboardingMode === "supporter" ? "caretaker" : "little",
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" }).select("*").single();
-    if (currentAccountIdRef.current !== user.id) return;
-    if (profileError) {
-      setOnboardingMessage("Your space couldn't be saved yet. Please try again.");
-      return;
+    if (firstMinute && !trackerTasks.some(row=>row.user_id===user.id)) {
+      const {saveFirstMinuteStarter}=await import("./components/first-minute-welcome.jsx");
+      const current=()=>currentAccountIdRef.current===user.id;
+      const {row,review,message}=await saveFirstMinuteStarter(supabase,{
+        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],current,
+      });
+      if (!current()) return;
+      if (message) {setOnboardingMessage(message);return;}
+      if (row) {
+        try {window.localStorage.removeItem(warmStartCacheKey(user.id,period.date));} catch {}
+        setTrackerTasks(items=>[...items.filter(item=>item.user_id===user.id && item.task_key!==FIRST_MINUTE_TASK),row]);
+      }
+      if (review) {
+        setOnboardingMessage("Your first step was already saved. Check it before continuing.");
+        return;
+      }
     }
-    if (onboardingMode !== "supporter" && !trackerTasks.length && tasks.length) {
+    // A new signup already has a private profile; no forced nickname or role write.
+    let profileData;
+    if (!firstMinute) {
+      const {data,error} = await supabase.from("tracker_profiles").upsert({
+        user_id: user.id,
+        display_name: displayName,
+        comfort_item_name: comfortItemDraft.trim().replace(/\s+/g, " ").slice(0, 80),
+        guardian_read_only: true,
+        show_personal_schedule: false,
+        account_type: onboardingMode === "supporter" ? "caretaker" : "little",
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" }).select("*").single();
+      if (currentAccountIdRef.current !== user.id) return;
+      if (error) {
+        setOnboardingMessage("Your space couldn't be saved yet. Please try again.");
+        return;
+      }
+      profileData=data;
+    }
+    if (!firstMinute && onboardingMode !== "supporter" && !trackerTasks.length && tasks.length) {
       // Same one-time and daily schedules as Quick Add. Reuse a batch key
       // after a lost response so retrying cannot create a second copy.
       const signature = JSON.stringify([user.id, period.date, tasks, daily]);
@@ -4519,7 +4548,7 @@ function GlowUpTracker() {
       setTrackerTasks(starterTasks);
     }
     let softError = null;
-    const reason = onboardingMode === "supporter" ? null : onboardingReason;
+    const reason = firstMinute || onboardingMode === "supporter" ? null : onboardingReason;
     const reasonProfile = reason ? ONBOARDING_REASON_PROFILES[reason] : null;
     // Let a brand-new person land on their own Today page first; the daily
     // check-in waits until tomorrow (it stays one tap away on Today).
@@ -4531,7 +4560,8 @@ function GlowUpTracker() {
       onboarding_reason: reason,
       ...(reasonProfile?.preferences || {}),
     };
-    const { error: preferencesError } = await supabase.from("app_preferences").upsert({ user_id: user.id, ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const choice = firstMinute ? {onboarding_complete:true,weekly_intention_intro_seen:true,last_seen_changelog:CURRENT_CHANGELOG_VERSION} : next;
+    const { error: preferencesError } = await supabase.from("app_preferences").upsert({ user_id: user.id, ...choice, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     if (currentAccountIdRef.current !== user.id) return;
     if (preferencesError) {
       // This flag controls whether onboarding shows again — a silent failure
@@ -4568,11 +4598,15 @@ function GlowUpTracker() {
         ].sort((a, b) => a.check_date.localeCompare(b.check_date)));
       }
     }
-    supabase.from("onboarding_events").insert({ user_id: user.id, step: onboardingStep, onboarding_mode: onboardingMode, event: "completed" }).then(() => {});
-    setTrackerProfile(profileData);
+    if (!firstMinute) supabase.from("onboarding_events").insert({ user_id: user.id, step: onboardingStep, onboarding_mode: onboardingMode, event: "completed" }).then(() => {});
+    if (!firstMinute) setTrackerProfile(profileData);
     setOnboardingMessage(softError || "");
     setOnboardingStep(0);
-    if (onboardingMode === "supporter") {
+    if (firstMinute) {
+      armFirstWin(deviceStorage(),user.id,period.date);
+      goToDashboard("today");
+    }
+    if (!firstMinute && onboardingMode === "supporter") {
       const firstSupportedOwner = invitedSupportLinks[0]?.owner_user_id;
       if (firstSupportedOwner) {
         setSupportViewMode("caretaker");
@@ -5084,7 +5118,7 @@ function GlowUpTracker() {
       setSettingsMessage("Your account was not deleted. Please try again.");
       return;
     }
-    try { window.localStorage.removeItem(companionAccountKey("room:v1",user?.id)); window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); } catch (_) {}
+    try { window.localStorage.removeItem(companionAccountKey("room:v1",user?.id)); window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); window.localStorage.removeItem(companionAccountKey("first-minute-win:v1", user?.id)); } catch (_) {}
     clearAccountDeviceData(window.localStorage, user?.id);
     try { clearProgressIntents(window.localStorage,user?.id); } catch (_) {}
     // Nothing scheduled for a deleted account may still fire on this phone.
@@ -5323,7 +5357,7 @@ function GlowUpTracker() {
     setSyncStatus("ready");
   };
 
-  const saveProgressEdits = (date,knownKeys,edits) => {
+  const saveProgressEdits = (date,knownKeys,edits,fromTodayChecklist=false) => {
     if (!user || activeUserIdRef.current!==user.id) return false;
     if (!edits.length) return true;
     const owner=user.id;
@@ -5338,6 +5372,17 @@ function GlowUpTracker() {
       beginProgressWrite(date);endProgressWrite(date,progressRevisionRef.current[date]);
       setSyncStatus(navigator.onLine?"syncing":"offline");
       void flushPendingQueue();
+      // A first-win pose is not a reward or sync task. Consume it only after
+      // this account's real check is stored, and never from reconnect/replay.
+      if (currentAccountIdRef.current===owner && edits.some(edit=>edit.done)) {
+        const history=firstWinHistory.current;
+        const inline=fromTodayChecklist && date===period.date && !knownKeys.length && !ops.some(op=>op.edits.some(edit=>edit.done)) &&
+          history?.owner===owner && history.date===date && !history.hasDone && syncStatus==="ready" && navigator.onLine;
+        if (takeFirstWin(deviceStorage(),owner,period.date,inline) && inline) {
+          setFirstMoment({owner,date,key:edits[0].key});
+          window.dispatchEvent(new CustomEvent(FIRST_WIN_EVENT,{detail:{owner,date}}));
+        }
+      }
       return true;
     } catch {
       setSyncStatus("error");
@@ -5345,14 +5390,15 @@ function GlowUpTracker() {
       return false;
     }
   };
-  const toggle = async (key,targetDate=selectedProgressDate,forceCompleted) => {
+  const toggle = async (key,targetDate=selectedProgressDate,forceCompleted,fromTodayChecklist=false) => {
     if (!key || !user || targetDate>period.date) return false;
     const known = targetDate===period.date ? Object.keys(doneRef.current).filter(k=>doneRef.current[k])
       : [...(longHistoryByDate.get(targetDate) || weeklyHistory.find(entry=>entry.progress_date===targetDate)?.completed_keys || [])];
     const prior=known.includes(key);
     const next=typeof forceCompleted==="boolean" ? forceCompleted : !prior;
     if (prior===next) return true;
-    const saved=saveProgressEdits(targetDate,known,[{key,done:next}]);
+    const saved=saveProgressEdits(targetDate,known,[{key,done:next}],fromTodayChecklist);
+    if (saved && !next) setFirstMoment(value=>value?.owner===user.id && value.date===targetDate && value.key===key ? null : value);
     if (saved && next) {
       triggerCelebrate(key);
       if (targetDate===period.date && taskSnoozes.some(item=>item.task_key===key)) clearTaskSnooze(key);
@@ -6206,6 +6252,9 @@ function GlowUpTracker() {
     onDismissReminder: () => updatePreference({ notification_nudge_dismissed_at: new Date().toISOString() }),
   };
 
+  // The first in-list celebration replaces the automatic cards for that
+  // setup day, not the actual outfit, Stitch or badge earned underneath.
+  const firstWinInline = user && firstWinHandledInline(deviceStorage(),user.id,period.date);
   const saveMascotCollection = (nextCollection) => {
     const normalized = {
       ...nextCollection,
@@ -6241,7 +6290,7 @@ function GlowUpTracker() {
     if (taskListRemovalShouldNotEarn) return;
     if (currentUnlockProgress <= mascotCollection.bestStreak && !unlocksChanged) return;
     const reward = MASCOT_OUTFITS.find(o=>o.id!=="classic" && nextIds.includes(o.id) && !currentIds.includes(o.id));
-    if(reward && ["ready","offline"].includes(syncStatus) && preferences.onboarding_complete) setRewardMoment(reward);
+    if(reward && !firstWinInline && ["ready","offline"].includes(syncStatus) && preferences.onboarding_complete) setRewardMoment(reward);
     saveMascotCollection({
       ...mascotCollection,
       bestStreak: Math.max(mascotCollection.bestStreak, currentUnlockProgress),
@@ -6256,7 +6305,7 @@ function GlowUpTracker() {
     (mascotCollection.unlockedIds || []).join("|"),
     newlyEarnedIds.join("|"),
     syncStatus,
-    preferences.onboarding_complete,
+    preferences.onboarding_complete,firstWinInline,
   ]);
 
   // The full-day celebration shows once per day. Unticking and re-ticking a
@@ -6276,6 +6325,7 @@ function GlowUpTracker() {
       lastCelebratedDate: period.date,
     };
     saveMascotCollection(next);
+    if (firstWinInline) return;
     setCelebrationOpen(true);
     setCelebrationTitleText(voice.celebrationTitles[Math.floor(Math.random() * voice.celebrationTitles.length)]);
     playChimeOnce();
@@ -6288,7 +6338,7 @@ function GlowUpTracker() {
     period.date,
     currentCompleteStreak,
     mascotCollection.lastCelebratedDate,
-    mascotCollection.celebrationSound,
+    mascotCollection.celebrationSound,firstWinInline,
   ]);
 
   const myInboundLinks = supportLinks.filter((link) =>
@@ -6318,6 +6368,19 @@ function GlowUpTracker() {
       setSupportViewMode("mine");
     }
   }, [user?.id, preferences.onboarding_complete, pendingSupportInvites.length, pendingInviteAutoOpenedFor]);
+
+  const welcomeReady = onboardingStep > 0 && welcomeTracker?.owner === user?.id &&
+    (!welcomeTracker?.eligible || welcomeLinksCheckedFor === user?.id);
+  const firstMinuteWelcome = welcomeReady && welcomeTracker.eligible && guardianLinksReady && !myInboundLinks.length;
+  useEffect(() => {
+    if (!user || !welcomeReady || firstMinuteWelcome) return;
+    supabase.from("onboarding_events").insert({
+      user_id: user.id,
+      step: onboardingStep,
+      onboarding_mode: onboardingMode || "undecided",
+      event: "step_viewed",
+    }).then(() => {});
+  }, [user?.id, welcomeReady, firstMinuteWelcome, onboardingStep, onboardingMode]);
 
   const guardianTabVisible = isGuardianAccount || hasOwnGuardian || myInboundLinks.length>0 || ownedSupportLinks.some(link=>link.active);
   const MAIN_DESTINATIONS = guardianTabVisible ? GUARDIAN_DESTINATIONS : COZY_DESTINATIONS;
@@ -6642,6 +6705,7 @@ function GlowUpTracker() {
       unlockedIds: [...unlockedIdSet],
       earnedBadgeIds: [...earnedBadgeIdSet],
     });
+    if (firstWinInline) return;
     const justEarnedDefs = BADGE_DEFS.filter((item) => justEarnedIds.includes(item.id));
     setBadgeCelebration({
       intro: BADGE_CELEBRATION_INTROS[Math.floor(Math.random() * BADGE_CELEBRATION_INTROS.length)],
@@ -6651,7 +6715,7 @@ function GlowUpTracker() {
     user?.id,
     collectionLoadedFor,
     newlyEarnedBadgeIds.join("|"),
-    (mascotCollection.earnedBadgeIds || []).join("|"),
+    (mascotCollection.earnedBadgeIds || []).join("|"),firstWinInline,
   ]);
 
   // Pop-up queue: only one pop-up, card or toast that the app shows on its
@@ -7659,7 +7723,12 @@ function GlowUpTracker() {
           </div>
         </div>
       )}
-      {onboardingStep > 0 && <GentleOnboarding key={user.id} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
+      {firstMinuteWelcome && <React.Suspense fallback={null}>
+        <FirstMinuteWelcome key={user.id}
+          existing={trackerTasks.find(task=>task.user_id===user.id && task.task_key===FIRST_MINUTE_TASK)}
+          onFinish={completeOnboarding} busy={onboardingBusy} message={onboardingMessage}/>
+      </React.Suspense>}
+      {welcomeReady && !firstMinuteWelcome && <GentleOnboarding key={user.id} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
         const saved=await cozyComfort.save({...cozyComfort.profile,pet_name});
         return saved && currentAccountIdRef.current===user.id;
       }:null} name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} hasTasks={trackerTasks.length > 0} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
@@ -7993,7 +8062,7 @@ function GlowUpTracker() {
         <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>
-        <TodayPanel onSendFeedback={sendQuickFeedback} hasGuardian={hasOwnGuardian} onOpenGuardian={() => goToDashboard("guardian")} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} selectedSchedule={homeSelectedSchedule} selectedScheduleExceptionEntries={homeScheduleExceptionEntries} scheduleDayId={scheduleDayId} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />
+        <TodayPanel onDismissFirstMinuteSupport={()=>setFirstMoment(null)} firstMinuteSupport={guardianLinksReady && firstMoment?.owner===user.id && firstMoment.date===period.date && !myInboundLinks.length && !ownedSupportLinks.some(link=>link.active) ? firstMoment.key : ""} onSendFeedback={sendQuickFeedback} hasGuardian={hasOwnGuardian} onOpenGuardian={() => goToDashboard("guardian")} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} selectedSchedule={homeSelectedSchedule} selectedScheduleExceptionEntries={homeScheduleExceptionEntries} scheduleDayId={scheduleDayId} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />
 
         {dashboard === "week" && <div className="pl-unified-page-content"><WeekPanel open={dashboard === "week"} openTodayJournal={openTodayJournal} weekCardIndex={weekCardIndex} setWeekCardIndex={setWeekCardIndex} weekSwipeStartX={weekSwipeStartX} weekSwipeStartY={weekSwipeStartY} reflectionCalendarMonth={reflectionCalendarMonth} setReflectionCalendarMonth={setReflectionCalendarMonth} reflectionMonthDate={reflectionMonthDate} reflectionMonthStart={reflectionMonthStart} reflectionMonthDays={reflectionMonthDays} reflectionDateSet={reflectionDateSet} dailyCheckInHistory={dailyCheckInHistory} restDatesSet={restDatesSet} selectedProgressDate={selectedProgressDate} setSelectedProgressDate={setSelectedProgressDate} dayCompletionPct={dayCompletionPct} setDayViewDate={setDayViewDate} setActive={setActive} setReflectionViewerDate={setReflectionViewerDate} setCheckInViewerDate={setCheckInViewerDate} reflectionHistory={reflectionHistory} journalHistoryExpanded={journalHistoryExpanded} setJournalHistoryExpanded={setJournalHistoryExpanded} weeklyIntentionHistory={weeklyIntentionHistory} weeklyIntentionHistoryExpanded={weeklyIntentionHistoryExpanded} setWeeklyIntentionHistoryExpanded={setWeeklyIntentionHistoryExpanded} period={period} calendarWeekOffset={calendarWeekOffset} setCalendarWeekOffset={setCalendarWeekOffset} calendarWeekPreviewDate={calendarWeekPreviewDate} setCalendarWeekPreviewDate={setCalendarWeekPreviewDate} trackerTasks={trackerTasks} dayViewDate={dayViewDate} dayViewExpanded={dayViewExpanded} setDayViewExpanded={setDayViewExpanded} longHistoryByDate={longHistoryByDate} isTaskPausedOnDate={isTaskPausedOnDate} markPastTasksDone={markPastTasksDone} done={done} toggle={toggle} isHistoricalView={isHistoricalView} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} CHECKIN_MOODS={CHECKIN_MOODS} /></div>}
 

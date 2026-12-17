@@ -2,6 +2,7 @@ import { RoomContext } from "./room-context.jsx";
 import { CozyComfortContext } from "./cozy-space.jsx";
 import { DressedPlush } from "./textiles.jsx";
 import LivingPlush from "./living-plush.jsx";
+import { FIRST_WIN_EVENT } from "../first-minute.mjs";
 
 export function chime(){
   const Audio=window.AudioContext||window.webkitAudioContext;
@@ -22,24 +23,43 @@ export function chime(){
   }catch{}
 }
 export function TodayFriend({complete,outfit,rest}){
-  const {saved={},today,canChime}=React.useContext(RoomContext)||{};
-  const [win,setWin]=React.useState(0);
+  const {saved={},today,userId,canChime}=React.useContext(RoomContext)||{};
+  const [win,setWin]=React.useState(null);
+  const [settledDate,setSettledDate]=React.useState("");
+  const sound=React.useRef(null);
+  sound.current=saved.sound&&canChime ? canChime : null;
   React.useEffect(()=>{
-    if(!window.addEventListener)return;
+    if (!window.addEventListener) return;
     let timer;
-    function cheer(event){
-      if(!event.detail?.completed){clearTimeout(timer);setWin(0);return;}
-      if(saved?.sound&&canChime())chime();
-      setWin(Date.now());
+    const react=(first)=>{
       clearTimeout(timer);
-      timer=setTimeout(()=>setWin(0),1500);
+      setSettledDate(first ? today : "");
+      setWin({first, at:Date.now(), today, userId});
+      timer=setTimeout(()=>setWin(null),first?950:1500);
+    };
+    function cheer(event){
+      if(!event.detail?.completed){clearTimeout(timer);setWin(null);return;}
+      if(sound.current?.())chime();
+      react(false);
+    }
+    function firstWin(event){
+      if(userId && event.detail?.owner===userId && event.detail?.date===today) react(true);
     }
     window.addEventListener("plushlife:task-completion-feedback",cheer);
-    return ()=>{clearTimeout(timer);window.removeEventListener("plushlife:task-completion-feedback",cheer)};
-  },[saved?.sound,canChime]);
+    window.addEventListener(FIRST_WIN_EVENT,firstWin);
+    return ()=>{
+      clearTimeout(timer);
+      window.removeEventListener("plushlife:task-completion-feedback",cheer);
+      window.removeEventListener(FIRST_WIN_EVENT,firstWin);
+    };
+  },[userId,today]);
   const tucked=!!today&&saved.tuckedDate===today;
+  const active=win?.today===today && win?.userId===userId ? win : null;
+  const settled=!!today && settledDate===today && !active;
+  // The one-time pose keeps the same SVG mounted as it lands so the normal
+  // entrance gestures don't replay. Ordinary check-off feedback is unchanged.
   return <DressedPlush saved={saved} bedtime={tucked}>
-    <LivingPlush key={win} reaction={win?"win":""} happy={complete} outfit={outfit} rest={rest} tucked={tucked}/>
+    <LivingPlush key={active?.first ? 0 : active?.at || 0} reaction={active?.first?"first-win":active?"win":""} happy={complete&&!settled} still={settled} outfit={outfit} rest={rest} tucked={tucked}/>
   </DressedPlush>;
 }
 // What the plush says right after you tick a step, in its chosen voice,

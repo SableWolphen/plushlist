@@ -54,10 +54,13 @@ const growth = fs.readFileSync("assets/growth-loop.js", "utf8");
 const polish = fs.readFileSync("assets/experience-polish.js", "utf8");
 const reflection = fs.readFileSync("assets/weekly-reflection-window.js", "utf8");
 assert.match(app, /root\.dataset\.plushlifePopup = autoPopupToShow \|\| ""/, "the app tells the page what it is showing");
-assert.match(growth, /if \(count !== 1 \|\| document\.documentElement\.dataset\.plushlifePopup\) return;/, "the how-did-that-feel note is once a day and waits for the app");
+assert.match(growth, /if \(count !== 1 \|\| feedback\?\.inline \|\| document\.documentElement\.dataset\.plushlifePopup\) return;/, "the how-did-that-feel note is once a day and waits for the app");
 assert.doesNotMatch(growth, /count <= 3/, "no extra Share-week cards on the 2nd and 3rd steps");
 assert.match(growth, /plushlife-mascot-reaction"\)\?\.classList\.remove\("is-visible"\)/, "the bigger note replaces the small mascot note");
-assert.match(polish, /if \(document\.documentElement\.dataset\.plushlifePopup\) return;\s*if \(document\.getElementById\("plushlife-growth-toast"\)\) return;\s*showMascotReaction/, "one tap, one note");
+assert.match(polish, /if \(feedback\.inline \|\| document\.documentElement\.dataset\.plushlifePopup\) return;\s*if \(document\.getElementById\("plushlife-growth-toast"\)\) return;\s*showMascotReaction/, "one tap, one note");
+for (const legacy of [growth,polish]) {
+  assert.match(legacy,/addEventListener\("plushlife:first-minute-win"/,"the verified inline moment replaces older presentation");
+}
 assert.match(reflection, /document\.documentElement\.dataset\.plushlifePopup\) \{\s*scheduleMaybeShow/, "the weekly look-back waits while the app shows something");
 assert.match(reflection, /if \(window\.__plushlifeAutoPopupShownThisVisit\) return;/, "the weekly look-back is saved for the next visit after another pop-up");
 assert.match(reflection, /plushlife:weekly-kickoff-done:/, "on Mondays the new-week card goes first");

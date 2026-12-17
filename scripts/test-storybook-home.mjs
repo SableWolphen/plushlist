@@ -22,7 +22,7 @@ for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
 }
 assert.ok(source.includes("<ThemeScene decorative focus"),"Use the actual repository mascot instead of introducing a rabbit image");
 assert.ok(theme.includes('const mascotWorld = "soft"'),"Mascot identity remains locked");
-assert.ok(source.includes("toggle?.(row.key)")&&source.includes("viewDone[row.key]"),"Checkmarks must use saved task state");
+assert.ok(source.includes("toggle?.(row.key,period?.date,!row.done,true)")&&source.includes("viewDone[row.key]"),"Checkmarks must use saved task state");
 assert.ok(source.includes("openDailyCheckIn?.()")&&source.includes("openTodayJournal?.()"));
 assert.ok(source.includes('plushlife:focus-one-step'),"Focus button must open actual Focus Mode");
 assert.ok(source.includes("goToDashboard?.(\"week\")"),"Date button must open real calendar");
