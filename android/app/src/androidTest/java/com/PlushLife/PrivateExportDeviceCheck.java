@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -45,20 +46,35 @@ final class PrivateExportDeviceCheck {
     private static final String ORIGIN = "https://localhost";
     private static final String TEST_OWNER = "00000000-0000-4000-8000-000000000041";
     private static final int MAX_EXPECTED_BYTES = 196_608;
+    private static final String FIXTURE_PATH = "/__plush-private-export-instrumentation.js";
+    private static final String SETTINGS = "!!document.querySelector('[data-plush-panel=Settings] .pl-settings-workspace')";
     private final Instrumentation test;
+    private final boolean stockFallback;
+    private WebViewClient originalClient;
     private Activity activity;
     private WebView web;
     private ScriptHandler script;
 
-    PrivateExportDeviceCheck(Instrumentation test) { this.test = test; }
+    PrivateExportDeviceCheck(Instrumentation test, boolean stockFallback) {
+        this.test = test;
+        this.stockFallback = stockFallback;
+    }
 
     void run() throws Exception {
         require("Run this synthetic-account check only in a disposable emulator",
             Build.MODEL.contains("sdk_gphone") || Build.HARDWARE.equals("ranchu") || Build.HARDWARE.equals("goldfish"));
-        require("Installed WebView does not have the real private export message channel",
-            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER));
-        require("Installed WebView cannot install the test-only fixture before the app starts",
-            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT));
+        var provider = WebView.getCurrentWebViewPackage();
+        String runtime = provider == null ? "none" : provider.packageName + " " + provider.versionName;
+        android.util.Log.i("PlushLifeTestExport", "API " + Build.VERSION.SDK_INT + " WebView " + runtime
+            + " test=" + (stockFallback ? "stock-fallback" : "actual-save"));
+        boolean hasMessageChannel = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER);
+        boolean hasDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+        if (stockFallback) {
+            require("Stock fallback must use API 29 with no native message channel", Build.VERSION.SDK_INT == 29 && !hasMessageChannel);
+        } else {
+            require("Installed WebView does not have the real private export message channel [" + runtime + "]", hasMessageChannel);
+            require("Installed WebView cannot install the test-only fixture before the app starts [" + runtime + "]", hasDocumentStart);
+        }
         String fixture;
         try (InputStream stream = test.getContext().getAssets().open("private-export-fixture.js")) {
             fixture = new String(readBounded(stream, 48_000), StandardCharsets.UTF_8);
@@ -72,11 +88,36 @@ final class PrivateExportDeviceCheck {
                 // Retain Capacitor's local asset resolution and lifecycle; deny any external
                 // request on the fixture page, even if a mocked route was forgotten.
                 WebViewClient original = web.getWebViewClient();
+                originalClient = original;
                 web.setWebViewClient(new WebViewClient() {
                     @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                         if (!local(request.getUrl())) return new WebResourceResponse("text/plain", "UTF-8", 451,
                             "Test fixture is local only", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
-                        return original.shouldInterceptRequest(view, request);
+                        // The old stock runtime cannot inject a document-start script. Serve the
+                        // same synthetic fixture before the actual packaged app scripts for this
+                        // test page only. The release page, bridge and backend never change.
+                        if (stockFallback && !hasDocumentStart && FIXTURE_PATH.equals(request.getUrl().getPath())) {
+                            return new WebResourceResponse("application/javascript", "UTF-8",
+                                new ByteArrayInputStream(fixture.getBytes(StandardCharsets.UTF_8)));
+                        }
+                        WebResourceResponse response = original.shouldInterceptRequest(view, request);
+                        if (!stockFallback || hasDocumentStart || !request.isForMainFrame()
+                            || !"android-export-stock-fixture".equals(request.getUrl().getQuery())) return response;
+                        try {
+                            require("Read the actual packaged HTML for the old stock-webview fixture", response != null && response.getData() != null);
+                            String page;
+                            try (InputStream input = response.getData()) {
+                                page = new String(readBounded(input, 96_000), StandardCharsets.UTF_8);
+                            }
+                            require("Synthetic reference is added once before app scripts", page.indexOf("</head>") > 0
+                                && page.indexOf("</head>") == page.lastIndexOf("</head>"));
+                            page = page.replace("</head>", "<script src=\"" + FIXTURE_PATH + "\"></script></head>");
+                            return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
+                                Collections.singletonMap("Cache-Control", "no-store"),
+                                new ByteArrayInputStream(page.getBytes(StandardCharsets.UTF_8)));
+                        } catch (Exception invalidFixture) {
+                            throw new AssertionError("Could not load the real local packaged page for stock fallback", invalidFixture);
+                        }
                     }
                     @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                         return !local(request.getUrl()) || original.shouldOverrideUrlLoading(view, request);
@@ -86,16 +127,30 @@ final class PrivateExportDeviceCheck {
                     }
                     @Override public void onPageFinished(WebView view, String url) { original.onPageFinished(view,url); }
                 });
-                script = WebViewCompat.addDocumentStartJavaScript(web,fixture,Collections.singleton(ORIGIN));
-                web.loadUrl(ORIGIN+"/?view=today");
+                if (hasDocumentStart) script = WebViewCompat.addDocumentStartJavaScript(web,fixture,Collections.singleton(ORIGIN));
+                web.loadUrl(ORIGIN + (stockFallback ? "/?android-export-stock-fixture" : "/?view=today"));
             });
-            waitJs("window.__plushAndroidSafFixture?.keeper===" + JSONObject.quote(TEST_OWNER),
+            waitJs("window.__plushAndroidSafFixture && window.__plushAndroidSafFixture.keeper===" + JSONObject.quote(TEST_OWNER),
                 "Fixture account only; never use an existing private account");
-            waitJs("document.readyState==='complete' && !!window.PlushPrivateExportWriter", "Native channel in packaged main frame");
+            waitJs("document.readyState==='complete'", "Packaged page loaded");
+            if (stockFallback) {
+                require("No synthetic writer on stock WebView", "true".equals(eval("!window.PlushPrivateExportWriter")));
+            } else {
+                waitJs("!!window.PlushPrivateExportWriter", "Native channel in packaged main frame");
+            }
             dismissOptionalNotice();
             clickButton("b=>b.getAttribute('aria-label')==='Open settings' || b.textContent.trim()==='Open settings'", "Open Settings");
+            waitJs(SETTINGS, "A real touchscreen tap opened the Settings workspace");
             clickButton("b=>b.textContent.includes('Privacy & Data')", "Open Privacy & Data");
             waitJs("!!document.querySelector('[aria-labelledby=pl-private-export-title]')", "Open actual private export controls");
+            if (stockFallback) {
+                waitJs("document.querySelector('[aria-labelledby=pl-private-export-title]').textContent.includes('open PlushLife in your phone’s browser')"
+                    + " && document.querySelector('[aria-labelledby=pl-private-export-title]').textContent.includes('on-device habits aren’t saved in the browser')"
+                    + " && document.querySelectorAll('[aria-labelledby=pl-private-export-title] button').length===0"
+                    + " && window.__plushAndroidSafFixture.exportQueries===0",
+                    "Unmodified stock WebView offers browser guidance, no fake native Save As or export query");
+                return;
+            }
             tapDom("[aria-labelledby=pl-private-export-title] label","b=>b.textContent.includes('from this app')","Opt in to habit data from this Android app");
             waitJs("document.querySelector('[aria-labelledby=pl-private-export-title] label input[type=checkbox]')?.checked===true","Habit option checked by actual tap");
 
@@ -114,8 +169,13 @@ final class PrivateExportDeviceCheck {
             chooseExport("JSON", cancelled, true);
             verifyEmptyDownloadsAfterCancel(cancelled);
         } finally {
-            try { if (web != null) eval("window.__plushAndroidSafFixture?.clear?.()"); } catch (Exception ignored) { }
-            test.runOnMainSync(() -> { if (script != null) script.remove(); activity.finish(); });
+            try { if (web != null) eval("window.__plushAndroidSafFixture && window.__plushAndroidSafFixture.clear && window.__plushAndroidSafFixture.clear()"); }
+            catch (Exception ignored) { }
+            test.runOnMainSync(() -> {
+                if (script != null) script.remove();
+                if (web != null && originalClient != null) web.setWebViewClient(originalClient);
+                activity.finish();
+            });
         }
     }
 
@@ -283,31 +343,49 @@ final class PrivateExportDeviceCheck {
     }
 
     private void tapDom(String query,String predicate,String label) throws Exception {
-        String script="(()=>{const b=[...document.querySelectorAll("+JSONObject.quote(query)+")].find(x=>x.getClientRects().length>0&&!x.disabled&&("+predicate+")(x));"
-            +"if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;"
-            +"if(!b.contains(document.elementFromPoint(x,y)))return null;return {x,y,w:innerWidth};})()";
+        // JS only discovers the actual unobscured hit point. Never invoke an element's
+        // click(), call a React handler, or mutate app state to open the picker.
+        // Check browser receipt of a trusted event after the physical touchscreen input.
+        String hit="window.__plushAndroidSafFixture.tapInfo("+JSONObject.quote(query)+",("+predicate+"))";
         long till=SystemClock.uptimeMillis()+20_000L;
+        String diagnostics="no WebView geometry";
         do {
-            String point=eval(script);
+            String point=eval(hit);
             if (point!=null && point.startsWith("{")) {
                 JSONObject p=new JSONObject(point);
-                AtomicReference<float[]> coords=new AtomicReference<>();
-                test.runOnMainSync(()->{
-                    int[] loc=new int[2];web.getLocationOnScreen(loc);
-                    float scale=(float)(web.getWidth()/p.optDouble("w"));
-                    coords.set(new float[]{loc[0]+(float)p.optDouble("x")*scale,loc[1]+(float)p.optDouble("y")*scale});
-                });
-                float[] pos=coords.get();
-                long t=SystemClock.uptimeMillis();
-                MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,pos[0],pos[1],0);
-                MotionEvent up=MotionEvent.obtain(t,t+60,MotionEvent.ACTION_UP,pos[0],pos[1],0);
-                try {test.sendPointerSync(down);test.sendPointerSync(up);}
-                finally {down.recycle();up.recycle();}
-                return;
+                if ("ready".equals(p.optString("phase"))) {
+                    AtomicReference<float[]> coords=new AtomicReference<>();
+                    test.runOnMainSync(()->{
+                        int[] loc=new int[2];web.getLocationOnScreen(loc);
+                        double scale=web.getWidth()/p.optDouble("w");
+                        double x=p.optDouble("x")*scale,y=p.optDouble("y")*scale;
+                        if (Double.isFinite(scale)&&scale>0&&x>=0&&y>=0&&x<web.getWidth()&&y<web.getHeight()
+                            && web.isShown()&&web.hasWindowFocus()) {
+                            coords.set(new float[]{loc[0]+(float)x,loc[1]+(float)y});
+                        }
+                    });
+                    float[] pos=coords.get();
+                    if (pos==null) {diagnostics="WebView not focused or point outside its visible surface";SystemClock.sleep(150);continue;}
+                    long downTime=SystemClock.uptimeMillis();
+                    MotionEvent down=MotionEvent.obtain(downTime,downTime,MotionEvent.ACTION_DOWN,pos[0],pos[1],0);
+                    down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    try {require(label+" real touchscreen down",test.getUiAutomation().injectInputEvent(down,true));}
+                    finally {down.recycle();}
+                    SystemClock.sleep(60);
+                    MotionEvent up=MotionEvent.obtain(downTime,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,pos[0],pos[1],0);
+                    up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    try {require(label+" real touchscreen up",test.getUiAutomation().injectInputEvent(up,true));}
+                    finally {up.recycle();}
+                    waitJs("window.__plushAndroidSafFixture.tapReceipt && window.__plushAndroidSafFixture.tapReceipt.clicked===true",
+                        label+" received a trusted touchscreen click");
+                    return;
+                }
+                // Only synthetic boolean/phase metadata, never DOM contents or account data.
+                diagnostics=point;
             }
             SystemClock.sleep(150);
-        } while(SystemClock.uptimeMillis()<till);
-        throw new AssertionError(label+" not available as an unobscured app control");
+        } while (SystemClock.uptimeMillis()<till);
+        throw new AssertionError(label+" not available as an unobscured app control: "+diagnostics);
     }
 
     private void backFromPicker() {
