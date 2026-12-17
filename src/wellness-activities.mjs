@@ -6,7 +6,7 @@ export const moments = [
   ["motivate","Unmotivated","Make a starting line","Pick something you care about. What would its first ten seconds look like? Try just that part. You can stop after setting up.","focus"],
   ["rest","Exhausted","Put something down","Let your hands rest. Think of one optional thing you could leave for another day. Give yourself a moment with nothing to finish.","pause"],
   ["cool","Angry","Make a little space","If you can, step away from the conversation for a moment. Let your shoulders settle. Name what you need before you decide whether to respond.","pause"],
-  ["sleep","Wide awake","An evening landing","Settle into a comfortable position. Notice where the blanket or chair supports you. You can let tomorrow’s plans wait. Choose a quiet sound or a familiar story.","sleep"],
+  ["sleep","Wide awake","An evening landing","Settle into a comfortable position. Notice where the blanket or chair supports you. You can let tomorrow’s plans wait. Choose a quiet sound, or rest in silence.","sleep"],
   ["start","Stuck","Start with one object","Look for the first thing you need. A pencil, a towel, a pair of shoes. Move it within reach. That can be the entire step.","focus"]
 ];
 export const courses=[

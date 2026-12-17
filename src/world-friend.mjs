@@ -1,7 +1,7 @@
 export const interests={
   snack:["Favorite snack","Apple slices","Warm toast","Berries","Cinnamon rolls","Popcorn","Sunflower seeds"],
   pastime:["Favorite hobby","Watching birds","Sketching clouds","Tending plants","Collecting stones","Stargazing","Folding paper"],
-  favorite:["Our favorite activity","A little walk","A quiet pause","A bedtime story","One tiny step","A focus break"],
+  favorite:["Our favorite activity","A little walk","A quiet pause","One tiny step","A focus break"],
   sky:["Weather outside our window","Sunshine","Rain","Snow","Clouds"]
 };
 export const skyNotes={

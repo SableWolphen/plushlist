@@ -6,7 +6,7 @@ import { companionAccountKey } from "../companion-account-storage.mjs";
 import { WorldMap, PatchIcon } from "./world-map.jsx";
 import { Tailor } from "./workshop.jsx";
 import { ReadAloud } from "./read-aloud.jsx";
-import { Story, Mixer } from "./companion-calm.jsx";
+import { Mixer } from "./companion-calm.jsx";
 import { CareGuide } from "./wellness-guide.jsx";
 import { seasonFor, skyNotes, interests, companionLetter } from "../world-friend.mjs";
 
@@ -100,6 +100,7 @@ export function Favorites({room}){
     {Object.entries(interests).map(([key,[label,...options]])=><label key={key}>{label}
       <select value={room.saved[key]||""} onChange={e=>room.update({[key]:e.target.value})}>
         <option value="">{key==="sky"?"Follow the seasons":"Choose together"}</option>
+        {key==="favorite" && room.saved.favorite==="A bedtime story" && <option value="A bedtime story" disabled>Earlier choice (saved)</option>}
         {options.map(item=><option key={item} value={item}>{item}</option>)}
       </select></label>)}
     <small>Pick the weather you want. No location access needed.</small>
@@ -128,7 +129,7 @@ export default function PlushWorld({petName}){
   const season=seasonFor(room.today);
   const ritual=hour<12?["Morning hello","Pick how much you have today",room.onCheck]:
     hour<18?["Afternoon pause","Take two minutes to focus",()=>startFocusTimer({minutes:2})]:
-    ["Evening wind-down","Settle in with a story",()=>visit("dream")];
+    ["Evening wind-down","Play soft sounds or tuck your plush in",()=>visit("dream")];
   const title=place?.title||({map:"PlushWorld",shop:"Stitch workshop"})[page];
   return <section className="pw" aria-label="PlushWorld">
     <div className="pw-row">
@@ -149,8 +150,8 @@ export default function PlushWorld({petName}){
       {page==="shop"&&<Tailor room={room}/>}
       {page==="beach"&&<CareGuide room={room}/>}
       {page==="dream"&&<>
-        <p>Pick a bedtime story or set a sound timer. Close this view to end playback.</p>
-        <Story name={petName}/><Mixer/>
+        <p>Mix soft sounds and choose when they stop. Leaving this screen turns them off.</p>
+        <Mixer/>
         <button type="button" className="pw-cta" onClick={()=>{room.calm();room.setTab("Room");room.update({tuckedDate:room.today});}}>Tuck my plush in</button>
       </>}
       {page==="park"&&<>

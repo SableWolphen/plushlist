@@ -332,16 +332,25 @@ async function main() {
         await tab.waitForTimeout(2500);
         await verifyTabBar(tab,4);
         if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
+        if (page.name === "care") {
+          await tab.getByRole("button",{name:"Sleep",exact:true}).click();
+          await tab.getByRole("button",{name:/Gentle Rain/}).waitFor({timeout:5000});
+          assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
+        }
         if (page.name === "room") {
           const room = tab.getByRole("region", {name:"My Plush and Rewards"});
           const doors = room.getByRole("navigation",{name:"My Plush and Rewards"});
           await room.waitFor({timeout:10000});
+          assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Browse stitch shop", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Shop with Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Review · 25 stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
-          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Place in room"}).click({timeout:5000});
-          await room.getByRole("combobox",{name:/Fern/}).selectOption("Left shelf", {timeout:5000});
+          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Use in My Plush"}).click({timeout:5000});
+          await room.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf", {timeout:5000});
+          await room.getByRole("button",{name:"Save layout",exact:true}).click();
+          await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});
+          await room.getByRole("button",{name:"Spend time together",exact:true}).click();
           await room.getByText("Personalize my plush",{exact:true}).click({timeout:5000});
           await room.getByRole("combobox",{name:"Personality"}).selectOption("Playful",{timeout:5000});
           await room.getByRole("button", {name:"Comfort me",exact:true}).click({timeout:5000});

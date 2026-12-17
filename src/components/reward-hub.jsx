@@ -1,8 +1,8 @@
 import { RoomContext } from "./companion-contexts.js";
 import LivingPlush from "./living-plush.jsx";
-import { textile } from "./textiles.jsx";
 import { BADGE_STITCHES } from "../room-model.mjs";
 import { StitchSpend } from "./stitch-spend.jsx";
+import { CharmShelf } from "./keepsakes.jsx";
 
 const earnLabels={
   day:"First activity",steps:"Completed steps",hello:"Check-in",calm:"Calm moment",
@@ -12,7 +12,7 @@ const earnLabels={
 function Breakdown({room}) {
   const {receipt,stats,badges,saved}=room;
   return <details className="rh-breakdown">
-    <summary>{receipt.total?"+"+receipt.total+" from today’s activities":"How to earn stitches"}</summary>
+    <summary>How I earned Stitches{receipt.total>0&&<small>{"+"+receipt.total+" from today’s activities"}</small>}</summary>
     {receipt.total>0 && <dl>{Object.entries(receipt.credits).filter(([,value])=>value>0).map(([key,value])=>
       <div key={key}><dt>{earnLabels[key]}</dt><dd>+{value}</dd></div>)}</dl>}
     <dl>
@@ -38,7 +38,7 @@ function Breakdown({room}) {
 export function RewardLink({title,hint,action,art}) {
   return <button type="button" className="rh-link" onClick={action}>
     {art && <span aria-hidden="true" className="rh-art">{art}</span>}
-    <span><strong>{title}</strong><small>{hint}</small></span>
+    <span><strong>{title}</strong>{hint&&<small>{hint}</small>}</span>
     <span aria-hidden="true">›</span>
   </button>;
 }
@@ -59,32 +59,31 @@ export function RewardHub({collection,goal}) {
   const first=!receipt.total;
   const didCheck=!!receipt.credits.hello;
   const allSteps=receipt.credits.steps>=50;
-  const startHere=ready&&first&&balance<25;
   return <div className="rh-home">
-    <section className="rh-wallet" aria-label="Stitches">
-      <div className="rh-top">
-        <div><h1>Rewards</h1><strong role="status">{ready?balance+" stitches":"Balance unavailable"}</strong></div>
-        <LivingPlush happy={!!receipt.total}/>
+    <header className="tb-heading"><small>EARN · CLAIM · SPEND</small><h1>Rewards</h1>
+      <p>Stitches are points, not money. Spend them only if you want to.</p>
+    </header>
+    <div className="tb-stage">
+      <div className="tb-stage-main">
+        <section className="rh-wallet" aria-label="Stitches">
+          <div className="rh-top"><span className="tb-wallet-mark" aria-hidden="true">✦</span>
+            <div><small>YOUR BALANCE</small><strong role="status">{ready?balance+" Stitches":"Balance unavailable"}</strong></div>
+          </div>
+          {ready && goal && <Goal room={room} goal={goal}/>}
+        </section>
+        <CharmShelf/>
       </div>
-      <p>Stitches are points you earn in PlushLife, not real money. Use them for outfits and room decorations, or save them for later.</p>
-      {ready && goal && <Goal room={room} goal={goal}/>}
-      {startHere && <button type="button" className="tr-buy" onClick={room.onCheck}>Check in · +25 stitches</button>}
-      <button type="button" className={startHere?"":"tr-buy"} onClick={()=>setTab("Shop")}>Browse stitch shop</button>
-    </section>
-
-    <section className="rh-group rh-today" aria-labelledby="rh-today-title">
-      <h2 id="rh-today-title">Today’s stitches</h2>
-      {ready?<><p>{first?"One small action is enough to start. Your first check-in today adds 25 stitches.":didCheck?allSteps?"Your check-in and five steps counted. Your stitches are safe even if you take tomorrow off.":"Your check-in counted. You can stop here or earn 10 more per finished step, up to five a day.":"You’ve earned stitches today. A check-in adds 5 more, once per day."}</p>
-        <Breakdown room={room}/>
-        {!didCheck && !startHere && <button type="button" onClick={room.onCheck}>{first?"Check in · +25 stitches":"Check in · +5 stitches"}</button>}
-        {didCheck && <button type="button" onClick={()=>room.go("today")}>See today’s steps</button>}
-      </>:<p>Your earnings will show here when your balance becomes available.</p>}
-    </section>
-    <section className="rh-group" aria-label="Other rewards">
-      <RewardLink title="Keepsakes in My Plush" hint="Wear earned looks or revisit badges and memories. No stitches needed." action={()=>setTab("Keepsakes")}/>
-      <RewardLink title="Craft an item" hint="Choose your own fabric and print. Review the stitch cost first." action={()=>setTab("Workshop")}/>
-      {collection.guardianGifts && <RewardLink title="Guardian gifts" hint="Shared with your Guardian, separate from stitches." action={room.visitGifts}/>}
-    </section>
+      <section className="tb-doors" aria-label="Earn or spend Stitches">
+        <small className="tb-eyebrow">IN THIS SPACE</small>
+        <RewardLink title="Shop with Stitches" art="✧" action={()=>setTab("Shop")}/>
+        <div className="rh-today">
+          {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
+        </div>
+        {ready&&!didCheck&&<RewardLink title={first?"Check in · +25 stitches":"Check in · +5 stitches"} action={room.onCheck}/>}
+        {ready&&didCheck&&!allSteps&&<RewardLink title="See today’s steps" hint="Each finished step adds 10, up to five a day." action={()=>room.go("today")}/>}
+        {collection.guardianGifts&&<RewardLink title="Guardian gifts" hint="Shared with your Guardian, separate from Stitches." action={room.visitGifts}/>}
+      </section>
+    </div>
   </div>;
 }
 
@@ -115,9 +114,9 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
       setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No stitches spent.");
   }
   return <div className="rh-home">
-    <section className="rh-group" aria-label="Stitch shop">
-      <div className="tr-row"><h1>Stitch shop</h1><strong>{ready?balance+" stitches":"Balance unavailable"}</strong></div>
-      <p>Review a cost before you spend. Saving a goal is free.</p>
+    <header className="tb-heading"><small>REWARDS · SHOP</small><h1>Stitch shop</h1><p>Each price is shown before you spend. You can also save for later.</p></header>
+    <section className="rh-group" aria-label="Stitch shop options">
+      <strong>{ready?balance+" Stitches available":"Balance unavailable"}</strong>
       {ready && goal && <>
         <Goal room={room} goal={goal}/>
         <div className="tr-grid">
@@ -133,7 +132,7 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
     </section>
     <div role="status">{notice}</div>
     {!items.length && <p>{filter==="owned"?"Items you get in this shop will appear here. Find crafted items in the workshop.":"Nothing in this group yet. Uncheck the filter to choose a goal."}</p>}
-    <div className="rh-list">
+    <div className="rh-list tb-shop">
       {items.map(([id,name,icon,cost])=>
         <section key={id} className="tr-card rh-item" aria-label={name}
           ref={id===goal?.[0]?reveal:null} tabIndex={id===goal?.[0]?-1:undefined}>
@@ -142,7 +141,7 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
             <small>{have(id)?id===lastBuy?"Yours · "+balance+" stitches left":"Yours · No cost to use":!ready?cost+" stitches":balance<cost?cost+" stitches · "+(cost-balance)+" more needed":(balance-cost)+" left after this"}</small>
             {id==="mint" && !have(id) && <small>Also free at level 10</small>}</div>
           </div>
-          {have(id)?<button type="button" onClick={()=>showOwned(id)}>{isLook(id)?"Choose outfit":"Place in room"}</button>:
+          {have(id)?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:
             ready && balance>=cost?<StitchSpend name={name} cost={cost} balance={balance} onSpend={()=>{
               if(!room.buy(id,cost))return false;
               setLastBuy(id);
@@ -153,6 +152,6 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
             <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={()=>toggleGoal(id,cost,name)}>{!ready?"Unavailable":saved.goal===id?"Remove goal":goal?"Switch goal":"Save as goal"}</button>}
         </section>)}
     </div>
-    <button type="button" onClick={()=>room.setTab("Workshop")}>Open stitch workshop</button>
+    <button type="button" onClick={()=>room.setTab("Workshop")}>Craft an item</button>
   </div>;
 }

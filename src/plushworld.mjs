@@ -13,12 +13,15 @@ export function dayGoal(rows, done, mode) {
 // to the actual rollout date; never advance it after the retirement ships.
 export const QUILT_CUTOVER_DAY = "2026-12-17";
 
-export function quiltKeepsakes(dates, saved, cutover=QUILT_CUTOVER_DAY) {
-  const days=new Set(dates.filter(date=>validDate(date)&&date<=cutover)).size;
-  const eligible=Math.floor(days/6);
+export function ownedBlankets(saved) {
   const patches=Object.keys(saved.patches || {}).map(Number).filter(index=>
     Number.isSafeInteger(index) && index>=0 && [0,1,2].includes(saved.patches[index]));
-  return {eligible, patches:[...new Set(patches)].sort((a,b)=>b-a), partial:days%6};
+  return [...new Set(patches)].sort((a,b)=>b-a);
+}
+
+export function quiltKeepsakes(dates, saved, cutover=QUILT_CUTOVER_DAY) {
+  const days=new Set(dates.filter(date=>validDate(date)&&date<=cutover)).size;
+  return {eligible:Math.floor(days/6), patches:ownedBlankets(saved), partial:days%6};
 }
 
 export function claimQuilt(saved,index,pattern,eligible) {
@@ -91,7 +94,7 @@ export const trails=[
   { id:'cottage', title:'Cozy Cottage', hint:'Bring your room to life', scene:'peach' },
   { id:'garden', title:'Growing Garden', hint:'Grow a habit', scene:'garden' },
   { id:'forest', title:'Focus Forest', hint:'Start a timer', scene:'mint' },
-  { id:'dream', title:'Dreamland', hint:'Bedtime stories', scene:'night' },
+  { id:'dream', title:'Sleep sounds', hint:'Play quiet sounds', scene:'night' },
   { id:'beach', title:'Serenity Beach', hint:'Take a pause', scene:'ocean' },
   { id:'library', title:'Memory Library', hint:'Letters and reflections', scene:'lavender' },
   { id:'camp', title:'Adventure Camp', hint:'Quests and friends', scene:'autumn' },

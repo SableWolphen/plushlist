@@ -214,15 +214,66 @@
 .rh-plush-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #main-content .threadroom .rh-plush-actions button {padding-inline:4px;overflow-wrap:anywhere}
 #main-content .threadroom .tr-scene .tr-pat {transform:scale(.86)}
-#main-content .threadroom .rh-blanket summary {display:flex;align-items:center;min-height:44px;font-weight:800}
-#main-content .threadroom .rh-blanket summary::before {content:"›";margin-inline-end:9px}
-#main-content .threadroom .rh-blanket[open] summary::before {transform:rotate(90deg)}
-.rh-blanket-content,.rh-patch-memento,.rh-room-looks {display:grid;gap:10px;min-width:0}
-.rh-blanket-content .pw-quilt {width:min(144px,90%);margin:8px auto}
-.rh-blanket-content article {display:grid;gap:10px}
-.rh-blanket-content article h3 {margin:0}
-.rh-patch-choices,.rh-memento-row {display:flex;flex-wrap:wrap;gap:7px}
-.rh-patch-choices .pw-swatch,.rh-memento-row .pw-swatch {display:inline-grid;vertical-align:middle;width:28px;border-radius:7px}
-#main-content.pl-calm-shell[data-pl-dark=true] .threadroom :is(.rh-room-looks,.rh-keepsakes) button[aria-pressed=true] {background:#f6daec!important;color:#48213a!important}
+#main-content .threadroom .rh-room-looks label {display:grid;gap:5px;font-weight:800}
+#main-content .threadroom .rh-room-looks select {width:100%;box-sizing:border-box}
+#main-content.pl-calm-shell[data-pl-dark=true] .threadroom .rh-room-looks button[aria-pressed=true] {background:#f6daec!important;color:#48213a!important}
 
 #main-content .pl-storybook-mascot .rh-today-plush-label {position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:99px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);border:1px solid var(--pl-theme-line);font-size:11px;font-weight:800;white-space:nowrap}
+
+/* Toybox room / stitch shop: local palette, no shell or navigation overrides. */
+#main-content .toybox-plush {
+  --tb-ink:#53273f;--tb-tint:#fff1f2;--tb-line:#c598aa;--tb-key:#823e63;--tb-edge:#5f2949;
+  color:var(--pl-theme-ink,#49303f);
+}
+#main-content .toybox-plush[data-toybox=treats] {
+  --tb-ink:#60371e;--tb-tint:#fff8e9;--tb-line:#ceaa68;--tb-key:#85512b;--tb-edge:#5a341d;
+}
+#main-content[data-pl-dark=true] .toybox-plush {
+  --tb-ink:var(--pl-theme-ink,#efdeeb);--tb-tint:var(--pl-theme-surface-2,#343040);--tb-line:var(--pl-theme-line,#826c80);
+}
+.toybox-plush .tb-heading,.toybox-plush .tb-stage,.toybox-plush .tb-stage-main,.toybox-plush .tb-doors {display:grid;min-width:0;gap:10px}
+.toybox-plush .tb-heading {gap:4px;color:var(--tb-ink)}
+.toybox-plush .tb-heading > small,.toybox-plush .tb-doors > .tb-eyebrow,.toybox-plush .rh-top small {font-size:12px;font-weight:900;letter-spacing:.12em}
+#main-content#main-content#main-content[data-pl-world] .toybox-plush .tb-heading h1 {font:750 clamp(29px,5vw,42px)/1.04 Georgia,serif!important;letter-spacing:-.035em}
+.toybox-plush .tb-heading :is(h1,p),.toybox-plush .tb-room-note,.toybox-plush .tb-layout p {margin:0}
+.toybox-plush .tb-heading p {color:inherit;font-size:15px;font-weight:600;max-width:65ch}
+.toybox-plush .tb-doors {border:1px dashed var(--tb-line);border-radius:16px;padding:10px;background:var(--tb-tint);align-self:start;gap:4px}
+.toybox-plush .tb-stage-main > button {width:100%}
+#main-content .toybox-plush .tb-doors > .rh-link {
+  display:flex;align-items:center;gap:9px;min-width:0;text-align:left;color:var(--tb-ink);
+  background:transparent;border:0;border-radius:7px;border-bottom:1px solid var(--tb-line);padding:6px;min-height:44px
+}
+.toybox-plush .tb-doors > button:last-child {border-bottom:0}
+.toybox-plush .rh-art {display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:8px;background:var(--pl-theme-surface);color:var(--tb-ink);font-size:17px}
+.toybox-plush .tb-stage .tr-scene {border-radius:16px;height:clamp(170px,46vw,258px);outline:1px dashed rgba(109,55,71,.48);outline-offset:-6px}
+.toybox-plush .tb-room-note {font-size:14px;min-height:1.6em}
+.toybox-plush .tb-scene-tag {font-size:12px;font-weight:800;position:absolute;top:9px;left:10px;border-radius:8px;padding:4px 7px;z-index:2;background:#fff6e9;color:#593b36;pointer-events:none}
+.toybox-plush .tb-dress-preview {display:grid;place-items:center;min-height:137px;border-radius:13px;background:var(--tb-tint)}
+.toybox-plush .tb-dress-preview .pw-friend {width:125px;height:125px}
+.toybox-plush .tb-dress-preview .lp-character {width:100%;height:100%}
+.toybox-plush .tb-collection {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#main-content .toybox-plush .tb-collection button {background:var(--tb-tint);overflow-wrap:anywhere}
+.toybox-plush .tb-collection .rh-link .rh-art {display:none}
+.toybox-plush .tb-layout label {display:grid;gap:4px;font-weight:750;margin-block:4px}
+.toybox-plush .tb-layout select {width:100%}
+.toybox-plush .tb-layout summary {min-height:44px;cursor:pointer;font-weight:750;align-content:center}
+.toybox-plush .tb-layout [role=status]:empty {display:none}
+#main-content .toybox-plush .rh-wallet {background:var(--tb-tint);outline-color:var(--tb-line);color:var(--tb-ink);box-shadow:none}
+.toybox-plush .rh-top {justify-content:flex-start}
+.toybox-plush .rh-top strong {display:block}
+.toybox-plush .tb-wallet-mark {display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--pl-theme-surface);font-size:22px;flex-shrink:0}
+.toybox-plush .tb-charm-art {display:grid;place-items:center;min-height:106px;background:radial-gradient(ellipse at 45% 35%,#ffeaa9,#e6bc76);border-radius:14px;outline:1px dashed #a97148;outline-offset:-5px}
+.toybox-plush .tb-charm .tr-row strong {font-size:13px}
+.toybox-plush .rh-today {padding-inline:7px}
+.toybox-plush .rh-today summary {cursor:pointer;font-weight:800;align-content:center}
+#main-content#main-content#main-content[data-pl-world][data-pl-dark] .toybox-plush button.tr-buy:not([disabled]) {background:var(--tb-key)!important;color:#fff!important;border-color:var(--tb-key)!important;box-shadow:0 3px 0 var(--tb-edge)}
+#main-content#main-content#main-content[data-pl-world][data-pl-dark] .toybox-plush[data-toybox=treats] .rh-home button.tr-buy:not([disabled]) {background:var(--tb-key)!important;color:#fff!important}
+#main-content#main-content#main-content[data-pl-world][data-pl-dark=true] .toybox-plush[data-toybox=treats] .rh-home button.tr-buy:not([disabled]) {background:#f3d18b!important;color:#442a17!important;border-color:#f3d18b!important}
+#main-content#main-content .toybox-plush button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+#main-content#main-content .toybox-plush button.tr-buy:disabled {opacity:.65}
+@media (min-width:820px) {
+  #main-content#main-content#main-content .pl-closet-shell:has(.toybox-plush) {width:100%!important;max-width:920px!important;margin-inline:auto!important}
+  .toybox-plush .tb-stage {grid-template-columns:minmax(0,1.7fr) minmax(170px,1fr);align-items:start}
+  .toybox-plush .tb-shop {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main-content .toybox-plush .tb-shop .rh-item {grid-template-columns:1fr;align-content:start}
+}
