@@ -630,10 +630,10 @@ const MAKE_IT_EASIER_SUGGESTIONS = [
 ];
 
 const GUARDIAN_ROLE_PRESETS = [
-  { id: "view_only", label: "Just keep an eye on things", icon: "👀", description: "Can see progress only. Tasks, schedule, mood, notes, rewards, and suggestions stay off unless you enable them.", permissions: { can_view_progress: true, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: false } },
-  { id: "accountability", label: "Accountability partner", icon: "🎯", description: "Can see progress and the tasks you explicitly share, and can suggest tasks. Schedule and mood stay private by default.", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: true } },
-  { id: "encouragement", label: "Encouragement only", icon: "💛", description: "Can send encouraging notes and add rewards. They cannot see progress, tasks, schedule, or mood.", permissions: { can_view_progress: false, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: false } },
-  { id: "full", label: "Full support", icon: "🌟", description: "Shares progress, today's tasks, schedule, and a small mood summary, plus notes, rewards, and task suggestions. Private notes and journals still stay private.", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: true, can_view_mood: true, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: true } },
+  { id: "view_only", label: "Progress only", permissions: { can_view_progress: true, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: false } },
+  { id: "accountability", label: "Tasks & progress", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: false, can_view_mood: false, can_send_notes: false, can_add_rewards: false, can_suggest_tasks: true } },
+  { id: "encouragement", label: "Notes & rewards", permissions: { can_view_progress: false, can_view_tasks: false, can_view_schedule: false, can_view_mood: false, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: false } },
+  { id: "full", label: "Full support", permissions: { can_view_progress: true, can_view_tasks: true, can_view_schedule: true, can_view_mood: true, can_send_notes: true, can_add_rewards: true, can_suggest_tasks: true } },
 ];
 
 // Tables restorable from a "Download my data" export. Guardian-relationship
@@ -855,7 +855,6 @@ function GlowUpTracker() {
   const [starterPackMessage, setStarterPackMessage] = useState("");
 
   const [onboardingReason, setOnboardingReason] = useState(null);
-  const [onboardingFirstTask, setOnboardingFirstTask] = useState("Drink water");
   const [onboardingMode, setOnboardingMode] = useState("cozy");
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [onboardingMessage, setOnboardingMessage] = useState("");
@@ -1824,9 +1823,9 @@ function GlowUpTracker() {
     }
   };
 
-  const loadSupportData = async (currentUser = user) => {
+  const loadSupportData = async (currentUser = user, { preserveMessage = false } = {}) => {
     if (!currentUser) return;
-    setSupportMessage("");
+    if (!preserveMessage) setSupportMessage("");
     const { data: links, error: linksError } = await supabase
       .from("caregiver_links")
       .select("id, owner_user_id, caregiver_email, label, active, can_view_progress, can_view_tasks, can_view_schedule, can_view_mood, can_use_together, can_send_notes, can_add_rewards, can_suggest_tasks, care_agreement, created_at, last_viewed_at, accepted_at")
@@ -1881,6 +1880,12 @@ function GlowUpTracker() {
     loadSupportData(user);
   }, [user]);
 
+  // A recipient and their access choices belong only to this account.
+  useEffect(() => {
+    setInviteEmail("");
+    setGuardianRolePreset("view_only");
+  }, [user?.id]);
+
   const inviteSupportAdult = async () => {
     const address = inviteEmail.trim().toLowerCase();
     if (!address || !address.includes("@")) {
@@ -1902,13 +1907,15 @@ function GlowUpTracker() {
       { owner_user_id: user.id, caregiver_email: address, label: "Guardian", active: true, ...rolePermissions },
       { onConflict: "owner_user_id,caregiver_email" }
     );
+    if (currentAccountIdRef.current !== user.id) return;
     if (error) {
       setSupportMessage("Couldn't add that invitation. Please try again.");
       return;
     }
     setInviteEmail("");
+    setGuardianRolePreset("view_only");
     setSupportMessage("Invitation sent. They'll see it once they sign in with that exact email, and nothing is shared until they accept.");
-    await loadSupportData(user);
+    await loadSupportData(user, { preserveMessage: true });
   };
 
   const sendGuardianSupportRequest = async (options = {}) => {
@@ -4365,8 +4372,8 @@ function GlowUpTracker() {
     setSettingsMessage(data.comfort_item_name ? "Comfort item saved 💛" : "Comfort item cleared.");
   };
 
-  const completeOnboarding = async () => {
-    if (!user || onboardingSaving.current) return;
+  const completeOnboarding = async ({ tasks = [], daily = false } = {}) => {
+    if (!user || currentAccountIdRef.current !== user.id || onboardingSaving.current) return;
     const displayName = displayNameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
     if (!displayName) {
       setOnboardingMessage("Add your name first.");
@@ -4392,23 +4399,28 @@ function GlowUpTracker() {
       setOnboardingMessage("Your space couldn't be saved yet. Please try again.");
       return;
     }
-    if (onboardingMode !== "supporter" && trackerTasks.length === 0 && onboardingFirstTask.trim()) {
-      // Up to three starter steps, one per line (the welcome screen's picks).
-      const picks = onboardingFirstTask.split("\n").map(item => item.trim().slice(0,140)).filter(Boolean).slice(0,3);
-      const pack = {tasks:picks.map(task => ({task,section:"Every day"}))};
-      if (pack.tasks.length > 0) {
-        const starterTasks = pack.tasks.map((item, index) => ({
-          user_id: user.id, task_key: `starter-${Date.now()}-${index}`, day_id: "daily", section: item.section,
-          task: item.task, detail: "", sort_order: index, is_bonus: false, schedule_type: "weekly",
-        }));
-        const { error: starterError } = await supabase.from("tracker_tasks").insert(starterTasks);
-        if (currentAccountIdRef.current !== user.id) return;
-        if (starterError) {setOnboardingMessage("Your starting tasks couldn't be saved. Please try again.");return;}
-        setTrackerTasks(starterTasks);
-      }
+    if (onboardingMode !== "supporter" && !trackerTasks.length && tasks.length) {
+      // Same one-time and daily schedules as Quick Add. Reuse a batch key
+      // after a lost response so retrying cannot create a second copy.
+      const signature = JSON.stringify([user.id, period.date, tasks, daily]);
+      const batch = attemptKeyFor(taskAddAttemptsRef.current, "welcome", signature, () => crypto.randomUUID());
+      const starterTasks = tasks.map((task, index) => ({
+        user_id: user.id, task_key: `starter-${batch}-${index}`, task, detail: "", sort_order: index, is_bonus: false,
+        section: daily ? "Every day" : "My tasks",
+        day_id: daily ? "daily" : dayIdForDate(period.date),
+        schedule_type: daily ? "weekly" : "once",
+        one_time_date: daily ? null : period.date,
+      }));
+      const saved = await insertTaskRowOnce(rows => supabase.from("tracker_tasks").insert(rows), starterTasks);
+      if (currentAccountIdRef.current !== user.id) return;
+      if (!saved.ok) {setOnboardingMessage("Your starting tasks couldn't be saved. Please try again.");return;}
+      forgetAttempt(taskAddAttemptsRef.current, "welcome");
+      try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
+      setTrackerTasks(starterTasks);
     }
     let softError = null;
-    const reasonProfile = onboardingReason ? ONBOARDING_REASON_PROFILES[onboardingReason] : null;
+    const reason = onboardingMode === "supporter" ? null : onboardingReason;
+    const reasonProfile = reason ? ONBOARDING_REASON_PROFILES[reason] : null;
     // Let a brand-new person land on their own Today page first; the daily
     // check-in waits until tomorrow (it stays one tap away on Today).
     const next = {
@@ -4416,7 +4428,7 @@ function GlowUpTracker() {
       onboarding_complete: true,
       weekly_intention_intro_seen: true,
       last_seen_changelog: CURRENT_CHANGELOG_VERSION,
-      onboarding_reason: onboardingReason,
+      onboarding_reason: reason,
       ...(reasonProfile?.preferences || {}),
     };
     const { error: preferencesError } = await supabase.from("app_preferences").upsert({ user_id: user.id, ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
@@ -4429,7 +4441,7 @@ function GlowUpTracker() {
     }
     setPreferences(next);
     onboardedOnDateRef.current = period.date;
-    if (onboardingReason === "burnout") {
+    if (reason === "burnout") {
       const recoveryCheckIn = {
         capacity: "low",
         mood: null,
@@ -7747,7 +7759,7 @@ function GlowUpTracker() {
       {onboardingStep > 0 && <GentleOnboarding key={user.id} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
         const saved=await cozyComfort.save({...cozyComfort.profile,pet_name});
         return saved && currentAccountIdRef.current===user.id;
-      }:null} name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} firstTask={onboardingFirstTask} onFirstTask={setOnboardingFirstTask} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
+      }:null} name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} hasTasks={trackerTasks.length > 0} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
       <div className="baby-shell" style={{ position: "relative", zIndex: 1, maxWidth: 760, margin: "0 auto" }}>
 
       <div

@@ -11,6 +11,7 @@
 // Usage (CI installs Playwright without saving it to package.json):
 //   node scripts/screen-tour.mjs www screen-tour
 
+import assert from "node:assert/strict";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -159,6 +160,77 @@ export async function keepRealtimeLocal(context) {
   await context.routeWebSocket((url) => url.hostname === SUPABASE_HOST, () => {});
 }
 
+// Exercise the actual first-run form and the built Today screen, not just
+// the JSX in isolation. All writes, including invitations, stay in this fixture.
+async function firstDay(browser, base) {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, serviceWorkers: "block",
+  });
+  try {
+    const data = { ...fixtures({ onboarding_complete: false }),
+      tracker_tasks: [], tracker_profiles: [], daily_progress: [], daily_check_ins: [] };
+    const invitations = [];
+    await returningSession(context);
+    await context.route("**/*", route => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (req.url().startsWith(base)) return route.continue();
+      if (url.hostname !== SUPABASE_HOST) return route.abort();
+      if (req.method() === "POST") {
+        if (url.pathname === "/rest/v1/tracker_tasks") data.tracker_tasks.push(...req.postDataJSON());
+        if (url.pathname === "/rest/v1/caregiver_links") invitations.push(req.postDataJSON());
+        if (url.pathname === "/rest/v1/app_preferences") data.app_preferences = [req.postDataJSON()];
+        if (url.pathname === "/rest/v1/tracker_profiles") data.tracker_profiles = [req.postDataJSON()];
+      }
+      return answerSupabase(route, data);
+    });
+    await keepRealtimeLocal(context);
+    const tab = await context.newPage();
+    tab.setDefaultTimeout(12000);
+    const errors = [];
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.goto(base + "?view=today");
+    const welcome = tab.getByRole("dialog", {name: "Let’s start small."});
+    await welcome.getByPlaceholder("Your name or nickname").fill("Robin");
+    await welcome.getByLabel("Write your own first task").fill("Walk the dog");
+    assert.equal(await welcome.getByRole("combobox").inputValue(), "once");
+    await tab.screenshot({path: path.join(OUT, "first-task.png")});
+    await welcome.getByRole("button", {name: "Let’s begin"}).click();
+    await welcome.waitFor({state: "hidden"});
+    const done = tab.getByRole("button", {name: "Done: Walk the dog"});
+    await done.waitFor();
+    const today = await tab.evaluate(() => window.PlushLifeSchedule.trackerPeriod().date);
+    assert.deepEqual(data.tracker_tasks.map(t => [t.task, t.schedule_type, t.one_time_date]), [["Walk the dog", "once", today]]);
+    await tab.reload();
+    await done.waitFor();
+    assert.equal(await welcome.count(), 0);
+    await done.click();
+    await tab.locator(".pl-finish-line").getByText("Undo").waitFor();
+    await tab.screenshot({path: path.join(OUT, "first-win.png")});
+
+    await tab.goto(base + "?view=guardian");
+    await tab.getByRole("button", {name: "Invite someone"}).click();
+    const sharing = tab.getByRole("region", {name: "Guardian sharing"});
+    const preview = sharing.getByRole("status");
+    assert.match(await preview.innerText(), /They can see: Progress\s+They can do: View only/);
+    await sharing.getByRole("button", {name: "Notes & rewards"}).click();
+    assert.match(await preview.innerText(), /None of your activity\s+They can do: Send notes, Add rewards/);
+    assert.equal(invitations.length, 0, "Previewing permissions must not send an invite");
+    await sharing.getByLabel("Guardian email address").fill("friend@example.invalid");
+    await sharing.getByRole("button", {name: "Send invite"}).click();
+    await tab.getByText(/Invitation sent\./).waitFor();
+    assert.equal(invitations.length, 1);
+    assert.equal(invitations[0].can_view_progress, false);
+    assert.equal(invitations[0].can_send_notes, true);
+    assert.equal(invitations[0].can_add_rewards, true);
+    assert.equal(await sharing.getByRole("button", {name: "Progress only", pressed: true}).count(), 1,
+      "A second invitation starts with the least sharing, not the last person's access");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -167,6 +239,13 @@ async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const problems = [];
   const report = [];
+  try {
+    await firstDay(browser, base);
+    console.log("First-day task, reload, completion and Guardian privacy preview passed.");
+  } catch (error) {
+    console.error(error);
+    problems.push("First day: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {

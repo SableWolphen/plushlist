@@ -69,11 +69,11 @@ try {
         await click("Full");
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
-      await click("Start · 2 min");
+      await click("2 min timer");
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
       await click("Pause");
-      await click("Start · 2 min");
+      await click("2 min timer");
       await btn("Open paused timer").waitFor();
       await click("Close timer");
       await click(/Explore PlushWorld/);
