@@ -7,6 +7,7 @@ import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
 
 const LazyInviteFriendCard = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.InviteFriendCard })));
+const LazyPrivateExportPanel = React.lazy(() => import("./private-export-panel.jsx"));
 const LazyAppearanceThemePicker = React.lazy(() => import("./appearance-theme-picker.jsx").then((module) => ({ default: module.AppearanceThemePicker })));
 
 const cardStyle = {
@@ -125,7 +126,7 @@ function formatSyncStatus(online, syncStatus, lastSyncedAt) {
   try { return `Synced ${new Date(lastSyncedAt).toLocaleString()}`; } catch (_error) { return "Synced"; }
 }
 
-export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,exportMyData, restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
+export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
   const cozy = React.useContext(CozyComfortContext);
@@ -433,10 +434,9 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
     <>
       <DetailHeader title="Privacy & Data" onBack={() => setSection("home")} />
       <SectionTitle icon="🔐" title="Your data stays yours" description="Backup, restore, or remove specific categories." />
-      <p style={{ margin: "-4px 0 12px", fontSize: 12, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}><strong style={{ color: "var(--pl-theme-ink,#5B4B6B)" }}>🔒 We will never sell your data. Ever.</strong> No data brokers and no sale of your habits, moods, or reflections.</p>
+      <Card>{section === "privacy" && <React.Suspense fallback={<p role="status">Opening download options…</p>}><LazyPrivateExportPanel key={user?.id} client={supabaseClient} userId={user?.id} buttonStyle={secondaryButton} /></React.Suspense>}</Card>
       <Card>
         <div style={{ display: "grid", gap: 8 }}>
-          <button type="button" onClick={exportMyData} style={{ ...secondaryButton, textAlign: "left" }}>⬇️ Download my data</button>
           <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
           <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
         </div>

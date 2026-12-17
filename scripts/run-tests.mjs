@@ -69,6 +69,7 @@ const TESTS = [
   "test-gentle-day-tools.cjs",
   "test-companion-experience.cjs",
   "test-private-save.mjs",
+  "test-private-data-export.mjs",
   "test-reward-moment.cjs",
   "test-home-return.cjs",
   "test-gentle-onboarding.cjs",

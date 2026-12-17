@@ -636,7 +636,7 @@ const PRIVATE_GUARDIAN = {can_view_progress:false,can_view_tasks:false,can_view_
 // tables (caregiver_links, support_notes, support_rewards, task_suggestions,
 // guardian_support_requests) are deliberately excluded — they reference
 // another person's account, which a solo restore can't safely reconstruct.
-// They're still included in the export itself for transparency.
+// The private export has its own read-only, owner-only scope.
 const RESTORABLE_DATA_TABLES = [
   { payloadKey: "tasks", table: "tracker_tasks", onConflict: "user_id,task_key" },
   { payloadKey: "schedules", table: "tracker_schedules", onConflict: "user_id,day_id" },
@@ -4913,85 +4913,6 @@ function GlowUpTracker() {
     }
   };
 
-  const exportMyData = async () => {
-    if (!user) return;
-    setSettingsMessage("Preparing your data for download…");
-    try {
-      if (cozyComfort.status !== "ready") throw new Error("Your comfort profile is still loading. Please retry once it is ready.");
-      const [
-        profileRes, prefsRes, tasksRes, schedulesRes, notesRes, dailyRes, checkInsRes, careRes, pathsRes,
-        supportRequestsRes, achievementsRes, restDaysRes, weeklyIntentionRes, weeklyIntentionsRes, taskCompletionRes,
-        caregiverLinksRes, supportNotesRes, supportRewardsRes, taskSuggestionsRes, mommyChatsRes,
-      ] = await Promise.all([
-        supabase.from("tracker_profiles").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("app_preferences").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("tracker_tasks").select("*").eq("user_id", user.id),
-        supabase.from("tracker_schedules").select("*").eq("user_id", user.id),
-        supabase.from("private_notes").select("*").eq("user_id", user.id),
-        supabase.from("daily_progress").select("*").eq("user_id", user.id),
-        supabase.from("daily_check_ins").select("*").eq("user_id", user.id),
-        supabase.from("care_session_logs").select("*").eq("user_id", user.id),
-        supabase.from("plush_path_progress").select("*").eq("user_id", user.id),
-        supabase.from("guardian_support_requests").select("*").eq("owner_user_id", user.id),
-        supabase.from("user_achievements").select("*").eq("user_id", user.id).maybeSingle(),
-        supabase.from("rest_days").select("*").eq("user_id", user.id),
-        supabase.from("weekly_intention_checkins").select("*").eq("user_id", user.id),
-        supabase.from("weekly_intentions").select("*").eq("user_id", user.id),
-        supabase.from("tracker_progress").select("*").eq("user_id", user.id),
-        supabase.from("caregiver_links").select("*").eq("owner_user_id", user.id),
-        supabase.from("support_notes").select("*").or(`owner_user_id.eq.${user.id},caregiver_user_id.eq.${user.id}`),
-        supabase.from("support_rewards").select("*").or(`owner_user_id.eq.${user.id},caregiver_user_id.eq.${user.id}`),
-        supabase.from("task_suggestions").select("*").or(`owner_user_id.eq.${user.id},caregiver_user_id.eq.${user.id}`),
-        supabase.from("mommy_chat_threads").select("*").eq("user_id", user.id),
-      ]);
-      const failedPart = [
-        profileRes, prefsRes, tasksRes, schedulesRes, notesRes, dailyRes, checkInsRes, careRes, pathsRes,
-        supportRequestsRes, achievementsRes, restDaysRes, weeklyIntentionRes, weeklyIntentionsRes, taskCompletionRes,
-        caregiverLinksRes, supportNotesRes, supportRewardsRes, taskSuggestionsRes, mommyChatsRes,
-      ].find((result) => result?.error);
-      // Never hand over a copy with silent gaps in it.
-      if (failedPart) throw new Error("Part of your data couldn't be read just now, so nothing was downloaded. Please try again.");
-      const payload = {
-        exported_at: new Date().toISOString(),
-        account_email: user.email,
-        profile: profileRes.data || null,
-        preferences: prefsRes.data || null,
-        tasks: tasksRes.data || [],
-        schedules: schedulesRes.data || [],
-        private_reflections: notesRes.data || [],
-        daily_progress: dailyRes.data || [],
-        mood_and_energy_check_ins: checkInsRes.data || [],
-        care_session_history: careRes.data || [],
-        plush_path_progress: pathsRes.data || [],
-        guardian_support_requests: supportRequestsRes.data || [],
-        achievements: achievementsRes.data || null,
-        rest_days: restDaysRes.data || [],
-        weekly_intention_checkins: weeklyIntentionRes.data || [],
-        weekly_intentions: weeklyIntentionsRes.data || [],
-        task_completion_history: taskCompletionRes.data || [],
-        guardian_connections: caregiverLinksRes.data || [],
-        guardian_notes: supportNotesRes.data || [],
-        guardian_rewards: supportRewardsRes.data || [],
-        guardian_task_suggestions: taskSuggestionsRes.data || [],
-        private_mommy_chats: mommyChatsRes.data || [],
-        cozy_profile: { user_id: user.id, profile: cozyComfort.profile },
-        cozy_shared_cards: cozyComfort.cards,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `plushlist-export-${period.date}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      setSettingsMessage("Your data has been downloaded ✨");
-    } catch (exportError) {
-      setSettingsMessage(`Couldn't prepare your download: ${exportError?.message || "unknown error"}`);
-    }
-  };
-
   const downloadPendingProgress = () => {
     if (!user || activeUserIdRef.current!==user.id) return false;
     try {
@@ -8029,7 +7950,7 @@ function GlowUpTracker() {
         </header>}
 
         {whatsChangedOpen && <WhatsChanged key={user.id} unread={preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION} onMarkRead={() => savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION})} onClose={() => { setWhatsChangedOpen(false); if (preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION) savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION}); }}/>}
-        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} progressReview={progressReview?.owner===user?.id ? progressReview : null} onDownloadPendingProgress={downloadPendingProgress} onDiscardHeldProgress={discardHeldProgress} exportMyData={exportMyData} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
+        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} progressReview={progressReview?.owner===user?.id ? progressReview : null} onDownloadPendingProgress={downloadPendingProgress} onDiscardHeldProgress={discardHeldProgress} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
                 {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel guardianWaiting={guardianLinksReady && ownedSupportLinks.some(link => link.active && !link.accepted_at)} hasGuardian={guardianLinksReady && hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
