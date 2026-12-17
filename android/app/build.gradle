@@ -54,6 +54,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (project.hasProperty('plushlifeSmokeTest')) {
+                proguardFiles 'proguard-optimized-smoke.pro'
+            }
             ndk {
                 debugSymbolLevel 'FULL'
             }
