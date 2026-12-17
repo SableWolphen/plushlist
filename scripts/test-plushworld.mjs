@@ -140,6 +140,42 @@ await act(async()=>room.rest());
 assert.equal(room.failed,true);
 assert.equal(store.get(key),external);
 await act(async()=>tree.unmount());
+// Stale callbacks, duplicates and failed writes cannot consume a second
+// balance or show an item the device did not actually save.
+quota=false;
+store.delete(key);
+await act(async()=>{tree=renderer.create(mount(id))});
+assert.equal(room.balance,25);
+const stale=room.buy;
+await act(async()=>{
+  assert.equal(room.buy("plant",25),true);
+  assert.equal(stale("plant",25),false);
+  assert.equal(stale("bear",1),false);
+});
+assert.deepEqual(room.saved.owned,["plant"]);
+assert.equal(room.balance,0);
+assert.equal(JSON.parse(store.get(key)).spent,25);
+await act(async()=>tree.unmount());
+await act(async()=>{tree=renderer.create(mount(id))});
+assert.equal(room.balance,0);
+assert.equal(room.buy("plant",25),false);
+await act(async()=>tree.unmount());
+store.delete(key);
+await act(async()=>{tree=renderer.create(mount(id))});
+const unspent=store.get(key);
+quota=true;
+await act(async()=>{assert.equal(room.buy("plant",25),false)});
+assert.equal(room.balance,25);
+assert.deepEqual(room.saved.owned,[]);
+assert.equal(store.get(key),unspent);
+await act(async()=>tree.unmount());
+quota=false;
+await act(async()=>{tree=renderer.create(mount(id))});
+store.set(key,external);
+await act(async()=>{assert.equal(room.buy("plant",25),false)});
+assert.ok(room.conflict);
+assert.equal(store.get(key),external);
+await act(async()=>tree.unmount());
 // Only a chosen on-device English voice may receive the built-in script.
 const local={lang:"en-US",localService:true},remote={lang:"en-US",localService:false};
 const spoken=[];

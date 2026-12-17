@@ -21,6 +21,22 @@ export function earn(previous, today, history, checks, reflections, done, checke
 // milestone that adds BADGE_STITCHES once, so nothing earned elsewhere is lost.
 export const BADGE_STITCHES = 15;
 
+// Price the daily record once for both the wallet and its itemized receipt.
+// Badges are lifetime credits: the account stores IDs, not award dates.
+function dailyCredits(day, previous, date, weekDay) {
+  if (!day) return {};
+  const {steps=0,hello=0,journal=0,calm,adventure}=day;
+  const returning=previous && Date.parse(date)-Date.parse(previous)>=3*86400000;
+  return {day:20,steps:steps*10,hello:hello*5,journal:journal*10,calm:calm?5:0,
+    adventure:adventure?5:0,returning:returning?10:0,week:weekDay===4?50:0};
+}
+const creditTotal = credits => Object.values(credits).reduce((sum,value)=>sum+value,0);
+
+export function todayReceipt(days, today, stats) {
+  const credits = dailyCredits(days[today], stats.dates.at(-2), today, stats.week);
+  return {credits, total:creditTotal(credits)};
+}
+
 export function score(days, today, badges = 0) {
   const monday = new Date(today+"T12:00:00Z");
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay()+6)%7);
@@ -29,14 +45,11 @@ export function score(days, today, badges = 0) {
   let earned=0, week=0, month=0, year=0;
   const dates=Object.keys(days).filter(d=>d<=today&&validDate(d)&&days[d]).sort();
   for (const [index,d] of dates.entries()) {
-    const {steps=0,hello=0,journal=0}=days[d];
-    const returning=index>0 && Date.parse(d)-Date.parse(dates[index-1])>=3*86400000;
-    earned += steps*10+hello*5+journal*10+20+(days[d].calm?5:0)+(days[d].adventure?5:0)+(returning?10:0);
     const date=new Date(d+"T12:00:00Z");
     date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
     const key=date.toISOString().slice(0,10);
     weeks[key]=(weeks[key]||0)+1;
-    if(weeks[key]===4) earned+=50;
+    earned+=creditTotal(dailyCredits(days[d],dates[index-1],d,weeks[key]));
     if(d>=start) week++;
     if(d.slice(0,7)===today.slice(0,7)) month++;
     if(d.slice(0,4)===today.slice(0,4)) year++;

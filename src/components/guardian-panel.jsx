@@ -64,6 +64,11 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
     if ((supportViewMode==="mine" && mode==="person") ||
         (supportViewMode==="caretaker" && activeSupportLink?.active && activeSupportLink.accepted_at)) setGuardianArea("together");
   },[open,guardianLinksReady,room?.togetherRequest,mode,supportViewMode,user?.id,activeSupportLink?.id]);
+  React.useEffect(()=>{
+    if (!open || !room?.giftRequest?.current || room.userId!==user?.id || !guardianLinksReady) return;
+    room.giftRequest.current=false;
+    if (mode==="person" && supportViewMode==="mine" && hasOwnGuardian) setGuardianArea("rewards");
+  },[open,guardianLinksReady,room?.giftRequest,mode,supportViewMode,user?.id,hasOwnGuardian]);
   const activePeople = (ownedSupportLinks || []).filter(link => link.active && !!link.accepted_at);
   const guardianDisplayName = mode === "person"
     ? guardianPersonName(activePeople[0]) + (activePeople.length > 1 ? ` +${activePeople.length - 1}` : "")
@@ -480,7 +485,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
 
 
             {!onSupportPage && <><div className="pl-human-guardian-rewards" style={{ marginTop: 16, scrollMarginTop: 80, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>{supportViewMode === "caretaker" ? `🎁 Rewards for ${selectedSupportName || "them"}` : "🎁 My rewards"}</div>
-            <p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>A reward stays here until it’s used.</p>
+            <p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>Guardian gifts use shared goals, not stitches. A reward stays here until it’s used.</p>
             {supportRewards.length === 0 && <p>No rewards added yet.</p>}
             {rewardCards(supportRewards.filter(rewardReady))}
             {supportRewards.some(reward => !rewardReady(reward)) && <details><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Locked & pending rewards</summary>{rewardCards(supportRewards.filter(reward => !rewardReady(reward)))}</details>}
