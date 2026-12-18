@@ -28,6 +28,7 @@ export function cleanQuickTaskDays(values) {
 export function quickTaskSchedule(options = {}) {
   const kind = ["build", "reduce"].includes(options.kind) ? options.kind : "regular";
   const repeat = ["daily", "weekdays", "custom"].includes(options.repeat) ? options.repeat : kind !== "regular" ? "daily" : "once";
+  if (kind!=="regular" && options.repeat==="once") return {kind,recurring:false,days:[],invalid:true,reason:"habit"};
   const days = repeat === "weekdays" ? [...WEEKDAYS] : repeat === "custom" ? cleanQuickTaskDays(options.days) : [];
   if (repeat === "custom" && days.length === 0) return { kind, recurring: true, days, invalid: true };
   return { kind, recurring: repeat !== "once", days };

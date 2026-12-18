@@ -49,6 +49,7 @@ const TESTS = [
   "test-google-pkce.mjs",
   "test-email-code-send.mjs",
   "test-calendar-sync.mjs",
+  "test-personal-schedule-display.mjs",
   "test-adaptive-day.mjs",
   "test-short-task-flow.cjs",
   "test-toybox-quick-schedule.mjs",

@@ -207,67 +207,6 @@ function OneTinyThing({ nextStepTask, nextStepReason, nextStepHint, toggle, pick
   );
 }
 
-function scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries = []) {
-  const { legacyScheduleToEntries } = window.PlushLifeSchedule || {};
-  const baseEntries = (selectedSchedule?.entries?.length
-    ? selectedSchedule.entries
-    : legacyScheduleToEntries?.(selectedSchedule)) || [];
-
-  const entries = [
-    ...baseEntries,
-    ...(selectedScheduleExceptionEntries || []),
-  ]
-    .filter((entry) => entry && (entry.time || entry.text || entry.label || entry.title))
-    .map((entry) => ({
-      ...entry,
-      text: entry.text || entry.label || entry.title || "",
-    }))
-    .sort((a,b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")));
-
-  return entries;
-}
-
-function TodaySchedule({ selectedSchedule, selectedScheduleExceptionEntries = [], manageSchedule, setManageSchedule }) {
-  const copy = useThemeCopy();
-  const { formatTime12 } = window.PlushLifeSchedule || {};
-  const entries = scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries);
-
-  const visibleEntries = entries;
-
-  return (
-    <section data-plushlife-home-schedule-preview="true" style={{...card, padding: "15px 17px 16px"}} aria-label="Today schedule">
-      <div className="pl-section-topline">
-        <div className="pl-kicker">{copy["Today\'s plan"] || "Today’s plan"}</div>
-        <button type="button" className="pl-link-btn" onClick={() => setManageSchedule?.(!manageSchedule)} aria-label="Edit today’s schedule">Edit →</button>
-      </div>
-      <div className="pl-list">
-        {visibleEntries.length ? visibleEntries.map((entry, index) => (
-          <div className={`pl-list-row ${entry.time ? "pl-schedule-row" : "pl-note-row"}`} key={entry.id || `${entry.time || "note"}-${index}-${entry.text}`}>
-            {entry.time ? (
-              <>
-                <div className="pl-time">{formatTime12?.(entry.time) || entry.time}</div>
-                <div className="pl-row-icon">{entry.isException ? "✨" : "🕒"}</div>
-                <div className="pl-row-text">{entry.text}</div>
-                <div className="pl-chevron">›</div>
-              </>
-            ) : (
-              <>
-                <div className="pl-row-icon">{entry.isException ? "✨" : "🍃"}</div>
-                <div className="pl-row-text">{entry.text}</div>
-              </>
-            )}
-          </div>
-        )) : (
-          <div className="pl-list-row pl-note-row">
-            <div className="pl-row-icon">🗓️</div>
-            <div className="pl-row-text">No schedule set for today.</div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
 function TomorrowNote({ tomorrowTasksCount }) {
   if (!Number.isFinite(tomorrowTasksCount)) return null;
   return (
@@ -363,7 +302,7 @@ function Habits({ rows = [], viewDone = {}, toggle, openTaskManager, period }) {
 export function TodayPanel({
   moveTaskToTomorrow, open, period, nextStepTask, nextStepReason, nextStepHint, toggle, pickEasierSuggestion,
   nextStepMoreOpen, setNextStepMoreOpen, setNextStepSkipped, setNextStepDismissedToday,
-  selectedSchedule, selectedScheduleExceptionEntries, selectedProgressDate, manageSchedule, setManageSchedule,
+  personalSchedule, onOpenCalendarDay, selectedProgressDate,
   rows, viewDone, openTaskManager, setCalmQuickOpen, calmQuickOpen, currentCopingOption,
   reshuffle, setCareSection, goToDashboard, setTodayCardIndex, setProfileOpen, setSettingsOpen,
   completedTodayExpanded, setCompletedTodayExpanded, tomorrowTasksCount, tomorrowPreviewRows, tomorrowDateString, weeklyHistory, dailyCheckInHistory, preferences,
@@ -557,7 +496,7 @@ export function TodayPanel({
         {(isHistoricalView || isFutureView) ? <Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /> : null}
         {/* Keeps the Focus button and the phone shortcut working; it shows nothing until Focus opens. */}
         {!isHistoricalView && !isFutureView && <CozyDayHome focusOnly userId={userId} rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} mode={dailyCheckIn?.day_type || "full"} babyMode={babyMode} />}
-        {!isHistoricalView && !isFutureView && <StorybookHome firstMinuteSupport={firstMinuteSupport} onDismissFirstMinuteSupport={onDismissFirstMinuteSupport} moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} onOpenGuardian={onOpenGuardian} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} displayName={displayName} returning={returning} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} lingerKeys={lingerKeys} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
+        {!isHistoricalView && !isFutureView && <StorybookHome personalSchedule={personalSchedule} onOpenCalendarDay={onOpenCalendarDay} firstMinuteSupport={firstMinuteSupport} onDismissFirstMinuteSupport={onDismissFirstMinuteSupport} moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} onOpenGuardian={onOpenGuardian} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} displayName={displayName} returning={returning} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} lingerKeys={lingerKeys} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
 
         {(isHistoricalView || isFutureView) && moreForToday}
 

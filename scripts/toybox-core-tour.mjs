@@ -118,7 +118,7 @@ try {
       assert.equal(data.tracker_tasks.length,initialTaskCount);
       await preview.getByRole("button",{name:"Keep text and choose schedule"}).click();
       assert.equal(await field.inputValue(),"Water plants every 5 days");
-      await capture.locator("details summary").click();
+      await capture.getByRole("button",{name:"Back",exact:true}).click();
       // A fresh capture enables natural-language recognition again.
       await tab.reload();
       await today.waitFor();
@@ -126,10 +126,12 @@ try {
       await field.fill("Take out recycling every Tuesday");
       await field.press("Enter");
       await preview.getByText("Check the schedule").waitFor();
-      assert.match(await preview.innerText(),/Every Tuesday/);
+      assert.match(await preview.innerText(),/Repeats on Tuesday/);
       assert.equal(writes.filter(w => w.table==="tracker_tasks").length,0,"No backend insert before confirming a preview");
       await tab.screenshot({path:path.join(out,name+"-schedule.png")});
-      await preview.getByRole("button",{name:"Save task"}).click();
+      await preview.getByRole("button",{name:"Use this schedule",exact:true}).click();
+      assert.equal(writes.filter(w => w.table==="tracker_tasks").length,0,"Schedule review only updates the draft");
+      await capture.getByRole("button",{name:"Add task",exact:true}).click();
       await capture.getByText(/Added .*recycling/).waitFor();
       const newTask = data.tracker_tasks.find(r => r.task === "Take out recycling");
       assert.deepEqual(newTask.schedule_days,["tue"]);
@@ -164,7 +166,8 @@ try {
       const habitForm=tab.getByRole("region",{name:"Add a habit"});
       await habitForm.getByLabel("Quickly add a habit").fill("Stretch every day");
       await habitForm.getByRole("button",{name:"Preview"}).click();
-      await habitForm.getByRole("button",{name:"Save habit"}).click();
+      await habitForm.getByRole("button",{name:"Use this schedule",exact:true}).click();
+      await habitForm.getByRole("button",{name:"Add habit",exact:true}).click();
       await habitForm.getByText(/Added .*Stretch/).waitFor();
       assert.match(data.tracker_tasks.find(r => r.task==="Stretch").detail,/build/);
       await tab.screenshot({path:path.join(out,name+"-plan.png")});
