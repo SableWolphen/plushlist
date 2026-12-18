@@ -10,6 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try{
   for(const [width,dark] of [[320,false],[390,false],[1240,true]]){
     const data=fixtures({dark_mode:dark}),requests=[],errors=[];
+    for(let index=0;index<4;index++) data.tracker_tasks.push({...data.tracker_tasks[0],task_key:"tour-extra-"+index,task:"Extra routine "+index,sort_order:15+index});
     const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,serviceWorkers:"block"});
     await returningSession(context);
     await keepRealtimeLocal(context);
@@ -26,7 +27,21 @@ try{
     await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
     const notebook=page.locator(".pl-progress-notebook");
     await notebook.getByRole("heading",{name:"My progress"}).waitFor();
-    assert.ok(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible());
+    const care=notebook.getByRole("region",{name:"Days of care",exact:true});
+    const routines=notebook.getByRole("region",{name:"Your routines",exact:true});
+    await care.waitFor();
+    assert.deepEqual(await care.locator(".pl-glance-ring > span").allTextContents(),["This week","This month","This year"]);
+    assert.ok(await care.locator(".is-week svg").evaluate(el=>el.getBoundingClientRect().width > el.closest("section").querySelector(".is-year svg").getBoundingClientRect().width));
+    assert.equal(await notebook.getByRole("region",{name:"Days of care",exact:true}).count(),1);
+    assert.equal(await routines.getByRole("article").count(),2);
+    assert.equal(await routines.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".pl-notebook-reflect")) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
+    const more=routines.getByRole("button",{name:"Show all 9",exact:true});
+    assert.equal(await more.getAttribute("aria-expanded"),"false");
+    await more.press("Enter");
+    assert.equal(await routines.getByRole("article").count(),9);
+    await routines.getByRole("button",{name:"Show fewer",exact:true}).press("Enter");
+    assert.equal(await routines.getByRole("article").count(),2);
+    assert.equal(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible(),false);
     assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Journal & reflections","My history","Progress tools"]);
     assert.equal(await notebook.locator(".pl-notebook-door[open]").count(),0);
     if(output)await page.screenshot({path:output+"/notebook-"+width+".png"});
@@ -38,6 +53,7 @@ try{
     await page.getByText(/Private journal ·/).first().waitFor();
     await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
     await notebook.locator(".pl-notebook-history > summary").press("Enter");
+    await notebook.getByRole("region",{name:"Weekly progress"}).waitFor();
     await notebook.getByText("Month calendar & care history",{exact:true}).waitFor();
     await notebook.locator(".pl-care-history-details > summary").press("Enter");
     await notebook.getByRole("region",{name:"Your private history"}).waitFor();

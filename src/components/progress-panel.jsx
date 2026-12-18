@@ -9,6 +9,7 @@ import { DesignIcon } from "./design-icon.jsx";
 import { WorkspaceNavigation } from "./workspace-navigation.jsx";
 import { HabitStudio } from "./habit-studio.jsx";
 import { WeekSummary } from "./progress-week.jsx";
+import { ProgressGlance } from "./progress-glance.jsx";
 
 import { PageScene } from "./page-scene.jsx";
 import { hasGoldAccess, hasGoldFeature, isFoundingMember, plusBuyingOpen } from "../plush-gold.js";
@@ -18,7 +19,6 @@ import { ProgressPlusExample } from "./progress-plus-example.jsx";
 const LazyExistingProgressPanel = React.lazy(() => import("./progress-panel-existing.jsx").then((module) => ({ default: module.ProgressPanel })));
 const LazyGoldStoryView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldStoryExperience })));
 const LazyGoldSpacesView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldSpacesExperience })));
-const LazyProgressGlance = React.lazy(() => import("./progress-glance.jsx").then((module) => ({ default: module.ProgressGlance })));
 const LazyProgressPlusMember = React.lazy(() => import("./progress-plus-member.jsx").then(module=>({default:module.ProgressPlusMember})));
 const LazyGrowthMoments = React.lazy(() => import("./growth-moments.jsx").then((module) => ({ default: module.GrowthMoments })));
 
@@ -116,7 +116,7 @@ export function ProgressPanel(props) {
       @media(max-width:365px){.pl-notebook-plus{grid-template-columns:42px minmax(0,1fr)}.pl-notebook-plus-decor{gap:1px}}
     `}</style>
     <header className="pl-workspace-heading"><h1>My progress</h1><p>See what you did and what helped.</p><PageScene /></header>
-    <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
+    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} part="top"/>
     <details className="pl-notebook-door pl-notebook-reflect">
       <summary><span aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal &amp; reflections</strong><small>Write for yourself or look back on the week.</small></span></summary>
       <div className="pl-notebook-detail">
@@ -131,9 +131,10 @@ export function ProgressPanel(props) {
       </div>
     </details>
     <details ref={historyDoor} className="pl-notebook-door pl-notebook-history">
-      <summary><span aria-hidden="true"><DesignIcon name="calendar"/></span><span><strong>My history</strong><small>Past checkmarks, rest days, and private care.</small></span></summary>
+      <summary><span aria-hidden="true"><DesignIcon name="calendar"/></span><span><strong>My history</strong><small>Weekly details, calendar, and private care.</small></span></summary>
       <div className="pl-notebook-detail">
-        <React.Suspense fallback={<GrowthFallback/>}><LazyProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")}/></React.Suspense>
+        <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
+        <ProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} part="history"/>
         {props.careHistory && <details key={props.user?.id} className="pl-care-history-details pl-design-card"><summary>Care history</summary><CareHistory {...props.careHistory}/></details>}
         <details className="pl-extra-progress">
           <summary>Memories &amp; scrapbook</summary>

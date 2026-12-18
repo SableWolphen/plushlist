@@ -108,30 +108,31 @@ function CareSquares({ lookups }) {
   </section>;
 }
 
-export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine }) {
+export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine, part = "all" }) {
   const [showAll, setShowAll] = React.useState(false);
   const lookups = React.useMemo(() => buildHistory({ history, checkIns, restDates, today }), [history, checkIns, restDates, today]);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(today || ""))) return null;
-  // Lead with the biggest number and leave out empty rings, so the page never opens on a zero.
-  const rings = glanceRings(lookups, localDate(joinedAt)).filter((ring) => ring.count > 0).sort((a, b) => b.count - a.count);
-  const cards = routineCards(lookups, tasks, rewards, showAll ? 24 : 4);
-  const totalRoutines = new Set((tasks || []).filter((task) => task?.task_key && !task.archived_at && !task.is_bonus).map((task) => task.task_key)).size;
-  return <div className="pl-glance" aria-label="At a glance">
-    <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
-      {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
-        : <p className="pl-glance-rings-empty" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 800 }}>Your first day of care will show up here.</p>}
-      <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>Days you cared for yourself: a finished task or a mood check-in both count.</p>
-    </section>
-    <section className="pl-glance-routines" aria-label="Your routines">
-      <header className="pl-glance-section-head"><h3>Your routines</h3>{totalRoutines > 4 && <button type="button" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${totalRoutines}`}</button>}</header>
-      {cards.length ? <div className="pl-glance-routine-list">{cards.map((card) => <RoutineCard key={card.key} card={card} />)}</div>
-        : <div className="pl-glance-card pl-glance-empty"><p>Add a little routine and it will show up here with its own color and badges.</p>{onAddRoutine && <button type="button" onClick={onAddRoutine}>Add a routine</button>}</div>}
-    </section>
-    {/* The month calendar and the care squares sit behind one row, so the page opens on this week and your routines. */}
-    <details className="pl-glance-more">
+  // Keep recency order (week, month, year) and hide empty rings.
+  const rings = part !== "history" ? glanceRings(lookups, localDate(joinedAt)).filter((ring) => ring.count > 0) : [];
+  const totalRoutines = part === "history" ? 0 : new Set((tasks || []).filter((task) => task?.task_key && !task.archived_at && !task.is_bonus).map((task) => task.task_key)).size;
+  const cards = part === "history" ? [] : routineCards(lookups, tasks, rewards, showAll ? totalRoutines : 2);
+  return <div className={"pl-glance pl-glance-part-"+part} aria-label={part==="history"?"Calendar and care":"At a glance"}>
+    {part !== "history" && <>
+      <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
+        {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
+          : <p className="pl-glance-rings-empty" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 800 }}>Your first day of care will show up here.</p>}
+        <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>A finished task or a mood check-in counts as a day of care.</p>
+      </section>
+      <section className="pl-glance-routines" aria-label="Your routines">
+        <header className="pl-glance-section-head"><h3>Your routines</h3>{totalRoutines > 2 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${totalRoutines}`}</button>}</header>
+        {cards.length ? <div className="pl-glance-routine-list">{cards.map((card) => <RoutineCard key={card.key} card={card} />)}</div>
+          : <div className="pl-glance-card pl-glance-empty"><p>Add a little routine and it will show up here with its own color and badges.</p>{onAddRoutine && <button type="button" onClick={onAddRoutine}>Add a routine</button>}</div>}
+      </section>
+    </>}
+    {part !== "top" && <details className="pl-glance-more">
       <summary>Month calendar & care history</summary>
       <MonthCalendar lookups={lookups} tasks={tasks} today={today} />
       <CareSquares lookups={lookups} />
-    </details>
+    </details>}
   </div>;
 }
