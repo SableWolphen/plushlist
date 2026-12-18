@@ -1,3 +1,4 @@
+import {expandToday} from "./today-options-fixture.mjs";
 // Built-app exercise with synthetic storage and a loopback web server only.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -14,10 +15,7 @@ const otherKey='plushlife:habit-studio:another-fixture-owner:v1';
 const sequence=['tour-teeth','tour-walk','tour-read'];
 const button=(scope,name)=>scope.getByRole('button',{name,exact:true});
 const dialog=p=>p.getByRole('dialog').filter({has:button(p,'Back to Today')});
-const allRows=async p=>{
-  const b=p.getByRole('button',{name:/Show all .* tasks here/});
-  if(await b.count())await b.click();
-};
+const allRows=expandToday;
 async function start(width,{own=true,routine=sequence,offline=false,rest=false,prior=false,nativeBridge=false}={}){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce',serviceWorkers:'block'});
   const data=fixtures({dark_mode:width===320,appearance_theme:width===320?'ocean':null}), writes=[];
@@ -124,6 +122,21 @@ try{
     await continueButton.press('Enter');await sheet.getByRole('heading',{name:'Brush my teeth'}).waitFor();
     if(screenshots)await p.screenshot({path:path.join(screenshots,`routine-${width}.png`),animations:'disabled'});
     if(width===390){
+      const storedBeforePark=await local(p);
+      const networkBeforePark=writes.filter(item=>item.name==='daily_progress').length;
+      await button(sheet,'Park for later').press('Enter');
+      const parkedTitle=sheet.getByRole('heading',{name:'Short walk outside'});await parkedTitle.waitFor();
+      for(let i=0;i<20&&!await parkedTitle.evaluate(el=>el===document.activeElement);i++)await p.waitForTimeout(30);
+      const headingFocus=await parkedTitle.evaluate(el=>({focused:el===document.activeElement,outline:getComputedStyle(el).outlineStyle,boxShadow:getComputedStyle(el).boxShadow}));
+      assert.deepEqual(headingFocus,{focused:true,outline:'none',boxShadow:'none'},'heading focus announces the step without an input-like ring');
+      assert.deepEqual((await local(p)).routineRun.keys,['tour-walk','tour-read','tour-teeth']);
+      assert.deepEqual((await local(p)).routineRun.visits,{});
+      assert.deepEqual((await local(p)).routine,sequence,'parking does not edit the reusable routine');
+      assert.equal(writes.filter(item=>item.name==='daily_progress').length,networkBeforePark);
+      if(screenshots)await p.screenshot({path:path.join(screenshots,'routine-park-390.png'),animations:'disabled'});
+      await button(sheet,'Undo park').press('Enter');
+      await sheet.getByRole('heading',{name:'Brush my teeth'}).waitFor();
+      assert.deepEqual(await local(p),storedBeforePark);
       await button(sheet,'Pause routine').click();
       await sheet.getByRole('heading',{name:'My routine is paused'}).waitFor();
       assert.equal((await local(p)).routineRun.paused,true);
@@ -141,6 +154,8 @@ try{
       await button(sheet,'Done · finish routine').click();
       await sheet.getByRole('heading',{name:'Routine finished'}).waitFor();
       await sheet.getByText('2 done · 1 skipped',{exact:true}).waitFor();
+      await sheet.getByText(/^Earned today: \d+ Stitches$/).waitFor();
+      assert.equal(await p.locator('.pl-badge-toast,#plushlife-growth-toast').count(),0);
       assert.deepEqual(data.daily_progress.at(-1).completed_keys,['tour-water','tour-teeth','tour-read']);
       assert.equal(JSON.stringify(data.daily_progress.slice(0,-1)),original,'prior habit history unchanged');
       assert.deepEqual((await local(p)).logs[yesterday]['tour-read'],amount,'private partial log untouched');

@@ -1,3 +1,4 @@
+import {expandToday} from "./today-options-fixture.mjs";
 // Test the built web/Android payload through its real Today entry point.
 // Auth, private records, and outbound requests below are synthetic and local.
 import assert from "node:assert/strict";
@@ -35,8 +36,8 @@ function account(owner,{fresh=true,prefs={},tasks=[],guardian=[]}={}){
   data.caregiver_links=guardian;
   return {owner,day,data,fake,writes:[],lostTask:false,denyTaskRead:false,failPrefs:false};
 }
-async function device(browser,base,first,{desktop=false,reducedMotion="no-preference",second}={}){
-  const context=await browser.newContext({viewport:desktop?{width:1240,height:900}:{width:390,height:844},
+async function device(browser,base,first,{desktop=false,width=390,reducedMotion="no-preference",second}={}){
+  const context=await browser.newContext({viewport:desktop?{width:1240,height:900}:{width,height:844},
     isMobile:!desktop,hasTouch:!desktop,reducedMotion,serviceWorkers:"block"});
   const accounts=Object.fromEntries([first,second].filter(Boolean).map(value=>[value.owner,value]));
   await context.addInitScript(({start,all,tokenKey,eventName})=>{
@@ -187,7 +188,7 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(await guardian(p).count(),0);
       await step(p,"Done",name).click();
       await p.locator(".pl-storybook-mascot [data-mood=first-win]").waitFor();
-      await guardian(p).waitFor();
+      assert.equal(await guardian(p).count(),0,"a saved win does not show a Guardian promotion");
       assert.deepEqual(await wins(p),[{owner:a.owner,date:a.day,durable:true}]);
       await wait(()=>dayKeys(a).includes(FIRST_MINUTE_TASK),"today's persisted starter completion");
       await wait(()=>p.evaluate(()=>window.testBounces===1),"precisely one bounce");
@@ -202,7 +203,8 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(await plush(p).getAttribute("data-still"),"yes");
       assert.equal(await plush(p).evaluate(el=>getComputedStyle(el.querySelector(".lp-paw")).animationName),"none",
         "the neutral landing must not trigger an extra greeting wave");
-      await guardian(p).getByRole("button",{name:"Explore Guardian"}).click();
+      await d.shell.getByRole("button",{name:"Care",exact:true}).click();
+      await p.getByRole("region",{name:"Guardian support"}).getByRole("button",{name:"Open Guardian",exact:true}).click();
       await p.getByRole("button",{name:"Invite someone",exact:true}).click();
       await p.getByRole("textbox",{name:"Guardian email address",exact:true}).fill("person@example.invalid");
       await p.getByRole("button",{name:"Review invitation",exact:true}).click();
@@ -213,7 +215,7 @@ export async function firstMinuteTour(browser,base,output){
       await checklist(p);
       assert.equal(await guardian(p).count(),0,"choosing to explore dismisses the optional offer");
       const undo=step(p,"Undo",name);
-      if(!await undo.isVisible())await p.getByRole("button",{name:/Show all \d+ tasks here/}).click();
+      if(!await undo.isVisible())await expandToday(p);
       await undo.click();
       await wait(()=>!dayKeys(a).includes(FIRST_MINUTE_TASK),"explicit Undo is saved");
       await p.waitForTimeout(480);
@@ -255,7 +257,6 @@ export async function firstMinuteTour(browser,base,output){
       const motion=await plush(p).evaluate(el=>getComputedStyle(el.querySelector(".lp-body")).animationName);
       assert.equal(motion,"none","reduced motion keeps the happy pose but removes the bounce");
       assert.equal(await p.evaluate(()=>window.testBounces),0);
-      await guardian(p).getByRole("button",{name:"Not now"}).click();
       assert.equal(await guardian(p).count(),0);
       assert.equal((await wins(p)).length,1);
       await shot(p,"first-minute-reduced-motion");
@@ -264,13 +265,28 @@ export async function firstMinuteTour(browser,base,output){
     } finally {await d.close();}
   }
   {
-    const a=account(USER_ID),d=await device(browser,base,a,{desktop:true});
+    const a=account(USER_ID),d=await device(browser,base,a,{width:320});
     try {
-      await welcome(d.p).getByRole("button",{name:"Skip for now",exact:true}).click();
+      const w=welcome(d.p);
+      const sensory=w.locator("summary").filter({hasText:"Sensory settings"});
+      await sensory.press("Enter");
+      await w.getByRole("checkbox",{name:"Reduce animation"}).check();
+      await w.getByRole("checkbox",{name:"Higher contrast"}).check();
+      await w.getByLabel("Quiet hours start").fill("22:45");
+      await w.getByLabel("Quiet hours end").fill("06:15");
+      assert.equal(a.writes.filter(x=>x.table==="app_preferences").length,0,"optional choices don't write mid-setup");
+      assert.ok(await w.evaluate(el=>el.scrollWidth<=el.clientWidth),"expanded controls fit the smallest phone");
+      await shot(d.p,"first-minute-sensory-settings");
+      await w.getByRole("button",{name:"Skip for now",exact:true}).click();
       await welcome(d.p).waitFor({state:"hidden"});
       await checklist(d.p);
       assert.equal(a.data.tracker_tasks.length,0);
       assert.ok(!a.writes.some(row=>row.table==="tracker_tasks"),"skip never writes a task");
+      const saved=a.data.app_preferences[0];
+      assert.deepEqual([saved.reduced_motion,saved.high_contrast,saved.quiet_start,saved.quiet_end], [true,true,"22:45","06:15"]);
+      assert.equal(saved.notifications_enabled,false,"saving sensory preferences does not opt into reminders");
+      const sensoryWrite=a.writes.filter(x=>x.table==="app_preferences").at(-1);
+      assert.ok(sensoryWrite?.rows?.[0] && !Object.hasOwn(sensoryWrite.rows[0],"notifications_enabled"), "sensory setup sends no notification preference patch");
       await d.p.reload();
       await checklist(d.p);
       assert.equal(await welcome(d.p).count(),0);

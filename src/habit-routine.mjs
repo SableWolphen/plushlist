@@ -30,8 +30,22 @@ export function changeRoutine(state,date,rows,action,stepKey='',done={}) {
     delete visits[stepKey];
     return {...state,routineRun:{...current,visits,last:'',paused:false}};
   }
+  if (action==='park') {
+    if (!next || stepKey!==next || current.paused || !keys.some(key=>key!==next&&!Object.hasOwn(current.visits,key))) return null;
+    // A dated run can reorder its remaining steps without marking anything
+    // done, skipped or rescheduled, or touching the reusable template.
+    return {...state,routineRun:{...current,keys:[...current.keys.filter(key=>key!==stepKey),stepKey]}};
+  }
   if (!next || stepKey!==next || current.paused || !['skip','done','already','lighter'].includes(action)) return null;
   const status=action==='done'&&done[stepKey]?'already':action;
   if (!keys.includes(stepKey)) return null;
   return {...state,routineRun:{...current,visits:{...current.visits,[stepKey]:status},last:stepKey}};
+}
+
+
+// Undo only this in-session reorder, never a newer save from another view.
+export function undoRoutinePark(state,date,receipt) {
+  const run=state?.routineRun;
+  if(!receipt||run?.date!==date||receipt.before?.date!==date||JSON.stringify(run)!==JSON.stringify(receipt.after))return null;
+  return {...state,routineRun:receipt.before};
 }

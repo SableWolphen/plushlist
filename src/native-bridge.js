@@ -42,7 +42,7 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         var parsed = new URL(String(url || ""));
         if (parsed.protocol !== "plushlife:" || parsed.hostname !== "shortcut") return;
         var action = parsed.pathname.replace(/^\//, "");
-        if (action !== "add" && action !== "focus") return;
+        if (action !== "add" && action !== "focus" && action !== "today") return;
         try { sessionStorage.setItem("plushlife:pending-shortcut:v1", action); } catch (_error) {}
         window.dispatchEvent(new CustomEvent("plushlife:android-shortcut", { detail: { action: action } }));
       } catch (_error) { /* Ignore all unrelated deep links. */ }

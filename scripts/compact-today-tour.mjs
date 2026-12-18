@@ -1,3 +1,4 @@
+import {expandToday,todayOptions} from "./today-options-fixture.mjs";
 // Compare the built Today checklist on the released and candidate builds.
 // All account data is synthetic; requests to real services are intercepted or blocked.
 import assert from "node:assert/strict";
@@ -69,8 +70,8 @@ const checklist=p=>p.getByRole("region",{name:today});
 const check=(p,name)=>p.getByRole("button",{name,exact:true});
 async function measure(p){
   const list=checklist(p);
-  await list.getByRole("button",{name:/Show all .* tasks here/}).click();
-  await list.getByRole("button",{name:"Show fewer tasks",exact:true}).waitFor();
+  assert.equal(await expandToday(p),true,"a real Today steps disclosure opens");
+  await list.locator(".pl-today-steps[open], [aria-expanded=true]").first().waitFor();
   await p.evaluate(async()=>{
     await document.fonts.ready;
     window.scrollTo({top:0,behavior:"instant"});
@@ -80,10 +81,11 @@ async function measure(p){
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   return list.evaluate((el,selector)=>{
     const bottom=document.querySelector(".pl-app-bottom-nav")?.getBoundingClientRect().top||innerHeight;
-    const all=Array.from(el.querySelectorAll(selector));
+    const scope=el.querySelector(".pl-today-step-list")||el;
+    const all=Array.from(scope.querySelectorAll(selector));
     return {visible:all.filter(row=>{const rect=row.getBoundingClientRect();return rect.top>=0&&rect.bottom<=bottom;}).length,
       top:Math.round(el.getBoundingClientRect().top),rowCount:all.length,
-      minimum:Math.min(...Array.from(el.querySelectorAll(".pl-storybook-check,.pl-storybook-detail"),x=>Math.min(x.offsetHeight,x.offsetWidth)))};
+      minimum:Math.min(...Array.from(scope.querySelectorAll(".pl-storybook-check,.pl-storybook-detail"),x=>Math.min(x.offsetHeight,x.offsetWidth)))};
   },rows);
 }
 async function tap(locator){
@@ -103,7 +105,7 @@ try {
     const list=checklist(p), result=await measure(p);
     assert.equal(result.rowCount,7);assert.ok(result.minimum>=44);
     if(width===390) {
-      assert.equal(result.visible,7);
+      assert.equal(result.visible,7,"all seven compact rows fit below the separate hero at 390px");
       if(old){assert.ok(result.visible>old.visible,"more complete tasks than exact released baseline");assert.ok(result.top<old.top,"checklist starts higher");}
     }
     console.log(`Compact Today ${width}×844:`,result);
@@ -112,14 +114,14 @@ try {
     await tap(p.getByRole("button",{name:"Open My Plush"}));await tap(p.getByRole("button",{name:"Open settings"}));
     await tap(p.getByRole("button",{name:/Open calendar,/}));
     const button2=list.getByRole("button",{name:"2 min timer",exact:true});
-    const easier=list.getByRole("button",{name:"Make it easier",exact:true});
+    const easier=list.getByRole("button",{name:"Suggest a tiny step",exact:true});
     const help=list.getByRole("button",{name:"Help me decide",exact:true});
     const quick=list.locator(".pl-storybook-capture > summary");
-    await tap(button2);await tap(easier);await tap(help);await tap(quick);
+    await todayOptions(p);await tap(button2);await tap(easier);await tap(help);await p.keyboard.press("Escape");await tap(quick);
     if(screenshots)await p.screenshot({path:path.join(screenshots,`today-${width}.png`),animations:"disabled"});
     if(width===390){
       const history=JSON.stringify(data.daily_progress.slice(0,-1)), scheduled=JSON.stringify(data.tracker_tasks);
-      const complete=check(list,"Done: Brush my teeth"), undo=check(list,"Undo: Brush my teeth");
+      const complete=check(list,"Done: Brush my teeth"), undo=check(list,"Undo completion: Brush my teeth");
       await tap(complete);await complete.press("Enter");await undo.waitFor();
       const saved=data.daily_progress.at(-1);
       for(let i=0;i<40&&!saved.completed_keys.includes("tour-teeth");i++)await new Promise(r=>setTimeout(r,50));
@@ -133,13 +135,13 @@ try {
       const input=list.getByLabel("Quickly add a task");
       await input.waitFor();assert.ok(await input.evaluate(el=>document.activeElement===el));
       await quick.press("Enter");await input.waitFor({state:"hidden"});
-      await easier.click();
-      await list.getByText("Smaller step:",{exact:true}).waitFor();
-      await button2.click();
+      await todayOptions(p);await easier.click();
+      await list.getByText("Suggested tiny step:",{exact:true}).waitFor();
+      await todayOptions(p);await button2.click();
       await p.getByRole("dialog",{name:"Gentle timer",exact:true}).waitFor();
       await p.keyboard.press("Escape");
       if(await p.getByRole("dialog",{name:"Gentle timer",exact:true}).count())await p.reload();
-      await checklist(p).getByRole("button",{name:"Help me decide",exact:true}).click();
+      await todayOptions(p);await checklist(p).getByRole("button",{name:"Help me decide",exact:true}).click();
       await p.getByRole("dialog",{name:/Help me decide/i}).waitFor();
     }
     assert.deepEqual(errors,[]);await ctx.close();

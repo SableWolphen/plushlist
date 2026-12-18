@@ -1,5 +1,5 @@
-import { HabitStudioContext } from './companion-contexts.js';
-import { routineForToday, changeRoutine } from '../habit-routine.mjs';
+import { HabitStudioContext, RoomContext } from './companion-contexts.js';
+import { routineForToday, changeRoutine, undoRoutinePark } from '../habit-routine.mjs';
 
 const kind = task => (window.PlushLifeSchedule.habitTypeForTask?.(task)||task?.habit_type||'regular')==='regular'?'Task':'Habit';
 
@@ -44,9 +44,11 @@ function RoutineDialog({titleId,busy,onBack,children}) {
 
 export function ToyboxRoutine({builder=false,rest=false,goToday}) {
   const studio=React.useContext(HabitStudioContext);
+  const room=React.useContext(RoomContext);
   const [pick,setPick]=React.useState('');
   const [busy,setBusy]=React.useState(false);
   const [note,setNote]=React.useState('');
+  const [parkReceipt,setParkReceipt]=React.useState(null);
   const [openDate,setOpenDate]=React.useState('');
   const titleId=React.useId();
   const lock=React.useRef(false);
@@ -62,7 +64,7 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
   React.useEffect(()=>{
     if(moveFocus.current&&heading.current){heading.current.focus();moveFocus.current=false;}
   },[next,current?.paused,finished,openDate]);
-  React.useEffect(()=>{setOpenDate('');setNote('');},[studio?.date,studio?.editableDay,resting]);
+  React.useEffect(()=>{setOpenDate('');setNote('');setParkReceipt(null);},[studio?.date,studio?.editableDay,resting]);
   React.useEffect(()=>{
     if(!builder&&studio?.editableDay&&!resting&&current&&studio.consumeRoutineView?.())setOpenDate(studio.date);
   },[builder,studio?.date,studio?.editableDay,resting,!!current]);
@@ -88,6 +90,25 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
     if(lock.current||!studio.isCurrent())return;
     lock.current=true;setBusy(true);setNote('');
     try{
+      if(action==='park'){
+        let change;
+        moveFocus.current=true;
+        const success=studio.update(state=>{
+          const nextValue=changeRoutine(state,studio.date,studio.rows,'park',key);
+          if(nextValue)change={before:state.routineRun,after:nextValue.routineRun};
+          return nextValue;
+        });
+        if(success){setParkReceipt(change);setNote('This step moved to the end of today’s routine.');return true;}
+        moveFocus.current=false;setNote('Couldn’t park this step. Its place is unchanged.');return;
+      }
+      if(action==='undo-park'){
+        moveFocus.current=true;
+        const success=studio.update(state=>undoRoutinePark(state,studio.date,parkReceipt));
+        setParkReceipt(null);
+        if(success){setNote('Step moved back.');return true;}
+        moveFocus.current=false;setNote('The routine changed. Its newer order is unchanged.');return;
+      }
+      setParkReceipt(null);
       let disposition=action, receipt=null;
       if(action==='done'){
         if(studio.done[key])disposition='already';
@@ -169,6 +190,7 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
         {finished?
           <><h3 id={titleId} tabIndex="-1" ref={heading}>Routine finished</h3>
             <p>{summaries.length?summaries.join(' · '):'No steps left for today.'}</p>
+            {room?.receipt?.total>0&&<p className="pl-routine-reward">Earned today: {room.receipt.total} Stitches</p>}
             <p className="pl-routine-note">Skipped steps don’t carry over. Tomorrow starts fresh.</p></>:
           current.paused?
           <><h3 id={titleId} tabIndex="-1" ref={heading}>My routine is paused</h3>
@@ -179,9 +201,11 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
             <button type="button" className="pl-next-primary" disabled={busy} onClick={()=>act('done',next)}>{studio.done[next]?(nextLabel?'Continue · already done':'Finish · already done'):(nextLabel?'Done · next step':'Done · finish routine')}</button>
             <div className="pl-next-actions">
               {kind(step?.sourceTask)==='Habit'&&label&&<button type="button" disabled={busy} onClick={()=>act('lighter',next)}>{label} · lighter</button>}
+              {nextLabel&&<button type="button" disabled={busy} onClick={()=>act('park',next)}>Park for later</button>}
               <button type="button" disabled={busy} onClick={()=>act('skip',next)}>Skip this step</button>
               <button type="button" disabled={busy} onClick={()=>act('pause','')}>Pause routine</button>
             </div></>}
+        {!finished&&!current.paused&&parkReceipt&&<button type="button" disabled={busy} onClick={()=>act('undo-park','')}>Undo park</button>}
         {current.last&&(current.visits[current.last]!=='lighter'||lighterReceipt.current?.taskKey===current.last&&lighterReceipt.current?.date===studio.date)&&<button type="button" disabled={busy} onClick={()=>act('undo',current.last)}>Undo last routine step</button>}
         <button type="button" disabled={busy} onClick={back}>Back to Today</button>
         <p role="status" className="pl-routine-note" aria-live="polite">{note||studio.message}</p>

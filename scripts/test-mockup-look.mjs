@@ -44,7 +44,7 @@ const steps = [
 const moods = [];
 let rewardsOpened = 0;
 const todayProps = { userId: "mockup", rows: steps, viewDone: { water: true }, period: { date: "2026-12-12" }, toggle: () => {}, mood: "calm", onMood: async (value) => { moods.push(value); }, onOpenRewards: () => { rewardsOpened += 1; }, goToDashboard: () => {} };
-// The fuller Today ("Show a little more on Today") lists the little steps under Next up.
+// The old fuller preference continues to open the new disclosure below Next up.
 const store = new Map([["plushlife:today-simple:mockup", "false"]]);
 window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
 const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
@@ -52,17 +52,17 @@ assert.ok(today.includes("Let’s make today a good day."), "Today greets with a
 assert.ok(today.includes("How are you feeling today?"), "Today asks how you feel");
 for (const [, label] of TODAY_MOODS) assert.ok(today.includes(`<b>${label}</b>`), `mood ${label} is offered`);
 assert.match(today, /aria-pressed="true"[^>]*><span aria-hidden="true">😌<\/span><b>Cozy<\/b>/, "the saved mood is shown as chosen");
-assert.ok(today.includes("Today’s little steps"), "the checklist is Today's little steps");
+assert.ok(today.includes("Today’s steps") && today.includes('class="pl-today-steps" open=""') && today.includes("<h2>Next up</h2>"), "default-open Today’s steps keeps the hero");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
 assert.ok(!today.includes("Comfort me"), "Care stays in its own tab, not a duplicate card");
 assert.equal((today.match(/aria-label="Open My Plush"/g)||[]).length,1,"My Plush has one clear entry");
 assert.ok(today.includes("Open your cozy room"), "My Plush explains where it goes");
 assert.ok(today.includes(">More for today</summary>"), "one plain label for the optional drawer");
-assert.ok(today.includes(">Keep Today simple</button>"), "Keep Today simple stays");
+assert.ok(!today.includes("Keep Today simple"), "the old duplicate view switch is gone");
 store.set("plushlife:today-simple:mockup", "true");
 const simple = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
-assert.ok(simple.includes(">Show a little more on Today</button>") && simple.includes("Today’s little steps") && simple.includes(">1 of 3</span>"), "the simpler Today keeps the count and its switch");
+assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes("<h2>Next up</h2>") && simple.includes(">1 of 3</span>"), "the simpler Today keeps the hero and count while the list is collapsed");
 store.set("plushlife:today-simple:mockup", "false");
 let todayTree;
 await act(async () => { todayTree = create(React.createElement(StorybookHome, todayProps)); });
@@ -97,7 +97,7 @@ assert.equal(planTime({ reminder_time: "20:00" }), "evening");
 assert.equal(planTime({}), "anytime");
 
 // ---------- Care ----------
-const content = { COMFORT_TOOLS: [{ id: "breathe", name: "Breathing", icon: "🌿" }], PLUSH_PATHS: [], SLEEP_TOOLS: [{ id: "sleep", title: "Wind down" }], SOUNDSCAPES: [{ id: "rain", label: "Rain" }], DAYS: [] };
+const content = { COMFORT_TOOLS: [{ id: "breathe", name: "Breathing", icon: "🌿" }], PLUSH_PATHS: [], SLEEP_TOOLS: [{ id: "sleep", title: "Wind down" }], SOUNDSCAPES: [{ id: "rain", label: "Rain" }], GENTLE_AFFIRMATIONS: ["Rest counts"], DAYS: [] };
 const careScope = { window: { PlushLifeContent: content, PlushLifeSchedule: { pathOfTheWeekId: () => "path", formatTime12: (x) => x }, requestAnimationFrame: () => 0 } };
 const { CarePanel } = load("src/components/care-panel.jsx", [
   [/import \{ CozySpace \}[^;]+;/, "const CozySpace=()=>null;"],
@@ -114,19 +114,19 @@ let care;
 const careProps = { open: true, user: { id: "mockup" }, careSection: "quick", setCareSection: (id) => sections.push(id), setCareMessage: () => {}, setCareSituationsExpanded: () => {}, HELP_ME_NOW_OPTIONS: [], careSessionHistory: [], pathProgress: [], period: { weekStart: "2026-12-07" }, openCareSession: (id) => started.push(id), setSleepToolOpen: () => {}, openTodayJournal: () => { journalOpened += 1; } };
 act(() => { care = create(React.createElement(CarePanel, careProps)); });
 const careText = JSON.stringify(care.toJSON());
-for (const words of ["Your safe space", "What do you need right now?", "Breathe with me", "A quiet moment to reset", "Calm down", "Feel better", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
+for (const words of ["Your safe space", "What do you need right now?", "Breathe with me", "A quiet moment to reset", "Reset", "Help with how I’m feeling", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
 const careButton = (label) => care.root.findAll((node) => node.type === "button" && textOf(node).trim() === label)[0];
 act(() => careButton("Start breathing").props.onClick());
 assert.deepEqual(started, ["breathe"], "Start breathing opens the existing breathing tool");
-assert(!careButton("My journal"));
-act(() => careButton("Feel better").props.onClick());
-act(() => care.update(React.createElement(CarePanel, {...careProps,careSection:sections.at(-1)})));
-assert(!careButton("Start breathing"));
+assert(careButton("My journal"), "Reset keeps the private journal a direct action.");
 act(() => careButton("My journal").props.onClick());
 assert.equal(journalOpened, 1, "My journal opens the existing journal");
 act(() => careButton("Sleep").props.onClick());
-act(() => careButton("Calm down").props.onClick());
-assert.deepEqual([...sections], ["feel", "sleep", "quick"], "Care routes to each of three sections");
+act(() => care.update(React.createElement(CarePanel, {...careProps,careSection:sections.at(-1)})));
+assert(!careButton("Start breathing") && !careButton("My journal"), "Sleep stays separate and keeps urgent help");
+assert(careButton("Urgent help & crisis resources"));
+act(() => careButton("Reset").props.onClick());
+assert.deepEqual([...sections], ["sleep", "quick"], "There is one Reset page and a separate Sleep page");
 act(() => care.unmount());
 
 // ---------- Progress ----------
@@ -143,6 +143,8 @@ assert.ok(weekly.includes('data-kind="done" aria-current="date"'), "today is mar
 assert.ok(weekly.includes('data-kind="empty"') && weekly.includes("No completed step recorded"), "No entry is neutral and described without relying on color");
 assert.ok(progress.includes("My achievements") && progress.includes("First Step"), "achievements come from earned badges");
 assert.ok(progress.includes("My Plush &amp; Rewards"), "rewards row stays");
+const withCareHistory = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, careHistory: {checkInHistoryStatus:"ready"} }));
+assert.ok(withCareHistory.includes("<summary>Care history</summary>") && withCareHistory.includes("Your saved check-ins will appear here."), "Private care history is discoverable in Progress.");
 const quietProgress = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, littleWinsTotal: 0, earnedBadges: [] }));
 assert.ok(!quietProgress.includes('aria-label="Little wins"') && !quietProgress.includes("My achievements"), "empty lifetime and achievements panels are omitted");
 

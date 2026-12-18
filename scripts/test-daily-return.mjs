@@ -71,7 +71,7 @@ assert.ok(app.includes("notification_nudge_dismissed_at: new Date().toISOString(
 assert.ok(app.includes("returnHook={returnHook}"), "Today receives the card data");
 assert.match(app, /const enableNotifications = async \(patchOrEvent\)/);
 assert.ok(app.includes('!("nativeEvent" in patchOrEvent) && !("target" in patchOrEvent)'), "a Settings click event is never saved as preferences");
-assert.ok(home.includes("<SeeYouTomorrow") && home.includes('dayType !== "rest"'), "the card stays off rest days");
+assert.ok(home.includes("<SeeYouTomorrow") && home.includes('{returnHook && !quietDay && completed > 0'), "the card stays off rest days");
 assert.ok(home.includes("onEnableReminder={nursery ? undefined"), "no reminder offer in nursery mode");
 assert.ok(home.includes("weekStoryOnToday && <section"), "the weekly story gets its own card on Today");
 assert.ok(home.includes("hasWeeklyStory && !weekStoryOnToday && <section"), "the drawer never shows the week twice");

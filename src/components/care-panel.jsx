@@ -69,11 +69,12 @@ function OpenCarePanel(props) {
 
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
   const [libraryOpen, setLibraryOpen] = React.useState(false);
-  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
+  React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
   // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
   // so open the drawer too (CozySpace itself reads and clears the flag).
   const [cozyOpen, setCozyOpen] = React.useState(() => window.__plushlifeOpenCozySpace === true);
-  React.useEffect(() => { setSelectedSituationId(null); setLibraryOpen(false); setHistoryOpen(false); }, [userId]);
+  React.useEffect(() => { setSelectedSituationId(null); setLibraryOpen(false); }, [userId]);
   const [pathFeedbackVersion, setPathFeedbackVersion] = React.useState(0);
   const [pathFeedbackGiven, setPathFeedbackGiven] = React.useState({});
   React.useEffect(() => { setPathFeedbackGiven({}); }, [userId]);
@@ -133,14 +134,14 @@ function OpenCarePanel(props) {
     setPathFeedbackVersion((value) => value + 1);
   };
 
-  const section = historyOpen ? "history" : props.careSection || "quick";
+  const section = ["sleep", "paths", "history"].includes(props.careSection) ? props.careSection : "quick";
   const sectionNav = React.useRef(null);
   const selectSection = id => {
-    setHistoryOpen(id === "history");
-    if (id !== "history") props.setCareSection(id);
+    if(id === "quick")setFeelingOpen(false);
+    props.setCareSection(id);
     if (id === "paths" || id === "history") sectionNav.current?.scrollIntoView?.({block:"start"});
   };
-  const library = <ExistingCarePanel {...props} open={true} libraryOnly={true} hideNavigation={true} openCareSession={startCare} setSleepToolOpen={startSleep} />;
+  const library = <ExistingCarePanel {...props} open={true} libraryOnly={true} hideNavigation={true} careSection={section} openCareSession={startCare} setSleepToolOpen={startSleep} />;
   return (
     <div data-plushcare-redesign="true" className="pl-care-shell">
       <header className="pl3-care-head pl-workspace-heading">
@@ -150,7 +151,15 @@ function OpenCarePanel(props) {
         <PageScene />
       </header>
       <style>{`
-        .pl-care-section-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
+        .pl-care-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
+        #main-content#main-content#main-content .pl-care-section-nav.pl-reset-switch{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+        #main-content#main-content#main-content .pl-care-section-nav.pl-reset-switch>button{width:100%;min-width:0}
+        .pl-reset-feelings>summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+        .pl-reset-feelings>summary::after{content:"⌄";flex:none}
+        .pl-reset-feelings[open]>summary::after{transform:rotate(180deg)}
+        .pl-reset-feelings>summary:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:3px}
+        .pl-reset-links{display:flex;flex-wrap:wrap;gap:6px}
+        .pl-reset-links>*{flex:1 1 auto}
         .pl-care-shell{display:grid;gap:6px;margin-bottom:8px;padding:2px 0 12px}
         .pl-care-card,.pl-care-memory{position:relative;overflow:hidden;border:1px solid rgba(222,190,232,.72);border-radius:26px;background:linear-gradient(145deg,rgba(255,250,253,.98),rgba(247,240,255,.95));box-shadow:0 12px 30px rgba(104,71,132,.09),inset 0 1px 0 rgba(255,255,255,.9);padding:15px}
         .pl-care-card:before,.pl-care-memory:before{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-48px;top:-56px;background:radial-gradient(circle,rgba(243,183,229,.26),rgba(218,196,255,.12) 58%,transparent 70%);pointer-events:none}
@@ -204,19 +213,18 @@ function OpenCarePanel(props) {
         }
       `}</style>
 
-      <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs">
-        {[["quick","Calm down"], ["feel","Feel better"], ["sleep","Sleep"]].map(([id,label]) =>
+      <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs pl-reset-switch">
+        {[["quick","Reset"], ["sleep","Sleep"]].map(([id,label]) =>
           <button key={id} type="button" aria-pressed={section === id} onClick={()=>selectSection(id)}>{label}</button>)}
       </div>
-      {section === "quick" && <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>}
       <UrgentHelp/>
-      <section className="pl3-care-people" aria-label="Your people">
+      <section className="pl3-care-people" aria-label="Guardian support">
         <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
         <span className="pl3-care-people-copy">
-          <strong>{props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
-          <small>{props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
+          <strong>{props.guardianInviteCount ? "Guardian invitation" : props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
+          <small>{props.guardianInviteCount ? "Review what this person wants to share. Nothing changes unless you accept." : props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
         </span>
-        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.hasGuardian || props.guardianWaiting ? "Open" : "Invite"}</button>
+        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.guardianInviteCount ? "Review invitation" : "Open Guardian"}</button>
       </section>
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
@@ -225,8 +233,8 @@ function OpenCarePanel(props) {
         <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
       </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
-      {section === "feel" && <section className="pl-care-card">
-        <h2 className="pl-care-title">How are you feeling?</h2>
+      {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
+        <summary className="pl-care-title">Help with how I’m feeling</summary>
         <div className="pl-care-copy">Choose a feeling for one small next step.</div>
 
         <div className="pl-care-feelings">
@@ -246,16 +254,16 @@ function OpenCarePanel(props) {
             <div className="pl-care-copy">{selectedSituation.next}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
               <button type="button" className="pl-care-primary" onClick={() => startCare(selectedSituation.tool)}>Start now</button>
-              <button type="button" className="pl-care-soft-btn" onClick={() => { selectSection("quick"); setLibraryOpen(true); }}>More calming tools</button>
+              <button type="button" className="pl-care-soft-btn" onClick={() => { setLibraryOpen(true); sectionNav.current?.closest(".pl-care-shell")?.querySelector(".pl-care-library-door summary")?.focus(); }}>More calming tools</button>
             </div>
           </div>
         )}
-      </section>}
-
-      {section === "feel" && <>
+      </details>}
+      {section === "quick" && <div className="pl-reset-links" aria-label="More ways to reset">
         {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
+        <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>
         <CalmLink/>
-      </>}
+      </div>}
       {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
           <div className="pl-care-kicker">Something that helped before</div>
@@ -267,7 +275,7 @@ function OpenCarePanel(props) {
       )}
 
 
-      {section !== "history" && section !== "feel" && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
+      {section !== "history" && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
 
 
         {goldMemoryUnlocked && props.careSection === "paths" && activePath && (
@@ -296,7 +304,7 @@ function OpenCarePanel(props) {
         )}
 
         <div className="plushcare-library">
-          {props.careSection === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
+          {section === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
       </section>}
       {section === "quick" && <CareDoor/>}

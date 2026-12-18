@@ -28,22 +28,17 @@ function useNotificationStatus(read) {
 }
 
 export function TaskTypePicker({kind,onChange,disabled}) {
-  const habit=kind!=="regular";
   return <div className="pl-task-type-controls">
     <div className="pl-task-segments" role="group" aria-label="Task or habit">
-      <button type="button" aria-pressed={!habit} onClick={()=>onChange("regular")} disabled={disabled}>Task</button>
-      <button type="button" aria-pressed={habit} onClick={()=>onChange(habit?kind:"build")} disabled={disabled}>Habit</button>
+      {[["regular","Task"],["build","Build a habit"],["reduce","Cut back"]].map(([value,label])=>
+        <button key={value} type="button" aria-pressed={kind===value} onClick={()=>onChange(value)} disabled={disabled}>{label}</button>)}
     </div>
-    {habit&&<div className="pl-task-segments" role="group" aria-label="Habit goal">
-      <button type="button" aria-pressed={kind==="build"} onClick={()=>onChange("build")} disabled={disabled}>Build a habit</button>
-      <button type="button" aria-pressed={kind==="reduce"} onClick={()=>onChange("reduce")} disabled={disabled}>Cut back</button>
-    </div>}
   </div>;
 }
 export function SmallerVersion({tiny="",soft="",onTiny,onSoft,disabled}) {
   return <details className="pl-task-fold">
-    <summary><span>Smaller version</span><small>{tiny||soft?"For a low-energy day":"Optional · For a low-energy day"}</small></summary>
-    <label>Default Tiny version<input aria-label="Tiny task version" maxLength={240} placeholder="e.g. Brush for 30 seconds"
+    <summary><span>Tiny version</span><small>{tiny?"Saved with this item":"Optional · For a low-energy day"}</small></summary>
+    <label>What’s the smallest version you’d do?<input aria-label="Tiny task version" maxLength={240} placeholder="e.g. Brush for 30 seconds"
       value={tiny} onChange={e=>onTiny(e.target.value)} disabled={disabled}/></label>
     {onSoft&&soft!==undefined&&<details className="pl-task-soft-option"><summary>Soft version · optional</summary><label>Soft version
       <input aria-label="Soft task version" maxLength={240} value={soft} onChange={e=>onSoft(e.target.value)} disabled={disabled}/>

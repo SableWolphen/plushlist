@@ -58,8 +58,8 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent.getAction();
         if (ACTION_TOGGLE_TASK.equals(action)) {
-            WidgetActionQueue.enqueue(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
-                intent.getStringExtra("widgetView"), intent.getIntExtra("widgetRow", -1));
+            // Ignore legacy launcher actions after upgrading. Existing queued
+            // actions already on disk still use the guarded app-side replay path.
             refreshAll(context);
             return;
         }
@@ -74,15 +74,15 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         for (int id : ids) updateWidget(context, manager, id);
     }
 
-    static PendingIntent checkIntent(Context context, int widgetId, int row, String view) {
-        // Extras do not participate in PendingIntent matching. Give old views
-        // distinct identities instead of rewriting their target with UPDATE_CURRENT.
-        Intent toggle = new Intent(context, PlushLifeWidgetProvider.class)
-            .setAction(ACTION_TOGGLE_TASK)
-            .setData(Uri.parse("plushlife-widget-action:" + view + "-" + row))
-            .putExtra("widgetRow", row)
-            .putExtra("widgetView", view);
-        return PendingIntent.getBroadcast(context, widgetId * 100 + row + 1, toggle, PendingIntent.FLAG_IMMUTABLE);
+    static PendingIntent todayIntent(Context context, int widgetId) {
+        Intent launch = new Intent(context, MainActivity.class)
+            .setAction(Intent.ACTION_VIEW)
+            .setData(Uri.parse("plushlife://shortcut/today"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(
+            context, widgetId, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
     }
 
     static void updateWidget(Context context, AppWidgetManager manager, int widgetId) {
@@ -96,7 +96,6 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         boolean current = WidgetActionQueue.isCurrent(prefs);
         int progress = current ? prefs.getInt("progress", 0) : 0;
         int weekly = current ? prefs.getInt("weeklyProgress", 0) : 0;
-        String view = prefs.getString(WidgetActionQueue.VIEW, "");
         String notice = prefs.getString(WidgetActionQueue.NOTICE, "");
         if (notice.isEmpty() && WidgetActionQueue.hasPending(prefs)) notice = "Open app to save checks";
         String theme = current ? prefs.getString("theme", "soft") : "soft";
@@ -191,6 +190,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         views.setProgressBar(R.id.widget_progress, 100, progress, false);
         views.setProgressBar(R.id.widget_weekly_progress, 100, weekly, false);
 
+        PendingIntent pending = todayIntent(context, widgetId);
         boolean anyTaskShown = false;
         boolean anyOpenTask = false;
         for (int i = 0; i < TASK_ROW_IDS.length; i++) {
@@ -202,29 +202,17 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
 
             boolean done = prefs.getBoolean("task" + i + "Done", false);
             views.setViewVisibility(TASK_ROW_IDS[i], View.VISIBLE);
-            views.setTextViewText(TASK_CHECK_IDS[i], done ? "✓" : "○");
+            views.setTextViewText(TASK_CHECK_IDS[i], done ? "✓" : "›");
             views.setTextViewText(TASK_LABEL_IDS[i], label);
-            views.setContentDescription(TASK_CHECK_IDS[i], (done ? "Mark incomplete: " : "Complete task: ") + label);
-            views.setContentDescription(TASK_LABEL_IDS[i], "Open PlushLife for " + label);
+            views.setContentDescription(TASK_ROW_IDS[i], (done ? "Done: " : "To do: ") + label + ". Open Today.");
             views.setTextColor(TASK_CHECK_IDS[i], done ? doneInk : accent);
             views.setTextColor(TASK_LABEL_IDS[i], done ? doneInk : ink);
             views.setInt(TASK_ROW_IDS[i], "setBackgroundResource",
                 done ? rowDoneBackground : rowBackground);
 
-            views.setOnClickPendingIntent(TASK_CHECK_IDS[i], checkIntent(context, widgetId, i, view));
-
-            Intent openTask = new Intent(context, MainActivity.class)
-                .setAction(Intent.ACTION_VIEW)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            views.setOnClickPendingIntent(
-                TASK_LABEL_IDS[i],
-                PendingIntent.getActivity(
-                    context,
-                    widgetId * 100 + i + 20,
-                    openTask,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                )
-            );
+            views.setOnClickPendingIntent(TASK_ROW_IDS[i], pending);
+            views.setOnClickPendingIntent(TASK_CHECK_IDS[i], pending);
+            views.setOnClickPendingIntent(TASK_LABEL_IDS[i], pending);
 
             if (!done) anyOpenTask = true;
             anyTaskShown = true;
@@ -235,16 +223,7 @@ public class PlushLifeWidgetProvider extends AppWidgetProvider {
         views.setViewVisibility(R.id.widget_next_task, (!anyTaskShown || !anyOpenTask) ? View.VISIBLE : View.GONE);
         if (!anyTaskShown || height < 280) views.setViewVisibility(R.id.widget_hint, View.GONE);
 
-        Intent launch = new Intent(context, MainActivity.class)
-            .setAction(Intent.ACTION_VIEW)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pending = PendingIntent.getActivity(
-            context,
-            widgetId,
-            launch,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        views.setContentDescription(R.id.widget_refresh, "Open PlushLife to refresh");
+        views.setContentDescription(R.id.widget_refresh, "Open Today in PlushLife");
         views.setOnClickPendingIntent(R.id.widget_refresh, pending);
         views.setOnClickPendingIntent(R.id.widget_root, pending);
 

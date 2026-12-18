@@ -16,7 +16,7 @@ export function GentleDayTools({userId,date,rows=[],viewDone={},dailyCheckIn={},
   React.useEffect(()=>{setState(readGentleDay(deviceStorage(),key));setMessage('');},[key]);
   const save = next => {
     if (!saveGentleDay(deviceStorage(),key,next)) {setMessage('Couldn’t save on this device. Please try again.');return false;}
-    setState(next);setMessage('Saved privately on this device.');return true;
+    setState(next);setMessage('Saved on this device only.');return true;
   };
   const chooseDay = async type => {
     setBusy(true);

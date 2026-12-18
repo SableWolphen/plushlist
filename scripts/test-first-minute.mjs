@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { FIRST_MINUTE_TASK, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "../src/first-minute.mjs";
 
+import {onboardingSensoryPatch} from "../src/onboarding-sensory.mjs";
+
+assert.deepEqual(onboardingSensoryPatch(), {});
+assert.deepEqual(onboardingSensoryPatch({reduced_motion:true,high_contrast:false,quiet_start:"22:45",quiet_end:"06:15",notifications_enabled:true,user_id:"wrong"}), {reduced_motion:true,high_contrast:false,quiet_start:"22:45",quiet_end:"06:15"});
+assert.deepEqual(onboardingSensoryPatch({reduced_motion:"true",high_contrast:null,quiet_start:"24:45",quiet_end:"6:15"}), {});
+
 const date="2026-12-17";
 const now=Date.parse(date+"T18:00:00Z");
 const user={id:"00000000-0000-4000-8000-000000000001",created_at:new Date(now-1000).toISOString()};

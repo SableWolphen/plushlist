@@ -124,10 +124,10 @@ checks.push(
 
 const storybookSource = read("src/components/storybook-home.jsx");
 checks.push(
-  [storybookSource.includes("const [simpleToday, setSimpleToday] = React.useState(() =>") && storybookSource.includes("aria-pressed={simpleToday}"), "Today offers a reversible simple one-step view"],
-  [storybookSource.includes("plushlife:today-simple:") && storybookSource.includes("window.localStorage.setItem"), "Today simplicity preference is saved per account"],
-  [storybookSource.includes('const previewSize = dayType === "rest" ? 0 :'), "Rest days remain free of tasks even in simple mode"],
-  [read("assets/mobile-screen-fit.css").includes(".pl-storybook-simplicity button"), "Today simplicity toggle has a phone-sized touch target"]
+  [storybookSource.includes("Single step") && storybookSource.includes("List + Next up") && storybookSource.includes("aria-pressed={currentView.mode===mode}"), "Today offers a reversible default view"],
+  [read("src/today-view.mjs").includes("encodeURIComponent(owner)") && storybookSource.includes("window.localStorage.setItem(key,mode)"), "Today view preference is saved per account"],
+  [storybookSource.includes('!quietDay&&available>0&&<details'), "Rest days remain free of task disclosure"],
+  [read("assets/toybox-core.css").includes(".pl-today-view-switch div button"), "Today view controls inherit the option sheet’s phone-sized minimum targets"]
 );
 
 checks.push(

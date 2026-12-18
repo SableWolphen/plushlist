@@ -1,3 +1,4 @@
+import {expandToday} from "./today-options-fixture.mjs";
 // node scripts/progress-two-device-tour.mjs www
 // Optional: LEGACY_WWW=/path/to/exact/old/www also checks the mixed-version boundary.
 // Real Today entry points; every auth and data request is intercepted locally.
@@ -66,9 +67,9 @@ async function device(label,data,writes,{legacy,origin=base}={}) {
 }
 async function taskButton(page,name,act="Done") {
   const b=page.getByRole("button",{name:act+": "+name,exact:true});
-  const list=page.getByRole("button",{name:/Show all \d+ tasks here/});
-  await wait(async()=>await b.isVisible() || await list.isVisible(),"task controls and disclosure");
-  if(!await b.isVisible())await list.click();
+  const options=page.getByRole("button",{name:"Options",exact:true});
+  await wait(async()=>await b.isVisible() || await options.isVisible(),"task controls and disclosure");
+  if(!await b.isVisible())await expandToday(page);
   await b.waitFor();
   return b;
 }

@@ -58,11 +58,11 @@ export function TaskEditSheet({draft,update,today,tomorrow,selectedDate,days,sec
         <button type="button" className="pl-task-edit-close" aria-label="Close task editor" onClick={onClose} disabled={busy}>×</button>
       </header>
       <div className="pl-task-edit-scroll">
-        <TaskTypePicker kind={kind} onChange={next=>update({habit_type:next})} disabled={busy||timingOpen}/>
         <label className="pl-task-title-field">{kind==="regular"?"Task name":"Habit name"}
           <input value={draft.task||""} ref={field} onChange={e=>update({task:e.target.value})} disabled={busy}
             maxLength={240} aria-label="Task name" enterKeyHint="done"/>
         </label>
+        <TaskTypePicker kind={kind} onChange={next=>update({habit_type:next})} disabled={busy||timingOpen}/>
         <SmallerVersion tiny={draft.tiny_label||""} soft={draft.soft_label||""} onTiny={next=>update({tiny_label:next})}
           onSoft={next=>update({soft_label:next})} disabled={busy}/>
         <TaskTimingFields edit kind={kind} value={timing} today={today} tomorrow={tomorrow} selectedDate={selectedDate}

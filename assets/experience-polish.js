@@ -343,7 +343,7 @@
     const feedback = stagedFeedback = {};
     window.setTimeout(function () {
       if (stagedFeedback===feedback) stagedFeedback=null;
-      if (feedback.inline || document.documentElement.dataset.plushlifePopup) return;
+      if (feedback.inline || document.documentElement.dataset.plushlifePopup || document.querySelector('[data-toybox-home], dialog[open]')) return;
       if (document.getElementById("plushlife-growth-toast")) return;
       showMascotReaction(detail);
     }, 220);

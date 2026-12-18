@@ -12,10 +12,10 @@ const completeSource=source.slice(start,finish);
 assert.ok(!source.includes('setTimeout(() => setCheckInPopupOpen(true)'), 'sign-in never auto-opens a check-in');
 assert.ok(!source.includes('setDailyJournalPromptOpen(true)'), 'evening does not auto-open the journal');
 const {dayIdForDate,taskIsScheduledForDate}=require('../assets/plush-schedule.js');
-let taskTools;
+let taskTools,onboardingSensoryPatch;
 function fixture({name='Cozy',mode='cozy',tasks=[],failPreferences=false}={}){
   const state={writes:[],messages:[],steps:[],busy:[],preferences:{notifications_enabled:false},failPreferences};
-  const context={currentAccountIdRef:{current:'test-owner'},user:{id:'test-owner'},displayNameDraft:name,onboardingMode:mode,onboardingReason:null,onboardingStep:1,comfortItemDraft:'',trackerTasks:tasks,...taskTools,taskAddAttemptsRef:{current:new Map()},crypto:require('node:crypto'),dayIdForDate,preferences:state.preferences,cozyComfort:{status:'error'},onboardingSaving:{current:false},onboardedOnDateRef:{current:null},period:{date:'2026-10-31'},CURRENT_CHANGELOG_VERSION:'test',Date,
+  const context={currentAccountIdRef:{current:'test-owner'},user:{id:'test-owner'},displayNameDraft:name,onboardingMode:mode,onboardingReason:null,onboardingStep:1,comfortItemDraft:'',trackerTasks:tasks,...taskTools,onboardingSensoryPatch,taskAddAttemptsRef:{current:new Map()},crypto:require('node:crypto'),dayIdForDate,preferences:state.preferences,cozyComfort:{status:'error'},onboardingSaving:{current:false},onboardedOnDateRef:{current:null},period:{date:'2026-10-31'},CURRENT_CHANGELOG_VERSION:'test',Date,
     setOnboardingMessage:value=>state.messages.push(value),setOnboardingStep:value=>state.steps.push(value),setOnboardingBusy:value=>state.busy.push(value),setTrackerTasks:value=>context.trackerTasks=value,setPreferences:value=>context.preferences=value,setTrackerProfile:value=>state.profile=value,setSupportViewMode:()=>{},setDashboard:value=>state.dashboard=value,invitedSupportLinks:[],loadSupportOwner:async()=>{},
     supabase:{from(table){let payload;const q={upsert(value){payload=value;return q},insert(value){payload=value;return q},select(){return q},single(){return q},then(resolve,reject){state.writes.push({table,payload});return Promise.resolve().then(async()=>{await state.beforeResponse?.(table);return {data:payload,error:table==='app_preferences'&&state.failPreferences?new Error('offline'):null};}).then(resolve,reject)}};return q;}}};
   vm.createContext(context);vm.runInContext(completeSource+'\nglobalThis.finish=completeOnboarding;',context);
@@ -23,6 +23,7 @@ function fixture({name='Cozy',mode='cozy',tasks=[],failPreferences=false}={}){
 }
 (async()=>{
   taskTools=await import('../src/task-add-once.mjs');
+  ({onboardingSensoryPatch}=await import('../src/onboarding-sensory.mjs'));
   let calls=0,mode;
   let tree;const props={name:'',onName(){},reason:null,onReason(){},mode:'cozy',onMode:value=>mode=value,onFinish:()=>calls++,busy:false};
   await Renderer.act(async()=>{tree=Renderer.create(React.createElement(GentleOnboarding,props));});
