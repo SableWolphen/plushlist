@@ -50,15 +50,15 @@ final class PrivateExportDeviceCheck {
     private static final String FIXTURE_PATH = "/__plush-private-export-instrumentation.js";
     private static final String SETTINGS = "!!document.querySelector('[data-plush-panel=Settings] .pl-settings-workspace')";
     private final Instrumentation test;
-    private final boolean stockFallback;
+    private final boolean atMinimumAndroid;
     private WebViewClient originalClient;
     private Activity activity;
     private WebView web;
     private ScriptHandler script;
 
-    PrivateExportDeviceCheck(Instrumentation test, boolean stockFallback) {
+    PrivateExportDeviceCheck(Instrumentation test, boolean atMinimumAndroid) {
         this.test = test;
-        this.stockFallback = stockFallback;
+        this.atMinimumAndroid = atMinimumAndroid;
     }
 
     void run() throws Exception {
@@ -66,13 +66,14 @@ final class PrivateExportDeviceCheck {
             Build.MODEL.contains("sdk_gphone") || Build.HARDWARE.equals("ranchu") || Build.HARDWARE.equals("goldfish"));
         var provider = WebView.getCurrentWebViewPackage();
         String runtime = provider == null ? "none" : provider.packageName + " " + provider.versionName;
-        android.util.Log.i("PlushLifeTestExport", "API " + Build.VERSION.SDK_INT + " WebView " + runtime
-            + " test=" + (stockFallback ? "stock-fallback" : "actual-save"));
         boolean hasMessageChannel = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER);
         boolean hasDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
-        if (stockFallback) {
-            require("Stock fallback must use API 29 with no native message channel", Build.VERSION.SDK_INT == 29 && !hasMessageChannel);
-        } else {
+        require("Minimum Android export verification must run on API 30",
+            !atMinimumAndroid || Build.VERSION.SDK_INT == 30);
+        boolean stockFallback = atMinimumAndroid && !hasMessageChannel;
+        android.util.Log.i("PlushLifeTestExport", "API " + Build.VERSION.SDK_INT + " WebView " + runtime
+            + " test=" + (stockFallback ? "stock-fallback" : "actual-save"));
+        if (!atMinimumAndroid) {
             require("Installed WebView does not have the real private export message channel [" + runtime + "]", hasMessageChannel);
             require("Installed WebView cannot install the test-only fixture before the app starts [" + runtime + "]", hasDocumentStart);
         }
@@ -97,12 +98,12 @@ final class PrivateExportDeviceCheck {
                         // The old stock runtime cannot inject a document-start script. Serve the
                         // same synthetic fixture before the actual packaged app scripts for this
                         // test page only. The release page, bridge and backend never change.
-                        if (stockFallback && !hasDocumentStart && FIXTURE_PATH.equals(request.getUrl().getPath())) {
+                        if (!hasDocumentStart && FIXTURE_PATH.equals(request.getUrl().getPath())) {
                             return new WebResourceResponse("application/javascript", "UTF-8",
                                 new ByteArrayInputStream(fixture.getBytes(StandardCharsets.UTF_8)));
                         }
                         WebResourceResponse response = original.shouldInterceptRequest(view, request);
-                        if (!stockFallback || hasDocumentStart || !request.isForMainFrame()
+                        if (hasDocumentStart || !request.isForMainFrame()
                             || !"android-export-stock-fixture".equals(request.getUrl().getQuery())) return response;
                         try {
                             require("Read the actual packaged HTML for the old stock-webview fixture", response != null && response.getData() != null);
@@ -129,7 +130,7 @@ final class PrivateExportDeviceCheck {
                     @Override public void onPageFinished(WebView view, String url) { original.onPageFinished(view,url); }
                 });
                 if (hasDocumentStart) script = WebViewCompat.addDocumentStartJavaScript(web,fixture,Collections.singleton(ORIGIN));
-                web.loadUrl(ORIGIN + (stockFallback ? "/?android-export-stock-fixture" : "/?view=today"));
+                web.loadUrl(ORIGIN + (!hasDocumentStart ? "/?android-export-stock-fixture" : "/?view=today"));
             });
             waitJs("window.__plushAndroidSafFixture && window.__plushAndroidSafFixture.keeper===" + JSONObject.quote(TEST_OWNER),
                 "Fixture account only; never use an existing private account");
