@@ -79,11 +79,10 @@ function ToyboxGarden() {
     {/* Deliberately no mascot here: the equipped companion renders above this scene. */}
     <defs><linearGradient id="pl-toybox-sunrise"><stop stopColor="#f4bea7"/><stop offset="1" stopColor="#ffe6aa"/></linearGradient></defs>
     <rect width="640" height="210" rx="16" fill="url(#pl-toybox-sunrise)" />
-    <path d="M430 159v-53a71 71 0 0 1 142 0v53Z" fill="#fff0cd" stroke="#af784f" strokeWidth="5"/>
-    <path d="M433 145q29-22 64-4t72-7v23H433Z" fill="#bdcc91"/>
-    <circle cx="535" cy="92" r="17" fill="#f6c75e"/>
-    <path d="M501 37v122m-69-53h138" fill="none" stroke="#b98052" strokeWidth="4"/>
-    <path d="M410 164h185v11H410z" fill="#ad754d"/>
+    <circle cx="508" cy="86" r="41" fill="#f9cd70" opacity=".95"/>
+    <path d="M320 210q54-32 132-48t188-39v87Z" fill="#e5b47f" opacity=".54"/>
+    <path d="M388 210q67-52 122-32t130-32v64Z" fill="#c4cc92"/>
+    <path d="M480 210q64-36 104-19t56-9v28Z" fill="#adb77e" opacity=".7"/>
     <path d="M603 59q3 10 12 12-9 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fff5d9"/>
     <rect x="10" y="9" width="620" height="192" rx="12" fill="none" stroke="#ab6f55" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="5 5"/>
   </svg>;

@@ -50,6 +50,9 @@ jobs:
       - name: Visit every page
         run: node scripts/screen-tour.mjs www screen-tour
 
+      - name: Check Felt Playset in every light and dark theme
+        run: node scripts/warm-toybox-themes-tour.mjs www
+
       - name: Play everyday moments and count pop-ups
         if: always()
         run: node scripts/popup-tour.mjs www popup-tour
