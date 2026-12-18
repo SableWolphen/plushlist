@@ -85,6 +85,31 @@ async function tryClip(p,kbd=false){
 }
 try{
  for(const width of [320,390,1250]){
+  const days=Object.fromEntries(Array.from({length:27},(_,i)=>[`2026-01-${String(i+1).padStart(2,"0")}`,{steps:1}]));
+  const storyEnv=await device(width,true,false,{saved:{...prior,days}});
+  const storyPage=await storyEnv.newPage();
+  await button(storyPage,"Open My Plush").click();
+  await button(storyPage,"Decorate").click();
+  const editor=region(storyPage,"Manual room decoration");
+  const pick=editor.getByLabel("Owned decoration");
+  const note=storyPage.getByRole("note",{name:"Item story"});
+  await pick.selectOption("bear");
+  await note.getByText("Part of your collection.",{exact:true}).waitFor();
+  const original=await record(storyPage);
+  await pick.selectOption("pillow");
+  await note.getByText("Available through room level 5.",{exact:true}).waitFor();
+  await fit(storyPage);
+  await dress(storyPage);
+  await note.getByText("Part of your collection.",{exact:true}).waitFor();
+  await button(closet(storyPage),"Mint pajamas").click();
+  await note.getByText("Available through room level 10.",{exact:true}).waitFor();
+  await fit(storyPage);
+  assert.deepEqual(await record(storyPage),original,"viewing a story and previewing an outfit do not change owned items, currency or saved layouts");
+  assert.deepEqual(storyEnv.errors,[]);
+  await storyEnv.context.close();
+  console.log(`Item story passed at ${width}px`);
+ }
+ for(const width of [320,390,1250]){
   const env=await device(width,true,width===1250),p=await env.newPage();
   await shop(p);
   await showAll(p);

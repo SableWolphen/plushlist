@@ -1,3 +1,4 @@
+import { findGuardianOneAsk } from "./guardian-one-ask.mjs";
 import { onboardingSensoryPatch } from "./onboarding-sensory.mjs";
 import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
 import { TaskEditSheet } from "./components/task-edit-sheet.jsx";
@@ -1962,8 +1963,8 @@ function GlowUpTracker() {
   // A refresh, pause or removal must never switch a private draft to
   // somebody else. Recheck the exact same connection before either send.
   const verifyRequestRecipient = async ({linkId, email}) => {
-    if (!guardianLinksReady || !email || !linkId || currentAccountIdRef.current !== user?.id ||
-        !ownedSupportLinks.some(link => link.id === linkId && link.caregiver_email === email && link.active && link.accepted_at)) return false;
+    if (!user?.id || !guardianLinksReady || !email || !linkId || currentAccountIdRef.current !== user?.id ||
+        !ownedSupportLinks.some(link => link.id === linkId && link.owner_user_id === user.id && link.caregiver_email === email && link.active && link.accepted_at)) return false;
     const { data, error } = await supabase.from("caregiver_links")
       .select("id,owner_user_id,caregiver_email,active,accepted_at")
       .eq("id",linkId).eq("owner_user_id",user.id).maybeSingle();
@@ -1972,6 +1973,9 @@ function GlowUpTracker() {
   };
 
   const sendGuardianSupportRequest = async (options = {}) => {
+    if (!user?.id) return false;
+    const preset = findGuardianOneAsk(options.preset);
+    if (options.preset !== undefined && !preset) return false;
     setSupportMessage("Checking this connection…");
     if (!(await verifyRequestRecipient(options))) {
       if (currentAccountIdRef.current !== user.id) return;
@@ -1985,13 +1989,14 @@ function GlowUpTracker() {
     const { error } = await supabase.from("guardian_support_requests").insert({
       owner_user_id: user.id,
       caregiver_email: address,
-      request_type: supportRequestType,
-      message: [supportRequestText.trim(), [30,60].includes(options.delayMinutes) ? `Please check on me in ${options.delayMinutes} minutes (around ${new Date(Date.now()+options.delayMinutes*60000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",timeZone:preferences.timezone || "America/Chicago"})}, ${preferences.timezone || "America/Chicago"}).` : ""].filter(Boolean).join("\n").slice(0,500) || null,
+      request_type: preset?.type ?? supportRequestType,
+      message: preset ? preset.text : [supportRequestText.trim(), [30,60].includes(options.delayMinutes) ? `Please check on me in ${options.delayMinutes} minutes (around ${new Date(Date.now()+options.delayMinutes*60000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",timeZone:preferences.timezone || "America/Chicago"})}, ${preferences.timezone || "America/Chicago"}).` : ""].filter(Boolean).join("\n").slice(0,500) || null,
     });
     if (currentAccountIdRef.current !== user.id) return;
     if (error) { setSupportMessage("That request could not be sent yet."); return; }
-    setSupportRequestText("");
-    setSupportMessage("Your request is saved for your Guardian. They’ll see it when they open Support. You stay in control.");
+    if (!preset) setSupportRequestText("");
+    setSupportMessage("Your request was saved for your Guardian in Support.");
+    return true;
   };
 
   const updateGuardianSupportRequest = async (requestId, status) => {

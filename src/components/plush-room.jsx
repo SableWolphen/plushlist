@@ -18,7 +18,8 @@ import {ThemeWorldContext} from "./theme-world.jsx";
 import {Bedroom,wallNames} from "./room-art.jsx";
 import {decorateRoom} from "../room-packs.mjs";
 import { WardrobePlush } from "./wardrobe-plush.jsx";
-import { ROOM_WEARABLES as wearables, WARDROBE_GROUPS, ownsRoomWearable, roomWearable } from "../room-wardrobe.mjs";
+import { ROOM_WEARABLES as wearables, MINT_ROOM_LEVEL, WARDROBE_GROUPS, ownsRoomWearable, roomWearable } from "../room-wardrobe.mjs";
+import {roomItemStory} from "../room-model.mjs";
 import {chime} from "./companion-today.jsx";
 import {validDate,weeklyDates, summarize} from "../companion-journey.mjs";
 const Calm=React.lazy(()=>import("./companion-calm.jsx"));
@@ -63,6 +64,13 @@ const voices={
   Nurturing:"You can take a breather here, sweetheart.",Sleepy:"Blankets first. Then a little stretch.",
   Encouraging:"You showed up. That counts.",Silly:"Have you seen my left sock?",Structured:"Let's pick one step for today."
 };
+function ItemStory({item,saved,milestone}){
+  const story=item&&roomItemStory(saved,item[0],milestone);
+  return story?<div className="tb-item-story" role="note" aria-label="Item story">
+    <strong>{item[1]}</strong><span>{story}</span>
+  </div>:null;
+}
+
 export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward,roomSceneClient}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
@@ -142,6 +150,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const wardrobeView=wardrobeDraft?.next;
   const wearOptions=[["auto","Pajamas at night"],["","No room outfit"],...ownedLooks];
   const visibleLooks=wearOptions.filter(([, , , , group])=>!wardrobeGroup||group===wardrobeGroup);
+  const inspectedLook=visibleLooks.find(([id])=>id&&id!=="auto"&&id===(wardrobeDraft?.inspectedId??saved.wear));
   function previewOutfit(id){
     if(failed || (id!=="auto" && id!=="" && !ownedLooks.some(([key])=>key===id)))return;
     const original={wear:saved.wear,wearExtra:saved.wearExtra};
@@ -153,7 +162,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       :wardrobePair(current.wear,current.wearExtra,id==="auto"?null:id,roomWearable);
     next.wearExtra=next.wearExtra||undefined;
     const changed=(next.wear??"auto")!==(saved.wear??"auto")||next.wearExtra!==(extra?.[0]||undefined);
-    setWardrobeDraft(changed?{original,next}:null);
+    setWardrobeDraft(changed?{original,next,inspectedId:id}:null);
     setNotice(changed?"Preview only. Save to wear this outfit.":"Back to your saved outfit.");
   }
   function saveOutfit(){
@@ -307,6 +316,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     .threadroom .tr-shop-scene{height:175px;border-radius:0}
     .threadroom .tr-shop-scene .tr-pat{pointer-events:none}
     .tb-item-groups{display:flex;flex-wrap:wrap;gap:6px}.tb-item-groups button{padding:6px 10px;font-size:.88rem}.tb-dress-preview[data-wardrobe-view="preview"]{outline:2px dashed var(--pl-theme-accent,#66794d);outline-offset:-3px}
+    .tb-item-story{display:grid;gap:2px;padding:7px 10px;border-inline-start:2px solid currentColor;border-radius:6px;font-size:.875rem;line-height:1.35;overflow-wrap:anywhere}
     .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .tr-card{padding:12px;border-radius:18px;border:1px solid var(--pl-theme-line,#dab6c1);display:grid;gap:7px;align-content:start;overflow-wrap:anywhere}
     .threadroom progress{width:100%;accent-color:#a34f75}
@@ -346,6 +356,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
           <label>Owned decoration<select value={decorId} onChange={e=>pickItem(e.target.value)} disabled={!visibleDecor.length||failed}>
             {visibleDecor.length?visibleDecor.map(([id,name,icon])=><option key={id} value={id}>{icon} {name}</option>):<option value="">No owned items in this group</option>}
           </select></label>
+          <ItemStory item={visibleDecor.find(([id])=>id===decorId)} saved={saved} milestone={extras.find(([id])=>id===decorId)?.[3]}/>
           {surface?<label>Use in this layout<select value={preview.design?.[slot]?.[surface]===decorId?"use":""} disabled={failed} onChange={e=>chooseSurface(e.target.value==="use")}>
             <option value="">Not in use</option><option value="use">Use this {surface==="wall"?"wallpaper":surface}</option>
           </select></label>:visibleDecor.length>0?<label>Placement<select value={positions.find(key=>layout[key]===decorId)||""} disabled={failed} onChange={e=>place(decorId,e.target.value)}>
@@ -391,6 +402,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
             return <button type="button" disabled={failed} key={id} aria-pressed={selected} onClick={()=>previewOutfit(id)}>{name}</button>;
           })}
         </div>
+        <ItemStory item={inspectedLook} saved={saved} milestone={inspectedLook?.[0]==="mint"?MINT_ROOM_LEVEL:undefined}/>
         {visibleLooks.length===0&&<p>No owned outfits in this group yet.</p>}
         {wardrobeView&&<div className="tb-item-groups" aria-label="Outfit preview choices">
           <button className="tr-buy" type="button" disabled={failed} onClick={saveOutfit}>Save outfit</button>

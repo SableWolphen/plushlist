@@ -3,6 +3,9 @@ import { GuardianLetter, GuardianSpaceHeader } from "./guardian-space-header.jsx
 import { CozySharing, SharedCozyCard } from "./cozy-space.jsx";
 import { CozyRewardWishlist } from "./cozy-reward-wishlist.jsx";
 const LazyTogetherCorner = React.lazy(() => import("./together-corner.jsx").then((module) => ({ default: module.TogetherCorner })));
+const GuardianAskUnavailable = () => <p role="status">Quick Guardian asks are unavailable. Reopen PlushLife when you’re back online.</p>;
+const LazyGuardianInbox = React.lazy(() => import("./guardian-one-ask.jsx").then((module) => ({ default: module.GuardianInbox })).catch(() => ({ default: GuardianAskUnavailable })));
+const LazyGuardianOneAsk = React.lazy(() => import("./guardian-one-ask.jsx").then((module) => ({ default: module.GuardianOneAsk })).catch(() => ({ default: GuardianAskUnavailable })));
 const LazyGuardianAgreements = React.lazy(() => import("./guardian-agreements.jsx").then((module) => ({ default: module.GuardianAgreements })));
 // The inline Guardian/support ToolPanel — module split phase 7,
 // eighth slice, last of the "big four" (see docs/module-split-plan.md).
@@ -77,6 +80,15 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
   const activePeople = guardianLinksReady ? activeHumanGuardians(ownedSupportLinks, user?.id) : [];
   const recipient = activePeople.find(link => link.id === requestTo?.id && link.caregiver_email === requestTo.caregiver_email);
   const chooseRecipient = link => setRequestTo(link ? {id:link.id, caregiver_email:link.caregiver_email} : null);
+  const address = String(user?.email || "").trim().toLowerCase();
+  const incomingOpenRequests = supportViewMode === "caretaker" && isSupportAdult && guardianLinksReady &&
+    !!address && activeSupportLink?.active && activeSupportLink.accepted_at &&
+    activeSupportLink.owner_user_id === supportOwnerId &&
+    String(activeSupportLink.caregiver_email || "").trim().toLowerCase() === address
+    ? guardianSupportRequests.filter(request => request.owner_user_id === supportOwnerId &&
+      String(request.caregiver_email || "").trim().toLowerCase() === address &&
+      request.status !== "resolved" && request.status !== "cancelled")
+    : [];
   // A refresh must not switch a private draft to another person.
   const beginRequest = () => {
     if (!requestTo && !supportRequestText && activePeople.length === 1) chooseRecipient(activePeople[0]);
@@ -304,21 +316,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             loadSupportOwner={loadSupportOwner}
           /></React.Suspense>}
           {(guardianArea === "support" || guardianArea === "rewards") && <div className="pl-guardian-support-card" style={{ marginBottom: 18, padding: 18, borderRadius: 20, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 24px rgba(92,57,108,0.07)" }}>
-            {onSupportPage && supportViewMode === "caretaker" && guardianSupportRequests.filter((request) => request.owner_user_id === supportOwnerId && request.status !== "resolved" && request.status !== "cancelled").length > 0 && (
-              <div style={{ marginBottom: 14, padding: 13, borderRadius: 13, background: "var(--pl-theme-surface,#FFF9FD)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-                <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#A65DC1)" }}>{selectedSupportName || "They"} asked for help</div>
-                {guardianSupportRequests.filter((request) => request.owner_user_id === supportOwnerId && request.status !== "resolved" && request.status !== "cancelled").map((request) => (
-                  <div key={request.id} style={{ marginTop: 8, padding: 10, borderRadius: 11, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{REQUEST_TYPES.find(([value]) => value === request.request_type)?.[1] || request.request_type.replace(/_/g, " ")}</div>
-                    {request.message && <div style={{ marginTop: 4, color: "var(--pl-theme-ink,#6B5A7D)", fontSize: 14, lineHeight: 1.45 }}>{request.message}</div>}
-                    <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                      {request.status === "open" && <button type="button" onClick={() => updateGuardianSupportRequest(request.id, "acknowledged")} style={{ padding: "6px 9px", borderRadius: 8, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>I saw this</button>}
-                      <button type="button" onClick={() => updateGuardianSupportRequest(request.id, "resolved")} style={{ padding: "6px 9px", borderRadius: 8, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#318C79)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Mark done</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {onSupportPage && incomingOpenRequests.length > 0 && <React.Suspense fallback={null}><LazyGuardianInbox requests={incomingOpenRequests} name={selectedSupportName} update={updateGuardianSupportRequest} types={REQUEST_TYPES} /></React.Suspense>}
             {onSupportPage && pendingSupportInvites.length > 0 && (
               <div className="pl-toyg-incoming">
                 {pendingSupportInvites.map((invite) => {
@@ -486,12 +484,14 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                       </select>
                       {recipient && <small>{recipient.caregiver_email}</small>}
                     </label>
+                    <React.Suspense fallback={null}><LazyGuardianOneAsk key={recipient?.id || "none"} recipient={recipient} label={recipient && personLabel(recipient)} busy={sendBusy("request")} send={options => runSend("request", sendGuardianSupportRequest, options)} /></React.Suspense>
+                    <details style={{ marginTop: 8 }}><summary style={{ minHeight: 44, cursor: "pointer", fontWeight: 800 }}>More ways to ask</summary>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                       {REQUEST_TYPES.map(([value,label]) => <button key={value} type="button" onClick={() => setSupportRequestType(value)} aria-pressed={supportRequestType === value} style={{ padding: "6px 8px", borderRadius: 999, border: supportRequestType === value ? "2px solid #A65DC1" : "1px solid #E3C9EC", background: supportRequestType === value ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{label}</button>)}
                     </div>
                     <details style={{marginTop:8}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Add a note or check-in time</summary><label style={{display:"grid",gap:6,fontSize:14,marginTop:10}}>When would a check-in help?<select value={checkInDelay} onChange={event=>setCheckInDelay(event.target.value)} style={{minHeight:44,padding:9,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface)",color:"var(--pl-theme-ink)"}}><option value="0">Now / whenever they can</option><option value="30">Ask them to check on me in 30 minutes</option><option value="60">Ask them to check on me in an hour</option></select></label><p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>This sends your request now with your preferred time. It doesn’t create an automatic reminder.</p>
                     <textarea value={supportRequestText} onChange={(event) => setSupportRequestText(event.target.value)} maxLength={500} placeholder="Optional note — e.g. I'm safe, but I need quiet company instead of advice." aria-label="Support request note" style={{ width: "100%", boxSizing: "border-box", minHeight: 66, marginTop: 8, padding: 9, borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
-                    </details><button type="button" disabled={!recipient || sendBusy("request")} aria-busy={sendBusy("request")} onClick={() => recipient && runSend("request", sendGuardianSupportRequest, {linkId:recipient.id, email:recipient.caregiver_email, delayMinutes:Number(checkInDelay)})} style={{ opacity: sendBusy("request") ? .6 : 1, marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button>
+                    </details><button type="button" disabled={!recipient || sendBusy("request")} aria-busy={sendBusy("request")} onClick={() => recipient && runSend("request", sendGuardianSupportRequest, {linkId:recipient.id, email:recipient.caregiver_email, delayMinutes:Number(checkInDelay)})} style={{ opacity: sendBusy("request") ? .6 : 1, marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button></details>
                   </div>
                 )}
                 {onSupportPage && taskSuggestions.filter((item) => item.status === "pending").length > 0 && (

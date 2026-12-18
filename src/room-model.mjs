@@ -59,3 +59,9 @@ export function score(days, today, badges = 0) {
   const title=[[100,"PlushLife Legend"],[50,"Cozy Family"],[30,"Forever Friends"],[20,"Best Buddies"],[15,"Little Explorers"],[10,"Cozy Companions"],[5,"Snuggle Buddies"],[1,"New Friends"]].find(([n])=>level>=n)[1];
   return {earned,week,month,year,level,title,dates};
 }
+
+// A saved ownership flag is not a receipt: do not invent an earning event.
+export function roomItemStory(saved, id, milestone) {
+  if (saved?.owned?.includes(id)) return "Part of your collection.";
+  return Number.isInteger(milestone) && milestone > 0 ? `Available through room level ${milestone}.` : null;
+}

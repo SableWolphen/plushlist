@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {earn,score} from '../src/room-model.mjs';
+import {earn,roomItemStory,score} from '../src/room-model.mjs';
 const day='2026-12-12';
 const history=[{progress_date:day,completed_keys:['a','a']},{progress_date:'2026-12-13',completed_keys:['later']}];
 const first=earn({},day,history,[],[],new Set(['a']),false);
@@ -63,3 +63,8 @@ for(const days of [week,resumed,longHistory]){
   }
 }
 console.log("Stitch receipts match daily caps, one-time bonuses, rest, focus, return and week boundaries.");
+
+assert.equal(roomItemStory({owned:[]},"pillow",5),"Available through room level 5.");
+assert.equal(roomItemStory({owned:["mint"]},"mint",10),"Part of your collection.");
+assert.equal(roomItemStory({owned:["bear"]},"bear"),"Part of your collection.");
+assert.equal(roomItemStory({owned:[]},"unknown"),null);
