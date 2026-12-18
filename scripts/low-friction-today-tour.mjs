@@ -38,7 +38,7 @@ async function device(width,{invite=false,caretaker=false}={}){
 }
 async function stableTabs(p){
   if(p.viewportSize().width<1000)await verifyTabBar(p,4);
-  assert.deepEqual(await nav(p).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress']);
+  assert.deepEqual(await nav(p).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
 }
 try{
   for(const width of [320,390,1240]){
@@ -80,7 +80,7 @@ try{
     await people.waitFor();
     await button(people,'Open Guardian').click();
     await p.getByRole('heading',{name:'Your Guardians',exact:true}).waitFor();
-    assert.equal(await button(nav(p),'Care').getAttribute('aria-current'),'page');
+    assert.equal(await button(nav(p),'Guardian').getAttribute('aria-current'),'page');
     await stableTabs(p);
     await button(nav(p),'Today').click();
     await button(p,'Open settings').click();
@@ -89,7 +89,7 @@ try{
     await stableTabs(p);
     assert.deepEqual(errors,[]);
     await ctx.close();
-    console.log(`${width}px: visible Done and configured Tiny, real Options, local suggestion rotation, stable four tabs, and working Care/Settings Guardian links.`);
+    console.log(`${width}px: visible Done and configured Tiny, real Options, local suggestion rotation, stable five tabs, and working Care/Settings Guardian links.`);
   }
   for(const caretaker of [false,true]){
     const {ctx,p,errors,writes}=await device(390,{invite:true,caretaker});
