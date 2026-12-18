@@ -1,7 +1,7 @@
 import { RoomContext } from "./companion-contexts.js";
-import LivingPlush from "./living-plush.jsx";
 import { BADGE_STITCHES } from "../room-model.mjs";
-import { StitchSpend } from "./stitch-spend.jsx";
+import {availableInShop, seasonalLabel, shopDate} from "../stitch-shop-rules.mjs";
+import {SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
 import { CharmShelf } from "./keepsakes.jsx";
 
 const earnLabels={
@@ -43,12 +43,13 @@ export function RewardLink({title,hint,action,art}) {
   </button>;
 }
 
-function Goal({goal,room}) {
-  const [,name,icon,cost]=goal;
+export function Goal({goal,room}) {
+  const [id,name,icon,cost]=goal;
+  const inSeason=availableInShop(id,SHOP_DETAILS[id],shopDate());
   return <div className="rh-goal">
     <strong>{icon} {name}</strong>
     <progress aria-label={"Saving for "+name} max={cost} value={Math.min(room.balance,cost)}/>
-    <small>{room.balance>=cost?"Ready in the shop · "+cost+" stitches":(cost-room.balance)+" more stitches to go"}</small>
+    <small>{!inSeason?"Returns in "+seasonalLabel(id,SHOP_DETAILS[id]):room.balance>=cost?"Ready in the shop · "+cost+" stitches":(cost-room.balance)+" more stitches to go"}</small>
   </div>;
 }
 
@@ -66,7 +67,7 @@ export function RewardHub({collection,goal}) {
     <div className="tb-stage">
       <div className="tb-stage-main">
         <section className="rh-wallet" aria-label="Stitches">
-          <div className="rh-top"><span className="tb-wallet-mark" aria-hidden="true">✦</span>
+          <div className="rh-top"><span className="tb-wallet-mark" aria-hidden="true">🧵</span>
             <div><small>YOUR BALANCE</small><strong role="status">{ready?balance+" Stitches":"Balance unavailable"}</strong></div>
           </div>
           {ready && goal && <Goal room={room} goal={goal}/>}
@@ -76,6 +77,7 @@ export function RewardHub({collection,goal}) {
       <section className="tb-doors" aria-label="Earn or spend Stitches">
         <small className="tb-eyebrow">IN THIS SPACE</small>
         <RewardLink title="Shop with Stitches" art="✧" action={()=>setTab("Shop")}/>
+        <RewardLink title="Outfit progress" hint="See your next earned look" art="✿" action={()=>collection.show("mascot")}/>
         <div className="rh-today">
           {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
         </div>
@@ -84,74 +86,5 @@ export function RewardHub({collection,goal}) {
         {collection.guardianGifts&&<RewardLink title="Guardian gifts" hint="Shared with your Guardian, separate from Stitches." action={room.visitGifts}/>}
       </section>
     </div>
-  </div>;
-}
-
-export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
-  const room=React.useContext(RoomContext);
-  const {saved,balance,failed,commitReward}=room;
-  const [notice,setNotice]=React.useState("");
-  const [lastBuy,setLastBuy]=React.useState(null);
-  const [affordable,setAffordable]=React.useState(false);
-  const ready=!failed && Number.isSafeInteger(balance) && balance>=0;
-  const have=id=>saved.owned.includes(id)||ownedLooks.some(([key])=>id===key);
-  const catalog=[...pieces,...wearables];
-  const isLook=id=>wearables.some(([key])=>id===key);
-  const category=id=>isLook(id)?"wear":id.startsWith("season")?"season":"room";
-  const [filter,setFilter]=React.useState(()=>goal?category(goal[0]):"room");
-  const reveal=React.useRef(null);
-  const [request,revealGoal]=React.useState(0);
-  React.useEffect(()=>{
-    if(!request)return;
-    reveal.current?.focus({preventScroll:true});
-    reveal.current?.scrollIntoView({block:"center"});
-  },[request]);
-  const items=catalog.filter(([id,,,cost])=>filter==="owned"?have(id):
-    (category(id)===filter && (!affordable || cost<=balance || have(id))));
-  function toggleGoal(id,cost,name){
-    const remove=saved.goal===id;
-    if(commitReward(old=>({...old,goal:remove?null:id,goalInfo:remove?null:{cost,name}})))
-      setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No stitches spent.");
-  }
-  return <div className="rh-home">
-    <header className="tb-heading"><small>REWARDS · SHOP</small><h1>Stitch shop</h1><p>Each price is shown before you spend. You can also save for later.</p></header>
-    <section className="rh-group" aria-label="Stitch shop options">
-      <strong>{ready?balance+" Stitches available":"Balance unavailable"}</strong>
-      {ready && goal && <>
-        <Goal room={room} goal={goal}/>
-        <div className="tr-grid">
-          <button type="button" onClick={()=>{setFilter(category(goal[0]));setAffordable(false);revealGoal(v=>v+1);}}>Show goal</button>
-          <button type="button" onClick={()=>toggleGoal(goal[0],goal[3],goal[1])}>Clear goal</button>
-        </div>
-      </>}
-      <div className="rh-filters" role="group" aria-label="Shop categories">
-        {[["room","Decor & friends"],["wear","Wearables"],["season","Seasonal"],["owned","My items"]].map(([id,label])=>
-          <button type="button" key={id} aria-pressed={id===filter} onClick={()=>setFilter(id)}>{label}</button>)}
-      </div>
-      {filter!=="owned" && ready && <label className="tr-choice"><input type="checkbox" checked={affordable} onChange={e=>setAffordable(e.target.checked)}/>Only show what I can use now</label>}
-    </section>
-    <div role="status">{notice}</div>
-    {!items.length && <p>{filter==="owned"?"Items you get in this shop will appear here. Find crafted items in the workshop.":"Nothing in this group yet. Uncheck the filter to choose a goal."}</p>}
-    <div className="rh-list tb-shop">
-      {items.map(([id,name,icon,cost])=>
-        <section key={id} className="tr-card rh-item" aria-label={name}
-          ref={id===goal?.[0]?reveal:null} tabIndex={id===goal?.[0]?-1:undefined}>
-          <div className="rh-product"><span aria-hidden="true">{isLook(id)?<LivingPlush preview={id} happy/>:icon}</span>
-            <div><strong>{name}</strong>
-            <small>{have(id)?id===lastBuy?"Yours · "+balance+" stitches left":"Yours · No cost to use":!ready?cost+" stitches":balance<cost?cost+" stitches · "+(cost-balance)+" more needed":(balance-cost)+" left after this"}</small>
-            {id==="mint" && !have(id) && <small>Also free at level 10</small>}</div>
-          </div>
-          {have(id)?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:
-            ready && balance>=cost?<StitchSpend name={name} cost={cost} balance={balance} onSpend={()=>{
-              if(!room.buy(id,cost))return false;
-              setLastBuy(id);
-              setNotice(name+" is yours. "+(balance-cost)+" stitches left.");
-              onBuy();
-              return true;
-            }}/>:
-            <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={()=>toggleGoal(id,cost,name)}>{!ready?"Unavailable":saved.goal===id?"Remove goal":goal?"Switch goal":"Save as goal"}</button>}
-        </section>)}
-    </div>
-    <button type="button" onClick={()=>room.setTab("Workshop")}>Craft an item</button>
   </div>;
 }

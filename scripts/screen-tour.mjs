@@ -220,14 +220,14 @@ async function firstDay(browser, base) {
     await tab.getByRole("button", {name:"Back to today"}).waitFor();
     await tab.locator(".pl-plan-add-round").click();
     const composer = tab.locator(".pl-task-composer");
-    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    await composer.getByText(/Tomorrow · Just once · No reminder/).waitFor();
     await tab.getByRole("button", {name:"Back to today"}).click();
     await tab.getByRole("button", {name:"Next week"}).click();
     await tab.getByRole("button", {name:"Back to today"}).waitFor();
     if (!await composer.count()) await tab.locator(".pl-plan-add-round").click();
     const add = async name => {
       await composer.getByLabel("Quickly add a task").fill(name);
-      await composer.getByRole("button", {name:"Add",exact:true}).click();
+      await composer.getByRole("button", {name:"Add task",exact:true}).click();
     };
     await add("Walk the dog");
     await composer.getByText(/Added .*Walk the dog/).waitFor();
@@ -236,7 +236,7 @@ async function firstDay(browser, base) {
     await composer.getByRole("alert").filter({hasText:/already have/}).waitFor();
     assert.equal(data.tracker_tasks.length, 2);
     await tab.getByRole("navigation",{name:"Plan views"}).getByRole("button",{name:"Later"}).click();
-    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    await composer.getByText(/Tomorrow · Just once · No reminder/).waitFor();
     assert.equal(await composer.getByRole("alert").count(), 0);
     await add("Pick up a book");
     await composer.getByText(/Added .*Pick up a book.*Tomorrow/).waitFor();
@@ -293,6 +293,15 @@ async function main() {
     problems.push("First day: " + error.message);
   }
   try {
+    const {authWelcomeTour}=await import("./auth-welcome-tour.mjs");
+    await authWelcomeTour(browser,base,OUT);
+    const {firstMinuteTour}=await import("./first-minute-tour.mjs");
+    await firstMinuteTour(browser,base,OUT);
+  } catch (error) {
+    console.error(error);
+    problems.push("Account setup and first win: " + error.message);
+  }
+  try {
     const {rewardTour}=await import("./reward-tour.mjs");
     await rewardTour(browser,base,OUT);
   } catch (error) {
@@ -331,6 +340,18 @@ async function main() {
     console.error(error);
     problems.push("Schedule preview safety: " + error.message);
   }
+  try {
+    await import("./task-compose-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Task add, edit and reminder safety: " + error.message);
+  }
+  try {
+    await import("./low-friction-today-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Focused Today and Guardian entry: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {
@@ -359,8 +380,8 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
-        await verifyTabBar(tab,4);
-        if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
+        await verifyTabBar(tab,5);
+        if (page.name === "today" && await tab.getByText("Sync couldn’t finish", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "care") {
           await tab.getByRole("button",{name:"Sleep",exact:true}).click();
           await tab.getByRole("button",{name:/Gentle Rain/}).waitFor({timeout:5000});
@@ -373,9 +394,11 @@ async function main() {
           assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Shop with Stitches", exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Review · 25 stitches", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"For the room", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Preview Fern", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Buy for 25 Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
-          await room.locator(".tr-card").filter({hasText:"Fern"}).getByRole("button",{name:"Use in My Plush"}).click({timeout:5000});
+          await room.getByRole("button",{name:"Use in My Plush",exact:true}).click({timeout:5000});
           await room.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf", {timeout:5000});
           await room.getByRole("button",{name:"Save layout",exact:true}).click();
           await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});

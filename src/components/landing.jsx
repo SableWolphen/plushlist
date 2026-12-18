@@ -128,7 +128,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     requestAnimationFrame(() => emailField.current?.focus());
   };
   return (
-    <div className="plushlife-landing-root" style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
+    <div className="plushlife-landing-root" data-auth-focus={create || codeStep || showPasswordField} style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
       <link rel="stylesheet" href="./assets/login-redesign.css" />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap');
@@ -168,24 +168,26 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           <a className="landing-nav-link" href="#landing-features">Features</a>
         </div>
       </nav>
-      <main className="plushlife-landing-hero pl-welcome-layout">
+      <main className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth" data-step={codeStep ? "code" : showPasswordField ? "password" : "email"}>
         <div className="pl-welcome-copy">
-          <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
-          <h1>Your day, your people.</h1>
-          <p>Plan small steps on your own, or invite a friend as your Guardian for check-ins and encouragement.</p>
+          <div className="pl-auth-stamp" aria-hidden="true">
+            <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="8" width="22" height="16" rx="3"/><path d="m6 10 10 7 10-7"/></svg>
+          </div>
+          <div className="pl-auth-kicker">PlushLife account</div>
+          <h1 id="landing-auth-title">{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Start with Google or get a code by email. No password needed." : "Sign in to your own cozy corner."}</p>
         </div>
-        <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-label="PlushLife sign in">
+        <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>
             <div className="pl-auth-mode" role="group" aria-label="Account">
               <button type="button" aria-pressed={!create} disabled={busy} onClick={()=>resetStep(false)}>Sign in</button>
               <button type="button" aria-pressed={create} disabled={busy} onClick={()=>resetStep(true)}>Create account</button>
             </div>
-            <p className="pl-auth-hint">{create ? "Choose Google or an email code. No password needed." : "New here? Your first sign-in creates your account."}</p>
+            {!create && <p className="pl-auth-hint">New here? Your first sign-in creates your account.</p>}
             <a className="pl-google-action" href={create ? "./login.html?provider=google&create=1" : "./login.html?provider=google"}>Continue with Google</a>
             <div className="pl-auth-divider">or use email</div>
           </>}
-          {codeStep && <h2>Check your email</h2>}
-          {showPasswordField && <h2>Sign in with a password</h2>}
           <form onSubmit={submitAuth} aria-busy={busy}>
             <label htmlFor="landing-email">Email address</label>
             <input ref={emailField} id="landing-email" type="email" inputMode="email" required autoCapitalize="none" spellCheck={false} autoComplete="email" readOnly={busy || codeStep} value={email} onChange={event=>{setEmail(event.target.value);setSignInMessage("");}} placeholder="you@example.com"/>
@@ -198,7 +200,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
               <button className="auth-action" type="submit" disabled={busy}>Sign in</button>
             </> : codeStep ? <>
               <label htmlFor="landing-code">Email code (6–8 digits)</label>
-              <input ref={codeField} id="landing-code" inputMode="numeric" required autoComplete="one-time-code" readOnly={busy} maxLength={8} value={otpCode} onChange={event=>setOtpCode(event.target.value.replace(/\D/g,"").slice(0,8))} />
+              <input ref={codeField} id="landing-code" inputMode="numeric" required autoComplete="one-time-code" placeholder="Enter your code" readOnly={busy} maxLength={8} value={otpCode} onChange={event=>setOtpCode(event.target.value.replace(/\D/g,"").slice(0,8))} />
               <button className="auth-action" type="submit" disabled={busy}>{create ? "Verify and continue" : "Sign in"}</button>
             </> : <button className="auth-action" type="submit" disabled={busy || (codeCooldown > 0 && !sentBefore)}>
               {busy ? "Sending…" : codeCooldown > 0 ? sentBefore ? "Enter your code" : `Send again in ${codeCooldown}s` : "Email me a code"}

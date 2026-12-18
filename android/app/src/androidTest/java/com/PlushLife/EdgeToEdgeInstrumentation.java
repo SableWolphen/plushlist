@@ -84,12 +84,18 @@ public class EdgeToEdgeInstrumentation extends Instrumentation {
             .putString("task0Key", "brush").putString("task1Key", "water")
             .putBoolean("task1Done", true).commit();
         try {
-            PendingIntent stale = PlushLifeWidgetProvider.checkIntent(context, 17, 0, oldView);
-            PendingIntent current = PlushLifeWidgetProvider.checkIntent(context, 17, 0, currentView);
-            assertTrue("Unique hardware tap identity despite reused row", !stale.equals(current));
-            stale.send();
-            current.send();
-            current.send();
+            // A queued legacy action already on disk must not be lost, but
+            // neither stale launcher broadcasts nor new card taps create more.
+            WidgetActionQueue.enqueue(prefs, oldView, 0);
+            assertEquals("Stale legacy frame rejected by queue", 0, WidgetActionQueue.pending(prefs).length());
+            WidgetActionQueue.enqueue(prefs, currentView, 0);
+            PendingIntent today = PlushLifeWidgetProvider.todayIntent(context, 17);
+            assertEquals("Today action stays tied to this widget instance", today, PlushLifeWidgetProvider.todayIntent(context, 17));
+            assertTrue("Another widget gets its own Today action", !today.equals(PlushLifeWidgetProvider.todayIntent(context, 18)));
+            Intent oldTap = new Intent(context, PlushLifeWidgetProvider.class)
+                .setAction(PlushLifeWidgetProvider.ACTION_TOGGLE_TASK)
+                .putExtra("widgetRow", 1).putExtra("widgetView", currentView);
+            instrumentation.runOnMainSync(() -> new PlushLifeWidgetProvider().onReceive(context, oldTap));
             awaitWidgetQueue(prefs, 1);
             synchronized (WidgetActionQueue.LOCK) {
                 JSONObject first = WidgetActionQueue.peek(prefs);
@@ -115,7 +121,7 @@ public class EdgeToEdgeInstrumentation extends Instrumentation {
                 assertEquals("Legacy task without owner/day is only rejectable", WidgetActionQueue.UNKNOWN, WidgetActionQueue.peek(prefs).getString("id"));
                 assertTrue("Legacy queue rejected explicitly", WidgetActionQueue.acknowledge(prefs, WidgetActionQueue.UNKNOWN, false));
             }
-            android.util.Log.i("PlushLifeEdgeTest", "Widget native receiver replay, immutable intent, exact occurrence, durable peek/ack, Undo and legacy check passed.");
+            android.util.Log.i("PlushLifeEdgeTest", "Widget Today action, legacy receiver no-op, exact occurrence, durable peek/ack and Undo passed.");
         } finally {
             prefs.edit().clear().commit();
         }

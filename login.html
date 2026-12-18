@@ -18,15 +18,19 @@
   <script defer src="./assets/plush-theme-copy.js"></script>
   <script defer src="./assets/login-theme.js"></script>
 </head>
-<body class="pl-login-page">
+<body class="pl-login-page pl-toybox-auth-page">
   <div class="pl-login-wordmark"><span class="pl-brand-mark" aria-hidden="true"></span>PlushLife</div>
-  <main class="pl-welcome-layout">
+  <main id="welcomeLayout" class="pl-welcome-layout pl-toybox-auth" data-step="email">
     <div class="pl-welcome-copy">
-      <img class="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="">
-      <h1>Your day, your people.</h1>
-      <p>Plan small steps on your own, or invite a friend as your Guardian for check-ins and encouragement.</p>
+      <div class="pl-auth-stamp" aria-hidden="true">
+        <img class="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="22" height="16" rx="3"/><path d="m6 10 10 7 10-7"/></svg>
+      </div>
+      <div class="pl-auth-kicker">PlushLife account</div>
+      <h1 id="welcomeTitle">Welcome back</h1>
+      <p id="welcomeDetails">Sign in to your own cozy corner.</p>
     </div>
-    <section class="auth-card pl-welcome-auth" aria-label="PlushLife sign in">
+    <section class="auth-card pl-welcome-auth" aria-labelledby="welcomeTitle">
       <div id="accountChoice">
         <div class="pl-auth-mode" role="group" aria-label="Account">
           <button type="button" id="returning" aria-pressed="true">Sign in</button>
@@ -37,12 +41,11 @@
         <div class="pl-auth-divider">or use email</div>
       </div>
       <form id="emailShell">
-        <h2 id="methodTitle" hidden></h2>
         <label for="email">Email address</label>
         <input id="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
         <div id="codeStage" hidden>
           <label for="code">Email code (6–8 digits)</label>
-          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+          <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter your code" maxlength="8">
           <button id="verify" type="button" class="auth-action">Sign in</button>
         </div>
         <div id="passwordSection" hidden>
@@ -94,13 +97,15 @@
       $("accountChoice").hidden = step!=="email";
       create.setAttribute("aria-pressed",String(creating));
       returning.setAttribute("aria-pressed",String(!creating));
-      $("hint").textContent = creating ? "Choose Google or an email code. No password needed." : "New here? Your first sign-in creates your account.";
-      $("methodTitle").hidden = step==="email";
-      $("methodTitle").textContent = enteringCode ? "Check your email" : "Sign in with a password";
+      $("hint").hidden = creating;
+      $("welcomeTitle").textContent = enteringCode ? "Check your email" : passwordMode ? "Sign in with a password" : creating ? "Create your account" : "Welcome back";
+      $("welcomeDetails").textContent = enteringCode ? "Enter the 6–8 digit code from your newest PlushLife email." : passwordMode ? "Use the password for your existing PlushLife account." : creating ? "Start with Google or get a code by email. No password needed." : "Sign in to your own cozy corner.";
+      $("welcomeLayout").setAttribute("data-step",step);
       $("codeStage").hidden = changeEmail.hidden = !enteringCode;
       passwordSection.hidden = !passwordMode;
       send.hidden = passwordMode;
       send.className = enteringCode ? "auth-back" : "auth-action";
+      if (!send.disabled) send.textContent = enteringCode ? "Send another code" : "Email me a code";
       togglePassword.hidden = enteringCode || creating;
       togglePassword.textContent = passwordMode ? "Use an email code instead" : "Use a password instead";
       verify.textContent = creating ? "Verify and continue" : "Sign in";
@@ -112,18 +117,18 @@
       $("showPassword").textContent = show ? "Hide" : "Show";
       $("showPassword").setAttribute("aria-label",show ? "Hide password" : "Show password");
     }
-    function choose(next, newAccount = false) {
+    function choose(next, newAccount = false, moveFocus = true) {
       if (busy) return;
       creating = newAccount;
       password.value = code.value = message.textContent = "";
       showPassword(false);
       displayStep(next);
 
-      (step==="code" ? code : next==="password" && email.value ? password : email).focus();
+      if (moveFocus) (step==="code" ? code : next==="password" && email.value ? password : email).focus();
     }
     displayStep("email");
-    returning.addEventListener("click",()=>choose("email"));
-    create.addEventListener("click",()=>choose("email",true));
+    returning.addEventListener("click",()=>choose("email",false,false));
+    create.addEventListener("click",()=>choose("email",true,false));
     $("showPassword").addEventListener("click",()=>showPassword(password.type==="password"));
     togglePassword.addEventListener("click",()=>choose(step==="password" ? "email" : "password"));
     enterCode.addEventListener("click",()=>{if (!busy && codeAddress && email.value.trim().toLowerCase()===codeAddress) { displayStep("code"); code.focus(); }});
@@ -153,8 +158,8 @@
     googleSignIn.addEventListener("click",async()=>{googleSignIn.disabled=true;message.textContent="Opening Google sign-in…";const{data,error}=await oauthClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:nativeApp?nativeRedirect:webRedirect,skipBrowserRedirect:nativeApp}});if(error){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_start",error);googleSignIn.disabled=false;message.textContent="Google sign-in isn't available right now. You can still use email.";return}if(nativeApp){if(!data||!data.url){window.plushlifeReportSignInTrouble&&window.plushlifeReportSignInTrouble("google_no_url","no_url");googleSignIn.disabled=false;message.textContent="Google sign-in couldn't start. You can still use email.";return}const opened=window.open(data.url,"_system");if(!opened)window.location.href=data.url;message.textContent="Finish signing in with Google, then PlushLife will reopen here.";window.setTimeout(()=>{googleSignIn.disabled=false},2500)}});
     code.addEventListener("input",()=>{code.value=code.value.replace(/\D/g,"").slice(0,8)});
     // Supabase lets one email address ask for a new code about once a minute. The button counts down so nobody presses into that limit, and a refusal or a dropped connection sends people to the code they may already have.
-    let sendCooldownTimer=0,sendCooldownUntil=0;const sendLabel=send.textContent;
-    function startSendCooldown(seconds){sendCooldownUntil=Date.now()+seconds*1000;window.clearInterval(sendCooldownTimer);const tick=()=>{const left=Math.ceil((sendCooldownUntil-Date.now())/1000);if(left<=0){window.clearInterval(sendCooldownTimer);sendCooldownUntil=0;send.disabled=false;send.textContent=sendLabel;return}send.disabled=true;send.textContent="Send again in "+left+"s"};tick();sendCooldownTimer=window.setInterval(tick,1000)}
+    let sendCooldownTimer=0,sendCooldownUntil=0;
+    function startSendCooldown(seconds){sendCooldownUntil=Date.now()+seconds*1000;window.clearInterval(sendCooldownTimer);const tick=()=>{const left=Math.ceil((sendCooldownUntil-Date.now())/1000);if(left<=0){window.clearInterval(sendCooldownTimer);sendCooldownUntil=0;send.disabled=false;send.textContent=step==="code"?"Send another code":"Email me a code";return}send.disabled=true;send.textContent="Send again in "+left+"s"};tick();sendCooldownTimer=window.setInterval(tick,1000)}
     function codeWaitSeconds(error){const found=String((error&&error.message)||"").match(/after (\d+) seconds?/);return found?Math.min(Math.max(Number(found[1]),1),120):60}
     function readEmail() {
       const address=email.value.trim();

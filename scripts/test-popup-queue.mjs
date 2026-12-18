@@ -15,7 +15,7 @@ const queueStart = app.indexOf("const autoPopupToShow = (() => {");
 assert.ok(queueStart > 0, "the pop-up queue exists");
 assert.equal(app.indexOf("const autoPopupToShow", queueStart + 10), -1, "there is only one pop-up queue");
 const queue = app.slice(queueStart, app.indexOf("})();", queueStart));
-const order = ["onboarding", "check_in", "daily_journal", "weekly_kickoff", "intro_intention", "celebration", "reward_moment", "notification_nudge", "busy", "badge_toast"];
+const order = ["onboarding", "check_in", "daily_journal", "weekly_kickoff", "intro_intention", "celebration", "reward_moment", "notification_nudge", "busy"];
 let last = -1;
 for (const slot of order) {
   const at = queue.indexOf(`"${slot}"`);
@@ -26,11 +26,13 @@ assert.match(queue, /onboardingStep > 0/, "nothing else shows over the welcome s
 assert.match(app, /popupBlockingModalOpen = !!\([^)]*recentlyDeletedTask/, "toasts wait while the Undo bar is up");
 assert.match(app, /popupBlockingModalOpen = !!\([^)]*editTaskDraft/, "toasts wait while a task editor is open");
 // The queue is worked out before the effects that read it run.
-assert.ok(queueStart < app.indexOf('if (autoPopupToShow !== "badge_toast")'), "the badge timer reads the queue");
+assert.doesNotMatch(app,/badge_toast|pl-badge-toast/, "Stitches no longer take over the popup queue or cover a list");
 assert.ok(queueStart < app.indexOf("if (syncStatus === \"loading\")"), "the queue is set before any early return");
 
 // --- Each pop-up renders only on its turn -----------------------------------
-assert.match(app, /autoPopupToShow === "badge_toast" && badgeCelebration && \(/, "the badge toast waits its turn");
+assert.match(app, /earnedBadgeIds: \[\.\.\.earnedBadgeIdSet\]/, "Removing a toast never removes badge earnings");
+const routine=fs.readFileSync("src/components/toybox-routine.jsx","utf8");
+assert.match(routine,/finished\?[\s\S]*?Earned today: \{room.receipt.total\} Stitches/, "Routine completion has an inline honest daily receipt");
 assert.match(app, /rewardMoment=\{autoPopupToShow === "reward_moment" \? rewardMoment : null\}/, "the outfit card waits its turn");
 assert.ok(app.includes('weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"}'), "Today knows when the Monday card is up");
 assert.ok(core.includes("weeklyKickoffShowing={weeklyKickoffShowing}"), "Today passes it on to the storybook");
@@ -41,7 +43,6 @@ assert.ok(!app.includes("document.body.appendChild(notice)"), "no pop-up bypasse
 assert.ok(!app.includes("guardianSurprise"), "the retired automatic Guardian reward toast is gone");
 
 // --- Timers start when a toast is visible, and one chime per moment ---------
-assert.match(app, /if \(autoPopupToShow !== "badge_toast"\) return undefined;\s*playChimeOnce\(\);/, "the badge chime plays when the toast actually shows");
 assert.equal((app.match(/(?<!function )playCelebrationChime\(\)/g) || []).length, 1, "every chime goes through the one-per-moment helper");
 assert.match(app, /now - lastChimeAtRef\.current < 15000/);
 
@@ -54,15 +55,18 @@ const growth = fs.readFileSync("assets/growth-loop.js", "utf8");
 const polish = fs.readFileSync("assets/experience-polish.js", "utf8");
 const reflection = fs.readFileSync("assets/weekly-reflection-window.js", "utf8");
 assert.match(app, /root\.dataset\.plushlifePopup = autoPopupToShow \|\| ""/, "the app tells the page what it is showing");
-assert.match(growth, /if \(count !== 1 \|\| document\.documentElement\.dataset\.plushlifePopup\) return;/, "the how-did-that-feel note is once a day and waits for the app");
+assert.match(growth, /if \(count !== 1 \|\| feedback\?\.inline \|\| document\.documentElement\.dataset\.plushlifePopup \|\| document\.querySelector\(.*?\)\) return;/, "the how-did-that-feel note is once a day and waits for the app");
 assert.doesNotMatch(growth, /count <= 3/, "no extra Share-week cards on the 2nd and 3rd steps");
 assert.match(growth, /plushlife-mascot-reaction"\)\?\.classList\.remove\("is-visible"\)/, "the bigger note replaces the small mascot note");
-assert.match(polish, /if \(document\.documentElement\.dataset\.plushlifePopup\) return;\s*if \(document\.getElementById\("plushlife-growth-toast"\)\) return;\s*showMascotReaction/, "one tap, one note");
-assert.match(reflection, /document\.documentElement\.dataset\.plushlifePopup\) \{\s*scheduleMaybeShow/, "the weekly look-back waits while the app shows something");
-assert.match(reflection, /if \(window\.__plushlifeAutoPopupShownThisVisit\) return;/, "the weekly look-back is saved for the next visit after another pop-up");
-assert.match(reflection, /plushlife:weekly-kickoff-done:/, "on Mondays the new-week card goes first");
+assert.match(polish, /if \(feedback\.inline \|\| document\.documentElement\.dataset\.plushlifePopup \|\| document\.querySelector\(.*?\)\) return;\s*if \(document\.getElementById\("plushlife-growth-toast"\)\) return;\s*showMascotReaction/, "one tap, one note");
+for (const legacy of [growth,polish]) {
+  assert.match(legacy,/addEventListener\("plushlife:first-minute-win"/,"the verified inline moment replaces older presentation");
+}
+assert.doesNotMatch(reflection, /scheduleMaybeShow|DOMContentLoaded|weekly-reflection-recheck/, "no second automatic weekly card is armed");
+assert.match(reflection, /plushlife:weekly-reflection-request/, "the old private reflection remains explicitly available");
+assert.match(reflection, /dataset\.plushlifePopup === "weekly_kickoff"\) return/, "a manual legacy summary cannot stack on the Monday dialog");
 
-// --- Monday: the weekly story waits while "A new week begins" is up ----------
+// --- Monday: the weekly story waits while "Your week with Plush" is up -------
 const build = buildSync({ entryPoints: ["src/components/storybook-home.jsx"], bundle: true, write: false, format: "esm", platform: "browser", target: "es2022", loader: { ".jsx": "jsx" } });
 globalThis.React = React;
 globalThis.window = { PlushLifeThemeCopy: { worlds: { soft: { asset: "soft" } } } };

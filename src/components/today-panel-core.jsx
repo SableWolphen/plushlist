@@ -1,10 +1,8 @@
 import { HabitGoalCaption } from "./habit-studio.jsx";
-import { nextCompanionReward } from "../companion-experience.js";
 import { CozyComfortContext } from "./cozy-space.jsx";
-import { upcomingSchedule } from "../home-agenda.js";
 import { RewardMoment } from "./reward-moment.jsx";
 import { normalizeHomeLayout } from "../home-layout.js";
-import { ThemeScene, DesignIcon, useThemeCopy, ThemeWorldContext } from "./theme-world.jsx";
+import { ThemeScene, DesignIcon, useThemeCopy } from "./theme-world.jsx";
 import { HabitTypeIcon } from "./shared.jsx";
 import { CalmPanel } from "./info-panels.jsx";
 import { PlushMascot } from "./mascot.jsx";
@@ -68,7 +66,6 @@ function greeting() {
 
 function Hero({ displayName = "", returning, onSofterDay, period, goToDashboard, setSettingsOpen, reducedMotion, selectedOutfit, activityDaysTotal, darkMode, appearanceTheme, dinoTheme, babyMode, rows = [], viewDone = {} }) {
   const copy = useThemeCopy();
-  const companion = React.useContext(ThemeWorldContext);
   const cozy = React.useContext(CozyComfortContext);
   const petName = cozy?.profile?.pet_name || "Your plush";
   const personName = String(cozy?.profile?.fields?.nickname || displayName || "").trim() || "Cozy";
@@ -84,7 +81,6 @@ function Hero({ displayName = "", returning, onSofterDay, period, goToDashboard,
     : evening
       ? (dinoTheme ? `Your dino is settling in. ${remainingTasks} ${remainingTasks === 1 ? taskWord : taskWords} left.` : babyMode ? `Your evening is getting tucked in. ${remainingTasks} ${remainingTasks === 1 ? taskWord : taskWords} left.` : `Your evening is almost tucked in. ${remainingTasks} ${remainingTasks === 1 ? taskWord : taskWords} left.`)
       : `You have ${remainingTasks} ${remainingTasks === 1 ? taskWord : taskWords} left today.`;
-  const nextReward = companion.rewardProgress ? nextCompanionReward(window.PlushLifeContent.MASCOT_OUTFITS, companion.unlockedIds, companion.rewardProgress) : null;
   // The living mascot reacts to task completions: the completed-task flow
   // dispatches plushlife:task-completion-feedback on window, and the mascot
   // celebrates (happy face + bounce) for the same 2.2s as the gentle glow.
@@ -134,7 +130,6 @@ function Hero({ displayName = "", returning, onSofterDay, period, goToDashboard,
         <h2>{mascotMessage || (returning ? `Welcome back, ${personName}.` : `Happy you’re here, ${personName}! ${themeEmoji}`)}</h2>
         <p>{returning ? progressLine : progressLine}</p>
         {comfort && <small className="pl-companion-comfort" title={comfort}>Keep {comfort.slice(0,80)} close.</small>}
-        {nextReward && <span className="pl-companion-reward"><small>{nextReward.copy}</small><progress value={nextReward.count} max={nextReward.total} aria-label={`Progress toward ${nextReward.outfit.name}`} /></span>}
         <button type="button" className="pl-link-btn pl-home-cozy-link" onClick={() => { if(returning){onSofterDay?.();return;} goToDashboard?.("care"); setTimeout(() => window.dispatchEvent(new Event("plushlife:open-cozy-space")),100); }}>{returning ? "Make today softer →" : "My Cozy Space →"}</button>
         </div>
       </section>
@@ -208,67 +203,6 @@ function OneTinyThing({ nextStepTask, nextStepReason, nextStepHint, toggle, pick
           <button type="button" onClick={() => { setNextStepDismissedToday?.(true); setNextStepMoreOpen?.(false); }}>Hide for today</button>
         </div>
       )}
-    </section>
-  );
-}
-
-function scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries = []) {
-  const { legacyScheduleToEntries } = window.PlushLifeSchedule || {};
-  const baseEntries = (selectedSchedule?.entries?.length
-    ? selectedSchedule.entries
-    : legacyScheduleToEntries?.(selectedSchedule)) || [];
-
-  const entries = [
-    ...baseEntries,
-    ...(selectedScheduleExceptionEntries || []),
-  ]
-    .filter((entry) => entry && (entry.time || entry.text || entry.label || entry.title))
-    .map((entry) => ({
-      ...entry,
-      text: entry.text || entry.label || entry.title || "",
-    }))
-    .sort((a,b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")));
-
-  return entries;
-}
-
-function TodaySchedule({ selectedSchedule, selectedScheduleExceptionEntries = [], manageSchedule, setManageSchedule }) {
-  const copy = useThemeCopy();
-  const { formatTime12 } = window.PlushLifeSchedule || {};
-  const entries = scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries);
-
-  const visibleEntries = entries;
-
-  return (
-    <section data-plushlife-home-schedule-preview="true" style={{...card, padding: "15px 17px 16px"}} aria-label="Today schedule">
-      <div className="pl-section-topline">
-        <div className="pl-kicker">{copy["Today\'s plan"] || "Today’s plan"}</div>
-        <button type="button" className="pl-link-btn" onClick={() => setManageSchedule?.(!manageSchedule)} aria-label="Edit today’s schedule">Edit →</button>
-      </div>
-      <div className="pl-list">
-        {visibleEntries.length ? visibleEntries.map((entry, index) => (
-          <div className={`pl-list-row ${entry.time ? "pl-schedule-row" : "pl-note-row"}`} key={entry.id || `${entry.time || "note"}-${index}-${entry.text}`}>
-            {entry.time ? (
-              <>
-                <div className="pl-time">{formatTime12?.(entry.time) || entry.time}</div>
-                <div className="pl-row-icon">{entry.isException ? "✨" : "🕒"}</div>
-                <div className="pl-row-text">{entry.text}</div>
-                <div className="pl-chevron">›</div>
-              </>
-            ) : (
-              <>
-                <div className="pl-row-icon">{entry.isException ? "✨" : "🍃"}</div>
-                <div className="pl-row-text">{entry.text}</div>
-              </>
-            )}
-          </div>
-        )) : (
-          <div className="pl-list-row pl-note-row">
-            <div className="pl-row-icon">🗓️</div>
-            <div className="pl-row-text">No schedule set for today.</div>
-          </div>
-        )}
-      </div>
     </section>
   );
 }
@@ -368,13 +302,13 @@ function Habits({ rows = [], viewDone = {}, toggle, openTaskManager, period }) {
 export function TodayPanel({
   moveTaskToTomorrow, open, period, nextStepTask, nextStepReason, nextStepHint, toggle, pickEasierSuggestion,
   nextStepMoreOpen, setNextStepMoreOpen, setNextStepSkipped, setNextStepDismissedToday,
-  selectedSchedule, selectedScheduleExceptionEntries, selectedProgressDate, manageSchedule, setManageSchedule,
+  personalSchedule, onOpenCalendarDay, selectedProgressDate,
   rows, viewDone, openTaskManager, setCalmQuickOpen, calmQuickOpen, currentCopingOption,
   reshuffle, setCareSection, goToDashboard, setTodayCardIndex, setProfileOpen, setSettingsOpen,
   completedTodayExpanded, setCompletedTodayExpanded, tomorrowTasksCount, tomorrowPreviewRows, tomorrowDateString, weeklyHistory, dailyCheckInHistory, preferences,
-  activityDaysTotal, selectedOutfit, appearanceTheme, dinoTheme, babyMode, cozyDaily, optionalTools, rewardMoment, weeklyKickoffShowing = false, onWearReward, onDismissReward, returnGapDays, returnBannerDismissed, setReturnBannerDismissed, selectDayType, isHistoricalView, isFutureView,
+  activityDaysTotal, selectedOutfit, appearanceTheme, dinoTheme, babyMode, cozyDaily, optionalTools, rewardMoment, weeklyNote, editWeeklyNote, weeklyKickoffShowing = false, onWearReward, onDismissReward, returnGapDays, returnBannerDismissed, setReturnBannerDismissed, selectDayType, isHistoricalView, isFutureView,
   quickAddTrackerTask, quickAddMessage, onEditTask, pct, doneCount, openTodayJournal, openDailyCheckIn, dailyCheckIn, userId, syncStatus, online, selectedTaskViewIsRest, restDatesSet, displayName, returnHook,
-  completionFlow, selectCheckInMood, onOpenRewards, onSendFeedback, hasGuardian, onOpenGuardian
+  completionFlow, selectCheckInMood, onOpenRewards, onSendFeedback, guardianInviteCount, onReviewGuardianInvitations
 }) {
   // Wraps the app toggle with the shared completion flow: newly completed
   // tasks linger briefly for undo, and every completion dispatches
@@ -386,61 +320,22 @@ export function TodayPanel({
   const lingerKeys = completionFlow ? (completionFlow.lingerKeys || []) : ownFlow.lingerKeys;
   const announcement = completionFlow ? "" : ownFlow.announcement;
   if (!open) return null;
-  const homeSections = {
-    tiny: (<OneTinyThing nextStepTask={nextStepTask} nextStepReason={nextStepReason} nextStepHint={nextStepHint} toggle={unifiedToggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} />),
-    tasks: (<TasksToday rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={selectedProgressDate ? {...period,date:selectedProgressDate} : period} babyMode={babyMode} dinoTheme={dinoTheme} />),
-    habits: (<Habits rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} />),
-    schedule: (<TodaySchedule selectedSchedule={selectedSchedule} selectedScheduleExceptionEntries={selectedScheduleExceptionEntries} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} />),
-    shortcuts: (<div className="pl-home-shortcuts">
-          <button type="button" className="pl-shortcut" onClick={() => openTaskManager?.(period?.date)}>
-            <span className="pl-shortcut-icon">{dinoTheme ? "🦕" : babyMode ? "🧸" : "✓"}</span>
-            <span><div className="pl-shortcut-title">{babyMode ? "Little Jobs" : dinoTheme ? "Dino Missions" : "Tasks"}</div><div className="pl-shortcut-sub">{babyMode ? "Your tasks, made extra cozy" : dinoTheme ? "Your tasks with a dino twist" : "Manage today’s tasks"}</div></span>
-            <span className="pl-shortcut-arrow">›</span>
-          </button>
-          <button type="button" className="pl-shortcut" onClick={() => setCalmQuickOpen?.(true)}>
-            <span className="pl-shortcut-icon">💗</span>
-            <span><div className="pl-shortcut-title">If I feel overwhelmed</div><div className="pl-shortcut-sub">You’re not alone</div></span>
-            <span className="pl-shortcut-arrow">›</span>
-          </button>
-        </div>),
-    overwhelmed: (<div className="pl-home-shortcuts">
-          <button type="button" className="pl-shortcut" onClick={() => setCalmQuickOpen?.(true)}>
-            <span className="pl-shortcut-icon">💗</span>
-            <span><div className="pl-shortcut-title">If I feel overwhelmed</div><div className="pl-shortcut-sub">You’re not alone</div></span>
-            <span className="pl-shortcut-arrow">›</span>
-          </button>
-        </div>),
-    noticed: (<button type="button" onClick={() => goToDashboard?.("progress")} data-plushlife-compact-card="plushweek" className="pl-noticed">
-          <span className="pl-noticed-icon">✨</span>
-          <span><div className="pl-noticed-title">PlushLife noticed:</div><div className="pl-noticed-copy">{nextStepReason || "Rebuilding gently · Good fit right now"}</div></span>
-          <span className="pl-noticed-arrow">›</span>
-        </button>),
-  };
-
-  // One drawer for every extra tool. On Today it sits with the other folded rows,
-  // just after the everyday actions, so the screen ends in one calm group.
+  // The outer Today disclosure is the only drawer. Journal is a direct
+  // action, not a second drawer under "More for today".
+  const historical = isHistoricalView || isFutureView;
+  const returning = !historical && returnGapDays >= 2 && !returnBannerDismissed;
   const moreForToday = (
-        <details className="pl-home-extras" style={{...card,padding:'10px 14px'}}>
-          <summary style={{minHeight:44,display:'list-item',alignContent:'center',fontWeight:800,fontSize:14,cursor:'pointer'}}>More for today</summary>
-          <div className="pl-home-extras-content">
-            <p className="pl-home-extras-intro">Extra tools and what you finished today.</p>
-
-            <section className="pl-home-advanced">
-              <div className="pl-home-advanced-content">
-                {!isHistoricalView && !isFutureView && <details className="pl-storybook-plush-drawer"><summary>🧸 Visit your Plush · Say hi</summary><Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /></details>}
-                {/* The Home list and the “Today’s schedule” section above already show tasks and schedule, so no second agenda here. */}
-                {homeSections.habits}
-                {/* The one-next-step card now sits at the top of Home (“Next up”), so it is not repeated here. */}
-                <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
-                {/* Only the calming button stays here: tasks, Check in and Journal already sit on Today. */}
-                {homeSections.overwhelmed}
-                {optionalTools}
-                <button type="button" className="pl-home-extra-link" onClick={()=>window.dispatchEvent(new Event('plushlife:weekly-reflection-request'))}>Reflect on my week · optional</button>
-                <TomorrowNote tomorrowTasksCount={tomorrowTasksCount} />
-              </div>
-            </section>
-          </div>
-        </details>
+    <div className="pl-home-extras-content" style={{...card,padding:"10px 14px"}}>
+      <section className="pl-home-advanced">
+        <div className="pl-home-advanced-content">
+          {!historical && typeof openTodayJournal === "function" && <button type="button" className="pl-home-extra-link" onClick={openTodayJournal}>Daily Journal</button>}
+          <button type="button" className="pl-home-extra-link" onClick={()=>window.dispatchEvent(new Event("plushlife:weekly-reflection-request"))}>Reflect on my week · optional</button>
+          <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
+          <Habits rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} />
+          {optionalTools}
+        </div>
+      </section>
+    </div>
   );
 
   return (
@@ -601,7 +496,7 @@ export function TodayPanel({
         {(isHistoricalView || isFutureView) ? <Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /> : null}
         {/* Keeps the Focus button and the phone shortcut working; it shows nothing until Focus opens. */}
         {!isHistoricalView && !isFutureView && <CozyDayHome focusOnly userId={userId} rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} mode={dailyCheckIn?.day_type || "full"} babyMode={babyMode} />}
-        {!isHistoricalView && !isFutureView && <StorybookHome moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} hasGuardian={hasGuardian} onOpenGuardian={onOpenGuardian} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyCheckIn} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} schedulePreview={homeSections.schedule} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} scheduleNext={upcomingSchedule(scheduleEntries(selectedSchedule, selectedScheduleExceptionEntries), selectedProgressDate || period?.date, new Date(), preferences?.timezone)} displayName={displayName} lingerKeys={lingerKeys} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
+        {!isHistoricalView && !isFutureView && <StorybookHome key={userId} personalSchedule={personalSchedule} onOpenCalendarDay={onOpenCalendarDay} guardianInviteCount={guardianInviteCount} onReviewGuardianInvitations={onReviewGuardianInvitations} moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} savedRestDay={restDatesSet?.has(period?.date)} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} displayName={displayName} returning={returning} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} lingerKeys={lingerKeys} weeklyNote={weeklyNote} editWeeklyNote={editWeeklyNote} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
 
         {(isHistoricalView || isFutureView) && moreForToday}
 

@@ -1,3 +1,4 @@
+import {expandToday,todayOptions} from "./today-options-fixture.mjs";
 // Signed-in production-entry-point smoke, entirely against an intercepted fake account.
 // CI should run without --device-only after the compatible completion writer is integrated.
 import assert from "node:assert/strict";
@@ -55,7 +56,7 @@ try {
     await page.goto(base+"?view=today");
     await page.getByRole("button",{name:"Plan",exact:true}).waitFor();
     await page.waitForLoadState("networkidle");
-    await page.getByRole("heading",{name:/Today’s little steps|Today.*all done/}).waitFor();
+    await page.getByRole("heading",{name:/Next up|Today.*all done/}).waitFor();
     // No Plan navigation yet and no service-worker cache. Core Plan must
     // still open if connectivity drops after the first Today view.
     await context.setOffline(true);
@@ -90,12 +91,14 @@ try {
     await builder.getByRole("button",{name:"Move Brush my teeth up",exact:true}).click();
     assert.match(await builder.getByRole("listitem").first().innerText(),/Brush my teeth/);
     await builder.getByRole("button",{name:"Start on Today",exact:true}).click();
-    const routine=page.getByRole("region",{name:"My routine",exact:true});
+    const routine=page.getByRole("dialog").filter({has:page.getByRole("button",{name:"Back to Today",exact:true})});
+    // Explicit Start from Plan opens the selected saved run without an extra tap.
     await routine.getByRole("heading",{name:"Brush my teeth",exact:true}).waitFor();
     await routine.getByRole("button",{name:"Pause routine",exact:true}).click();
-    await page.reload();
     await routine.getByRole("heading",{name:"My routine is paused",exact:true}).waitFor();
-    await routine.getByRole("button",{name:"Resume my routine",exact:true}).press("Enter");
+    await page.reload();
+    await page.getByRole("button",{name:"Resume my routine",exact:true}).press("Enter");
+    await routine.getByRole("heading",{name:"Brush my teeth",exact:true}).waitFor();
     await routine.getByRole("button",{name:"Skip this step",exact:true}).press("Enter");
     await routine.getByRole("heading",{name:"Short walk outside",exact:true}).waitFor();
     assert.equal(await routine.getByRole("heading",{name:"Short walk outside",exact:true}).evaluate(el=>document.activeElement===el),true,"Next step receives keyboard focus");
@@ -111,10 +114,11 @@ try {
     }else{
       await routine.getByRole("button",{name:"Skip this step",exact:true}).click();
     }
-    if(await page.getByText("Log amount",{exact:true}).count()===0) {
-      const show=page.getByRole("button",{name:/Show all .* tasks here/});
-      if(await show.isVisible())await show.click();
-    }
+    await routine.getByRole("button",{name:"Back to Today",exact:true}).click();
+    await routine.waitFor({state:"hidden"});
+    const options=await todayOptions(page);
+    await options.getByText("Task or habit options",{exact:true}).click();
+    await options.getByRole("combobox",{name:"Choose a step"}).selectOption("tour-walk");
     const before=requests.filter(url=>/progress/.test(url)).length;
     const amount=page.locator(".pl-next-amount");
     await amount.getByText("Log amount",{exact:true}).click();
@@ -128,10 +132,16 @@ try {
     await amount.getByRole("button",{name:"Undo this log",exact:true}).click();
     assert.equal(await saved(),undefined);
     await context.setOffline(false);
+    await options.getByRole("button",{name:"Close options",exact:true}).click();
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent("plushlife:android-shortcut",{detail:{action:"add"}})));
     const capture=page.getByRole("textbox",{name:/Quickly add a task/});
     await capture.waitFor();
     await capture.evaluate(el=>new Promise((resolve,reject)=>{let tries=0;const check=()=>{if(document.activeElement===el)resolve();else if(tries++<30)requestAnimationFrame(check);else reject(new Error("Native quick add did not focus"));};check();}));
+    const beforeJump=requests.length;
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent("plushlife:android-shortcut",{detail:{action:"today"}})));
+    await page.getByRole("region",{name:"Today’s checklist",exact:false}).or(page.locator("[aria-label=\"Today's checklist\"]")).first().waitFor();
+    assert.equal(requests.length,beforeJump,"Opening Today from the widget never queues a completion");
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("plushlife:focus-open:v1")),null,"Jump to Today does not open a focus sheet");
     const fit=await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1);
     assert.equal(fit,true,`No horizontal overflow at ${width}px`);
     assert.deepEqual(errors,[]);

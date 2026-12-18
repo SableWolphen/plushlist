@@ -50,11 +50,11 @@ export function Quilt({index,patternId,size=6}){
   </span>;
 }
 
-export function DressedPlush({saved,children,bedtime=false}){
+export function DressedPlush({saved,children,bedtime=false,hideAccessory=false}){
   const index=saved.blanket;
   return <span className="pw-friend">
     {children}
-    {saved.accessory&&saved.owned.includes(saved.accessory)&&<Textile id={saved.accessory}/>}
+    {!hideAccessory&&saved.accessory&&saved.owned.includes(saved.accessory)&&<Textile id={saved.accessory}/>}
     {bedtime&&Number.isInteger(index)&&saved.patches?.[index]!=null&&<Quilt index={index} patternId={saved.patches[index]}/>}
     {saved.buddy&&saved.claimedQuests?.includes(saved.buddy)&&<span className="pw-pal" aria-hidden="true">{({nest:"🐦",firefly:"🐝",shell:"🦦",post:"🐙",tent:"🦔",cloud:"🐑"})[saved.buddy]}</span>}
   </span>;

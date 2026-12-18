@@ -55,6 +55,8 @@ const APP_SHELL = [
   "./assets/figma/soft-light.svg",
   "./assets/figma/soft.svg",
   "./assets/plush-outfits.svg",
+  "./assets/plush-wardrobe-v1.svg",
+  "./assets/plush-wardrobe-stitch-v1.svg",
   "./assets/figma/signature-dino.svg",
   "./assets/figma/signature-nursery.svg",
   "./assets/plush-theme-copy.js",
@@ -163,7 +165,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      // Reclaim older PlushLife asset caches only; other origin caches are not ours.
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && /^plushlife-v\d+$/.test(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

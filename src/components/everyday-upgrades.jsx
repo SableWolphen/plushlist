@@ -1,4 +1,4 @@
-import { chooseRescueMode, searchPrivateEveryday, buildLittleWins, shouldReviewQuickSchedule } from "../everyday-upgrades.mjs";
+import { chooseRescueMode, searchPrivateEveryday, buildLittleWins } from "../everyday-upgrades.mjs";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { QuickCapture } from "./quick-capture.jsx";
 
@@ -45,7 +45,7 @@ export function DayRescue({ currentMode = "full", onSelect, openTaskManager }) {
 }
 
 export function EverydayActions({ showQuickAdd = true, userId, client, tasks = [], schedules = [], onQuickAdd, quickAddMessage,
-  onMoreOptions, onOpenTask, onOpenSchedule, onOpenNote, onOpenProgress, onOpenGuardian, onReviewScheduledTask }) {
+  onOpenTask, onOpenSchedule, onOpenNote, onOpenProgress, onOpenGuardian }) {
   const [panel, setPanel] = React.useState("");
   const [query, setQuery] = React.useState("");
   const [notes, setNotes] = React.useState([]);
@@ -65,10 +65,6 @@ export function EverydayActions({ showQuickAdd = true, userId, client, tasks = [
   }, [panel, userId, client]);
   React.useEffect(() => { setPanel(""); setQuery(""); setNotes([]); }, [userId]);
   const results = searchPrivateEveryday({ query, tasks, schedules, notes });
-  const fastAdd = (name, when, options) => {
-    if (shouldReviewQuickSchedule(name) && onReviewScheduledTask) { setPanel(""); onReviewScheduledTask(name); return false; }
-    return onQuickAdd?.(name, when, options);
-  };
   const choose = result => {
     setPanel(""); setQuery("");
     if (result.type === "task") onOpenTask?.(result.source);
@@ -81,8 +77,7 @@ export function EverydayActions({ showQuickAdd = true, userId, client, tasks = [
       <button type="button" aria-expanded={panel === "search"} onClick={()=>setPanel(v=>v==="search"?"":"search")} style={{...button, flex:1}}>⌕ Find anything</button>
     </div>
     {panel === "quick" && <div style={{ marginTop: 9 }}>
-      <QuickCapture onQuickAdd={fastAdd} quickAddMessage={quickAddMessage} onMoreOptions={draft=>{setPanel("");onMoreOptions?.(draft);}} />
-      <p style={{margin:"4px 2px",fontSize:12,color:"var(--pl-theme-muted)"}}>For repeating tasks and exact reminder times, use More options to review the schedule before saving.</p>
+      <QuickCapture onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>setPanel("")} />
     </div>}
     {panel === "search" && <div style={{ ...surface, padding: 12, marginTop: 9 }}>
       <label htmlFor="pl-everyday-search" style={{fontSize:13,fontWeight:850}}>Search your private PlushLife</label>

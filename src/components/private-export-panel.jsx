@@ -140,9 +140,10 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
   return <section aria-labelledby="pl-private-export-title">
     <h2 id="pl-private-export-title" style={{fontSize:16,margin:"0 0 6px"}}>Download my data</h2>
     <p style={small}><strong>We don’t sell your data.</strong> No data brokers and no sale of your habits, moods, or reflections.</p>
-    {!canExport ? <p style={{...small,overflowWrap:"anywhere"}}>To save a file, open PlushLife in your phone’s browser at plushlife.plushlife-app.workers.dev. Sign in, then go to Settings → Privacy &amp; Data. This app’s on-device habits aren’t saved in the browser.</p>
+    {!canExport ? <p style={{...small,overflowWrap:"anywhere"}}>To save a file, open PlushLife in your phone’s browser at plushlife.plushlife-app.workers.dev. Sign in, then go to Settings → Privacy &amp; Data. Habit goals and amounts saved in the app, and changes that haven’t synced, will not appear in the browser download.</p>
       : <>
-        <p style={small}>Save a private copy of your synced tasks, schedules, reflections, intentions, check-ins and progress. This is a plain file, not an encrypted backup.</p>
+        <p style={small}>Before downloading: sync any waiting changes, choose the file type below, and save the file somewhere private. Neither download is encrypted.</p>
+        <p style={small}><strong>JSON</strong> copies synced tasks, schedules, reflections, intentions, check-ins, and progress. <strong>CSV</strong> has dates, completed-step counts, and rest days only.</p>
         <details style={small}><summary style={{minHeight:44,alignContent:"center",cursor:"pointer"}}>What’s not included</summary>
           <p style={small}>Guardian records, billing, account credentials, room items, preferences, legacy chats and changes still waiting to sync are not included. Only the listed synced records are checked. There’s no guest or full offline export.</p></details>
         <label style={{display:"flex",gap:8,alignItems:"center",minHeight:44,fontSize:13}}>
@@ -150,12 +151,11 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
           Include habit goals and amounts from {place} in the JSON
         </label>
         <p style={small}>Habit Studio keeps up to its {HABIT_LOG_DATE_LIMIT} most recent logged dates here. Export only includes what’s still saved.</p>
-        <p style={small}>Habit data in this copy is for your records. Restore from backup doesn’t import it.</p>
+        <p style={small}>The optional habit data is for your records only. Restore can import supported account records from JSON, but not habit goals and amounts. CSV can’t be used to restore.</p>
         {bridge && <p style={small}>Android lets you choose where to save. Choose a private location; a cloud folder may sync the file with its provider.</p>}
         <div style={{display:"grid",gap:8}}>
           <button type="button" style={action} onClick={()=>prepare("json")} disabled={!userId || busy}>Prepare private JSON</button>
           <button type="button" style={action} onClick={()=>prepare("csv")} disabled={!userId || busy}>Prepare daily progress CSV</button>
-          <p style={{...small,margin:0}}>CSV has dates, completed-step counts, and rest days only.</p>
           {(stage==="json" || stage==="csv")&&<button type="button" style={action} onClick={save}>{bridge?"Save as":"Save"} {stage.toUpperCase()} file</button>}
         </div>
         <p style={small} role="status" aria-live="polite">{!userId?"Sign in to prepare a copy.":message}</p>

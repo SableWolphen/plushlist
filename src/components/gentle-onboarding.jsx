@@ -1,3 +1,4 @@
+import { WelcomeSensory } from "./welcome-sensory.jsx";
 import { DialogLayer } from "./dialog-layer.jsx";
 import { WelcomeRoom } from "./room-context.jsx";
 
@@ -58,13 +59,15 @@ function StarterPicks({ picks, setPicks, draft, setDraft, tasks, daily, setDaily
   </section>;
 }
 
-export function GentleOnboarding({ plushName, onSavePlushName, name, onName, reason, onReason, mode, onMode, onFinish, onClose, busy, message, invitationCount=0, hasTasks=false }) {
+export function GentleOnboarding({ plushName, onSavePlushName, name, onName, reason, onReason, mode, onMode, onFinish, onClose, busy, message, invitationCount=0, hasTasks=false, sensoryPreferences }) {
   const guardian = mode === "supporter";
   // The welcome dialog is keyed by account. Changing roles keeps an unfinished
   // draft here, but a Guardian never submits it and another account never sees it.
   const [picks, setPicks] = React.useState([]);
   const [draft, setDraft] = React.useState("");
   const [daily, setDaily] = React.useState(false);
+  const [sensory, setSensory] = React.useState({});
+  const changeSensory = (key,value)=>setSensory(old=>({...old,[key]:value}));
   const tasks = starterList([...picks, draft]);
   React.useEffect(() => { if (!tasks.length) setDaily(false); }, [tasks.length]);
   const [pet, setPet] = React.useState("");
@@ -81,7 +84,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
       finally { setSavingPet(false); }
       if (!saved) { setPetError("Couldn’t save the plush name. Retry or clear it to continue."); return; }
     }
-    await onFinish(guardian || hasTasks ? {} : { tasks, daily });
+    await onFinish(guardian || hasTasks ? {sensory} : { tasks, daily, sensory });
   };
   return <DialogLayer aria-labelledby="gentle-welcome-title" className="pl-welcome">
     <form onSubmit={submit}>
@@ -89,7 +92,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
       <fieldset disabled={busy || savingPet}>
         <div className="pl-welcome-row pl-welcome-title">
           <img src="./assets/plushlife-mascot.svg" width="56" height="56" alt=""/>
-          <div><h2 id="gentle-welcome-title">Let’s start small.</h2><span>You can explore everything else later.</span></div>
+          <div><h2 id="gentle-welcome-title">Let’s start small.</h2><span>A little space for you and your day. You can explore everything else later.</span></div>
         </div>
         <label>What should we call you?
           <input required autoComplete="nickname" value={name} onChange={event => onName(event.target.value)} maxLength={40} placeholder="Your name or nickname"/>
@@ -117,6 +120,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
           </details>
           {petError && <p role="alert">{petError}</p>}
         </>}
+        <WelcomeSensory preferences={sensoryPreferences} changes={sensory} onChange={changeSensory}/>
         {message && <p role="status">{message}</p>}
         <button type="submit" disabled={busy || savingPet || !name.trim()}>{busy || savingPet ? "Opening your space…" : guardian ? "Open Guardian invitations" : "Let’s begin"}</button>
         <button type="button" className="pl-welcome-role" onClick={() => onMode(guardian ? "cozy" : "supporter")}>{guardian ? "I’m here for myself" : "Here to support someone? Guardian invitations"}</button>

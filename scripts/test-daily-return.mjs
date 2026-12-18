@@ -71,7 +71,7 @@ assert.ok(app.includes("notification_nudge_dismissed_at: new Date().toISOString(
 assert.ok(app.includes("returnHook={returnHook}"), "Today receives the card data");
 assert.match(app, /const enableNotifications = async \(patchOrEvent\)/);
 assert.ok(app.includes('!("nativeEvent" in patchOrEvent) && !("target" in patchOrEvent)'), "a Settings click event is never saved as preferences");
-assert.ok(home.includes("<SeeYouTomorrow") && home.includes('dayType !== "rest"'), "the card stays off rest days");
+assert.ok(home.includes("<SeeYouTomorrow") && home.includes('{returnHook && !quietDay && completed > 0'), "the card stays off rest days");
 assert.ok(home.includes("onEnableReminder={nursery ? undefined"), "no reminder offer in nursery mode");
 assert.ok(home.includes("weekStoryOnToday && <section"), "the weekly story gets its own card on Today");
 assert.ok(home.includes("hasWeeklyStory && !weekStoryOnToday && <section"), "the drawer never shows the week twice");
@@ -156,11 +156,12 @@ assert.doesNotMatch(discreet[0].body, /Stretch/, "discreet notifications never s
   let tree;
   Renderer.act(() => { tree = Renderer.create(React.createElement(SeeYouTomorrow, { completed: 0, total: 3, reward })); });
   assert.equal(tree.toJSON(), null, "nothing shows before a completion");
+  Renderer.act(() => { tree.update(React.createElement(SeeYouTomorrow, { completed: 1, total: 3 })); });
+  assert.equal(tree.toJSON(), null, "no persistent partial card without a reminder to offer");
   let enabledAt = null;
   Renderer.act(() => { tree.update(React.createElement(SeeYouTomorrow, { completed: 3, total: 3, reward, tomorrowFirst: "Stretch", offerReminder: true, suggestedTime: "19:30", onEnableReminder: async (time) => { enabledAt = time; return true; }, onDismissReminder() {} })); });
   assert.match(text(tree), /See you tomorrow/);
-  assert.match(text(tree), /Star Glasses/);
-  assert.match(text(tree), /Stretch/);
+  assert.doesNotMatch(text(tree), /Star Glasses|Stretch|progressbar/, "Today does not duplicate Rewards or the Plan for tomorrow");
   const reminder = tree.root.findByType("details");
   assert.equal(!!reminder.props.open, false, "Reminders are optional, not a second call to action");
   assert.equal(enabledAt, null);

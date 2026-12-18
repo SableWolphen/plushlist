@@ -1,0 +1,81 @@
+// Only store IDs and purchase ownership. Drawings and catalog metadata aren't
+// player data. Seasonal availability never limits the use of an owned item.
+const shells=[
+ // id, name, cost, surface, drawing, main, accent, optional season
+ ["wall-honey-linen","Honey Linen",35,"wall","linen","#f7e7c8","#d9b678"],
+ ["wall-sprig","Little Sprigs",55,"wall","sprig","#e5e9ca","#769260"],
+ ["wall-rose-check","Rose Gingham",55,"wall","check","#f9e5e5","#d99ba6"],
+ ["wall-blue-scallop","Blue Scallops",65,"wall","scallop","#e4edf3","#7998a9"],
+ ["wall-petal-rain","Petal Rain",65,"wall","petal","#f9e7eb","#da94ad","spring"],
+ ["wall-cider-leaves","Cider Leaves",65,"wall","leaf","#fae5ca","#b16d3c","fall"],
+ ["floor-maple","Honey Maple",35,"floor","plank","#ddb492","#916344"],
+ ["floor-walnut","Warm Walnut",55,"floor","plank","#ac795b","#704a39"],
+ ["floor-biscuit-tile","Biscuit Tile",80,"floor","tile","#edcaa1","#926b50"],
+ ["floor-rose-parquet","Rose Parquet",100,"floor","parquet","#dfae9c","#95664e"],
+ ["floor-sandstone","Seashell Tile",80,"floor","tile","#e8d0ab","#9e9072","summer"],
+ ["floor-frost-check","Frost Check",80,"floor","tile","#bbd2dc","#66899c","winter"],
+ ["window-story-arch","Storybook Arch",40,"window","arch","#b68557","#f6daad"],
+ ["window-round","Button Window",65,"window","round","#a47a54","#f1d8b5"],
+ ["window-cottage","Cottage Casement",80,"window","square","#8d9d68","#e7e7b5"],
+ ["window-petal","Petal Porthole",100,"window","petal","#c08499","#f5cdd9"],
+ ["window-sunset","Sunset Fanlight",100,"window","fan","#ca8b62","#fadb9c","summer"],
+ ["window-frost","Frosted Porthole",100,"window","round","#7896a8","#e6f1f5","winter"],
+];
+const furniture=[
+ // id, name, cost, design, color, trim, placement, optional season
+ ["decor-button-rug","Button Rug",40,"rug","#a7bd91","#69835d","ground"],
+ ["decor-tea-table","Tea Table",55,"table","#c89568","#8a5838","ground"],
+ ["decor-cushion","Peach Cushion",25,"cushion","#efb1a4","#ad685d","ground"],
+ ["decor-sleep-basket","Nap Basket",80,"basket","#d4a56a","#996e44","ground"],
+ ["decor-rose-chair","Rose Reading Chair",90,"chair","#e3a1a3","#9e5c65","ground"],
+ ["decor-little-lamp","Honey Floor Lamp",75,"lamp","#f5cc78","#ac713f","ground"],
+ ["decor-ladder","Storybook Shelf",100,"shelf","#b88866","#7f543e","ground"],
+ ["decor-greenhouse-print","Fern Print",30,"frame","#9fba85","#694f34","wall"],
+ ["decor-moon-print","Moon Print",35,"frame","#a5abce","#6c618d","wall"],
+ ["decor-quilted-bed","Quilted Daybed",140,"bed","#cc9bba","#875a7b","ground"],
+ ["decor-petal-vase","Petal Vase",40,"vase","#e49fb7","#ab617c","shelf","spring"],
+ ["decor-wildflower-print","Wildflower Print",35,"frame","#dec1a3","#a46980","wall","spring"],
+ ["decor-shell-cushion","Shell Cushion",35,"cushion","#f2b5ab","#ad747d","ground","summer"],
+ ["decor-tidepool-print","Tidepool Print",35,"frame","#89bdcb","#4c7988","wall","summer"],
+ ["decor-pumpkin-lamp","Amber Pumpkin Lamp",75,"pumpkin","#e4a457","#9b582e","ground","fall"],
+ ["decor-cider-print","Cider Leaf Print",35,"frame","#e2aa79","#985f40","wall","fall"],
+ ["decor-acorn-stool","Acorn Stool",55,"stool","#a7774e","#805c3e","ground","fall"],
+ ["decor-snow-globe","Little Snow Globe",55,"globe","#b0cddd","#789bad","shelf","winter"],
+ ["decor-frost-print","Frost Fern Print",35,"frame","#c2d8e3","#718aab","wall","winter"],
+ ["decor-knitted-rug","Snowflake Rug",65,"rug","#bdc9da","#778aa9","ground","winter"],
+];
+const looks=[
+ // key, name, cost, wardrobe group, silhouette, base, embroidery, optional season
+ ["honey-cap","Honey Pocket Cap",45,"hats","cap","#e9b36d","#9a664a"],
+ ["mint-hood","Mint Pillow Hood",65,"hats","hood","#a8c69b","#557966"],
+ ["poppy-hat","Poppy Picnic Hat",60,"hats","cap","#d99d9d","#9e5c69"],
+ ["violet-sleep","Violet Night Cap",70,"hats","night","#a9a8d4","#6d668c"],
+ ["daisy-snap","Daisy Snap",25,"clips","flower","#f5d47b","#a37642"],
+ ["rain-pin","Raindrop Pin",30,"clips","drop","#9ecee1","#507d92"],
+ ["quilt-bow","Patchwork Bow",35,"clips","bow","#dda0ac","#93586d"],
+ ["button-clip","Gingham Button Clip",30,"clips","button","#b4ca94","#607d5b"],
+ ["pear-kerchief","Pear Kerchief",40,"cozy","kerchief","#bdcc88","#6d854c"],
+ ["cocoa-scarf","Cocoa Cable Scarf",55,"cozy","scarf","#c19175","#815843"],
+ ["butter-vest","Butter Button Vest",80,"cozy","vest","#eac877","#a47c4a"],
+ ["moss-overalls","Moss Overalls",100,"cozy","vest","#a2b68f","#627a59"],
+ ["raincoat","Puddle Raincoat",120,"costumes","coat","#ead287","#a08145"],
+ ["stargazer","Pocket Stargazer",140,"costumes","coat","#9e9cc4","#625881"],
+ ["petal-bow","Petal Bow",35,"clips","bow","#efb1c7","#a45c7a","spring"],
+ ["bloom-hood","Garden Bloom Hood",80,"hats","hood","#e2acba","#967184","spring"],
+ ["sun-snap","Sunbeam Snap",30,"clips","flower","#ffd481","#a66b38","summer"],
+ ["surf-scarf","Surfside Scarf",55,"cozy","scarf","#94c8ca","#557f89","summer"],
+ ["acorn-vest","Acorn Patch Vest",80,"cozy","vest","#c78d62","#8a5438","fall"],
+ ["maple-clip","Maple Leaf Clip",30,"clips","leaf","#dc9d64","#996038","fall"],
+ ["snow-pin","Flurry Pin",30,"clips","snow","#b4d5e5","#608c9e","winter"],
+ ["mitten-hood","Snow Day Hood",80,"hats","hood","#bdcae1","#7387a0","winter"],
+];
+export const SHOP_DETAILS=Object.freeze(Object.fromEntries([
+ ...shells.map(([id,, ,surface,design,fill,trim,season])=>[id,{surface,design,fill,trim,season}]),
+ ...furniture.map(([id,,,design,fill,trim,placement,season])=>[id,{design,fill,trim,placement,season}]),
+ ...looks.map(([key,,,,design,fill,trim,season])=>["wardrobe-stitch-"+key,{design,fill,trim,season}]),
+].map(([id,details])=>[id,Object.freeze(details)])));
+export const MORE_ROOM_ITEMS=Object.freeze([
+ ...shells.map(([id,name,cost,surface])=>[id,name,null,cost,surface,false]),
+ ...furniture.map(([id,name,cost,, , ,placement])=>[id,name,null,cost,placement==="ground"?"furniture":"decor",false]),
+].map(Object.freeze));
+export const MORE_WEARABLE_ITEMS=Object.freeze(looks.map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,false])));

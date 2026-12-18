@@ -146,7 +146,7 @@ final class PrivateExportDeviceCheck {
             waitJs("!!document.querySelector('[aria-labelledby=pl-private-export-title]')", "Open actual private export controls");
             if (stockFallback) {
                 waitJs("document.querySelector('[aria-labelledby=pl-private-export-title]').textContent.includes('open PlushLife in your phone’s browser')"
-                    + " && document.querySelector('[aria-labelledby=pl-private-export-title]').textContent.includes('on-device habits aren’t saved in the browser')"
+                    + " && document.querySelector('[aria-labelledby=pl-private-export-title]').textContent.includes('changes that haven’t synced, will not appear in the browser download.')"
                     + " && document.querySelectorAll('[aria-labelledby=pl-private-export-title] button').length===0"
                     + " && window.__plushAndroidSafFixture.exportQueries===0",
                     "Unmodified stock WebView offers browser guidance, no fake native Save As or export query");
@@ -216,7 +216,9 @@ final class PrivateExportDeviceCheck {
         try {
             downloads();
             tapSelectedDocument(name);
-            require("Read picker callback returned", elapsed.await(25,TimeUnit.SECONDS));
+            boolean returned=elapsed.await(25,TimeUnit.SECONDS);
+            require("Read picker callback returned; visible picker controls: "+
+                (returned ? "" : pickerDiagnostic(test.getUiAutomation().getRootInActiveWindow())), returned);
             ActivityResult chosen=result.get();
             require("Read picker succeeded", chosen!=null && chosen.getResultCode()==Activity.RESULT_OK && chosen.getData()!=null);
             Intent data=chosen.getData();
@@ -282,9 +284,11 @@ final class PrivateExportDeviceCheck {
         active.getBoundsInScreen(viewport);
         require("Target point stays inside the exact filename and the visible system window",
             !target.isEmpty()&&!viewport.isEmpty()&&target.intersect(viewport));
-        // Some stock DocumentsUI file rows ignore ACTION_CLICK from accessibility.
-        // This is the ordinary system touchscreen path, never a constructed URI.
-        tapScreen(target.exactCenterX(),target.exactCenterY(),"Open exact synthetic file");
+        // First activate the file row itself (rather than a thumbnail/icon area
+        // that can select without opening). Restrict this to the visible directory list.
+        if (!performStockSectionClick(row,"dir_list")) {
+            tapScreen(target.exactCenterX(),target.exactCenterY(),"Open exact synthetic file");
+        }
     }
 
     private void verifyEmptyDownloadsAfterCancel(String cancelled) throws Exception {
@@ -337,7 +341,12 @@ final class PrivateExportDeviceCheck {
                     && withinPickerSection(n,"toolbar");
                 tapPickerControl(showRoots,"Open the stock roots drawer");
             }
-            tapPickerControl(rootRow,"Choose the stock Downloads row");
+            // Prefer the drawer row's actual activation; a raw tap on a text-only
+            // child can instead dismiss the overlay on narrow stock layouts.
+            AccessibilityNodeInfo downloads = node(rootRow, "Stock Downloads row");
+            if (!performStockSectionClick(downloads, "roots_list")) {
+                tapPickerControl(rootRow,"Choose the stock Downloads row");
+            }
 
             long until=SystemClock.uptimeMillis()+20_000L;
             do {
@@ -348,10 +357,41 @@ final class PrivateExportDeviceCheck {
                     return;
                 SystemClock.sleep(150);
             } while (SystemClock.uptimeMillis()<until);
-            throw new AssertionError("Downloads folder title not verified after closing the stock drawer");
+            throw new AssertionError("Downloads not verified after selecting the stock drawer row; visible picker controls: "
+                + pickerDiagnostic(active));
         } finally {
             if (info.flags!=before) { info.flags=before; ui.setServiceInfo(info); }
         }
+    }
+
+    private static boolean performStockSectionClick(AccessibilityNodeInfo target,String section) {
+        for (AccessibilityNodeInfo current=target;
+            current!=null && withinPickerSection(current,section);current=current.getParent()) {
+            if (!current.refresh() || !current.isVisibleToUser() || !current.isEnabled()) return false;
+            String id=current.getViewIdResourceName();
+            if (id!=null && id.endsWith(":id/"+section)) return false;
+            if (current.isClickable() && current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+        }
+        return false;
+    }
+
+    private static String pickerDiagnostic(AccessibilityNodeInfo root) {
+        StringBuilder out=new StringBuilder();
+        appendPickerDiagnostic(root,out);
+        return out.toString();
+    }
+
+    private static void appendPickerDiagnostic(AccessibilityNodeInfo node,StringBuilder out) {
+        if (node==null || out.length()>1000 || !isStockDocumentsUi(node)) return;
+        if (node.isVisibleToUser() && (node.getText()!=null || node.getContentDescription()!=null)) {
+            // Never log arbitrary titles or filenames, even on a synthetic runner.
+            for (String label : new String[]{"Downloads","Recent","Open","Show roots","Save","No items"}) {
+                if (hasText(node,label) || label.contentEquals(String.valueOf(node.getContentDescription()))) {
+                    out.append(label).append(':').append(node.getViewIdResourceName()).append(' ');
+                }
+            }
+        }
+        for (int i=0;i<node.getChildCount();i++) appendPickerDiagnostic(node.getChild(i),out);
     }
 
     private static boolean withinPickerSection(AccessibilityNodeInfo n,String section) {

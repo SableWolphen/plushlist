@@ -25,17 +25,27 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   const key=`plushlife:habit-studio:${userId}:v1`;
   const [state,setState]=React.useState(()=>readStudio(deviceStorage(),key));
   const [message,setMessage]=React.useState('');
+  const routineView=React.useRef('');
   const latest=React.useRef({key,date,editableDay});
   latest.current={key,date,editableDay};
   const mounted=React.useRef(true);
   React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const isCurrent=()=>mounted.current&&latest.current.key===key&&latest.current.date===date&&latest.current.editableDay;
+  // A Plan button may explicitly request Today’s sheet. This is UI only:
+  // it cannot survive reload, cross an account/date, or start another run.
+  const requestRoutineView=()=>{if(isCurrent())routineView.current=date;};
+  const consumeRoutineView=()=>{
+    const requested=routineView.current;
+    routineView.current='';
+    return requested===date&&isCurrent();
+  };
+  React.useEffect(()=>{if(routineView.current!==date||!editableDay)routineView.current='';},[date,editableDay]);
   const update=change=>{
     if(!mounted.current||latest.current.key!==key)return false;
     let checked=false,accepted=false;
     const clean=updateStudio(deviceStorage(),key,value=>{checked=true;const next=change(value);accepted=!!next;return next;});
     if(!clean){if(!checked||accepted)setMessage('Couldn’t save on this device. Your previous choices are safe.');return false;}
-    setState(clean);setMessage('Saved privately on this device.');return true;
+    setState(clean);setMessage('Saved on this device only.');return true;
   };
   React.useEffect(()=>{setState(readStudio(deviceStorage(),key));setMessage('');const refresh=event=>{if(event.key===key)setState(readStudio(deviceStorage(),key));};window.addEventListener('storage',refresh);return()=>window.removeEventListener('storage',refresh);},[key]);
   const active=tasks.filter(task=>!task.archived_at);
@@ -86,7 +96,7 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   });};
   const scheduled=(task,date)=>window.PlushLifeSchedule.taskIsScheduledForDate(task,date)&&!(task.paused_since&&date>=task.paused_since&&(!task.paused_until||date<=task.paused_until));
   const currentHistory=!editableDay?history:[...history.filter(h=>h.progress_date!==date),{progress_date:date,completed_keys:Object.keys(done).filter(key=>done[key])}];
-  const value={state,message,update,saveGoal,logGoal,logLighter,undoEntry,beginExperiment,tasks:active,rows,done,history:currentHistory,restDates,date,editableDay,scheduled,onToggle,isCurrent};
+  const value={state,message,update,saveGoal,logGoal,logLighter,undoEntry,beginExperiment,tasks:active,rows,done,history:currentHistory,restDates,date,editableDay,scheduled,onToggle,isCurrent,requestRoutineView,consumeRoutineView};
   return <HabitStudioContext.Provider value={value}>{children}</HabitStudioContext.Provider>;
 }
 export function HabitStudio({initialTab='plan',compact=false,plan=false}) {

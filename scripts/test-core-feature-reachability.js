@@ -32,7 +32,7 @@ const journalPromptTimer = app.indexOf('const timer = window.setTimeout(() => {'
 const prematureShownWrite = app.indexOf('window.localStorage.setItem(storageKey, "shown")', journalPromptEffectStart);
 expect(read("src/components/viewer-panels.jsx").includes("<ToolPanel inline title={dailyJournalPromptOpen"), "daily journal opens in the page without a modal");
 expect(app.includes('onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return;') && app.includes('window.localStorage.setItem(`plushlife:daily-journal-prompt:'), "daily journal records shown state from the visible panel");
-expect(weekly.includes("scheduleMaybeShow") && weekly.includes("maybeShow();") && weekly.includes("plushlife:weekly-reflection-request"), "weekly reflection remains automatic and manually reachable");
+expect(weekly.includes("weekly-reflection-request") && !weekly.includes("scheduleMaybeShow"), "older weekly reflection remains manually reachable without a second automatic popup");
 expect(app.includes("setWeeklyKickoffOpen(true)") && app.includes("setWeeklyKickoffNote(entries.find"), "weekly kickoff remains reachable and loads last week's intention");
 
 expect(today.includes("<GentleDayTools") && today.includes("<ShapeMyDay") && today.includes("<EveningGratitude") && today.includes("<CozyDaily"), "Today retains adaptive day, evening journal, and cozy tools");
@@ -47,7 +47,7 @@ expect(tasks.includes("🗑️ Delete") && tasks.includes("startEditingTask") &&
 expect(tasks.includes("importTasksFromText") && tasks.includes("starterPack"), "Tasks retains import and starter-pack paths");
 expect(app.includes('.eq("user_id", user.id).order("sort_order")') && taskPrivacy.includes("can_view_tasks"), "task loading stays user-scoped and Guardian sharing remains permission-gated");
 
-expect(read("src/components/storybook-home.jsx").includes("openDailyCheckIn?.()") && read("src/components/storybook-home.jsx").includes("openTodayJournal?.()") && care.includes("CareHistory"), "Check-in and journal stay on Today, and Care keeps private history");
+expect(read("src/components/storybook-home.jsx").includes('aria-label="How are you feeling today?"') && todayCore.includes("onClick={openTodayJournal}>Daily Journal") && care.includes("CareHistory"), "Check-in and journal stay on Today, and Care keeps private history");
 expect(care.includes("PLUSH_PATHS") && care.includes("SLEEP_TOOLS") && care.includes("soundscape"), "Care retains paths, sleep, and sound tools");
 
 expect(progress.includes("HabitGardenCard") && progress.includes("Show insights & monthly trends"), "Progress retains habit garden and deeper insights");

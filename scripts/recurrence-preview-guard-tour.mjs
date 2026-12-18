@@ -27,24 +27,33 @@ try {
     await page.getByRole("button",{name:"Plan",exact:true}).click();
     await page.getByRole("button",{name:"Edit Brush my teeth",exact:true}).click();
     const editor=page.getByRole("dialog",{name:"Edit task"});
-    await editor.getByText("Schedule & reminder",{exact:true}).click();
-    const cadence=editor.getByLabel("Choose repeating schedule"), time=editor.getByLabel("Task reminder time");
-    assert.equal(await cadence.inputValue(),"range");
-    assert.equal(await time.inputValue(),"17:45");
-    for (const phrase of ["Every five days at 8am","The 31st of each month at 8am","Every 2.5 days at 8am"]){
-      await editor.getByLabel("Schedule in everyday language").fill(phrase);
+    const schedule=editor.getByRole("button",{name:"Schedule & reminder",exact:true});
+    const original=await schedule.innerText();
+    assert.match(original,/Reminder 5:45 PM/);
+    await schedule.click();
+    await editor.getByText("Describe a schedule · optional",{exact:true}).click();
+    const natural=editor.getByLabel("Schedule in everyday language");
+    const range=editor.getByRole("button",{name:"Date range",exact:true});
+    assert.equal(await range.getAttribute("aria-pressed"),"true");
+    for (const phrase of ["Every five days at 8am","The 31st of each month at 8am","Every 2.5 days at 8am","8pm"]){
+      await natural.fill(phrase);
       await editor.getByRole("button",{name:"Preview schedule",exact:true}).press("Enter");
-      await editor.getByText("This repeat isn’t supported here yet. Your schedule didn’t change.",{exact:true}).waitFor();
-      assert.equal(await cadence.inputValue(),"range",phrase);
-      assert.equal(await time.inputValue(),"17:45",phrase);
+      await editor.getByText(/This schedule isn’t clear or supported here/).waitFor();
+      assert.equal(await natural.inputValue(),phrase);
+      assert.equal(await range.getAttribute("aria-pressed"),"true",phrase);
+      assert.equal(await schedule.innerText(),original,phrase);
       assert.equal(edits.length,0,"Preview did not perform a tracker task write");
     }
-    await editor.getByLabel("Schedule in everyday language").fill("Weekdays at 8am");
+    await natural.fill("Weekdays at 8am");
     await editor.getByRole("button",{name:"Preview schedule",exact:true}).press("Enter");
-    await editor.getByText("Weekdays at 08:00",{exact:true}).waitFor();
-    assert.equal(await cadence.inputValue(),"weekly");
-    assert.equal(await time.inputValue(),"08:00");
-    assert.equal(edits.length,0,"A valid preview does not save implicitly either");
+    await editor.getByText("Weekdays · Reminder 8:00 AM",{exact:true}).waitFor();
+    assert.equal(await range.getAttribute("aria-pressed"),"true","Preview alone leaves the chosen range alone");
+    await editor.getByRole("button",{name:"Use this preview",exact:true}).click();
+    assert.equal(await editor.getByRole("button",{name:"Weekdays",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await schedule.innerText(),original,"The committed edit draft stays unchanged until Use this schedule");
+    await editor.getByRole("button",{name:"Use this schedule",exact:true}).click();
+    assert.match(await schedule.innerText(),/Weekdays · Reminder 8:00 AM/);
+    assert.equal(edits.length,0,"Applying a preview does not save implicitly either");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
     assert.deepEqual(errors,[]);
     await context.close();

@@ -1,5 +1,8 @@
+import { onboardingSensoryPatch } from "./onboarding-sensory.mjs";
 import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
-import { WeeklyKickoff } from "./components/weekly-kickoff.jsx";
+import { TaskEditSheet } from "./components/task-edit-sheet.jsx";
+import { weeklyRatingOptions } from "./week-options.mjs";
+const WeeklyKickoff = React.lazy(() => import("./components/weekly-kickoff.jsx").then(m => ({default:m.WeeklyKickoff})));
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
@@ -22,11 +25,13 @@ import { FocusTimer, startFocusTimer } from "./components/focus-timer.jsx";
 import { privateSave, deviceStorage } from "./private-save.js";
 import { DialogLayer } from "./components/dialog-layer.jsx";
 import { GentleOnboarding } from "./components/gentle-onboarding.jsx";
+import { FIRST_MINUTE_TASK, FIRST_WIN_EVENT, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "./first-minute.mjs";
+const FirstMinuteWelcome = React.lazy(() => import("./components/first-minute-welcome.jsx").then(m => ({default:m.FirstMinuteWelcome})));
 import { CozyGuideSuggestions } from "./components/cozy-daily.jsx";
 import { normalizeCozyProfile, cozyReminderCopy } from "./cozy-profile.js";
 import { CozyComfortContext, useCozyComfort } from "./components/cozy-space.jsx";
 import { hasOccurrenceWidget, widgetSnapshot } from "./widget-model.js";
-import { MAIN_DESTINATIONS as GUARDIAN_DESTINATIONS, COZY_DESTINATIONS, cozyNeighbor, mainDestination, adjacentDestination } from "./navigation.mjs";
+import { COZY_DESTINATIONS, cozyNeighbor, mainDestination } from "./navigation.mjs";
 import { PlanNavigation } from "./components/plan-navigation.jsx";
 import { EverydayActions } from "./components/everyday-upgrades.jsx";
 import { loadHistoryRows } from "./care-history-data.js";
@@ -56,6 +61,7 @@ import { TasksPanel } from "./components/tasks-panel.jsx";
 import { GuardianPanel } from "./components/guardian-panel.jsx";
 import { CarePanel } from "./components/care-panel.jsx";
 import { ProgressPanel } from "./components/progress-panel.jsx";
+import { personalScheduleForDate } from "./personal-schedule-display.mjs";
 import { WeekPanel } from "./components/week-panel.jsx";
 import { TodayPanel } from "./components/today-panel.jsx";
 import { nextPlushReward, shouldOfferReminder, suggestReminderTime } from "./daily-return.mjs";
@@ -197,8 +203,6 @@ const {
   taskOccursOn,
   taskIsScheduledForDate,
   datesThroughToday,
-  WEEKDAY_PRESET_IDS,
-  WEEKEND_PRESET_IDS,
 } = window.PlushLifeSchedule;
 const { getBillingProvider } = window.PlushLifeBilling;
 
@@ -519,16 +523,6 @@ const TREND_MONTHS = 6;
 
 
 
-// A little honest variety in how a badge unlock gets announced, so the same
-// milestone doesn't read as a rote, identical toast every single time. The
-// badge itself and when it's earned are never randomized - only which of
-// these equally-true phrasings introduces it.
-const BADGE_CELEBRATION_INTROS = [
-  "🎉 New badge earned:",
-  "✨ You just unlocked:",
-  "🌟 Nice work — you earned:",
-  "🎊 Look at that:",
-];
 const THEME_VOICE = {
   warm: {
     dayComplete: "Day complete — nice work today.",
@@ -804,6 +798,7 @@ function GlowUpTracker() {
   const { journalHistoryExpanded, setJournalHistoryExpanded, reflectionCalendarMonth, setReflectionCalendarMonth, reflectionViewerDate, setReflectionViewerDate, checkInViewerDate, setCheckInViewerDate, reflectionViewerNote, setReflectionViewerNote, reflectionViewerPrompt, setReflectionViewerPrompt, reflectionViewerLoading, setReflectionViewerLoading } = useJournalPresentation(trackerPeriod);
   const [supportViewMode, setSupportViewMode] = useState("mine");
   const [supportLinks, setSupportLinks] = useState([]);
+  const [welcomeLinksCheckedFor, setWelcomeLinksCheckedFor] = useState(null);
   const [supportLinksLoadedFor, setSupportLinksLoadedFor] = useState(null);
   const [supportNotes, setSupportNotes] = useState([]);
   const [unreadNoteCount, setUnreadNoteCount] = useState(0);
@@ -841,6 +836,7 @@ function GlowUpTracker() {
   const [supportProgressView, setSupportProgressView] = useState("daily");
   const [supportMessage, setSupportMessage] = useState("");
   const [pendingInviteAutoOpenedFor, setPendingInviteAutoOpenedFor] = useState(null);
+  const [guardianInviteReview, setGuardianInviteReview] = useState(0);
   const [trackerTasks, setTrackerTasks] = useState([]);
   const [taskSnoozes, setTaskSnoozes] = useState([]);
   const [snoozeMenuTaskKey, setSnoozeMenuTaskKey] = useState(null);
@@ -857,7 +853,9 @@ function GlowUpTracker() {
   const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [onboardingMessage, setOnboardingMessage] = useState("");
   const onboardingSaving = React.useRef(null);
-  useEffect(() => { onboardingSaving.current = null; setOnboardingBusy(false); setOnboardingMode("cozy"); setOnboardingReason(null); setOnboardingMessage(""); }, [user?.id]);
+  const [welcomeTracker, setWelcomeTracker] = useState(null);
+  const firstWinHistory = React.useRef(null);
+  useEffect(() => { onboardedOnDateRef.current = null; onboardingSaving.current = null; setOnboardingBusy(false); setOnboardingMode("cozy"); setOnboardingReason(null); setOnboardingMessage(""); }, [user?.id]);
   const [privateNote, setPrivateNote] = useState("");
   const [privateNotePrompt, setPrivateNotePrompt] = useState("");
   const [privateNoteLoaded, setPrivateNoteLoaded] = useState(false);
@@ -915,12 +913,12 @@ function GlowUpTracker() {
   const [newTaskOneTimeDate, setNewTaskOneTimeDate] = useState("");
   const [newTaskScheduleDays, setNewTaskScheduleDays] = useState([]);
   const [newTaskReminderTime, setNewTaskReminderTime] = useState("");
-  const [naturalScheduleText, setNaturalScheduleText] = useState("");
-  const [naturalSchedulePreview, setNaturalSchedulePreview] = useState(null);
   const [taskAdvancedOpen, setTaskAdvancedOpen] = useState(false);
   const [taskMessage, setTaskMessage] = useState("");
   const [quickAddMessage, setQuickAddMessage] = useState("");
   const [editingTaskKey, setEditingTaskKey] = useState(null);
+  const [editTaskSaving, setEditTaskSaving]=useState(false);
+  const editSavingRef = React.useRef(null);
   const [dragTaskKey, setDragTaskKey] = useState(null);
   const [dragOverTaskKey, setDragOverTaskKey] = useState(null);
   const [editTaskDraft, setEditTaskDraft] = useState(null);
@@ -1022,7 +1020,9 @@ function GlowUpTracker() {
     else if (view === "guardian") setDashboard("guardian");
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
-  const [onboardingStep, setOnboardingStep] = useState(0);
+  const [welcomeRequest, setWelcomeRequest] = useState(null);
+  const onboardingStep = welcomeRequest?.owner === user?.id ? welcomeRequest?.step || 0 : 0;
+  const setOnboardingStep = step => setWelcomeRequest({owner:user?.id,step});
   useEffect(() => {
     const ready = !!user?.id && cozyComfort.status === "ready";
     const style = ready ? cozyComfort.profile.reminder_style : "Gentle";
@@ -1035,16 +1035,6 @@ function GlowUpTracker() {
     window.dispatchEvent(new CustomEvent("plushlife:cozy-preferences-changed"));
     return () => {window.PlushLifeCozyPreferences=null;window.dispatchEvent(new CustomEvent("plushlife:cozy-preferences-changed"));};
   }, [user?.id,cozyComfort.status,cozyComfort.profile.reminder_style,cozyComfort.profile.return_reminders,cozyComfort.profile.reminder_time,preferences.notifications_enabled,preferences.quiet_start,preferences.quiet_end]);
-
-  useEffect(() => {
-    if (!user || onboardingStep < 1) return;
-    supabase.from("onboarding_events").insert({
-      user_id: user.id,
-      step: onboardingStep,
-      onboarding_mode: onboardingMode || "undecided",
-      event: "step_viewed",
-    }).then(() => {});
-  }, [user?.id, onboardingStep, onboardingMode]);
 
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
@@ -1221,7 +1211,6 @@ function GlowUpTracker() {
   },[mascotWriter]);
   const [celebrationOpen, setCelebrationOpen] = useState(false);
   const [celebrationTitleText, setCelebrationTitleText] = useState("");
-  const [badgeCelebration, setBadgeCelebration] = useState(null);
   // Guardian rewards earned in automatic mode. Held here so they wait their
   // turn with the other pop-ups instead of landing on top of them.
   const lastChimeAtRef = React.useRef(0);
@@ -1459,7 +1448,7 @@ function GlowUpTracker() {
       // succeeded.
       if (!error) setReminderPrefsOwner(user.id);
       if (error) setSettingsMessage("Your preferences couldn't be loaded yet.");
-      else if (!data || !data.onboarding_complete) setOnboardingStep(1);
+      else setOnboardingStep(data?.onboarding_complete ? 0 : 1);
       // Keep the stored timezone in sync with this device's actual local timezone,
       // so scheduled notifications are bucketed (morning/midday/evening/night)
       // against real local time instead of a hardcoded fallback.
@@ -1613,6 +1602,9 @@ function GlowUpTracker() {
           setComfortItemDraft(profileResult.data?.comfort_item_name || "");
         }
         if (!tasksResult.error) setTrackerTasks((tasksResult.data || []).filter(task=>task.user_id===user.id));
+        const welcomeReadsOk = !profileResult.error && !tasksResult.error && !dailyResult.error && !legacyResult.error;
+        setWelcomeTracker({owner:user.id,cozy:!profileResult.error && profileResult.data?.account_type==="little",eligible:welcomeReadsOk && firstMinuteCandidate(user,profileResult.data,tasksResult.data||[],
+          !!dailyResult.data?.completed_keys?.length || (legacyResult.data||[]).some(row=>row.completed))});
         if (!snoozesResult.error) setTaskSnoozes(snoozesResult.data || []);
         if (!schedulesResult.error) setPersonalSchedules(schedulesResult.data || []);
         if (!exceptionsResult.error) setScheduleExceptions(exceptionsResult.data || []);
@@ -1773,7 +1765,10 @@ function GlowUpTracker() {
       .order("progress_date")
       .then(({ data, error }) => {
         if (!active) return;
-        if (!error) setHabitHistory(data || []);
+        if (!error) {
+          setHabitHistory(data || []);
+          firstWinHistory.current={owner:user.id,date:period.date,hasDone:(data||[]).some(row=>row.completed_keys?.length)};
+        }
       });
     return () => { active = false; };
   }, [user?.id, period.date]);
@@ -1853,6 +1848,7 @@ function GlowUpTracker() {
       .select("id, owner_user_id, caregiver_email, label, active, can_view_progress, can_view_tasks, can_view_schedule, can_view_mood, can_use_together, can_send_notes, can_add_rewards, can_suggest_tasks, care_agreement, created_at, last_viewed_at, accepted_at")
       .order("created_at", { ascending: false });
     if (currentAccountIdRef.current !== currentUser.id || refresh !== guardianRefresh.current) return;
+    setWelcomeLinksCheckedFor(currentUser.id);
     if (linksError) {
       setSupportLinksLoadedFor(null); // Unknown is not equivalent to no Guardian.
       setSupportMessage("Couldn't load guardian access right now.");
@@ -1890,6 +1886,7 @@ function GlowUpTracker() {
 
   useEffect(() => {
     if (!user) {
+      setWelcomeLinksCheckedFor(null);
       setSupportLinksLoadedFor(null);
       setSupportLinks([]);
       setSupportNotes([]);
@@ -2393,7 +2390,7 @@ function GlowUpTracker() {
   }, [user?.id, preferences.onboarding_complete, weeklyIntentionsLoaded, period.date, period.weekStart]);
 
   const saveWeeklyIntentionEdit = async (draft) => {
-    if (!user || !weeklyIntentionsLoaded) return false;
+    if (!currentWeeklyScope()) return false;
     const text = (typeof draft === "string" ? draft : weeklyIntentionDraft).trim();
     const { error } = await supabase.from("weekly_intentions").upsert({
       user_id: user.id,
@@ -2401,8 +2398,7 @@ function GlowUpTracker() {
       body: text,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
-    if (intentionScopeRef.current !== intentionScope) return;
-    if (error) return false;
+    if (!currentWeeklyScope() || error) return false;
     markWeeklyKickoffDone(period.weekStart, user.id);
     setWeeklyIntentionText(text);
     setWeeklyIntentionHistory((entries) => {
@@ -2851,9 +2847,15 @@ function GlowUpTracker() {
     }, 80);
   };
 
+  const currentWeeklyScope = () => Boolean(user?.id && weeklyIntentionsLoaded &&
+    currentAccountIdRef.current === user.id && intentionScopeRef.current === intentionScope);
+  const acknowledgeWeeklyKickoff = () => {
+    if (currentWeeklyScope()) markWeeklyKickoffDone(period.weekStart, user.id);
+  };
   const dismissWeeklyKickoff = () => {
+    if (!currentWeeklyScope()) return;
     setReviewIdea(null);
-    markWeeklyKickoffDone(period.weekStart, user?.id);
+    acknowledgeWeeklyKickoff();
     setWeeklyKickoffOpen(false);
     setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
@@ -2882,7 +2884,15 @@ function GlowUpTracker() {
     });
   };
 
+  const loadWeeklyKickoffFeeling = async () => {
+    if (!currentWeeklyScope() || !canOpenWeekLookBack) return;
+    const { data, error } = await supabase.from("weekly_intention_checkins").select("feeling")
+      .eq("user_id", user.id).eq("week_start", offsetDate(period.weekStart, -7)).maybeSingle();
+    if (!currentWeeklyScope() || error) return;
+    return {ok:true,feeling:data?.feeling};
+  };
   const saveWeeklyKickoffFeeling = async (feeling) => {
+    if (!currentWeeklyScope() || !canOpenWeekLookBack || !weeklyKickoffNote || !weeklyRatingOptions.some(([id])=>id===feeling)) return false;
     // This rates the week that just closed, not the new week the popup
     // opened on — same reasoning as the kickoff lookup above.
     const { error } = await supabase.from("weekly_intention_checkins").upsert({
@@ -2890,9 +2900,9 @@ function GlowUpTracker() {
       week_start: offsetDate(period.weekStart, -7),
       feeling,
     }, { onConflict: "user_id,week_start" });
-    if (intentionScopeRef.current !== intentionScope) return;
-    if (!error) markWeeklyKickoffDone(period.weekStart, user.id);
-    return !error;
+    if (!currentWeeklyScope() || error) return false;
+    acknowledgeWeeklyKickoff();
+    return true;
   };
 
   useEffect(() => {
@@ -3074,11 +3084,13 @@ function GlowUpTracker() {
     const receiveShortcut = (event) => {
       let action = event?.detail?.action || "";
       if (!action) { try { action = sessionStorage.getItem("plushlife:pending-shortcut:v1") || ""; } catch (_error) {} }
-      if (!["add","focus"].includes(action)) return;
+      if (!["add","focus","today"].includes(action)) return;
       try { sessionStorage.removeItem("plushlife:pending-shortcut:v1"); } catch (_error) {}
       if (action === "add") {
         openTaskManager(period.date);
         window.setTimeout(() => window.dispatchEvent(new Event("plushlife:open-quick-add")), 150);
+      } else if (action === "today") {
+        goToDashboard("today");
       } else {
         setDashboard("today");
         setSelectedProgressDate(period.date);
@@ -3103,19 +3115,6 @@ function GlowUpTracker() {
       setNewTaskSection(newTaskSectionOptions[0] || "My tasks");
     }
   }, [newTaskDay, trackerTasks, newTaskSection]);
-
-  const previewNaturalSchedule = () => {
-    const parsed = window.PlushLifeCare.parseNaturalSchedule(naturalScheduleText, new Date());
-    setNaturalSchedulePreview(parsed);
-    return parsed;
-  };
-
-  const applyNaturalSchedule = () => {
-    const parsed = previewNaturalSchedule();
-    if (!parsed.recognized) return;
-    setEditTaskDraft(draft => draft ? ({ ...draft, day_id: parsed.day_id || "daily", schedule_days: parsed.schedule_days || [], schedule_type: parsed.schedule_type || "weekly", one_time_date: parsed.one_time_date || "", reminder_time: parsed.reminder_time || "" }) : draft);
-    setTaskMessage("Schedule ready. Review it, then save changes.");
-  };
 
   // Ignore a second tap while the first save is still running, so one tap
   // can't add the same rows twice.
@@ -3360,8 +3359,6 @@ function GlowUpTracker() {
     setNewTaskEssentialOnLow(false);
     setNewTaskScheduleDays([]);
     setNewTaskReminderTime("");
-    setNaturalScheduleText("");
-    setNaturalSchedulePreview(null);
     setNewTaskSection(section);
     setNewTaskCustomSection("");
     setActive(newTaskDay);
@@ -3398,7 +3395,7 @@ function GlowUpTracker() {
   const quickAddTrackerTaskNow = async (name, when, options = {}) => {
     const quickSchedule = quickTaskSchedule(options);
     if (quickSchedule.invalid) {
-      setQuickAddMessage("Choose at least one repeating day.");
+      setQuickAddMessage(quickSchedule.reason==="habit"?"Choose a repeating schedule for this habit.":"Choose at least one repeating day.");
       return false;
     }
     if (!user) {
@@ -3454,7 +3451,7 @@ function GlowUpTracker() {
       reminder_time: !someday && /^([01]\d|2[0-3]):[0-5]\d$/.test(options.reminder || "") ? options.reminder : null,
       why_note: "",
       soft_label: null,
-      tiny_label: null,
+      tiny_label: String(options.tinyLabel||"").trim().slice(0,240)||null,
       estimated_minutes: null,
       essential_on_low_capacity: false,
       paused_since: someday ? period.date : null,
@@ -3858,20 +3855,43 @@ function GlowUpTracker() {
     clearPointerTaskDrag(drag);
   };
 
+  const closeTaskEditor = () => {
+    if (editSavingRef.current) return;
+    setEditingTaskKey(null);
+    setEditTaskDraft(null);
+  };
+  useEffect(()=>{
+    editSavingRef.current=null;
+    setEditTaskSaving(false);
+    setEditingTaskKey(null);
+    setEditTaskDraft(null);
+  },[user?.id]);
+
   const startEditingTask = (task) => {
-    setNaturalScheduleText("");
-    setNaturalSchedulePreview(null);
+    if (editSavingRef.current || !user?.id || task?.user_id!==user.id) return;
+    const kind=habitTypeForTask(task);
+    setTaskMessage("");
     setEditingTaskKey(task.task_key);
     setEditTaskDraft({
       ...task,
       detail: cleanTaskDetail(task.detail || ""),
-      habit_type: habitTypeForTask(task),
+      habit_type: kind,
+      entryKind:kind,
       custom_section: "",
       why_note: task.why_note || "",
     });
   };
 
   const saveEditedTask = async () => {
+    if (editSavingRef.current || !user?.id || !editingTaskKey) return;
+    const token={owner:user.id,task:editingTaskKey};
+    editSavingRef.current=token;
+    setEditTaskSaving(true);
+    try { await saveEditedTaskNow(); }
+    catch { if (currentAccountIdRef.current===token.owner && editSavingRef.current===token) setTaskMessage("Couldn’t save those changes. Try again."); }
+    finally { if (editSavingRef.current===token){editSavingRef.current=null;setEditTaskSaving(false);} }
+  };
+  const saveEditedTaskNow = async () => {
     const editedSection = editTaskDraft?.section === "__custom__"
       ? (editTaskDraft.custom_section || "").trim()
       : (editTaskDraft?.section || "").trim();
@@ -3879,13 +3899,20 @@ function GlowUpTracker() {
       setTaskMessage("Task name and section are required.");
       return;
     }
-    const editProblem = taskMinutesProblem(editTaskDraft.estimated_minutes) || taskDatesProblem(editTaskDraft.schedule_type, editTaskDraft.start_date, editTaskDraft.end_date);
+    const originalTask = trackerTasks.find((item) => item.task_key === editingTaskKey && item.user_id===user?.id);
+    if (!originalTask || currentAccountIdRef.current!==user?.id) return;
+    const timingColumns=["schedule_type","schedule_days","start_date","end_date","one_time_date"];
+    const timingChanged=timingColumns.some(key=>JSON.stringify(originalTask[key]??null)!==JSON.stringify(editTaskDraft[key]??null));
+    const editProblem = taskMinutesProblem(editTaskDraft.estimated_minutes) || (timingChanged ? taskDatesProblem(editTaskDraft.schedule_type, editTaskDraft.start_date, editTaskDraft.end_date) : "");
     if (editProblem) {
       setTaskMessage(editProblem);
       return;
     }
-    const originalTask = trackerTasks.find((item) => item.task_key === editingTaskKey);
-    const placementChanged = !!originalTask && (originalTask.day_id !== editTaskDraft.day_id || originalTask.section !== editedSection);
+    if (editTaskDraft.habit_type!=="regular" && editTaskDraft.schedule_type==="once" && habitTypeForTask(originalTask)!==editTaskDraft.habit_type) {
+      setTaskMessage("Choose a repeating schedule for this habit.");
+      return;
+    }
+    const placementChanged = originalTask.day_id !== editTaskDraft.day_id || originalTask.section !== editedSection;
     const targetDayTasks = trackerTasks
       .filter((item) => item.day_id === editTaskDraft.day_id && item.task_key !== editingTaskKey)
       .sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || a.task_key.localeCompare(b.task_key));
@@ -3893,7 +3920,7 @@ function GlowUpTracker() {
     const targetInsertionIndex = targetSectionLastIndex >= 0 ? targetSectionLastIndex + 1 : targetDayTasks.length;
     const changes = {
       task: editTaskDraft.task.trim(),
-      detail: encodeTaskDetail(editTaskDraft.habit_type || "regular", editTaskDraft.detail || ""),
+      detail: (editTaskDraft.habit_type||"regular")===habitTypeForTask(originalTask) ? originalTask.detail : encodeTaskDetail(editTaskDraft.habit_type || "regular", editTaskDraft.detail || ""),
       day_id: editTaskDraft.day_id,
       section: editedSection,
       is_bonus: !!editTaskDraft.is_bonus,
@@ -3902,35 +3929,27 @@ function GlowUpTracker() {
       end_date: editTaskDraft.schedule_type === "range" ? (editTaskDraft.end_date || null) : null,
       one_time_date: editTaskDraft.schedule_type === "once" ? (editTaskDraft.one_time_date || selectedProgressDate) : null,
       schedule_days: editTaskDraft.schedule_type === "weekly" && Array.isArray(editTaskDraft.schedule_days) ? editTaskDraft.schedule_days : [],
-      reminder_time: editTaskDraft.reminder_time || null,
+      reminder_time: originalTask.paused_until==="2099-12-31" ? originalTask.reminder_time ?? null : (editTaskDraft.reminder_time || null),
       why_note: (editTaskDraft.why_note || "").trim(),
-      soft_label: (editTaskDraft.soft_label || "").trim() || null,
-      tiny_label: (editTaskDraft.tiny_label || "").trim() || null,
+      soft_label: (editTaskDraft.soft_label??"")===(originalTask.soft_label??"") ? originalTask.soft_label ?? null : (editTaskDraft.soft_label||"").trim()||null,
+      tiny_label: (editTaskDraft.tiny_label??"")===(originalTask.tiny_label??"") ? originalTask.tiny_label ?? null : (editTaskDraft.tiny_label||"").trim()||null,
       estimated_minutes: cleanTaskMinutes(editTaskDraft.estimated_minutes),
       essential_on_low_capacity: !!editTaskDraft.essential_on_low_capacity,
       sort_order: placementChanged ? targetInsertionIndex + 1 : (Number(originalTask?.sort_order) || targetInsertionIndex + 1),
     };
+    if(!timingChanged)for(const key of timingColumns)delete changes[key];
+    if((changes.reminder_time??null)===(originalTask.reminder_time??null))delete changes.reminder_time;
     setTaskMessage("Saving task changes…");
     const { error } = await supabase.from("tracker_tasks").update(changes).eq("user_id", user.id).eq("task_key", editingTaskKey);
     if (currentAccountIdRef.current !== user.id) return;
     if (error) { setTaskMessage("Couldn't save that task."); return; }
     try { window.localStorage.removeItem(warmStartCacheKey(user.id, period.date)); } catch (_error) {}
-    try {
+    // This form does not edit habit goals or routines. Keep metadata intact,
+    // even if the new task name happens to mention an amount or unit.
+    if (changes.task!==originalTask.task) try {
       const coach = readAccountDeviceJson(HABIT_COACH_KEY, {}, window.localStorage, user.id) || {};
-      const measurableMatch = changes.task.match(/\b(\d+(?:\.\d+)?)\s*(minutes?|mins?|pages?|glasses?|cups?|times?|reps?|steps?|miles?|km)\b/i);
-      const currentMeta = { ...(coach.meta?.[editingTaskKey] || {}), label: changes.task };
-      delete currentMeta.routineGroup;
-      delete currentMeta.routineGroupLabel;
-      if (measurableMatch) {
-        currentMeta.goalTarget = Number(measurableMatch[1]);
-        currentMeta.goalUnit = measurableMatch[2].toLowerCase().replace(/^mins?$/, "minutes");
-        currentMeta.goalStep = currentMeta.goalUnit === "minutes" && currentMeta.goalTarget >= 10 ? 5 : 1;
-      } else {
-        delete currentMeta.goalTarget;
-        delete currentMeta.goalUnit;
-        delete currentMeta.goalStep;
-      }
-      writeAccountDeviceJson(HABIT_COACH_KEY, { ...coach, meta: { ...(coach.meta || {}), [editingTaskKey]: currentMeta }, updated_at: new Date().toISOString() }, window.localStorage, user.id);
+      const previousMeta=coach.meta?.[editingTaskKey];
+      if(previousMeta)writeAccountDeviceJson(HABIT_COACH_KEY, {...coach,meta:{...coach.meta,[editingTaskKey]:{...previousMeta,label:changes.task}}}, window.localStorage,user.id);
     } catch (_error) {}
     if (!placementChanged) {
       setTrackerTasks((items) => items.map((item) => item.task_key === editingTaskKey ? { ...item, ...changes } : item));
@@ -3965,6 +3984,7 @@ function GlowUpTracker() {
         .eq("task_key", item.task_key)
       )
     );
+    if (currentAccountIdRef.current !== user.id) return;
     if (orderResults.some(({ error: orderError }) => orderError)) {
       setTaskMessage("The task was saved, but its group order needs another try.");
     } else {
@@ -4162,6 +4182,12 @@ function GlowUpTracker() {
     setScheduleExceptionMessage("Temporary extras saved — your usual schedule stays underneath. ✨");
   };
   const deleteScheduleException = async (id) => {
+    if (!(await askConfirmation({
+      title: "Remove these temporary extras?",
+      message: "Your regular weekly plan and checklist stay as they are.",
+      confirmLabel: "Remove extras",
+      danger: true,
+    }))) return;
     const { error } = await supabase.from("schedule_exceptions").delete().eq("id", id).eq("user_id", user.id);
     if (error) { setScheduleExceptionMessage("Couldn't remove those extras just now. Please try again."); return; }
     setScheduleExceptions((items) => items.filter((item) => item.id !== id));
@@ -4472,10 +4498,11 @@ function GlowUpTracker() {
     setSettingsMessage(data.comfort_item_name ? "Comfort item saved 💛" : "Comfort item cleared.");
   };
 
-  const completeOnboarding = async ({ tasks = [], daily = false } = {}) => {
+  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false, sensory } = {}) => {
     if (!user || currentAccountIdRef.current !== user.id || onboardingSaving.current) return;
+    if (firstMinute && !firstMinuteWelcome) return;
     const displayName = displayNameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
-    if (!displayName) {
+    if (!firstMinute && !displayName) {
       setOnboardingMessage("Add your name first.");
       setOnboardingStep(1);
       return;
@@ -4485,21 +4512,43 @@ function GlowUpTracker() {
     setOnboardingBusy(true);
     try {
     setOnboardingMessage("Saving your space…");
-    const { data: profileData, error: profileError } = await supabase.from("tracker_profiles").upsert({
-      user_id: user.id,
-      display_name: displayName,
-      comfort_item_name: comfortItemDraft.trim().replace(/\s+/g, " ").slice(0, 80),
-      guardian_read_only: true,
-      show_personal_schedule: false,
-      account_type: onboardingMode === "supporter" ? "caretaker" : "little",
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" }).select("*").single();
-    if (currentAccountIdRef.current !== user.id) return;
-    if (profileError) {
-      setOnboardingMessage("Your space couldn't be saved yet. Please try again.");
-      return;
+    if (firstMinute && !trackerTasks.some(row=>row.user_id===user.id)) {
+      const {saveFirstMinuteStarter}=await import("./components/first-minute-welcome.jsx");
+      const current=()=>currentAccountIdRef.current===user.id;
+      const {row,review,message}=await saveFirstMinuteStarter(supabase,{
+        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],current,
+      });
+      if (!current()) return;
+      if (message) {setOnboardingMessage(message);return;}
+      if (row) {
+        try {window.localStorage.removeItem(warmStartCacheKey(user.id,period.date));} catch {}
+        setTrackerTasks(items=>[...items.filter(item=>item.user_id===user.id && item.task_key!==FIRST_MINUTE_TASK),row]);
+      }
+      if (review) {
+        setOnboardingMessage("Your first step was already saved. Check it before continuing.");
+        return;
+      }
     }
-    if (onboardingMode !== "supporter" && !trackerTasks.length && tasks.length) {
+    // A new signup already has a private profile; no forced nickname or role write.
+    let profileData;
+    if (!firstMinute) {
+      const {data,error} = await supabase.from("tracker_profiles").upsert({
+        user_id: user.id,
+        display_name: displayName,
+        comfort_item_name: comfortItemDraft.trim().replace(/\s+/g, " ").slice(0, 80),
+        guardian_read_only: true,
+        show_personal_schedule: false,
+        account_type: onboardingMode === "supporter" ? "caretaker" : "little",
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" }).select("*").single();
+      if (currentAccountIdRef.current !== user.id) return;
+      if (error) {
+        setOnboardingMessage("Your space couldn't be saved yet. Please try again.");
+        return;
+      }
+      profileData=data;
+    }
+    if (!firstMinute && onboardingMode !== "supporter" && !trackerTasks.length && tasks.length) {
       // Same one-time and daily schedules as Quick Add. Reuse a batch key
       // after a lost response so retrying cannot create a second copy.
       const signature = JSON.stringify([user.id, period.date, tasks, daily]);
@@ -4519,10 +4568,11 @@ function GlowUpTracker() {
       setTrackerTasks(starterTasks);
     }
     let softError = null;
-    const reason = onboardingMode === "supporter" ? null : onboardingReason;
+    const reason = firstMinute || onboardingMode === "supporter" ? null : onboardingReason;
     const reasonProfile = reason ? ONBOARDING_REASON_PROFILES[reason] : null;
     // Let a brand-new person land on their own Today page first; the daily
     // check-in waits until tomorrow (it stays one tap away on Today).
+    const sensoryPatch = onboardingSensoryPatch(sensory);
     const next = {
       ...preferences,
       onboarding_complete: true,
@@ -4530,8 +4580,10 @@ function GlowUpTracker() {
       last_seen_changelog: CURRENT_CHANGELOG_VERSION,
       onboarding_reason: reason,
       ...(reasonProfile?.preferences || {}),
+      ...sensoryPatch,
     };
-    const { error: preferencesError } = await supabase.from("app_preferences").upsert({ user_id: user.id, ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const choice = firstMinute ? {onboarding_complete:true,weekly_intention_intro_seen:true,last_seen_changelog:CURRENT_CHANGELOG_VERSION,...sensoryPatch} : next;
+    const { error: preferencesError } = await supabase.from("app_preferences").upsert({ user_id: user.id, ...choice, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     if (currentAccountIdRef.current !== user.id) return;
     if (preferencesError) {
       // This flag controls whether onboarding shows again — a silent failure
@@ -4568,11 +4620,15 @@ function GlowUpTracker() {
         ].sort((a, b) => a.check_date.localeCompare(b.check_date)));
       }
     }
-    supabase.from("onboarding_events").insert({ user_id: user.id, step: onboardingStep, onboarding_mode: onboardingMode, event: "completed" }).then(() => {});
-    setTrackerProfile(profileData);
+    if (!firstMinute) supabase.from("onboarding_events").insert({ user_id: user.id, step: onboardingStep, onboarding_mode: onboardingMode, event: "completed" }).then(() => {});
+    if (!firstMinute) setTrackerProfile(profileData);
     setOnboardingMessage(softError || "");
     setOnboardingStep(0);
-    if (onboardingMode === "supporter") {
+    if (firstMinute) {
+      armFirstWin(deviceStorage(),user.id,period.date);
+      goToDashboard("today");
+    }
+    if (!firstMinute && onboardingMode === "supporter") {
       const firstSupportedOwner = invitedSupportLinks[0]?.owner_user_id;
       if (firstSupportedOwner) {
         setSupportViewMode("caretaker");
@@ -5084,7 +5140,7 @@ function GlowUpTracker() {
       setSettingsMessage("Your account was not deleted. Please try again.");
       return;
     }
-    try { window.localStorage.removeItem(companionAccountKey("room:v1",user?.id)); window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); } catch (_) {}
+    try { window.localStorage.removeItem(companionAccountKey("room:v1",user?.id)); window.localStorage.removeItem(guardianKey(user?.id)); window.localStorage.removeItem(companionAccountKey("focus-resume:v1", user?.id)); window.localStorage.removeItem(companionAccountKey("first-minute-win:v1", user?.id)); } catch (_) {}
     clearAccountDeviceData(window.localStorage, user?.id);
     try { clearProgressIntents(window.localStorage,user?.id); } catch (_) {}
     // Nothing scheduled for a deleted account may still fire on this phone.
@@ -5193,19 +5249,45 @@ function GlowUpTracker() {
   const reflectionMonthStart = (reflectionMonthDate.getUTCDay() + 6) % 7;
   const reflectionMonthDays = new Date(Date.UTC(reflectionMonthDate.getUTCFullYear(), reflectionMonthDate.getUTCMonth() + 1, 0)).getUTCDate();
   const reflectionDateSet = new Set(reflectionDates);
-  const selectedSchedule = personalSchedules.find((item) => item.day_id === scheduleDayId) || null;
-  const selectedScheduleDate = isHistoricalView ? selectedProgressDate : period.date;
-  const selectedScheduleExceptionEntries = scheduleExceptions
-    .filter((item) => item.start_date <= selectedScheduleDate && item.end_date >= selectedScheduleDate)
-    .flatMap((item) => (item.entries || []).map((entry) => ({ ...entry, isException: true })));
-
-  // PlushHome must always show TODAY's schedule. Do not let a previously
-  // selected Tasks/Calendar day leak into the Home preview.
-  const homeScheduleDayId = dayIdForDate(period.date);
-  const homeSelectedSchedule = personalSchedules.find((item) => item.day_id === homeScheduleDayId) || null;
-  const homeScheduleExceptionEntries = scheduleExceptions
-    .filter((item) => item.start_date <= period.date && item.end_date >= period.date)
-    .flatMap((item) => (item.entries || []).map((entry) => ({ ...entry, isException: true })));
+  const scheduleProjection = { dayIdForDate, legacyScheduleToEntries };
+  const todayPersonalSchedule = React.useMemo(
+    () => personalScheduleForDate(period.date, personalSchedules, scheduleExceptions, scheduleProjection),
+    [period.date, personalSchedules, scheduleExceptions]
+  );
+  const calendarPersonalSchedule = React.useMemo(
+    () => personalScheduleForDate(dayViewDate, personalSchedules, scheduleExceptions, scheduleProjection),
+    [dayViewDate, personalSchedules, scheduleExceptions]
+  );
+  const calendarWeekday = dayViewDate ? new Date(`${dayViewDate}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" }) : "";
+  const openCalendarDay = (date) => {
+    setDayViewDate(date);
+    setSelectedProgressDate(date);
+    setWeekCardIndex(2);
+    goToDashboard("week");
+  };
+  const openWeeklySchedule = (date = null) => {
+    setScheduleEditDayId(date ? dayIdForDate(date) : scheduleDayId);
+    setScheduleExceptionDraft((draft) => draft.entries.length ? draft : {
+      ...draft, start_date: date || period.date, end_date: date || period.date,
+    });
+    setScheduleExceptionMessage("");
+    setManageSchedule(true);
+  };
+  const leaveScheduleDay = async (targetDay = null) => {
+    if (targetDay === scheduleEditingDayId || scheduleSaveInFlightRef.current ||
+        scheduleCopyInFlightRef.current || batchSaveInFlightRef.current.has("schedule-extra")) return false;
+    if (scheduleDraftDirtyRef.current && !await askConfirmation({
+      title: "Discard unsaved changes?",
+      message: "The last saved plan for this weekday will stay.",
+      confirmLabel: "Discard changes",
+      danger: true,
+    })) return false;
+    if (scheduleDraftDirtyRef.current) removeScheduleDraftBackup(scheduleEditingDayId);
+    scheduleDraftDirtyRef.current = false;
+    if (targetDay) setScheduleEditDayId(targetDay);
+    else setManageSchedule(false);
+    return true;
+  };
   const historicalEntry = weeklyHistory.find((entry) => entry.progress_date === selectedProgressDate);
   const historicalDoneKeys = new Set(historicalEntry?.completed_keys || []);
   const viewDone = isHistoricalView
@@ -5217,13 +5299,6 @@ function GlowUpTracker() {
     setActive(dayIdForDate(period.date));
     setSelectedProgressDate(period.date);
   }, [dashboard, period.date]);
-
-  useEffect(() => {
-    if (!manageSchedule) return;
-    setScheduleEditDayId(scheduleDayId);
-    setScheduleExceptionDraft((draft) => draft.start_date ? draft : { ...draft, start_date: period.date, end_date: period.date });
-    setScheduleExceptionMessage("");
-  }, [manageSchedule]);
 
   // Hydrate after remote schedules load; never replace a draft the Cozy edited.
   const editingScheduleForDay = personalSchedules.find((item) => item.day_id === scheduleEditingDayId) || null;
@@ -5323,7 +5398,7 @@ function GlowUpTracker() {
     setSyncStatus("ready");
   };
 
-  const saveProgressEdits = (date,knownKeys,edits) => {
+  const saveProgressEdits = (date,knownKeys,edits,fromTodayChecklist=false) => {
     if (!user || activeUserIdRef.current!==user.id) return false;
     if (!edits.length) return true;
     const owner=user.id;
@@ -5338,6 +5413,16 @@ function GlowUpTracker() {
       beginProgressWrite(date);endProgressWrite(date,progressRevisionRef.current[date]);
       setSyncStatus(navigator.onLine?"syncing":"offline");
       void flushPendingQueue();
+      // A first-win pose is not a reward or sync task. Consume it only after
+      // this account's real check is stored, and never from reconnect/replay.
+      if (currentAccountIdRef.current===owner && edits.some(edit=>edit.done)) {
+        const history=firstWinHistory.current;
+        const inline=fromTodayChecklist && date===period.date && !knownKeys.length && !ops.some(op=>op.edits.some(edit=>edit.done)) &&
+          history?.owner===owner && history.date===date && !history.hasDone && syncStatus==="ready" && navigator.onLine;
+        if (takeFirstWin(deviceStorage(),owner,period.date,inline) && inline) {
+          window.dispatchEvent(new CustomEvent(FIRST_WIN_EVENT,{detail:{owner,date}}));
+        }
+      }
       return true;
     } catch {
       setSyncStatus("error");
@@ -5345,14 +5430,14 @@ function GlowUpTracker() {
       return false;
     }
   };
-  const toggle = async (key,targetDate=selectedProgressDate,forceCompleted) => {
+  const toggle = async (key,targetDate=selectedProgressDate,forceCompleted,fromTodayChecklist=false) => {
     if (!key || !user || targetDate>period.date) return false;
     const known = targetDate===period.date ? Object.keys(doneRef.current).filter(k=>doneRef.current[k])
       : [...(longHistoryByDate.get(targetDate) || weeklyHistory.find(entry=>entry.progress_date===targetDate)?.completed_keys || [])];
     const prior=known.includes(key);
     const next=typeof forceCompleted==="boolean" ? forceCompleted : !prior;
     if (prior===next) return true;
-    const saved=saveProgressEdits(targetDate,known,[{key,done:next}]);
+    const saved=saveProgressEdits(targetDate,known,[{key,done:next}],fromTodayChecklist);
     if (saved && next) {
       triggerCelebrate(key);
       if (targetDate===period.date && taskSnoozes.some(item=>item.task_key===key)) clearTaskSnooze(key);
@@ -6206,6 +6291,9 @@ function GlowUpTracker() {
     onDismissReminder: () => updatePreference({ notification_nudge_dismissed_at: new Date().toISOString() }),
   };
 
+  // The first in-list celebration replaces the automatic cards for that
+  // setup day, not the actual outfit, Stitch or badge earned underneath.
+  const firstWinInline = user && firstWinHandledInline(deviceStorage(),user.id,period.date);
   const saveMascotCollection = (nextCollection) => {
     const normalized = {
       ...nextCollection,
@@ -6241,7 +6329,7 @@ function GlowUpTracker() {
     if (taskListRemovalShouldNotEarn) return;
     if (currentUnlockProgress <= mascotCollection.bestStreak && !unlocksChanged) return;
     const reward = MASCOT_OUTFITS.find(o=>o.id!=="classic" && nextIds.includes(o.id) && !currentIds.includes(o.id));
-    if(reward && ["ready","offline"].includes(syncStatus) && preferences.onboarding_complete) setRewardMoment(reward);
+    if(reward && !firstWinInline && ["ready","offline"].includes(syncStatus) && preferences.onboarding_complete) setRewardMoment(reward);
     saveMascotCollection({
       ...mascotCollection,
       bestStreak: Math.max(mascotCollection.bestStreak, currentUnlockProgress),
@@ -6256,7 +6344,7 @@ function GlowUpTracker() {
     (mascotCollection.unlockedIds || []).join("|"),
     newlyEarnedIds.join("|"),
     syncStatus,
-    preferences.onboarding_complete,
+    preferences.onboarding_complete,firstWinInline,
   ]);
 
   // The full-day celebration shows once per day. Unticking and re-ticking a
@@ -6276,6 +6364,7 @@ function GlowUpTracker() {
       lastCelebratedDate: period.date,
     };
     saveMascotCollection(next);
+    if (firstWinInline) return;
     setCelebrationOpen(true);
     setCelebrationTitleText(voice.celebrationTitles[Math.floor(Math.random() * voice.celebrationTitles.length)]);
     playChimeOnce();
@@ -6288,7 +6377,7 @@ function GlowUpTracker() {
     period.date,
     currentCompleteStreak,
     mascotCollection.lastCelebratedDate,
-    mascotCollection.celebrationSound,
+    mascotCollection.celebrationSound,firstWinInline,
   ]);
 
   const myInboundLinks = supportLinks.filter((link) =>
@@ -6302,6 +6391,9 @@ function GlowUpTracker() {
   const ownedSupportLinks = supportLinks.filter((link) => link.owner_user_id === user?.id);
   const hasOwnGuardian = ownedSupportLinks.some((link) => link.active && link.accepted_at);
   const isGuardianAccount = !!user && trackerProfile?.account_type === "caretaker";
+  // A distinct account can finish loading intentions before its role arrives.
+  // Don't show an automatic/private Cozy look-back until its own role is known.
+  const canOpenWeekLookBack = !!user?.id && welcomeTracker?.owner===user.id && welcomeTracker.cozy && !isGuardianAccount;
 
 
   useEffect(() => {
@@ -6319,8 +6411,21 @@ function GlowUpTracker() {
     }
   }, [user?.id, preferences.onboarding_complete, pendingSupportInvites.length, pendingInviteAutoOpenedFor]);
 
-  const guardianTabVisible = isGuardianAccount || hasOwnGuardian || myInboundLinks.length>0 || ownedSupportLinks.some(link=>link.active);
-  const MAIN_DESTINATIONS = guardianTabVisible ? GUARDIAN_DESTINATIONS : COZY_DESTINATIONS;
+  const welcomeReady = onboardingStep > 0 && welcomeTracker?.owner === user?.id &&
+    (!welcomeTracker?.eligible || welcomeLinksCheckedFor === user?.id);
+  const firstMinuteWelcome = welcomeReady && welcomeTracker.eligible && guardianLinksReady && !myInboundLinks.length;
+  useEffect(() => {
+    if (!user || !welcomeReady || firstMinuteWelcome) return;
+    supabase.from("onboarding_events").insert({
+      user_id: user.id,
+      step: onboardingStep,
+      onboarding_mode: onboardingMode || "undecided",
+      event: "step_viewed",
+    }).then(() => {});
+  }, [user?.id, welcomeReady, firstMinuteWelcome, onboardingStep, onboardingMode]);
+
+  const MAIN_DESTINATIONS = COZY_DESTINATIONS;
+  const visibleDestination = mainDestination(dashboard);
   const goToDashboard = (id) => {
     setCollectionOpen(id === "plush");
     setWhatsChangedOpen(false); setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false);
@@ -6340,6 +6445,9 @@ function GlowUpTracker() {
       }
     }
   };
+  const openGuardian = () => goToDashboard("guardian");
+  const reviewGuardianInvitations = () => {openGuardian();setSupportViewMode("mine");setGuardianInviteReview(n=>n+1);};
+  const visibleGuardianInvites = guardianLinksReady ? pendingSupportInvites.length : 0;
   useEffect(() => {
     // The mobile page scrolls above the navigation, independently of the body.
     document.getElementById("main-content")?.scrollTo({ top: 0 });
@@ -6347,8 +6455,8 @@ function GlowUpTracker() {
   }, [dashboard, collectionOpen]);
   const startCozyReset = async (profile) => { const available = rows.filter(row => !row.isBonus).map(row => row.key); const essentials = profile.essentials.filter(key => available.includes(key)); const okay = await saveDailyCheckIn({day_type:"tiny",soft_day:true,custom_essentials:essentials.length ? essentials : available.slice(0,3)}); if (okay && restDates.includes(period.date)) { const {error} = await supabase.from("rest_days").delete().eq("user_id",user.id).eq("rest_date",period.date); if(error) return false; setRestDates(dates=>dates.filter(date=>date!==period.date)); } if (okay && profile.reset_sound && soundscapePlaying !== profile.reset_sound) toggleSoundscape(profile.reset_sound); return okay; };
   const stepDashboard = (direction) => {
-    const nextId = guardianTabVisible ? adjacentDestination(dashboard, direction) : cozyNeighbor(collectionOpen ? "plush" : dashboard, direction);
-    if (nextId === (collectionOpen ? "plush" : mainDestination(dashboard))) return;
+    const nextId = cozyNeighbor(collectionOpen ? "plush" : dashboard, direction);
+    if (nextId === (collectionOpen ? "plush" : visibleDestination)) return;
     setCollectionOpen(false);
     if (nextId === "tasks") openTaskManager(period.date, "today");
     else goToDashboard(nextId);
@@ -6642,11 +6750,6 @@ function GlowUpTracker() {
       unlockedIds: [...unlockedIdSet],
       earnedBadgeIds: [...earnedBadgeIdSet],
     });
-    const justEarnedDefs = BADGE_DEFS.filter((item) => justEarnedIds.includes(item.id));
-    setBadgeCelebration({
-      intro: BADGE_CELEBRATION_INTROS[Math.floor(Math.random() * BADGE_CELEBRATION_INTROS.length)],
-      badges: justEarnedDefs,
-    });
   }, [
     user?.id,
     collectionLoadedFor,
@@ -6654,18 +6757,14 @@ function GlowUpTracker() {
     (mascotCollection.earnedBadgeIds || []).join("|"),
   ]);
 
-  // Pop-up queue: only one pop-up, card or toast that the app shows on its
-  // own is visible at a time. The rest wait their turn and show, one after
-  // another, once the one in front closes. Nothing is dropped.
-  // User-opened check-ins come first, then the welcome-week and day moments,
-  // then small toasts. Toasts also wait while a task editor, delete prompt
-  // or Undo bar is on screen so they never cover it.
+  // Only one automatic sheet/card at a time. Stitches stay in Rewards and
+  // the routine result instead of interrupting this queue or covering a list.
   const popupBlockingModalOpen = !!(editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen || manageSchedule);
   const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
   // The automatic invitation belongs to Today. Progress can open the same
   // editor directly, even after this week's invitation has been dismissed.
   const weeklyKickoffOpen = weeklyIntentionsLoaded && !inlineUtilityOpen && !popupBlockingModalOpen && !manageTasks
-    && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && !isGuardianAccount && !isHistoricalView));
+    && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && canOpenWeekLookBack && !isHistoricalView));
   const autoPopupToShow = (() => {
     if (onboardingStep > 0) return "onboarding";
     if (checkInPopupOpen) return "check_in";
@@ -6674,10 +6773,9 @@ function GlowUpTracker() {
     if (introIntentionOpen) return "intro_intention";
     if (celebrationOpen) return "celebration";
     // The outfit card lives on Today, so it only holds the queue while Today is on screen.
-    if (rewardMoment && !collectionOpen && dashboard === "today" && !isHistoricalView) return "reward_moment";
+    if (rewardMoment && todayIsComplete && !collectionOpen && dashboard === "today" && !isHistoricalView) return "reward_moment";
     if (notificationNudgeOpen) return "notification_nudge";
     if (popupBlockingModalOpen) return "busy";
-    if (badgeCelebration) return "badge_toast";
     return null;
   })();
 
@@ -6696,14 +6794,6 @@ function GlowUpTracker() {
     return () => window.cancelAnimationFrame(frame);
   }, [autoPopupToShow]);
 
-  // A toast's timer starts when it is actually on screen, not while it waits.
-  useEffect(() => {
-    if (autoPopupToShow !== "badge_toast") return undefined;
-    playChimeOnce();
-    const timer = window.setTimeout(() => setBadgeCelebration(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [autoPopupToShow, badgeCelebration]);
-
   // Tell the older page scripts (tap notes, the weekly look-back) what the
   // app is showing, so they wait instead of stacking on top of it.
   useEffect(() => {
@@ -6715,7 +6805,7 @@ function GlowUpTracker() {
       document.getElementById("plushlife-growth-toast")?.remove();
       document.getElementById("plushlife-mascot-reaction")?.remove();
     }
-    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment", "badge_toast"].includes(autoPopupToShow)) {
+    if (["onboarding", "weekly_kickoff", "celebration", "reward_moment"].includes(autoPopupToShow)) {
       window.__plushlifeAutoPopupShownThisVisit = true;
     }
   }, [autoPopupToShow]);
@@ -6763,7 +6853,7 @@ function GlowUpTracker() {
     const closeTopPopup = (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.plushlifeHandled) return;
       const closers = [
-        [editingTaskKey || editTaskDraft, () => { setEditingTaskKey(null); setEditTaskDraft(null); }],
+        [editingTaskKey || editTaskDraft, closeTaskEditor],
         [pendingTaskDelete, () => setPendingTaskDelete(null)],
         [taskHelpDraft, () => setTaskHelpDraft(null)],
         [essentialsPickerOpen, () => setEssentialsPickerOpen(false)],
@@ -6836,7 +6926,7 @@ function GlowUpTracker() {
   const currentCopingOption = COPING_OPTIONS[copingPick].replace(/Tigger/gi, comfortItemName);
 
   return (
-    <RoomProvider key={user.id} badges={earnedBadgeIdSet.size} userId={user.id} today={period.date} history={habitHistory} checks={dailyCheckInHistory} reflections={reflectionDates} done={completedKeysForToday} checked={!!dailyCheckIn?.mood} quiet={preferences.reduced_motion} quietStart={preferences.quiet_start} quietEnd={preferences.quiet_end} care={careSessionHistory} accountStart={user.created_at?.slice(0,10)} go={goToDashboard} onJournal={()=>{setCollectionOpen(false);openTodayJournal();}} onCheck={()=>{setCollectionOpen(false);setCheckInPopupOpen(true);}}>
+    <RoomProvider key={user.id} badges={earnedBadgeIdSet.size} userId={user.id} today={period.date} history={habitHistory} checks={dailyCheckInHistory} reflections={reflectionDates} done={completedKeysForToday} checked={!!dailyCheckIn?.mood} quiet={preferences.reduced_motion} quietStart={preferences.quiet_start} quietEnd={preferences.quiet_end} care={careSessionHistory} accountStart={user.created_at?.slice(0,10)} accountCreatedAt={user.created_at} go={goToDashboard} onJournal={()=>{setCollectionOpen(false);openTodayJournal();}} onCheck={()=>{setCollectionOpen(false);setCheckInPopupOpen(true);}}>
     <HabitStudioProvider key={user.id} userId={user.id} tasks={trackerTasks} rows={rows} done={done} history={habitHistory} restDates={restDatesSet} date={period.date} editableDay={selectedProgressDate===period.date} onToggle={toggle}><CozyComfortContext.Provider value={cozyComfort}><CozyGuideSuggestions rows={rows} viewDone={viewDone} dailyCheckIn={dailyCheckIn} onOpen={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard("care");}}/><ThemeWorldContext.Provider value={{ world: activeWorld, voice: preferences.baby_voice, outfit: selectedOutfit, unlockedIds: unlockedIdSet, rewardProgress: mascotRequirementProgress }}><div id="main-content" data-pl-world={activeWorld} data-pl-cozy={isGuardianAccount?"no":"yes"} data-pl-dark={preferences.dark_mode ? "true" : "false"} data-pl-inline-view={inlineUtilityOpen ? "true" : undefined} tabIndex="-1" className={`pl-calm-shell ${babyMode ? "baby-mode" : dinoTheme ? "dino-theme" : ""}${preferences.simple_mode ? " simple-mode" : ""}${dashboard === "guardian" && !collectionOpen ? " guardian-view" : ""}${collectionOpen ? " rewards-open" : ""} dashboard-${dashboard} appearance-${appearanceTheme}`} style={{
       minHeight: "100dvh",
       background: pageBackground,
@@ -6890,7 +6980,7 @@ function GlowUpTracker() {
       <div className="pl-ambient-theme-layer" aria-hidden="true" />
       <aside className="pl-desktop-navigation" aria-label="Desktop navigation">
         <h2>PlushLife</h2>
-        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && !collectionOpen && (!guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
+        {MAIN_DESTINATIONS.map(({id, label, icon}) => <button type="button" key={id} aria-current={!inlineUtilityOpen && !collectionOpen && visibleDestination === id ? "page" : undefined} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon}/>{label}</button>)}
         <div className="pl-navigation-personal" aria-label="Personal settings">
           <MyPlushButton>My Plush</MyPlushButton>
           <button type="button" onClick={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} aria-current={whatsChangedOpen ? "page" : undefined}>What changed{preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION && <span className="pl-calm-unread-dot" aria-label="Unread updates"/>}</button>
@@ -7338,9 +7428,10 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <WeeklyKickoff idea={reviewIdea?.scope===intentionScope?reviewIdea.idea:""} client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
+        <React.Suspense fallback={null}><WeeklyKickoff idea={reviewIdea?.scope===intentionScope?reviewIdea.idea:""} client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
           editing={weeklyIntentionEditing} previous={weeklyKickoffNote} current={weeklyIntentionText}
-          onSave={saveWeeklyIntentionEdit} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/>
+          canLookBack={canOpenWeekLookBack} onSeen={acknowledgeWeeklyKickoff} onSave={saveWeeklyIntentionEdit}
+          loadRating={loadWeeklyKickoffFeeling} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/></React.Suspense>
       )}
       {shareCardOpen && (
         <div role="dialog" aria-modal="true" aria-labelledby="share-card-title" onClick={() => setShareCardOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
@@ -7538,128 +7629,17 @@ function GlowUpTracker() {
           </div>
         </div>
       )}
-      {editingTaskKey && editTaskDraft && (
-        <div role="dialog" aria-modal="true" aria-labelledby="edit-task-title" className="pl-premium-task-editor" style={{ position: "fixed", inset: 0, zIndex: 120, display: "grid", placeItems: "center", padding: 18, background: "rgba(45,32,56,.45)", backdropFilter: "blur(4px)" }}>
-          <div style={{ width: "min(100%, 460px)", maxHeight: "calc(100dvh - 36px)", boxSizing: "border-box", overflowY: "auto", padding: 20, borderRadius: 22, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)", boxShadow: "0 24px 70px rgba(45,32,56,.25)" }}>
-            <PopupCloseButton label="Close task editor" onClick={() => { setEditingTaskKey(null); setEditTaskDraft(null); }} />
-            <div id="edit-task-title" style={{ fontSize: 24, fontWeight: 900, color: "var(--pl-theme-ink)" }}>Edit task</div>
-
-            <label style={{ display: "grid", gap: 4, marginTop: 12, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              Task name
-              <input value={editTaskDraft.task} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, task: event.target.value }))} maxLength={240} aria-label="Task name" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
-            </label>
-
-            <details className="pl-task-edit-group"><summary>Schedule & reminder</summary>
-              <label>Describe a schedule · optional<input value={naturalScheduleText} onChange={event => { setNaturalScheduleText(event.target.value); setNaturalSchedulePreview(null); }} aria-label="Schedule in everyday language" placeholder="e.g. Weekdays at 8 PM"/></label>
-              <button type="button" onClick={applyNaturalSchedule}>Preview schedule</button>
-              {naturalSchedulePreview && <p role="status">{naturalSchedulePreview.summary}</p>}
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              Repeat schedule
-              <select value={editTaskDraft.schedule_type || "weekly"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, schedule_type: event.target.value }))} aria-label="Choose repeating schedule" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
-                <option value="weekly">Every week</option>
-                <option value="range">Only between two dates</option>
-                <option value="once">Only one time</option>
-              </select>
-            </label>
-
-            {(editTaskDraft.schedule_type || "weekly") === "weekly" && (
-              <div style={{ padding: 9, borderRadius: 10, background: "var(--pl-theme-surface-2)", border: "1px solid var(--pl-theme-line)", marginTop: 8 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>Specific days · optional</div>
-                <div style={{ display: "flex", gap: 5, marginTop: 7 }}>
-                  {[["Weekdays", WEEKDAY_PRESET_IDS], ["Weekend", WEEKEND_PRESET_IDS]].map(([presetLabel, presetDays]) => {
-                    const currentDays = Array.isArray(editTaskDraft.schedule_days) ? editTaskDraft.schedule_days : [];
-                    const active = presetDays.length === currentDays.length && presetDays.every((id) => currentDays.includes(id));
-                    return <button key={presetLabel} type="button" aria-pressed={active} onClick={() => setEditTaskDraft((draft) => ({ ...draft, schedule_days: active ? [] : presetDays }))} style={{ flex: 1, padding: "6px 4px", borderRadius: 8, border: active ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: active ? "#F2DEFA" : "white", color: active ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: 10.5, cursor: "pointer" }}>{presetLabel}</button>;
-                  })}
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 5, marginTop: 7 }}>
-                  {DAYS.map((item) => {
-                    const currentDays = Array.isArray(editTaskDraft.schedule_days) ? editTaskDraft.schedule_days : [];
-                    const selected = currentDays.includes(item.id);
-                    return <button key={item.id} type="button" aria-pressed={selected} onClick={() => setEditTaskDraft((draft) => { const days = Array.isArray(draft.schedule_days) ? draft.schedule_days : []; return { ...draft, schedule_days: selected ? days.filter((id) => id !== item.id) : [...days, item.id] }; })} style={{ minWidth: 0, padding: "7px 2px", borderRadius: 8, border: selected ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: selected ? "#F2DEFA" : "white", color: selected ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: 10, cursor: "pointer" }}>{item.label.slice(0, 3)}</button>;
-                  })}
-                </div>
-                <div style={{ marginTop: 5, fontSize: 10.5, color: "var(--pl-theme-muted)" }}>{(editTaskDraft.schedule_days || []).length ? "Only appears on the selected days." : `No days selected: uses "${editTaskDraft.day_id === "daily" ? "Every day" : DAYS.find((d) => d.id === editTaskDraft.day_id)?.label}".`}</div>
-              </div>
-            )}
-            {editTaskDraft.schedule_type === "range" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, marginTop: 8 }}>
-                <label style={{ fontSize: 14, fontWeight: 800 }}>Starts<input type="date" value={editTaskDraft.start_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, start_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
-                <label style={{ fontSize: 14, fontWeight: 800 }}>Ends<input type="date" value={editTaskDraft.end_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, end_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
-              </div>
-            )}
-            {editTaskDraft.schedule_type === "once" && (
-              <label style={{ display: "block", fontSize: 14, fontWeight: 800, marginTop: 8 }}>Task date<input type="date" value={editTaskDraft.one_time_date || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, one_time_date: event.target.value }))} style={{ width: "100%", boxSizing: "border-box", marginTop: 4, padding: 8, borderRadius: 9, border: "1px solid var(--pl-theme-line)" }} /></label>
-            )}
-
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              Reminder time · optional
-              <input type="time" value={editTaskDraft.reminder_time || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, reminder_time: event.target.value }))} aria-label="Task reminder time" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
-            </label>
-
-</details>
-            <details className="pl-task-edit-group"><summary>List & group</summary>
-            <div style={{ marginTop: 10 }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>LIST</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6, marginTop: 6 }}>
-                {[{ id: "daily", label: "Every day" }, ...DAYS].map((item) => {
-                  const selected = editTaskDraft.day_id === item.id;
-                  return (
-                    <button key={item.id} type="button" aria-pressed={selected} onClick={() => setEditTaskDraft((draft) => ({ ...draft, day_id: item.id, section: taskSectionsForDay(item.id)[0] || draft.section }))} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 9, border: selected ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: selected ? "#F2DEFA" : "white", color: selected ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: item.id === "daily" ? 10 : 11, cursor: "pointer" }}>
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              GROUP
-              <select value={editTaskDraft.section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, section: event.target.value }))} aria-label="Choose section" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
-                {editTaskSectionOptions.map((section) => <option key={section} value={section}>{section}</option>)}
-                {editTaskDraft.section !== "__custom__" && !editTaskSectionOptions.includes(editTaskDraft.section) && <option value={editTaskDraft.section}>{editTaskDraft.section}</option>}
-                <option value="__custom__">＋ Create a custom section…</option>
-              </select>
-            </label>
-            {editTaskDraft.section === "__custom__" && (
-              <input value={editTaskDraft.custom_section} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, custom_section: event.target.value }))} maxLength={120} aria-label="New section name" placeholder="Name your new section" style={{ width: "100%", boxSizing: "border-box", marginTop: 7, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
-            )}
-
-</details>
-            <details className="pl-task-edit-group"><summary>Habit type & smaller steps</summary>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              Task type
-              <select value={editTaskDraft.habit_type || "regular"} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, habit_type: event.target.value }))} aria-label="Choose task kind" style={{ width: "100%", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}>
-                <option value="regular">Regular task</option>
-                <option value="build">🌱 Build a habit</option>
-                <option value="reduce">🍂 Reduce a habit</option>
-              </select>
-            </label>
-
-            <label style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 11.5, color: "#6B5A7D", marginTop: 10 }}>
-              <input type="checkbox" checked={!!editTaskDraft.is_bonus} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, is_bonus: event.target.checked }))} /> Optional / bonus task
-            </label>
-
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted)" }}>
-              Why it matters · optional
-              <input value={editTaskDraft.why_note || ""} onChange={(event) => setEditTaskDraft((draft) => ({ ...draft, why_note: event.target.value }))} maxLength={300} aria-label="Why this task matters" style={{ width: "100%", boxSizing: "border-box", padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line)" }} />
-            </label>
-
-
-              <label>Smaller version<input value={editTaskDraft.soft_label || ""} onChange={event => setEditTaskDraft(draft => ({ ...draft, soft_label: event.target.value }))} aria-label="Soft task version" maxLength={240}/></label>
-              <label>Tiny version<input value={editTaskDraft.tiny_label || ""} onChange={event => setEditTaskDraft(draft => ({ ...draft, tiny_label: event.target.value }))} aria-label="Tiny task version" maxLength={240}/></label>
-              <label>Minutes<input type="number" min="1" max="1440" value={editTaskDraft.estimated_minutes || ""} onChange={event => setEditTaskDraft(draft => ({ ...draft, estimated_minutes: event.target.value }))} aria-label="Estimated minutes"/></label>
-              <label><input type="checkbox" checked={!!editTaskDraft.essential_on_low_capacity} onChange={event => setEditTaskDraft(draft => ({ ...draft, essential_on_low_capacity: event.target.checked }))}/> Keep on Tiny and Recovery days</label>
-</details>
-            <div className="pl-task-editor-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-              <button type="button" onClick={() => { setEditingTaskKey(null); setEditTaskDraft(null); }} style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink)", fontWeight: 900 }}>Cancel</button>
-              <button type="button" onClick={saveEditedTask} style={{ padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900 }}>Save changes</button>
-            </div>
-            {taskMessage && <div role="status" aria-live="polite" style={{ marginTop: 10, fontSize: 12, color: "var(--pl-theme-muted)" }}>{taskMessage}</div>}
-          </div>
-        </div>
-      )}
-      {onboardingStep > 0 && <GentleOnboarding key={user.id} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
+      {editingTaskKey && editTaskDraft && <TaskEditSheet key={user.id+":"+editingTaskKey} draft={editTaskDraft}
+        update={patch=>setEditTaskDraft(row=>row?(typeof patch==="function"?patch(row):{...row,...patch}):row)}
+        today={period.date} tomorrow={offsetDate(period.date,1)} selectedDate={selectedProgressDate}
+        days={DAYS} sections={editTaskSectionOptions} sectionsForDay={taskSectionsForDay}
+        busy={editTaskSaving} message={taskMessage} onClose={closeTaskEditor} onSave={saveEditedTask}/>}
+      {firstMinuteWelcome && <React.Suspense fallback={null}>
+        <FirstMinuteWelcome key={user.id} sensoryPreferences={preferences}
+          existing={trackerTasks.find(task=>task.user_id===user.id && task.task_key===FIRST_MINUTE_TASK)}
+          onFinish={completeOnboarding} busy={onboardingBusy} message={onboardingMessage}/>
+      </React.Suspense>}
+      {welcomeReady && !firstMinuteWelcome && <GentleOnboarding key={user.id} sensoryPreferences={preferences} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{
         const saved=await cozyComfort.save({...cozyComfort.profile,pet_name});
         return saved && currentAccountIdRef.current===user.id;
       }:null} name={displayNameDraft} onName={setDisplayNameDraft} reason={onboardingReason} onReason={setOnboardingReason} mode={onboardingMode} onMode={setOnboardingMode} onFinish={completeOnboarding} hasTasks={trackerTasks.length > 0} onClose={() => setOnboardingStep(0)} busy={onboardingBusy} message={onboardingMessage} invitationCount={pendingSupportInvites.length}/>}
@@ -7948,10 +7928,10 @@ function GlowUpTracker() {
         </header>}
 
         {whatsChangedOpen && <WhatsChanged key={user.id} unread={preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION} onMarkRead={() => savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION})} onClose={() => { setWhatsChangedOpen(false); if (preferences.last_seen_changelog !== CURRENT_CHANGELOG_VERSION) savePreferences({...preferences,last_seen_changelog:CURRENT_CHANGELOG_VERSION}); }}/>}
-        <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} progressReview={progressReview?.owner===user?.id ? progressReview : null} onDownloadPendingProgress={downloadPendingProgress} onDiscardHeldProgress={discardHeldProgress} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
+        <SettingsPanel onOpenGuardian={visibleGuardianInvites ? reviewGuardianInvitations : openGuardian} guardianInviteCount={visibleGuardianInvites} open={settingsOpen} onClose={() => setSettingsOpen(false)} openWhatsChanged={() => { setSettingsOpen(false); setCheckInPopupOpen(false); setJournalQuickOpen(false); setCollectionOpen(false); setWhatsChangedOpen(true); }} openDailyCheckIn={() => { setSettingsOpen(false); setCheckInPopupDismissedToday(false); setCheckInPopupOpen(true); }} dailyCheckIn={dailyCheckIn} pct={pct} rows={rows} viewDone={viewDone} weeklyOverallPct={weeklyOverallPct} widgetSyncMsg={widgetSyncMsg} setWidgetSyncMsg={setWidgetSyncMsg} displayNameDraft={displayNameDraft} setDisplayNameDraft={setDisplayNameDraft} saveDisplayName={saveDisplayName} comfortItemDraft={comfortItemDraft} setComfortItemDraft={setComfortItemDraft} saveComfortItem={saveComfortItem} preferences={preferences} appearanceTheme={appearanceTheme} selectAppearanceTheme={selectAppearanceTheme} dinoTheme={dinoTheme} updatePreference={updatePreference} enableNotifications={enableNotifications} smartReminderSuggestion={smartReminderSuggestion} restDatesSet={restDatesSet} toggleRestToday={toggleRestToday} period={period} restRangeDraft={restRangeDraft} setRestRangeDraft={setRestRangeDraft} saveRestRange={saveRestRange} restDates={restDates} savePreferences={savePreferences} feedbackText={feedbackText} setFeedbackText={setFeedbackText} submitFeedback={submitFeedback} feedbackMessage={feedbackMessage} progressReview={progressReview?.owner===user?.id ? progressReview : null} onDownloadPendingProgress={downloadPendingProgress} onDiscardHeldProgress={discardHeldProgress} restoreFileInputRef={restoreFileInputRef} restoreFromBackup={restoreFromBackup} deleteAllCheckIns={deleteAllCheckIns} deleteAllReflections={deleteAllReflections} user={user} online={online} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} syncNow={syncNow} emailChangeDraft={emailChangeDraft} setEmailChangeDraft={setEmailChangeDraft} requestEmailChange={requestEmailChange} signingOut={signingOut} handleSignOut={handleSignOut} signOutOtherDevices={signOutOtherDevices} deleteMyAccount={deleteMyAccount} deviceBackupStatus={deviceBackupStatus} refreshDeviceBackup={refreshDeviceBackup} deviceBackupBusy={deviceBackupBusy} verifyDeviceBackupNow={verifyDeviceBackupNow} deviceBackupVerifyBusy={deviceBackupVerifyBusy} settingsMessage={settingsMessage} supabaseClient={supabase} />
         <DailyJournalPanel open={journalQuickOpen && (!dailyJournalPromptOpen || autoPopupToShow === "daily_journal")} onVisible={() => { if (!dailyJournalPromptOpen || !user?.id) return; try { window.localStorage.setItem(`plushlife:daily-journal-prompt:${user.id}:${period.date}`, "shown"); } catch (_error) {} }} onClose={() => { setJournalQuickOpen(false); setDailyJournalPromptOpen(false); setPrivateNoteEditing(false); }} dailyJournalPromptOpen={dailyJournalPromptOpen} journalQuickOpenDate={journalQuickOpenDate} journalDisplayedPrompt={journalDisplayedPrompt} privateNoteEditing={privateNoteEditing} setPrivateNoteEditing={setPrivateNoteEditing} privateNoteDraft={privateNoteDraft} setPrivateNoteDraft={setPrivateNoteDraft} savePrivateNote={savePrivateNote} privateNote={privateNote} privateNoteMessage={privateNoteMessage} />
         <div className="pl-calm-main-pages" hidden={inlineUtilityOpen}>
-                {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel guardianWaiting={guardianLinksReady && ownedSupportLinks.some(link => link.active && !link.accepted_at)} hasGuardian={guardianLinksReady && hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={() => goToDashboard("guardian")} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
+                {dashboard === "care" && <div className="pl-unified-page-content"><CarePanel guardianInviteCount={visibleGuardianInvites} guardianWaiting={guardianLinksReady && ownedSupportLinks.some(link => link.active && !link.accepted_at)} hasGuardian={guardianLinksReady && hasOwnGuardian} comfortItem={trackerProfile?.comfort_item_name} supportNotes={supportNotes.filter(note => note.owner_user_id === user.id)} onOpenSettings={() => setSettingsOpen(true)} onReset={startCozyReset} onReminderTime={async time=>{const okay=await savePreferences({...preferences,reminder_times:[time]});return okay;}} dailyCheckInHistory={dailyCheckInHistory} reflectionHistory={reflectionHistory} checkInHistoryStatus={checkInHistoryStatus} journalHistoryStatus={journalHistoryStatus} retryCareHistory={retryCareHistory} setCheckInViewerDate={setCheckInViewerDate} setReflectionViewerDate={setReflectionViewerDate} openTodayJournal={openTodayJournal} CHECKIN_MOODS={CHECKIN_MOODS} onOpenSupport={visibleGuardianInvites ? reviewGuardianInvitations : openGuardian} open={dashboard === "care"} babyMode={babyMode} setCheckInPopupOpen={setCheckInPopupOpen} babyCaregiverName={babyCaregiverName} careSituationsExpanded={careSituationsExpanded} setCareSituationsExpanded={setCareSituationsExpanded} setCareMessage={setCareMessage} openCareSession={openCareSession} careMessage={careMessage} user={user} preferences={preferences} rows={rows} viewDone={viewDone} toggle={toggle} supabase={supabase} careSection={careSection} setCareSection={setCareSection} careSessionHistory={careSessionHistory} HELP_ME_NOW_OPTIONS={HELP_ME_NOW_OPTIONS} pathProgress={pathProgress} setSelectedCarePath={setSelectedCarePath} period={period} setSleepToolOpen={setSleepToolOpen} soundscapePlaying={soundscapePlaying} toggleSoundscape={toggleSoundscape} soundscapeVolume={soundscapeVolume} changeSoundscapeVolume={changeSoundscapeVolume} setSoundscapeSleepTimer={setSoundscapeSleepTimer} soundscapeTimerMinutes={soundscapeTimerMinutes} /></div>}
         <ProfilePanel open={profileOpen} onClose={() => setProfileOpen(false)} pendingSupportInvites={pendingSupportInvites} hasOwnGuardian={hasOwnGuardian} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} setSafetyOpen={setSafetyOpen} setHelpOpen={setHelpOpen} goToFeedback={goToFeedback} isAdminUser={isAdminUser} setAdminOpen={setAdminOpen} loadAdminData={loadAdminData} nativeBuildInfo={nativeBuildInfo} />
 
         <MoodViewer checkInViewerDate={checkInViewerDate} onClose={() => setCheckInViewerDate(null)} dailyCheckInHistory={dailyCheckInHistory} reflectionDateSet={reflectionDateSet} setReflectionViewerDate={setReflectionViewerDate} deleteDailyCheckIn={deleteDailyCheckIn} CHECKIN_MOODS={CHECKIN_MOODS} ENERGY_LEVELS={ENERGY_LEVELS} DAY_TYPES={DAY_TYPES} SUPPORT_PREFERENCES={SUPPORT_PREFERENCES} />
@@ -7971,38 +7951,36 @@ function GlowUpTracker() {
 
         <JournalReflectionViewer reflectionViewerDate={reflectionViewerDate} onClose={() => setReflectionViewerDate(null)} reflectionViewerPrompt={reflectionViewerPrompt} reflectionViewerLoading={reflectionViewerLoading} reflectionViewerNote={reflectionViewerNote} />
 
-        {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => view === "calendar" ? goToDashboard("week") : openTaskManager(dashboard === "tasks" ? (selectedProgressDate || period.date) : period.date, view)} onEditSchedule={() => setManageSchedule(true)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
+        {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => view === "calendar" ? openCalendarDay(selectedProgressDate || period.date) : openTaskManager(dashboard === "tasks" ? (selectedProgressDate || period.date) : period.date, view)} onEditSchedule={() => openWeeklySchedule(dashboard === "week" && weekCardIndex === 2 ? dayViewDate : null)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
         {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && (<div className="pl-plan-search">
         <EverydayActions showQuickAdd={false} userId={user.id} client={supabase}
           tasks={trackerTasks} schedules={personalSchedules}
           onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage}
-          onMoreOptions={draft => { openTaskManager(); if (draft?.trim()) { setNewTaskName(draft.trim()); setNaturalScheduleText(draft.trim()); setTaskAdvancedOpen(true); } }}
-          onReviewScheduledTask={draft => { openTaskManager(); setNewTaskName(draft.trim()); setNaturalScheduleText(draft.trim()); setTaskAdvancedOpen(true); setTaskMessage("Review the repeating date or reminder time before saving."); }}
           onOpenTask={task => { openTaskManager(); setTaskSearchQuery(task?.task || ""); }}
           onOpenSchedule={() => goToDashboard("week")}
           onOpenNote={note => { setJournalQuickOpenDate(note.note_date); setPrivateNote(note.body || ""); setPrivateNoteDraft(note.body || ""); setPrivateNotePrompt(note.prompt || ""); setPrivateNoteMessage(""); setPrivateNoteEditing(false); setJournalQuickOpen(true); }}
           onOpenProgress={() => goToDashboard("progress")}
           onOpenGuardian={() => goToDashboard("guardian")} />
         </div>)}
-        <TasksPanel onStartRoutine={()=>goToDashboard("today")} initialView={taskManagerView} viewRequest={taskManagerRequest} open={!collectionOpen && (manageTasks || dashboard === "tasks")} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} moveTrackerTask={moveTrackerTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => setManageSchedule(true)} />
+        <TasksPanel onStartRoutine={()=>goToDashboard("today")} initialView={taskManagerView} viewRequest={taskManagerRequest} open={!collectionOpen && (manageTasks || dashboard === "tasks")} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} moveTrackerTask={moveTrackerTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => openWeeklySchedule()} />
 
-        <ScheduleEditorPanel client={supabase} user={user} open={manageSchedule} onClose={() => setManageSchedule(false)} scheduleEditingDayId={scheduleEditingDayId} setScheduleEditDayId={setScheduleEditDayId} personalSchedules={personalSchedules} scheduleDraft={scheduleDraft} updateScheduleEntry={updateScheduleEntry} removeScheduleEntry={removeScheduleEntry} addScheduleEntry={addScheduleEntry} savePersonalSchedule={savePersonalSchedule} copyScheduleToAllDays={copyScheduleToAllDays} clearPersonalSchedule={clearPersonalSchedule} copyToDayIds={copyToDayIds} toggleCopyToDay={toggleCopyToDay} copyScheduleToSelectedDays={copyScheduleToSelectedDays} scheduleMessage={scheduleMessage} scheduleExceptionDraft={scheduleExceptionDraft} setScheduleExceptionDraft={setScheduleExceptionDraft} updateScheduleExceptionEntry={updateScheduleExceptionEntry} removeScheduleExceptionEntry={removeScheduleExceptionEntry} addScheduleExceptionEntry={addScheduleExceptionEntry} saveScheduleException={saveScheduleException} scheduleExceptionMessage={scheduleExceptionMessage} scheduleExceptions={scheduleExceptions} deleteScheduleException={deleteScheduleException} onOpenTasks={() => { setManageSchedule(false); openTaskManager(period.date, "today"); }} />
+        <ScheduleEditorPanel client={supabase} user={user} open={manageSchedule} onClose={() => leaveScheduleDay()} scheduleEditingDayId={scheduleEditingDayId} setScheduleEditDayId={leaveScheduleDay} personalSchedules={personalSchedules} scheduleDraft={scheduleDraft} updateScheduleEntry={updateScheduleEntry} removeScheduleEntry={removeScheduleEntry} addScheduleEntry={addScheduleEntry} savePersonalSchedule={savePersonalSchedule} copyScheduleToAllDays={copyScheduleToAllDays} clearPersonalSchedule={clearPersonalSchedule} copyToDayIds={copyToDayIds} toggleCopyToDay={toggleCopyToDay} copyScheduleToSelectedDays={copyScheduleToSelectedDays} scheduleMessage={scheduleMessage} scheduleExceptionDraft={scheduleExceptionDraft} setScheduleExceptionDraft={setScheduleExceptionDraft} updateScheduleExceptionEntry={updateScheduleExceptionEntry} removeScheduleExceptionEntry={removeScheduleExceptionEntry} addScheduleExceptionEntry={addScheduleExceptionEntry} saveScheduleException={saveScheduleException} scheduleExceptionMessage={scheduleExceptionMessage} scheduleExceptions={scheduleExceptions} deleteScheduleException={deleteScheduleException} onOpenTasks={async () => { if (await leaveScheduleDay()) openTaskManager(period.date, "today"); }} />
 
 
-        {user && !collectionOpen && dashboard === "guardian" && !guardianTabVisible && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
-        <GuardianPanel client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
+        {user && !collectionOpen && dashboard === "guardian" && <button type="button" className="pl3-back-to-care" onClick={() => goToDashboard("care")}><span aria-hidden="true">‹</span> Care</button>}
+        <GuardianPanel key={user.id+":"+guardianInviteReview} client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={() => setDashboard("today")} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>
-        <TodayPanel onSendFeedback={sendQuickFeedback} hasGuardian={hasOwnGuardian} onOpenGuardian={() => goToDashboard("guardian")} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} selectedSchedule={homeSelectedSchedule} selectedScheduleExceptionEntries={homeScheduleExceptionEntries} scheduleDayId={scheduleDayId} manageSchedule={manageSchedule} setManageSchedule={setManageSchedule} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />
+        <TodayPanel weeklyNote={weeklyIntentionsLoaded ? weeklyIntentionText : null} editWeeklyNote={goWriteWeeklyIntention} guardianInviteCount={visibleGuardianInvites} onReviewGuardianInvitations={reviewGuardianInvitations} onSendFeedback={sendQuickFeedback} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} personalSchedule={todayPersonalSchedule} onOpenCalendarDay={openCalendarDay} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} selectCheckInMood={selectCheckInMood} onOpenRewards={() => setCollectionOpen(true)} />
 
-        {dashboard === "week" && <div className="pl-unified-page-content"><WeekPanel open={dashboard === "week"} openTodayJournal={openTodayJournal} weekCardIndex={weekCardIndex} setWeekCardIndex={setWeekCardIndex} weekSwipeStartX={weekSwipeStartX} weekSwipeStartY={weekSwipeStartY} reflectionCalendarMonth={reflectionCalendarMonth} setReflectionCalendarMonth={setReflectionCalendarMonth} reflectionMonthDate={reflectionMonthDate} reflectionMonthStart={reflectionMonthStart} reflectionMonthDays={reflectionMonthDays} reflectionDateSet={reflectionDateSet} dailyCheckInHistory={dailyCheckInHistory} restDatesSet={restDatesSet} selectedProgressDate={selectedProgressDate} setSelectedProgressDate={setSelectedProgressDate} dayCompletionPct={dayCompletionPct} setDayViewDate={setDayViewDate} setActive={setActive} setReflectionViewerDate={setReflectionViewerDate} setCheckInViewerDate={setCheckInViewerDate} reflectionHistory={reflectionHistory} journalHistoryExpanded={journalHistoryExpanded} setJournalHistoryExpanded={setJournalHistoryExpanded} weeklyIntentionHistory={weeklyIntentionHistory} weeklyIntentionHistoryExpanded={weeklyIntentionHistoryExpanded} setWeeklyIntentionHistoryExpanded={setWeeklyIntentionHistoryExpanded} period={period} calendarWeekOffset={calendarWeekOffset} setCalendarWeekOffset={setCalendarWeekOffset} calendarWeekPreviewDate={calendarWeekPreviewDate} setCalendarWeekPreviewDate={setCalendarWeekPreviewDate} trackerTasks={trackerTasks} dayViewDate={dayViewDate} dayViewExpanded={dayViewExpanded} setDayViewExpanded={setDayViewExpanded} longHistoryByDate={longHistoryByDate} isTaskPausedOnDate={isTaskPausedOnDate} markPastTasksDone={markPastTasksDone} done={done} toggle={toggle} isHistoricalView={isHistoricalView} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} CHECKIN_MOODS={CHECKIN_MOODS} /></div>}
+        {dashboard === "week" && <div className="pl-unified-page-content"><WeekPanel userId={user.id} client={supabase} personalSchedule={calendarPersonalSchedule} scheduleWeekday={calendarWeekday} onEditPersonalSchedule={() => openWeeklySchedule(dayViewDate)} open={dashboard === "week"} openTodayJournal={openTodayJournal} weekCardIndex={weekCardIndex} setWeekCardIndex={setWeekCardIndex} weekSwipeStartX={weekSwipeStartX} weekSwipeStartY={weekSwipeStartY} reflectionCalendarMonth={reflectionCalendarMonth} setReflectionCalendarMonth={setReflectionCalendarMonth} reflectionMonthDate={reflectionMonthDate} reflectionMonthStart={reflectionMonthStart} reflectionMonthDays={reflectionMonthDays} reflectionDateSet={reflectionDateSet} dailyCheckInHistory={dailyCheckInHistory} restDatesSet={restDatesSet} selectedProgressDate={selectedProgressDate} setSelectedProgressDate={setSelectedProgressDate} dayCompletionPct={dayCompletionPct} setDayViewDate={setDayViewDate} setActive={setActive} setReflectionViewerDate={setReflectionViewerDate} setCheckInViewerDate={setCheckInViewerDate} reflectionHistory={reflectionHistory} journalHistoryExpanded={journalHistoryExpanded} setJournalHistoryExpanded={setJournalHistoryExpanded} weeklyIntentionHistory={weeklyIntentionHistory} weeklyIntentionHistoryExpanded={weeklyIntentionHistoryExpanded} setWeeklyIntentionHistoryExpanded={setWeeklyIntentionHistoryExpanded} period={period} calendarWeekOffset={calendarWeekOffset} setCalendarWeekOffset={setCalendarWeekOffset} calendarWeekPreviewDate={calendarWeekPreviewDate} setCalendarWeekPreviewDate={setCalendarWeekPreviewDate} trackerTasks={trackerTasks} dayViewDate={dayViewDate} dayViewExpanded={dayViewExpanded} setDayViewExpanded={setDayViewExpanded} longHistoryByDate={longHistoryByDate} isTaskPausedOnDate={isTaskPausedOnDate} markPastTasksDone={markPastTasksDone} done={done} toggle={toggle} isHistoricalView={isHistoricalView} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} CHECKIN_MOODS={CHECKIN_MOODS} /></div>}
 
-        {!collectionOpen && dashboard === "progress" && <div className="pl-unified-page-content"><ProgressPanel open={dashboard === "progress"} user={user} retryIntentions={retryIntentions} weeklyIntentionsLoaded={weeklyIntentionsLoaded} weeklyIntentionMessage={weeklyIntentionMessage} progressView={progressView} setProgressView={setProgressView} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} hasWeeklyActivity={hasWeeklyActivity} goToDashboard={goToDashboard} onOpenPlush={() => setCollectionOpen(true)} weeklyOverallPct={weeklyOverallPct} weekOverWeekDelta={weekOverWeekDelta} preferences={preferences} weeklyEssentialPct={weeklyEssentialPct} weeklyOverallDone={weeklyOverallDone} weeklyOverallPossible={weeklyOverallPossible} weeklyBonusDone={weeklyBonusDone} caringDays={caringDays} weekDays={weekDays} weeklyEssentialDone={weeklyEssentialDone} careStory={careStory} careAreas={careAreas} openTaskManager={openTaskManager} patternInsightCards={patternInsightCards} insightCardIndex={insightCardIndex} setInsightCardIndex={setInsightCardIndex} weeklyHighlights={weeklyHighlights} period={period} goWriteWeeklyIntention={goWriteWeeklyIntention} setShareCardOpen={setShareCardOpen} progressDetailsOpen={progressDetailsOpen} setProgressDetailsOpen={setProgressDetailsOpen} TREND_WEEKS={TREND_WEEKS} TREND_MONTHS={TREND_MONTHS} currentMonthKey={currentMonthKey} monthlyOverallPct={monthlyOverallPct} monthOverMonthDelta={monthOverMonthDelta} monthlyTrendPoints={monthlyTrendPoints} tappedTrendMonth={tappedTrendMonth} setTappedTrendMonth={setTappedTrendMonth} monthlyMostConsistent={monthlyMostConsistent} currentMonthDates={currentMonthDates} weeklyTrendPoints={weeklyTrendPoints} tappedTrendWeek={tappedTrendWeek} setTappedTrendWeek={setTappedTrendWeek} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} littleWinHistory={habitHistory} littleWinsTotal={[...habitHistoryByDate.values()].reduce((sum, keys) => sum + keys.size, 0)} earnedBadges={BADGE_DEFS.filter((item) => earnedBadgeIdSet.has(item.id)).slice(-3).map(({ id, badge, name }) => ({ id, badge, name }))} littleWinCheckIns={dailyCheckInHistory} restDates={restDates} trackerTasks={trackerTasks} habitRewards={HABIT_REWARDS} /></div>}
+        {!collectionOpen && dashboard === "progress" && <div className="pl-unified-page-content"><ProgressPanel open={dashboard === "progress"} careHistory={{dailyCheckInHistory,reflectionHistory,checkInHistoryStatus,journalHistoryStatus,retryCareHistory,setCheckInViewerDate,setReflectionViewerDate,openTodayJournal,CHECKIN_MOODS}} user={user} retryIntentions={retryIntentions} weeklyIntentionsLoaded={weeklyIntentionsLoaded} weeklyIntentionMessage={weeklyIntentionMessage} progressView={progressView} setProgressView={setProgressView} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} hasWeeklyActivity={hasWeeklyActivity} goToDashboard={goToDashboard} onOpenPlush={() => setCollectionOpen(true)} weeklyOverallPct={weeklyOverallPct} weekOverWeekDelta={weekOverWeekDelta} preferences={preferences} weeklyEssentialPct={weeklyEssentialPct} weeklyOverallDone={weeklyOverallDone} weeklyOverallPossible={weeklyOverallPossible} weeklyBonusDone={weeklyBonusDone} caringDays={caringDays} weekDays={weekDays} weeklyEssentialDone={weeklyEssentialDone} careStory={careStory} careAreas={careAreas} openTaskManager={openTaskManager} patternInsightCards={patternInsightCards} insightCardIndex={insightCardIndex} setInsightCardIndex={setInsightCardIndex} weeklyHighlights={weeklyHighlights} period={period} goWriteWeeklyIntention={goWriteWeeklyIntention} setShareCardOpen={setShareCardOpen} progressDetailsOpen={progressDetailsOpen} setProgressDetailsOpen={setProgressDetailsOpen} TREND_WEEKS={TREND_WEEKS} TREND_MONTHS={TREND_MONTHS} currentMonthKey={currentMonthKey} monthlyOverallPct={monthlyOverallPct} monthOverMonthDelta={monthOverMonthDelta} monthlyTrendPoints={monthlyTrendPoints} tappedTrendMonth={tappedTrendMonth} setTappedTrendMonth={setTappedTrendMonth} monthlyMostConsistent={monthlyMostConsistent} currentMonthDates={currentMonthDates} weeklyTrendPoints={weeklyTrendPoints} tappedTrendWeek={tappedTrendWeek} setTappedTrendWeek={setTappedTrendWeek} habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} littleWinHistory={habitHistory} littleWinsTotal={[...habitHistoryByDate.values()].reduce((sum, keys) => sum + keys.size, 0)} earnedBadges={BADGE_DEFS.filter((item) => earnedBadgeIdSet.has(item.id)).slice(-3).map(({ id, badge, name }) => ({ id, badge, name }))} littleWinCheckIns={dailyCheckInHistory} restDates={restDates} trackerTasks={trackerTasks} habitRewards={HABIT_REWARDS} /></div>}
 
         </>
         </div>
         <nav className="pl-app-bottom-nav" aria-label="Main navigation">
-          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && !collectionOpen && (!guardianTabVisible && dashboard==="guardian" ? id==="care" : mainDestination(dashboard) === id) ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
+          {MAIN_DESTINATIONS.map(({id, label, icon}) => <button key={id} type="button" aria-current={!inlineUtilityOpen && !collectionOpen && visibleDestination === id ? "page" : undefined} className="pl-app-nav-btn" data-tab={id} onClick={() => { setCollectionOpen(false); if (id === "tasks") openTaskManager(period.date, "today"); else goToDashboard(id); }}><DesignIcon name={icon} /><span>{label}</span></button>)}
         </nav>
           </>
         )}
@@ -8026,15 +8004,6 @@ function GlowUpTracker() {
         <div className="pl-delete-toast" style={{ position: "fixed", left: "50%", bottom: "calc(68px + var(--pl-safe-bottom,0px))", transform: "translateX(-50%)", zIndex: 100, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#3B2E46", color: "white", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", maxWidth: "92vw" }}>
           <span style={{ fontSize: 12.5 }}>🗑️ "{recentlyDeletedTask.label}" removed</span>
           <button type="button" onClick={undoDeleteTask} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>Undo</button>
-        </div>
-      )}
-      {autoPopupToShow === "badge_toast" && badgeCelebration && (
-        <div className="pl-badge-toast" role="status" style={{ position: "fixed", left: "50%", bottom: "calc(68px + var(--pl-safe-bottom,0px))", transform: "translateX(-50%)", zIndex: 101, display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, background: "#3B2E46", color: "white", boxShadow: "0 10px 30px rgba(0,0,0,0.25)", maxWidth: "92vw" }}>
-          <span style={{ fontSize: 12.5 }}>
-            {/* Short on purpose: one badge by name, the rest counted (all of them live in My Plush). */}
-            {badgeCelebration.intro} {`+${badgeCelebration.badges.length * 15} stitches · `}{badgeCelebration.badges.length > 2 ? `${badgeCelebration.badges[0].badge} ${badgeCelebration.badges[0].name} and ${badgeCelebration.badges.length - 1} more` : badgeCelebration.badges.map((item) => `${item.badge} ${item.name}`).join(", ")}
-          </span>
-          <button type="button" onClick={() => setBadgeCelebration(null)} aria-label="Dismiss" style={{ minWidth: 44, minHeight: 44, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.4)", background: "transparent", color: "#F2D9FF", fontWeight: 900, cursor: "pointer", fontSize: 12.5, whiteSpace: "nowrap" }}>✕</button>
         </div>
       )}
     <FocusTimer userId={user?.id}/></div></ThemeWorldContext.Provider></CozyComfortContext.Provider></HabitStudioProvider>

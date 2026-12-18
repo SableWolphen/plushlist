@@ -1,3 +1,4 @@
+import {expandToday} from "./today-options-fixture.mjs";
 // Production web entry with a simulated Android bridge/restart. No account,
 // provider invocation or network outside this localhost fixture.
 import assert from "node:assert/strict";
@@ -83,7 +84,7 @@ export async function widgetOccurrenceTour(browser, base) {
     await until(id=>window.widgetHarness.acks.some(result=>result.id===id&&result.saved),tap.id);
     assert.equal((await intents()).length,1,"relaunch after a lost native ack does not repeat the write");
     const undo=p.getByRole("button",{name:"Undo: Brush my teeth",exact:true});
-    if(!await undo.isVisible())await p.getByRole("button",{name:/Show all \d+ tasks here/}).click();
+    if(!await undo.isVisible())await expandToday(p);
     await undo.click();
     assert.deepEqual((await intents()).at(-1).edits,[{key:"tour-teeth",done:false}]);
     await p.evaluate(()=>{sessionStorage.removeItem("fixture-widget-lose-ack");document.dispatchEvent(new Event("plushlife-widget-action"));});

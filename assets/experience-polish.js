@@ -335,11 +335,15 @@
   // One message per tap: the little mascot note stays quiet when the app is
   // already showing something (a celebration, a badge, the Undo bar) or the
   // first-of-the-day check-in note is up.
+  let stagedFeedback;
+  window.addEventListener("plushlife:first-minute-win", () => { if (stagedFeedback) stagedFeedback.inline=true; });
   window.addEventListener(COMPLETION_EVENT, function (event) {
     const detail = event.detail || {};
     recordCompletion(detail);
+    const feedback = stagedFeedback = {};
     window.setTimeout(function () {
-      if (document.documentElement.dataset.plushlifePopup) return;
+      if (stagedFeedback===feedback) stagedFeedback=null;
+      if (feedback.inline || document.documentElement.dataset.plushlifePopup || document.querySelector('[data-toybox-home], dialog[open]')) return;
       if (document.getElementById("plushlife-growth-toast")) return;
       showMascotReaction(detail);
     }, 220);

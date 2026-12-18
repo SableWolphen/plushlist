@@ -1,3 +1,4 @@
+import {todayOptions} from "./today-options-fixture.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import {fixtures,returningSession,verifyTabBar,serveWww,answerSupabase,keepRealtimeLocal,SUPABASE_HOST} from "./screen-tour.mjs";
@@ -30,8 +31,8 @@ try {
     await p.goto("http://127.0.0.1:"+server.address().port+"/?view=today");
     const button=name=>p.getByRole("button",{name,exact:true}).first();
     try {
-      await button("Help me decide").waitFor();
-      await verifyTabBar(p,4);
+      await button("Options").waitFor();
+      await verifyTabBar(p,5);
       assert.equal(await p.locator(".pl-storybook-check").count(),1);
       const nextLabel=()=>p.locator(".pl-storybook-check").first().getAttribute("aria-label");
       const original=await nextLabel();
@@ -39,19 +40,19 @@ try {
       // Four unfinished tasks rotate without marking any done or moving a due date.
       for (let i=0;i<4;i++){
         suggested.add(await nextLabel());
-        await button("Skip for now").click();
+        await todayOptions(p);await button("Skip for now").click();
       }
       assert.equal(suggested.size,4);
       assert.equal(await nextLabel(),original);
       assert.equal(moves,0);
-      await p.locator(".pl-storybook-more").click();
+      await todayOptions(p);await p.locator(".pl-storybook-more").click();
       assert.equal(await p.locator('.pl-storybook-check[aria-pressed="true"]').count(),1);
       assert.equal(await p.locator(".pl-storybook-check").count(),5);
-      await p.locator(".pl-storybook-more").click();
+      await todayOptions(p);await p.locator(".pl-storybook-more").click();
       await p.locator(".pl-quick-check > summary").click();
       await button("Tiny").waitFor();
       await p.locator(".pl-quick-check > summary").click();
-      await button("Help me decide").click();
+      await todayOptions(p);await button("Help me decide").click();
       const guide=p.getByRole("dialog",{name:"Help me decide"});
       for(const name of ["Overwhelmed","Low energy","Routines","Reschedule","Plan my day"]){
         await guide.getByRole("button",{name,exact:true}).click();
@@ -79,7 +80,7 @@ try {
       await button("Play sounds").waitFor();
       assert.equal(await p.getByLabel("Choose a story").count(),0);
       await p.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"My Plush",exact:true}).click();
-      await button("Collection").click();
+      await button("Collection & memories").click();
       await button(/My album/).click();
       await p.getByText("Monthly memory book",{exact:true}).click();
       await p.getByText(/Current run/).waitFor();
@@ -100,15 +101,15 @@ try {
       await button("Cancel").click();
       await button("Discard draft").click();
       await tab("care");
-      await button("Feel better").click();
+      await button("Reset").click();
       await button("My journal").waitFor();
-      assert.equal(await button("Start breathing").count(),0);
+      assert.equal(await button("Start breathing").count(),1);
       await button("Sleep").click();
       await button("Urgent help & crisis resources").waitFor();
       assert.equal(await p.getByText("Bedtime story",{exact:true}).count(),0);
       await p.getByRole("button",{name:/Gentle Rain/}).waitFor();
       await p.getByRole("button",{name:/My thoughts will not stop/}).waitFor();
-      await button("Calm down").click();
+      await button("Reset").click();
       await button("A quiet minute").click();
       await button("Wide awake").click();
       await button("Sleep sounds").click();
@@ -133,7 +134,7 @@ try {
       assert.equal(added.schedule_type,"once");
       await button("Back to today").click();
       await tab("today");
-      await button("Help me decide").waitFor();
+      await button("Options").waitFor();
       const check=p.locator(".pl-storybook-check").first();
       const label=await check.getAttribute("aria-label");
       await check.click();

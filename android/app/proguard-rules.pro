@@ -42,5 +42,5 @@
 # entry points directly. Keep their shapes even when R8 could inline them.
 -keep class com.PlushLife.WidgetActionQueue { *; }
 -keepclassmembers class com.PlushLife.PlushLifeWidgetProvider {
-    static android.app.PendingIntent checkIntent(android.content.Context, int, int, java.lang.String);
+    static android.app.PendingIntent todayIntent(android.content.Context, int);
 }

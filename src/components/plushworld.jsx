@@ -3,7 +3,7 @@ import { RoomContext, HabitStudioContext } from "./companion-contexts.js";
 import { HabitStudio } from "./habit-studio.jsx";
 import { startFocusTimer } from "./focus-timer.jsx";
 import { companionAccountKey } from "../companion-account-storage.mjs";
-import { WorldMap, PatchIcon } from "./world-map.jsx";
+import { PatchIcon } from "./world-map.jsx";
 import { Tailor } from "./workshop.jsx";
 import { ReadAloud } from "./read-aloud.jsx";
 import { Mixer } from "./companion-calm.jsx";
@@ -109,15 +109,9 @@ export function Favorites({room}){
 
 export default function PlushWorld({petName}){
   const room=React.useContext(RoomContext);
-  const {stats,saved}=room;
-  const [page,setPage]=React.useState(({Dream:"dream",Workshop:"shop",Camp:"camp"})[room.tab]||"map");
-  const [hour,setHour]=React.useState(()=>new Date().getHours());
+  const [page,setPage]=React.useState(({Dream:"dream",Workshop:"shop",Camp:"camp"})[room.tab]||"list");
   const heading=React.useRef(null);
   const moved=React.useRef(false);
-  React.useEffect(()=>{
-    const id=setInterval(()=>setHour(new Date().getHours()),60000);
-    return ()=>clearInterval(id);
-  },[]);
   React.useEffect(()=>{
     if(moved.current)heading.current?.focus();
   },[page]);
@@ -126,20 +120,23 @@ export default function PlushWorld({petName}){
     moved.current=true;setPage(id);
   };
   const place=trails.find(p=>p.id===page);
-  const season=seasonFor(room.today);
-  const ritual=hour<12?["Morning hello","Pick how much you have today",room.onCheck]:
-    hour<18?["Afternoon pause","Take two minutes to focus",()=>startFocusTimer({minutes:2})]:
-    ["Evening wind-down","Play soft sounds or tuck your plush in",()=>visit("dream")];
-  const title=place?.title||({map:"PlushWorld",shop:"Stitch workshop"})[page];
-  return <section className="pw" aria-label="PlushWorld">
+  const title=place?.title||({list:"Past adventures",shop:"Stitch workshop"})[page];
+  return <section className="pw" aria-label="Past adventures">
     <div className="pw-row">
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
-      {page!=="map"?<button type="button" onClick={()=>visit("map")}>‹ Map</button>:<small>{season.name} · Level {stats.level}</small>}
+      {page!=="list"&&<button type="button" onClick={()=>visit("list")}>‹ Past adventures</button>}
     </div>
-    {page==="map"?<>
-      <button type="button" className="pw-ritual" onClick={ritual[2]}><strong>{ritual[0]}</strong><span>{ritual[1]} ›</span></button>
-      <WorldMap onChoose={visit}/>
-      <button type="button" onClick={()=>visit("shop")}>Stitch workshop{!room.failed && room.balance>=0?" · "+room.balance+" stitches":""}</button>
+    {page==="list"?<>
+      <p>Revisit the places and activities you’ve explored with Plush.</p>
+      <nav className="pw-adventure-list" aria-label="Past adventure destinations">
+        <ul>{trails.map(destination=>
+          <li key={destination.id}><button type="button" aria-label={destination.title} onClick={()=>visit(destination.id)}>
+            <span><strong>{destination.title}</strong><small>{destination.hint}</small></span><span aria-hidden="true">›</span>
+          </button></li>
+        )}<li><button type="button" aria-label="Stitch workshop" onClick={()=>visit("shop")}>
+          <span><strong>Stitch workshop</strong><small>Work on your saved blanket projects</small></span><span aria-hidden="true">›</span>
+        </button></li></ul>
+      </nav>
     </>:<>
       {place&&<div className="pw-banner" data-scene={place.scene}><img src={"./assets/worlds/"+place.scene+".svg"} alt=""/><PatchIcon id={page}/></div>}
       {page==="cottage"&&<><button type="button" className="pw-cta" onClick={()=>room.setTab("Room")}>Visit {petName} and decorate</button><Favorites room={room}/><button type="button" onClick={()=>visit("shop")}>Make something together</button></>}

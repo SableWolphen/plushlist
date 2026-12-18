@@ -1,7 +1,4 @@
-import { trails } from "../plushworld.mjs";
-
-// A continuous embroidered trail winds between eight stops. Every stop is
-// a native button, so map navigation remains usable with text zoom or TalkBack.
+// Small destination illustrations; the old map navigation is retired.
 const symbols={
   cottage:<><path d="M17 32H64V69H17Z" fill="#ffdeb5"/><path d="M8 37L36 10Q40 6 44 10L72 37H60L40 21L20 37Z" fill="#ee8a8d"/><path d="M32 68V51a8 8 0 1 1 16 0v17" fill="#ae746c"/><circle cx="44" cy="57" r="1"/></>,
   garden:<><path d="M40 62V24M40 55Q13 54 14 34Q34 32 40 55M40 52Q43 33 63 33Q64 51 40 52" fill="#88caa1"/><path d="M21 55H59L54 72H26Z" fill="#e4986c"/>{[0,72,144,216,288].map(r=><ellipse key={r} transform={"rotate("+r+" 40 23)"} cx="40" cy="13" rx="8" ry="11" fill="#f9a9b6"/>)}<circle cx="40" cy="23" r="8" fill="#ffe78c"/></>,
@@ -14,16 +11,4 @@ const symbols={
 };
 export function PatchIcon({id}){
   return <svg className="pw-icon" viewBox="0 0 80 80" aria-hidden="true" stroke="#573952" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">{symbols[id]}</svg>;
-}
-
-export function WorldMap({onChoose}){
-  return <nav className="pw-map" aria-label="PlushWorld places">
-    <svg className="pw-path" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M72 49Q134 21 223 52C325 100 214 148 152 148S-11 201 75 244Q128 270 225 250C308 250 298 351 220 351Q160 323 77 352" stroke="#fff4d9" fill="none" strokeWidth="15" strokeLinecap="round"/>
-      <path d="M72 49Q134 21 223 52C325 100 214 148 152 148S-11 201 75 244Q128 270 225 250C308 250 298 351 220 351Q160 323 77 352" stroke="#aa7356" fill="none" strokeWidth="2" strokeDasharray="5 7"/>
-    </svg>
-    {trails.map(place=><button type="button" key={place.id} onClick={()=>onChoose(place.id)} aria-label={place.title}>
-      <PatchIcon id={place.id}/><span>{place.title}</span>
-    </button>)}
-  </nav>;
 }
