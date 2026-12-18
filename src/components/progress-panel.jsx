@@ -103,6 +103,9 @@ export function ProgressPanel(props) {
       .pl-notebook-plus button[aria-pressed="true"]{background:var(--pl-theme-surface-2);outline:2px solid var(--pl-theme-accent);outline-offset:-2px}
       .pl-notebook-plus.pl-notebook-member,.pl-notebook-plus.pl-notebook-plans{display:block;padding:14px}
       .pl-notebook-member h4{margin:7px 0}
+      .pl-habit-dive select,.pl-habit-dive textarea{display:block;min-height:44px;width:100%;max-width:420px;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid var(--pl-theme-line);background:var(--pl-theme-surface);color:var(--pl-theme-ink);font:inherit}
+      .pl-habit-dive summary{min-height:44px;align-content:center;cursor:pointer}
+      .pl-habit-dive label,.pl-habit-dive section{display:block;margin:8px 0}
       .pl-notebook-member blockquote{margin:8px 0;padding:9px 11px;border-left:3px solid var(--pl-theme-accent);background:var(--pl-theme-surface);border-radius:8px;color:var(--pl-theme-ink);overflow-wrap:anywhere}
       .pl-member-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
       .pl-member-pair article{padding:8px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);min-width:0;overflow-wrap:anywhere}

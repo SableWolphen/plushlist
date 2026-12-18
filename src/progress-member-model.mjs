@@ -1,7 +1,8 @@
 import {habitCivilDate,habitWeekDates} from "./habit-studio-week.mjs";
 
 export const PATTERN_WEEK_COUNTS=[2,4,8];
-const PLUS_HISTORY_LIMIT=56;
+export const HABIT_DIVE_WEEK_COUNTS=[2,4,8,12];
+const VALID_WINDOWS=[...PATTERN_WEEK_COUNTS,12,16,24];
 
 const offset=(date,days)=>{
   const value=new Date(date+"T00:00:00Z");
@@ -10,7 +11,7 @@ const offset=(date,days)=>{
 };
 
 export function completedWeekRange(today,total=8){
-  if(!habitCivilDate(today)||!PATTERN_WEEK_COUNTS.includes(total))return null;
+  if(!habitCivilDate(today)||!VALID_WINDOWS.includes(total))return null;
   const monday=habitWeekDates(today)[0];
   const start=offset(monday,-total*7);
   const end=offset(monday,-1);
@@ -22,17 +23,18 @@ export function completedWeekRange(today,total=8){
 
 // Requests only begin in an opted-in, verified member view. The two queries
 // are bounded to the same owner and date window; responses are checked again.
-export async function loadMemberRecords(client,{owner,today,authorized}={}){
+export async function loadMemberRecords(client,{owner,today,authorized,windowWeeks=8}={}){
   if(!authorized||!owner||!client)return null;
-  const range=completedWeekRange(today);
+  const range=completedWeekRange(today,windowWeeks);
+  const limit=windowWeeks*7;
   if(!range)return null;
   const query=(table,field,columns)=>client.from(table).select(columns).eq("user_id",owner)
-    .gte(field,range.start).lte(field,range.end).order(field).limit(PLUS_HISTORY_LIMIT+1);
+    .gte(field,range.start).lte(field,range.end).order(field).limit(limit+1);
   const [done,rest]=await Promise.all([
     query("daily_progress","progress_date","user_id,progress_date,completed_keys"),
     query("rest_days","rest_date","user_id,rest_date")
   ]);
-  const bounded=(result,field)=>!result.error&&Array.isArray(result.data)&&result.data.length<=PLUS_HISTORY_LIMIT&&
+  const bounded=(result,field)=>!result.error&&Array.isArray(result.data)&&result.data.length<=limit&&
     result.data.every(row=>row?.user_id===owner&&habitCivilDate(row[field])&&row[field]>=range.start&&row[field]<=range.end);
   if(!bounded(done,"progress_date")||!bounded(rest,"rest_date")||done.data.some(row=>!Array.isArray(row.completed_keys)))throw Error("Unable to verify progress records");
   return {history:done.data,rest:rest.data};
@@ -89,4 +91,56 @@ export function summarizeMemberPatterns({today,count=2,owner,history=[],rest=[],
   const repeated=comparable&&first&&first.days>=5&&first.weeks.size>=2&&first.halves.every(n=>n>=2)&&
     (!next||first.days-next.days>=2) ? {label:first.label,days:first.days} : null;
   return {range,blocks,earlier,recent,total,comparable,repeated};
+}
+
+
+// Only explicit active habits appear; completion records themselves do not
+// tell us whether an activity is a habit, or whether it was due that day.
+export function habitDiveChoices(tasks,owner,readHabitType){
+  if(!owner||typeof readHabitType!=="function")return [];
+  const choices=new Map();
+  for(const row of Array.isArray(tasks)?tasks:[]){
+    if(row?.user_id!==owner||row.archived_at||typeof row.task_key!=="string"||!row.task_key||!safeLabel(row.task))continue;
+    const kind=readHabitType(row);
+    if(kind&&kind!=="regular")choices.set(row.task_key,{key:row.task_key,label:safeLabel(row.task)});
+  }
+  return [...choices.values()].sort((a,b)=>a.label.localeCompare(b.label)||a.key.localeCompare(b.key));
+}
+
+export function summarizeHabitDive({today,owner,count=2,key,history=[],rest=[]}={}){
+  if(!owner||!key||!HABIT_DIVE_WEEK_COUNTS.includes(count))return null;
+  const range=completedWeekRange(today,count*2);
+  if(!range)return null;
+  const valid=date=>habitCivilDate(date)&&date>=range.start&&date<=range.end;
+  const restDays=new Set(rest.filter(row=>row?.user_id===owner&&valid(row.rest_date)).map(row=>row.rest_date));
+  const logged=new Map();
+  for(const row of history){
+    const date=row?.progress_date;
+    if(row?.user_id!==owner||!valid(date)||restDays.has(date)||!Array.isArray(row.completed_keys))continue;
+    const keys=row.completed_keys.filter(value=>typeof value==="string"&&value.length);
+    if(keys.length)logged.set(date,!!logged.get(date)||keys.includes(key));
+  }
+  const period=blocks=>{
+    const start=blocks[0].start,end=blocks.at(-1).end;
+    let habitDays=0,recordedDays=0,rest=0,activeWeeks=0;
+    const weeks=blocks.map(block=>{
+      let habit=0,recorded=0;
+      for(let date=block.start;date<=block.end;date=offset(date,1)){
+        if(restDays.has(date))rest++;
+        if(logged.has(date))recorded++;
+        if(logged.get(date))habit++;
+      }
+      habitDays+=habit;
+      recordedDays+=recorded;
+      if(recorded)activeWeeks++;
+      return {...block,habitDays:habit,recordedDays:recorded};
+    });
+    return {start,end,habitDays,recordedDays,activeWeeks,restDays:rest,weeks};
+  };
+  const previous=period(range.blocks.slice(0,count));
+  const current=period(range.blocks.slice(count));
+  const comparable=[previous,current].every(group=>group.recordedDays>=Math.max(3,Math.ceil(count/2))&&group.activeWeeks>=Math.ceil(count/2));
+  // The longer view requires observations in at least half of each 12-week
+  // period, not merely an account old enough to have those dates.
+  return {previous,current,comparable};
 }

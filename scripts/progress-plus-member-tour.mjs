@@ -31,16 +31,18 @@ async function scenario(mode){
   const parts=actor.access_token.split(".");
   parts[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(parts[1],"base64url")),email:actor.user.email})).toString("base64url");
   actor.access_token=parts.join(".");
-  const range=completedWeekRange(today,2), read=data.tracker_tasks.find(task=>task.task_key==="tour-read");
+  const deep=mode.startsWith("dive-");
+  const range=completedWeekRange(today,mode==="dive-full"?24:2), read=data.tracker_tasks.find(task=>task.task_key==="tour-read");
   assert.ok(read);
+  if(deep)read.detail="[[plushlist-habit:build]]";
   data.daily_progress=range.blocks.flatMap(block=>Array.from({length:mode==="sparse"?1:4},(_,i)=>({
-    user_id:USER_ID,progress_date:shift(block.start,i),completed_keys:[read.task_key],updated_at:shift(block.start,i)+"T20:00:00Z"
+    user_id:USER_ID,progress_date:shift(block.start,i),completed_keys:mode==="dive-full"&&i>1?["tour-water"]:[read.task_key],updated_at:shift(block.start,i)+"T20:00:00Z"
   })));
   data.daily_progress.push(originalToday);
   const saved="Keep evenings easy.";
   data.weekly_intentions=[{user_id:USER_ID,week_start:week,body:saved}];
   data.rest_days=range.blocks.map(block=>({user_id:USER_ID,rest_date:shift(block.start,6)}));
-  const hasMember=mode==="member"||mode==="sparse";
+  const hasMember=mode==="member"||mode==="sparse"||deep;
   data.entitlements=hasMember?[{provider:"google_play",product_id:"plushlife_plus:plus-monthly",status:"active",
     expires_at:"2099-01-01T00:00:00Z",last_verified_at:new Date().toISOString()}]:[];
   await context.addInitScript(({actor,key,week})=>{
@@ -65,7 +67,7 @@ async function scenario(mode){
     }
     if(!["GET","HEAD","OPTIONS"].includes(request.method()))writes.push(url.pathname);
     const table=url.pathname.split("/").at(-1);
-    if(request.method()==="GET"&&url.searchParams.get("limit")==="57"){
+    if(request.method()==="GET"&&["57","169"].includes(url.searchParams.get("limit"))){
       const own=url.searchParams.get("user_id")==="eq."+USER_ID;
       const field=table==="rest_days"?"rest_date":"progress_date";
       const limits=url.searchParams.getAll(field);
@@ -88,6 +90,7 @@ async function scenario(mode){
       const sample=page.getByRole("region",{name:"Deeper patterns"});
       await sample.getByText(/made-up data/i).waitFor();
       assert.equal(await act("Open What helped?").count(),0);
+      assert.equal(await act("Open Habit Deep Dive").count(),0);
       await act("See a Plus example").press("Enter");
       await act("See Plus").press("Enter");
       await page.getByRole("heading",{name:"Compare Free & Plus"}).waitFor();
@@ -98,6 +101,38 @@ async function scenario(mode){
       await act("Open What helped?").waitFor();
       assert.equal(analytics.length,0,"member opt-in comes before extra private reads");
       assert.equal(await act("See a Plus example").count(),0);
+      if(deep){
+        await act("Open Habit Deep Dive").press("Enter");
+        const dive=page.getByRole("region",{name:"Habit Deep Dive"});
+        await dive.getByRole("heading",{name:"Habit Deep Dive"}).waitFor();
+        assert.deepEqual(analytics,[],"need to deliberately choose a habit");
+        assert.deepEqual(await dive.getByRole("option").allTextContents(),["Select a habit","Read a few pages"]);
+        await dive.getByRole("combobox",{name:"Choose a habit"}).selectOption("tour-read");
+        await dive.getByText(/Last 2 complete weeks vs/).waitFor();
+        await dive.getByText(/These are counts of recorded days/).waitFor();
+        assert.equal(await dive.getByRole("button",{name:"12 weeks",exact:true}).isEnabled(),mode==="dive-full");
+        if(mode==="dive-full"){
+          await dive.getByRole("button",{name:"12 weeks",exact:true}).press("Enter");
+          await dive.getByText(/Last 12 complete weeks vs/).waitFor();
+          await dive.getByText("24 days checked for this habit",{exact:true}).first().waitFor();
+          assert.equal(await dive.getByText("24 days checked for this habit",{exact:true}).count(),2);
+          assert.equal(await dive.getByText("48 days with any saved check · 12 rest",{exact:true}).count(),2);
+        }
+        await dive.getByText("Time of day and Tiny versions",{exact:true}).click();
+        await dive.getByText(/Past checkmarks record a date/).waitFor();
+        await dive.getByRole("button",{name:"Reflect with a note"}).click();
+        await dive.getByRole("textbox",{name:"Note you chose"}).fill("I liked reading with my tea.");
+        await dive.getByText(saved,{exact:false}).waitFor();
+        assert.match(await dive.getByRole("textbox",{name:"Optional intention template"}).inputValue(),/I liked reading with my tea/);
+        await dive.getByRole("button",{name:"Open current intention unchanged"}).click();
+        const dialog=p.getByRole("dialog",{name:"My weekly intention"});
+        await dialog.waitFor();
+        assert.equal(await dialog.getByRole("textbox",{name:"Weekly intention"}).inputValue(),saved);
+        await dialog.getByRole("button",{name:"Cancel",exact:true}).press("Enter");
+        await dialog.waitFor({state:"hidden"});
+        await dive.getByRole("button",{name:"Keep everything as it is"}).click();
+        assert.equal(await dive.getByRole("textbox",{name:"Note you chose"}).count(),0);
+      }else{
       await act("Open What helped?").press("Enter");
       if(mode==="sparse"){
         await page.getByRole("heading",{name:"Nothing to compare yet"}).waitFor();
@@ -123,6 +158,7 @@ async function scenario(mode){
         for(const count of [2,4,8])await act(count+" weeks").press("Enter");
         await page.getByText("Not available. Saved checkmarks don’t distinguish versions.",{exact:false}).waitFor();
       }
+      }
       assert.deepEqual(analytics.sort(),["daily_progress","rest_days"]);
     }
     if(output)await p.screenshot({path:output+"/plus-"+mode+".png",fullPage:true});
@@ -133,5 +169,5 @@ async function scenario(mode){
   }finally{await context.close();}
 }
 try{
-  for(const mode of ["normal","unsubscribed","member","sparse"])await scenario(mode);
+  for(const mode of ["normal","unsubscribed","member","sparse","dive-full","dive-limited"])await scenario(mode);
 }finally{await browser.close();orig.close();}

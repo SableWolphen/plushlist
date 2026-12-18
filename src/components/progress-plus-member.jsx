@@ -1,3 +1,4 @@
+import { ProgressHabitDive } from "./progress-habit-dive.jsx";
 import {habitWeekDates} from "../habit-studio-week.mjs";
 import {loadMemberRecords,PATTERN_WEEK_COUNTS,summarizeMemberPatterns} from "../progress-member-model.mjs";
 
@@ -10,7 +11,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   const [count,setCount]=React.useState(2);
   const [loaded,setLoaded]=React.useState(null);
   const [retry,setRetry]=React.useState(0);
-  const active=member&&pane!=="start";
+  const active=member&&pane!=="start"&&pane!=="deep-dive";
   const scope=owner+"|"+today;
   // Nothing beyond the free app is read until this owner opens the analysis.
   React.useEffect(()=>{
@@ -35,8 +36,9 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       <h3>Deeper patterns</h3>
       <p>One useful observation, when there’s enough to compare.</p>
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
+      <button type="button" onClick={()=>{setLoaded(null);setPane("deep-dive");}}>Open Habit Deep Dive</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
-    </div>:<>
+    </div>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
       <div className="pl-member-header">
         <small>PLUS · PRIVATE ON YOUR ACCOUNT</small>
         <h3>{pane==="comparison"?"Compare weeks":pane==="review"?"Review a weekly cue":pane==="kept"?"All stays as it was":"What helped?"}</h3>
