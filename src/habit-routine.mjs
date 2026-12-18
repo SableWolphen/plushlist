@@ -8,7 +8,7 @@ export function routineForToday(state,date,rows=[]) {
   const available=routineKeys(state?.routine).filter(key=>visible.has(key));
   const current=run?.date===date ? run : null;
   const keys=(current?.keys ?? available).filter(key=>visible.has(key));
-  const next=current ? keys.find(key=>!Object.hasOwn(current.visits,key)) || '' : keys[0] || '';
+  const next=current ? keys.find(key=>!Object.prototype.hasOwnProperty.call(current.visits,key)) || '' : keys[0] || '';
   return {current,available,keys,next};
 }
 
@@ -31,7 +31,7 @@ export function changeRoutine(state,date,rows,action,stepKey='',done={}) {
     return {...state,routineRun:{...current,visits,last:'',paused:false}};
   }
   if (action==='park') {
-    if (!next || stepKey!==next || current.paused || !keys.some(key=>key!==next&&!Object.hasOwn(current.visits,key))) return null;
+    if (!next || stepKey!==next || current.paused || !keys.some(key=>key!==next&&!Object.prototype.hasOwnProperty.call(current.visits,key))) return null;
     // A dated run can reorder its remaining steps without marking anything
     // done, skipped or rescheduled, or touching the reusable template.
     return {...state,routineRun:{...current,keys:[...current.keys.filter(key=>key!==stepKey),stepKey]}};

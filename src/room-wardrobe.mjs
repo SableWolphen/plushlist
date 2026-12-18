@@ -54,6 +54,8 @@ ROOM_WEARABLES.push(...MORE_WEARABLE_ITEMS);
 export const WARDROBE_GROUPS = [["","All"],["hats","Hats"],["clips","Clips"],["cozy","Cozy"],["costumes","Costumes"]];
 const roomOutfitIds = new Map(ROOM_WEARABLES.map(look=>[look[0],look]));
 export function roomWearable(id) { return roomOutfitIds.get(id); }
+export const MINT_ROOM_LEVEL=10;
+
 export function ownsRoomWearable(saved,level,id) {
-  return !!roomWearable(id) && (saved.owned.includes(id) || (id==="mint"&&level>=10));
+  return !!roomWearable(id) && (saved.owned.includes(id) || (id==="mint"&&level>=MINT_ROOM_LEVEL));
 }

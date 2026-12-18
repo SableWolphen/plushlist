@@ -136,7 +136,7 @@ try{
     }
     assert.deepEqual(await snapshot(),before,"moving through routes does not spend Stitches or change owned/layout/legacy records");
     await press(nav.getByRole("button",{name:"Care",exact:true}));
-    await h("Your safe space").waitFor();
+    await h("A little care").waitFor();
     const sections=p.getByRole("group",{name:"Care sections"});
     await press(sections.getByRole("button",{name:"Reset",exact:true}));
     await press(get(p,"Focus timer"));

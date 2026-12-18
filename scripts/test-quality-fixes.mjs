@@ -63,8 +63,11 @@ assert.ok(companionCloud.includes('localCompanionState(userId)'), 'Cloud export 
 
 const mobileCss = fs.readFileSync('assets/final-mobile-ui.css', 'utf8');
 const terminalMobileRule = mobileCss.slice(mobileCss.lastIndexOf('/* Capacitor supplies custom properties'));
-assert.ok(terminalMobileRule.includes('height:calc(100dvh - var(--pl-nav-space))!important') && terminalMobileRule.includes('overflow-y:auto!important'),
+assert.ok(terminalMobileRule.includes('height:calc(var(--pl-mobile-viewport) - var(--pl-nav-space))!important') && terminalMobileRule.includes('overflow-y:auto!important'),
   'The mobile scroll viewport must end above the navigation lane');
+assert.ok(terminalMobileRule.includes('--pl-mobile-viewport:100vh;') &&
+  terminalMobileRule.includes('@supports(height:100dvh){:root{--pl-mobile-viewport:100dvh}}'),
+  'Arbitrary custom-property values are parsed on older Chromium; only supply dvh if supported');
 assert.ok(terminalMobileRule.includes('var(--safe-area-inset-bottom,0px)') && terminalMobileRule.includes('var(--safe-area-inset-top,0px)'),
   'Use Capacitor safe areas when Android WebView env() returns zero');
 assert.equal((terminalMobileRule.match(/padding-bottom:12px!important/g) || []).length, 2,

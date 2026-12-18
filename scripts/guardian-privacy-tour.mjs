@@ -75,6 +75,7 @@ try {
     await p.goto(base + "?view=care");
     await p.locator(".pl3-care-people button").click();
     await button("Invite someone").waitFor();
+    await p.getByText("How sharing works",{exact:true}).waitFor();
     assert.ok(await p.getByRole("navigation",{name:"Main navigation"}).isVisible());
     await snap("private");
     await button("Invite someone").click();
@@ -102,6 +103,8 @@ try {
     const picker=p.getByRole("combobox",{name:"Choose a Guardian"});
     await picker.selectOption(paused.id);
     await button("Turn back on").waitFor();
+    await p.getByText(/Nothing is shared through this connection right now/).waitFor();
+    assert.equal(await p.locator(".pl-guardian-preview").getByText("They can see:",{exact:true}).count(),0);
     await p.getByText(/Change what they can see and do/).click();
     assert.ok(await p.getByLabel("Today's tasks").isDisabled());
     await picker.selectOption(B.id);
@@ -198,11 +201,16 @@ try {
     const {p,data,writes,button,snap,close}=await start([A,B,waiting],390);
     await p.goto(base+"?view=guardian");
     await button("Ask for help").click();
-    const send=button("Send support request"), select=p.getByLabel("Choose Guardian for support request");
+    const send=button("Send this ask"), review=button("Review ask"), select=p.getByLabel("Choose Guardian for support request");
     assert.equal(await select.inputValue(),"");
-    assert.ok(await send.isDisabled());
+    assert.ok(await review.isDisabled());
     assert.equal(await select.locator("option").count(),3);
     await select.selectOption(B.id);
+    await button("Check in with me tonight").click();
+    await review.click();
+    const exactPreview=p.getByRole("group",{name:"Review your ask"});
+    await exactPreview.getByText(B.caregiver_email,{exact:true}).waitFor();
+    assert.deepEqual(writes,[],"preview never sends a request");
     if(reason==="removed") await snap("request");
     data.caregiver_links = reason==="removed" ? [A] : [A,{...B,active:reason!=="paused",accepted_at:reason==="unconfirmed"?null:B.accepted_at}];
     data.offline = reason==="offline";
@@ -213,17 +221,23 @@ try {
       assert.deepEqual(writes,[]);
       data.offline=false;
       await button("Refresh connections").click();
-      await send.waitFor();
+      await review.waitFor();
     } else {
       await p.getByText(/no longer connected/).waitFor();
       assert.equal(await select.inputValue(),"");
-      assert.ok(await send.isDisabled());
+      assert.ok(await review.isDisabled());
       assert.deepEqual(writes,[]);
       await select.selectOption(A.id);
+      await button("Help me pick a first step").click();
+      await review.click();
+      await p.getByRole("group",{name:"Review your ask"}).getByText(A.caregiver_email,{exact:true}).waitFor();
       await send.click();
-      await p.getByText(/request is saved/).waitFor();
+      await p.getByText(/request was saved/).waitFor();
       assert.equal(writes.length,1);
       assert.equal(writes[0].body.caregiver_email,A.caregiver_email);
+      assert.deepEqual(Object.keys(writes[0].body).sort(),["caregiver_email","message","owner_user_id","request_type"]);
+      assert.equal(writes[0].body.message,"Could you help me pick one small first step?");
+      assert.equal(writes[0].body.request_type,"practical_help");
     }
     await close();
   }

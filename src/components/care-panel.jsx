@@ -70,7 +70,7 @@ function OpenCarePanel(props) {
 
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
   const [libraryOpen, setLibraryOpen] = React.useState(false);
-  const [feelingOpen,setFeelingOpen]=React.useState(!props.careSection || ["quick","feel"].includes(props.careSection));
+  const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
   React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
   // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
   // so open the drawer too (CozySpace itself reads and clears the flag).
@@ -138,7 +138,6 @@ function OpenCarePanel(props) {
   const section = ["sleep", "paths", "history"].includes(props.careSection) ? props.careSection : "quick";
   const sectionNav = React.useRef(null);
   const selectSection = id => {
-    if(id === "quick")setFeelingOpen(true);
     props.setCareSection(id);
     if (id === "paths" || id === "history") sectionNav.current?.scrollIntoView?.({block:"start"});
   };
@@ -147,14 +146,18 @@ function OpenCarePanel(props) {
     <div data-plushcare-redesign="true" className="pl-care-shell">
       <header className="pl3-care-head pl-workspace-heading">
         <p>Care</p>
-        <h1>Your safe space</h1>
-        <p className="pl-mockup-care-subtitle">What do you need right now?</p>
+        <h1>A little care</h1>
+        <p className="pl-mockup-care-subtitle">What would feel good right now?</p>
         <PageScene />
       </header>
       <style>{`
-        .pl-care-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:8px 0}.pl-care-section-nav button{min-height:44px;padding:8px 4px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-weight:800;font-size:13px;cursor:pointer}.pl-care-section-nav button[aria-pressed="true"]{background:var(--pl-theme-surface-2);border:2px solid var(--pl-theme-accent)}
-        #main-content#main-content#main-content .pl-care-section-nav.pl-reset-switch{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
-        #main-content#main-content#main-content .pl-care-section-nav.pl-reset-switch>button{width:100%;min-width:0}
+        .pl-reset-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+        #main-content .pl-reset-switch>button{width:100%;min-width:0;display:grid;align-content:center;text-align:start;gap:3px;padding:8px 10px;min-height:59px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface-2);color:var(--pl-theme-ink);font:inherit;cursor:pointer}
+        #main-content .pl-reset-switch>button:nth-child(2){background:var(--pl-theme-surface);background:color-mix(in srgb,var(--pl-theme-surface) 88%,#aa84bf)}
+        #main-content .pl-reset-switch>button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--pl-theme-accent);border-color:var(--pl-theme-accent)}
+        .pl-reset-switch strong{font-size:14px;overflow-wrap:anywhere}.pl-reset-switch small{font-size:11px;line-height:1.2;font-weight:700;color:inherit;overflow-wrap:anywhere}
+        .pl-care-daily-check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;text-align:start;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font:inherit;cursor:pointer}
+        .pl-care-daily-check small{display:block;font-size:12px;color:var(--pl-theme-muted,var(--pl-theme-ink))}.pl-care-daily-check:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:2px}
         .pl-reset-feelings>summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
         .pl-reset-feelings>summary::after{content:"⌄";flex:none}
         .pl-reset-feelings[open]>summary::after{transform:rotate(180deg)}
@@ -214,19 +217,16 @@ function OpenCarePanel(props) {
         }
       `}</style>
 
-      <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-care-section-nav pl-workspace-tabs pl-reset-switch">
-        {[["quick","Reset"], ["sleep","Sleep"]].map(([id,label]) =>
-          <button key={id} type="button" aria-pressed={section === id} onClick={()=>selectSection(id)}>{label}</button>)}
+      <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-reset-switch">
+        {[["quick","Reset","Breathing, grounding or a quiet pause."], ["sleep","Sleep","A gentle wind-down at your pace."]].map(([id,label,description]) =>
+          <button key={id} type="button" aria-pressed={section === id} aria-label={label} aria-describedby={"pl-care-choice-"+id} onClick={()=>selectSection(id)}>
+            <strong>{label}</strong><small id={"pl-care-choice-"+id}>{description}</small>
+          </button>)}
       </div>
+      {section === "quick" && typeof props.setCheckInPopupOpen === "function" && <button type="button" className="pl-care-daily-check" onClick={()=>props.setCheckInPopupOpen(true)}>
+        <span><strong>How are you feeling?</strong><small>Optional check-in</small></span><span aria-hidden="true">›</span>
+      </button>}
       <UrgentHelp/>
-      <section className="pl3-care-people" aria-label="Guardian support">
-        <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
-        <span className="pl3-care-people-copy">
-          <strong>{props.guardianInviteCount ? "Guardian invitation" : props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
-          <small>{props.guardianInviteCount ? "Review what this person wants to share. Nothing changes unless you accept." : props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
-        </span>
-        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.guardianInviteCount ? "Review invitation" : "Open Guardian"}</button>
-      </section>
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
@@ -314,6 +314,14 @@ function OpenCarePanel(props) {
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "paths"} onClick={()=>selectSection("paths")}>Daily paths</button>
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "history"} onClick={()=>selectSection("history")}>Care history</button>
       </nav>
+      <section className="pl3-care-people" aria-label="Guardian support">
+        <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
+        <span className="pl3-care-people-copy">
+          <strong>{props.guardianInviteCount ? "Guardian invitation" : props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
+          <small>{props.guardianInviteCount ? "Review what this person wants to share. Nothing changes unless you accept." : props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
+        </span>
+        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.guardianInviteCount ? "Review invitation" : "Open Guardian"}</button>
+      </section>
       <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
         <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
         <div style={{ paddingTop: 8, display: "grid", gap: 10 }}>

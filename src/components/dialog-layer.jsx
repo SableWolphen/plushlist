@@ -17,7 +17,7 @@ export function DialogLayer({ children, ...props }) {
     const available = [...layer.querySelectorAll("input, select, button, summary, a[href], [tabindex]")]
       .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length);
     const first = available[0] || layer;
-    const last = available.at(-1) || layer;
+    const last = available[available.length-1] || layer;
     const atEdge = document.activeElement === (event.shiftKey ? first : last);
     if (atEdge || document.activeElement === layer) {
       event.preventDefault();

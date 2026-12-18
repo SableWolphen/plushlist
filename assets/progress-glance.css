@@ -47,6 +47,20 @@
 #main-content#main-content .pl-glance-story p{margin:4px 0 0;font-size:13px;color:var(--pl-theme-muted,#7A6A88)}
 #main-content#main-content .pl-glance-story ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
 
+/* Progress opens on a compact, free summary. Recent care gets the larger ring. */
+#main-content#main-content .pl-glance-part-top{gap:8px;margin:0 0 2px}
+#main-content#main-content .pl-glance-part-top .pl-glance-rings{align-items:end;padding:9px 10px;column-gap:5px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring svg{width:46px;height:46px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring strong{top:15px;font-size:15px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring.is-week svg{width:62px;height:62px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring.is-week strong{top:21px;font-size:19px}
+#main-content#main-content .pl-glance-part-top .pl-glance-routine-list{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px}
+#main-content#main-content .pl-glance-part-top .pl-glance-routine{padding:11px}
+#main-content#main-content .pl-glance-part-top .pl-glance-routine header{margin-bottom:8px}
+#main-content#main-content .pl-glance-part-top .pl-glance-section-head{margin-bottom:5px}
+#main-content#main-content .pl-glance-part-top .pl-glance-section-head button{min-height:44px}
+#main-content#main-content .pl-glance-part-history{margin:0}
+
 /* Routine cards */
 #main-content#main-content .pl-glance-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
 #main-content#main-content .pl-glance-section-head button{border:0;background:transparent;color:var(--pl-theme-accent,#6E4FA3);font-weight:800;font-size:13px;min-height:40px;padding:0 4px}
@@ -133,3 +147,43 @@
 .pl-toy-week-picker select{min-height:44px;width:100%;color:inherit;background:var(--pl-theme-surface);font:inherit;border:1px solid var(--pl-theme-line);border-radius:9px;padding:6px}
 .pl-toy-week-legend{display:flex;flex-wrap:wrap;gap:3px 12px}
 .pl-toy-week-goal summary{overflow-wrap:anywhere}
+
+/* Monthly-first overview: current-month summary, primary dates, free period views. */
+#main-content#main-content .pl-glance-period-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#main-content#main-content .pl-glance-period-switch button{background:var(--pl-theme-surface);border:1px solid var(--pl-theme-line);color:var(--pl-theme-ink);border-radius:999px;font-size:13px;font-weight:850;min-height:44px;padding:4px}
+#main-content#main-content .pl-glance-period-switch button[aria-pressed=true]{background:color-mix(in srgb,var(--pl-theme-accent) 18%,var(--pl-theme-surface));border-color:var(--pl-theme-accent)}
+#main-content#main-content .pl-glance-part-top :is(.pl-glance-ring.is-week,.pl-glance-ring.is-year) svg{width:46px;height:46px}
+#main-content#main-content .pl-glance-part-top :is(.pl-glance-ring.is-week,.pl-glance-ring.is-year) strong{top:15px;font-size:15px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring.is-month svg{width:62px;height:62px}
+#main-content#main-content .pl-glance-part-top .pl-glance-ring.is-month strong{top:21px;font-size:19px}
+#main-content#main-content .pl-glance-part-top .pl-glance-month-heading{grid-column:1/-1;text-align:left;margin:0 0 3px}
+#main-content#main-content .pl-glance-month-primary .pl-glance-days{gap:3px}
+#main-content#main-content .pl-glance-month-primary .pl-glance-day{aspect-ratio:auto;min-height:36px;border-radius:6px;background:color-mix(in srgb,var(--pl-theme-line) 24%,var(--pl-theme-surface))}
+#main-content#main-content .pl-glance-month-primary :is(.is-mood,.is-done){background:color-mix(in srgb,var(--pl-theme-accent) 21%,var(--pl-theme-surface))}
+#main-content#main-content .pl-glance-month-primary .is-blank{background:transparent}
+#main-content#main-content .pl-glance-month-primary .is-rest{border:1px dashed var(--pl-theme-muted)}
+#main-content#main-content .pl-glance-month-primary .is-picked{box-shadow:inset 0 0 0 2px var(--pl-theme-accent)}
+#main-content#main-content .pl-glance-month-primary .pl-glance-dot{width:5px;height:5px;border:0;bottom:3px;right:calc(50% - 2.5px)}
+#main-content#main-content .pl-glance-month-primary .pl-glance-legend{justify-content:center}
+#main-content#main-content .pl-glance-month-primary .is-empty:not(button){border:1px solid var(--pl-theme-muted)}
+#main-content#main-content .pl-glance-month-primary .is-selected{border:1.5px solid var(--pl-theme-accent);border-radius:2px}
+#main-content#main-content .pl-glance-period-detail p{margin:0 0 10px;font-size:13px}
+#main-content#main-content .pl-glance-period-year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#main-content#main-content .pl-glance-period-year button{display:grid;gap:3px;background:var(--pl-theme-surface-2);border:1px solid var(--pl-theme-line);border-radius:9px;color:inherit;text-align:left;min-height:49px;padding:6px;overflow-wrap:anywhere}
+#main-content#main-content .pl-glance-period-year button:disabled{opacity:.5}
+#main-content#main-content .pl-glance-period-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;list-style:none;gap:3px}
+#main-content#main-content .pl-glance-period-week li{text-align:center;display:grid;gap:3px;border:1px solid var(--pl-theme-line);border-radius:7px;padding:6px 0}
+#main-content#main-content .pl-glance-period-week li[data-status="Care day"]{background:color-mix(in srgb,var(--pl-theme-accent) 14%,var(--pl-theme-surface))}
+#main-content#main-content .pl-glance-period-week small{font-size:clamp(9px,2.8vw,12px)}
+#main-content#main-content .pl-glance-week-reflect{min-height:44px;border:1px solid var(--pl-theme-line);border-radius:9px;background:var(--pl-theme-surface-2);color:inherit;padding:4px 10px}
+#main-content#main-content .pl-glance :is(button,summary):focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:1px}
+#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-progress-notebook>.pl-workspace-heading:has(.pl-page-scene){min-height:88px!important;margin-bottom:4px!important;padding:12px 16px!important}
+#main-content#main-content .pl-glance-part-top .pl-glance-rings{row-gap:4px}
+#main-content#main-content .pl-glance-month-primary{padding:8px 10px}
+#main-content#main-content .pl-glance-month-primary .pl-glance-calendar-head{margin-bottom:3px}
+#main-content#main-content .pl-glance-month-primary .pl-glance-day{min-height:30px}
+#main-content#main-content .pl-glance-month-primary .pl-glance-legend{margin-top:6px}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-period-switch button[aria-pressed=true],
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary :is(.is-mood,.is-done){background:#e1ebd0;border-color:#8b9b6d}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary .is-picked{box-shadow:inset 0 0 0 2px #647548}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary .pl-glance-dot{background:#657648}

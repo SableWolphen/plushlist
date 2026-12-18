@@ -50,7 +50,9 @@
 #main-content .pl3-home .pl-storybook-today .pl-storybook-progress{margin:12px 0 4px}
 #main-content .pl3-home .pl-storybook-capture>summary{color:var(--sb-muted)}
 /* See you tomorrow: closes the day kindly with the next plush outfit, tomorrow's first step and an optional reminder. */
-#main-content .pl-home-return-short{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:4px 12px;border-radius:16px;background:var(--sb-card);color:var(--sb-ink)}
+#main-content .pl-gentle-restart-copy{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+#main-content .pl-gentle-restart-copy span{flex:1 1 115px}
+#main-content .pl-gentle-restart-copy button{min-height:44px;min-width:44px}
 #main-content .pl3-return{border-radius:24px;padding:16px;background:var(--sb-card);border:1.5px solid color-mix(in srgb,var(--sb-accent) 30%,var(--sb-card));color:var(--sb-ink)}
 #main-content .pl3-return h2{margin:0!important;font:800 21px/1.2 Quicksand,Nunito,sans-serif!important;color:var(--sb-ink)!important}
 #main-content .pl3-return p{margin:0 0 8px;font-size:14px;line-height:1.45;color:var(--sb-ink);overflow-wrap:anywhere}

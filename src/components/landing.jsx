@@ -176,7 +176,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           </div>
           <div className="pl-auth-kicker">PlushLife account</div>
           <h1 id="landing-auth-title">{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
-          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Start with Google or get a code by email. No password needed." : "Sign in to your own cozy corner."}</p>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "A cozy home for your habits. Start with Google or an email code." : "Sign in to your own cozy corner."}</p>
         </div>
         <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>

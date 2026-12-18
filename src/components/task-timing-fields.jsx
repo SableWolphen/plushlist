@@ -122,7 +122,7 @@ export function TaskTimingFields({value,kind,selectedDate="",today="",tomorrow="
             <button type="button" className="pl-task-choice" aria-pressed={state.repeat==="custom"} onClick={chooseDays}>Pick days
               <small>{state.repeat==="custom"&&state.days?.length?timingSummary({...state,reminder:""}).split(" · ")[0]:"Choose individual days, including weekends"}</small></button>
           </>}
-          {!noReminder&&<button type="button" className="pl-task-choice" onClick={()=>{setScratch(state.reminder||"");setPane("reminder");setError("");}}>Reminder<small>{state.reminder?timingSummary(state).split(" · ").at(-1):"Off"}</small></button>}
+          {!noReminder&&<button type="button" className="pl-task-choice" onClick={()=>{setScratch(state.reminder||"");setPane("reminder");setError("");}}>Reminder<small>{state.reminder?timingSummary(state).split(" · ").pop():"Off"}</small></button>}
         </>}
         <div className="pl-task-pane-actions"><button type="button" onClick={back}>Back</button>
           <button className="pl-task-primary" type="button" onClick={apply}>Use this schedule</button></div>
