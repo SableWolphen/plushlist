@@ -144,6 +144,43 @@
   #main-content :is(.pl-next-routine,.pl-next-amount) * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+/* Today’s saved step sequence: a single shortcut and a deliberate one-step sheet. */
+#main-content .pl-routine-shortcut {
+  display:flex;align-items:center;gap:8px;width:100%;min-height:44px;max-width:100%;
+  margin:4px 0 0;padding:6px 9px;text-align:left;white-space:normal;
+  color:var(--pl-theme-ink);background:color-mix(in srgb,var(--pl-theme-accent) 8%,var(--pl-theme-surface));
+  border:1px dashed var(--pl-theme-line);border-radius:12px;font:inherit;font-size:12px;cursor:pointer;
+}
+#main-content .pl-routine-shortcut :is(strong,small) {display:block;margin:0;line-height:1.2}
+#main-content .pl-routine-shortcut small {font-size:11px}
+#main-content .pl-routine-shortcut-icon {flex:none}
+#main-content .pl-routine-shortcut-action {margin-inline-start:auto;font-weight:800;flex:none}
+#main-content dialog.pl-routine-sheet {
+  display:none;width:min(100%,420px);max-width:100%;max-height:calc(100dvh - 20px);
+  position:fixed;inset:auto 0 0;overflow:auto;overscroll-behavior:contain;
+  margin:0 auto;padding:12px 14px max(14px,env(safe-area-inset-bottom));
+  background:var(--pl-routine-sheet-bg,#fff9f4)!important;
+  color:var(--pl-theme-ink,#513f39);border:1px solid var(--pl-theme-line);border-radius:24px 24px 0 0;
+  box-shadow:0 -8px 24px #2b202326;outline:none;
+}
+#main-content[data-pl-dark="true"] dialog.pl-routine-sheet {--pl-routine-sheet-bg:#262137}
+#main-content dialog.pl-routine-sheet[open] {display:grid;gap:6px;align-items:stretch;text-align:start}
+#main-content dialog.pl-routine-sheet::backdrop {background:#2b1f286b}
+#main-content .pl-routine-sheet .pl-routine-handle {height:4px;width:32px;margin:0 auto 4px;border-radius:12px;background:var(--pl-theme-line)}
+#main-content .pl-routine-sheet .pl-routine-kicker {font-size:12px;font-weight:800}
+#main-content .pl-routine-sheet h3 {font-size:20px}
+#main-content .pl-routine-sheet .pl-routine-step {
+  border:1px solid var(--pl-theme-line);border-radius:12px;padding:8px 10px;
+  background:color-mix(in srgb,var(--pl-theme-accent) 8%,var(--pl-theme-surface));
+}
+#main-content .pl-routine-sheet .pl-next-actions > button {flex:1 1 112px}
+#main-content .pl-routine-note {font-size:12px}
+#main-content .pl-routine-note:empty {display:none}
+#main-content .pl-routine-shortcut:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media (min-width:650px) {
+  #main-content dialog.pl-routine-sheet {inset:0;margin:auto;border-radius:22px}
+}
+
 /* Move identical inline menu boxes out of the critical Plan/Today JS. */
 .pl-task-page .pl-plan-relative{position:relative;flex:0 0 auto}
 .pl-task-page .pl-plan-relative > summary{list-style:none;cursor:pointer;display:grid;place-items:center}
