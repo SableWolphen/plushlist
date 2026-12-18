@@ -1,7 +1,7 @@
 import { RewardHub, RewardShop, RewardLink } from "./reward-hub.jsx";
 import { ownedBlankets } from "../plushworld.mjs";
 const CharmShelf=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.CharmCollection})));
-import { DressedPlush, Textile, quiltNames } from "./textiles.jsx";
+import { DressedPlush, Textile, quiltNames, textile } from "./textiles.jsx";
 import { skyNotes, seasonFor } from "../world-friend.mjs";
 const World=React.lazy(()=>import("./plushworld.jsx"));
 import {CozyComfortContext} from "./cozy-space.jsx";
@@ -9,12 +9,12 @@ import {WeeklyKeepsake} from "./weekly-keepsake.jsx";
 import {ThemeWorldContext} from "./theme-world.jsx";
 import {Bedroom,wallNames} from "./room-art.jsx";
 import {decorateRoom} from "../room-packs.mjs";
-import LivingPlush from "./living-plush.jsx";
+import { WardrobePlush } from "./wardrobe-plush.jsx";
+import { ROOM_WEARABLES as wearables, ownsRoomWearable, roomWearable } from "../room-wardrobe.mjs";
 import {chime} from "./companion-today.jsx";
 import {validDate,weeklyDates, summarize} from "../companion-journey.mjs";
 const Calm=React.lazy(()=>import("./companion-calm.jsx"));
 const Book=React.lazy(()=>import("./companion-book.jsx"));
-const wearables=[["pjs","Berry pajamas","🍓",90],["mint","Mint pajamas","🌱",90],["stars","Star pin","⭐",60],["pacifier","Pacifier","🍼",60]];
 const extras=[["pillow","Peach pillow","🍑",5],["camp","Camp lantern","🏕️",15],["fox","Little fox","🦊",20],["tree","Tree house view","🌳",30],["panda","Panda friend","🐼",50],["special","Shooting star","🌠",100]];
 const missions=[["Drink water","Hydration Hero","💧"],["Clear one surface","Little Tidy","🧹"],["Stretch for a minute","Morning Sunshine","☀️"],["Get ready for a bath","Bubble Bath","🫧"],["Lay out pajamas","Sleepy Time","🌙"],["Name one kind thing","Kind to Myself","💗"],["Read a page","Story Time","📖"],["Take a quiet minute","Cozy Reset","🧸"]];
 
@@ -65,7 +65,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const [roomDraft,setRoomDraft]=React.useState(null);
   const [pickedItem,pickItem]=React.useState("");
   const showOwned=id=>{
-    if(wearables.some(([key])=>key===id)){collection.show("mascot");return;}
+    if(roomWearable(id)){collection.show("mascot");return;}
     setRoomDraft(null);pickItem(id);setNotice("");setTab("Decorate");
   };
   function requestDecorate(){setRoomDraft(null);setNotice("");setTab("Decorate");}
@@ -103,7 +103,13 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const slot=preview.slot||"A";
   const layout=preview.layout[slot]||{};
   const owned=pieces.filter(([id])=>saved.owned.includes(id)).concat(extras.filter(item=>stats.level>=item[3]));
-  const ownedLooks=wearables.filter(([id])=>saved.owned.includes(id)||(id==="mint"&&stats.level>=10));
+  const ownedLooks=wearables.filter(([id])=>ownsRoomWearable(saved,stats.level,id));
+  const wardrobe=ownedLooks.find(([id])=>saved.wear===id&&id.startsWith("wardrobe-"));
+  const accessoryCut=textile(saved.accessory)?.cut;
+  // Keep the saved textile setting; only hide a layer that shares this garment's anchor.
+  const hideAccessory=wardrobe&&(
+    wardrobe[4]==="costumes"||(wardrobe[4]==="cozy"?accessoryCut===0:accessoryCut===1)
+  );
   const ownedShop=[...pieces.filter(([id])=>saved.owned.includes(id)),...ownedLooks];
   const goal=[...pieces,...wearables].find(([id])=>id===saved.goal && !ownedShop.some(([key])=>key===id));
   const friends=owned.filter(([id])=>["pup","cat","rabbit","fox","bear","panda"].includes(id));
@@ -215,7 +221,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
           style={{touchAction:item&&decorating?"none":"auto",userSelect:"none",cursor:item&&decorating?"grab":"default",zIndex:2,[i%2?"right":"left"]:"3%",bottom:i<2?"55%":"10%"}} title={item?.[1]}>{item?.[2]}</span>
       })}
       <span className="tb-scene-tag">{decorating?"Your saved room":"Your cozy room"}</span>
-      <button className="tr-pat" type="button" aria-label="Give your plush a hug" onClick={()=>setEffect("hug")}><DressedPlush saved={saved} bedtime={tucked}><LivingPlush key={effect} tucked={tucked} reaction={effect}/></DressedPlush></button>
+      <button className="tr-pat" type="button" aria-label="Give your plush a hug" onClick={()=>setEffect("hug")}><DressedPlush saved={saved} bedtime={tucked} hideAccessory={hideAccessory}><WardrobePlush key={effect} tucked={tucked} reaction={effect}/></DressedPlush></button>
     </div>
           {!decorating&&<button className="tr-buy tb-hug" type="button" onClick={()=>setEffect("hug")}>Give a hug</button>}
           {!decorating&&<p className="tb-room-note" aria-live="polite">{effect==="hug"?"Hug received ♡":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</p>}
@@ -262,14 +268,14 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       <button className="rh-back" type="button" onClick={()=>setTab("Keepsakes")}>‹ Collection</button>
       <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>{collection.tab==="mascot"?"Dress my plush":collection.tab==="badges"?"Badges":"Memories"}</h1>{collection.tab==="mascot"&&<p>Try something you already own. Changing outfits costs no Stitches.</p>}</header>
       {collection.tab==="mascot" && <section className="rh-group rh-room-looks" aria-label="Room outfits">
-        <span className="tb-dress-preview"><DressedPlush saved={saved} bedtime={tucked}><LivingPlush tucked={tucked}/></DressedPlush></span>
+        <span className="tb-dress-preview"><DressedPlush saved={saved} bedtime={tucked&&!wardrobe} hideAccessory={hideAccessory}><WardrobePlush tucked={tucked&&!wardrobe}/></DressedPlush></span>
         <h2>Room outfits</h2>
         <p>These extras show up in your room. Your earned looks below work throughout the app.</p>
         <div className="tr-grid">
           {[["auto","Pajamas at night"],["","No room outfit"],...ownedLooks].map(([id,name])=>
             <button type="button" disabled={failed} key={id} aria-pressed={(saved.wear??"auto")===id} onClick={()=>{
               if((saved.wear??"auto")===id)return;
-              if(commitReward(old=>({...old,wear:id==="auto"?null:id})))setNotice(name+" selected.");
+              if(commitReward(old=>id==="auto"||id===""||ownsRoomWearable(old,stats.level,id)?({...old,wear:id==="auto"?null:id}):old))setNotice(name+" selected.");
             }}>{name}</button>)}
         </div>
         {blankets.length>0&&<label>Bedtime blanket <select disabled={failed} value={blankets.includes(saved.blanket)?String(saved.blanket):""} onChange={e=>{

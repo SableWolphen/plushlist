@@ -293,3 +293,22 @@
  .lp-character[data-still=no][data-mood=first-win] .lp-ear{animation:lp-first-win-ear .66s ease-out both}
  .lp-character[data-still=no][data-mood=first-win] .lp-shadow{animation:lp-lift .66s ease-out both}
 }
+
+/* Extra wardrobe filters and a room-only preview. No additional app tabs. */
+#main-content .threadroom .rh-wardrobe-filters{grid-template-columns:repeat(5,minmax(44px,1fr));gap:4px}
+#main-content .threadroom .rh-wardrobe-filters button{min-width:44px;min-height:44px;padding:4px 2px;border-radius:11px;font-size:11px}
+@media(max-width:375px){#main-content .threadroom .rh-wardrobe-filters{grid-template-columns:repeat(3,minmax(44px,1fr))}}
+#main-content .threadroom .rh-wardrobe-try {
+  width:min(440px,calc(100% - 22px));max-width:none;max-height:min(90dvh,670px);
+  padding:13px;box-sizing:border-box;overflow:auto;border-radius:22px;border:1px solid var(--pl-theme-line);
+  background:var(--pl-theme-surface);color:var(--pl-theme-ink);box-shadow:0 12px 34px #3c263541;
+}
+#main-content .threadroom .rh-wardrobe-try::backdrop{background:#2c20337a}
+#main-content .threadroom .rh-wardrobe-try[open]{display:grid;gap:7px}
+#main-content .threadroom .rh-try-header{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+#main-content .threadroom .rh-try-header h2{margin:3px 0;overflow-wrap:anywhere}
+#main-content .threadroom .rh-try-header small{font-size:11px;letter-spacing:.06em}
+#main-content .threadroom .rh-try-header button{flex:0 0 auto;min-width:44px;min-height:44px}
+#main-content .threadroom .rh-try-plush{display:grid;place-items:center;min-height:156px;border-radius:14px;background:var(--pl-theme-surface-2)}
+#main-content .threadroom .rh-try-plush .lp-character{width:146px;height:146px;display:block}
+#main-content .threadroom .rh-wardrobe-try [role=status]:empty{display:none}
