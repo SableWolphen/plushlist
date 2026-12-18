@@ -37,7 +37,7 @@ function BabyModeExplainer({ voice = "motherly" }) {
 
 export function AppearanceThemePicker({ preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, plusAccess }) {
   const { APPEARANCE_THEMES } = window.PlushLifeContent;
-  const [previewOnly,setPreviewOnly] = React.useState(false);
+  const [previewOnly,setPreviewOnly] = React.useState(true);
   const [pendingTheme,setPendingTheme] = React.useState(null);
   const selected = preferences.nickname_style === "baby" ? "baby" : dinoTheme ? "dino" : appearanceTheme;
   const choices = [{id:"none",label:"No theme"},{id:"dino",label:"Dino"},{id:"baby",label:preferences.baby_voice === "fatherly" ? "Daddy Mode" : "Mommy Mode"},...APPEARANCE_THEMES];

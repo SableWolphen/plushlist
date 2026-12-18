@@ -380,7 +380,7 @@ async function main() {
           await tab.locator(selector).first().click({ timeout: 10000 });
         }
         await tab.waitForTimeout(2500);
-        await verifyTabBar(tab,4);
+        await verifyTabBar(tab,5);
         if (page.name === "today" && await tab.getByText("Sync couldn’t finish", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "care") {
           await tab.getByRole("button",{name:"Sleep",exact:true}).click();

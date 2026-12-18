@@ -142,7 +142,7 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
         <div className="pl-week-date">{looking ? bounds(-7,-1) : bounds(0,6)}</div>
         <h2 id="weekly-kickoff-title" ref={title} tabIndex={-1}>{headline}</h2>
         {step === "invite" && <>
-          <p>Look back, look ahead, or leave it for later.</p>
+          <p>A new week begins. What would you like to make time for?</p>
           {notice && <p role="status">{notice}</p>}
           {canLookBack && <button type="button" className="pl-week-choice" aria-label="Look back" aria-describedby="pl-week-previous-hint" onClick={lookBack}>
             <strong>Look back</strong><small id="pl-week-previous-hint">{rating.saved ? "Reflection saved" : "See last week’s intention"}</small>
@@ -170,7 +170,7 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
           <button type="button" disabled={busy} onClick={back}>Back to week</button>
         </>}
         {writing && <>
-          <p>Pick one little thing to make time for.</p>
+          <p>What would you like to make time for?</p>
           <textarea ref={field} aria-label="Weekly intention" id="weekly-intention-draft" rows={3} maxLength={2000} placeholder="I’d like to…" value={draft}
             readOnly={busy} onChange={event => { setDraft(event.target.value); setError(""); }}/>
           <button type="button" className="pl-week-action" disabled={busy} onClick={() => submit()}>Save intention</button>
@@ -187,7 +187,7 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
           <button type="button" onClick={discardDraft}>Discard draft</button>
         </>}
         {saved && <>
-          <p role="status">You can find it in Progress whenever you need it.</p>
+          <p role="status">You can review or edit this in Progress.</p>
           {canLookBack && <button type="button" onClick={()=>{setNotice("This week’s intention saved.");back();}}>Back to week</button>}
           <button type="button" className="pl-week-action" onClick={onDismiss}>Done</button>
         </>}

@@ -67,7 +67,7 @@ export function RewardHub({collection,goal}) {
     <div className="tb-stage">
       <div className="tb-stage-main">
         <section className="rh-wallet" aria-label="Stitches">
-          <div className="rh-top"><span className="tb-wallet-mark" aria-hidden="true">✦</span>
+          <div className="rh-top"><span className="tb-wallet-mark" aria-hidden="true">🧵</span>
             <div><small>YOUR BALANCE</small><strong role="status">{ready?balance+" Stitches":"Balance unavailable"}</strong></div>
           </div>
           {ready && goal && <Goal room={room} goal={goal}/>}

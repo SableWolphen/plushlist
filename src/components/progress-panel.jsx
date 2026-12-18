@@ -115,7 +115,7 @@ export function ProgressPanel(props) {
       .pl-notebook-plus-decor i{display:block;width:100%;min-width:5px;background:var(--pl-theme-accent);border-radius:3px}
       @media(max-width:365px){.pl-notebook-plus{grid-template-columns:42px minmax(0,1fr)}.pl-notebook-plus-decor{gap:1px}}
     `}</style>
-    <header className="pl-workspace-heading"><h1>My progress</h1><p>Look back on what you did, not on days you missed.</p><PageScene /></header>
+    <header className="pl-workspace-heading"><h1>My progress</h1><p>See what you did and what helped.</p><PageScene /></header>
     <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
     <details className="pl-notebook-door pl-notebook-reflect">
       <summary><span aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal &amp; reflections</strong><small>Write for yourself or look back on the week.</small></span></summary>
@@ -144,6 +144,9 @@ export function ProgressPanel(props) {
         </details>
       </div>
     </details>
+    {view === "overview" && goldInsights && <button type="button" className="garden-insights" onClick={()=>props.setProgressView("story")}>
+      <DesignIcon name="progress"/><span><strong>What helped this week?</strong><small>Explore deeper patterns in My story</small></span>
+    </button>}
     <details className="pl-notebook-door pl-notebook-tools" open={toolsOpen} onToggle={event=>setToolsOpen(event.currentTarget.open)}>
       <summary><span aria-hidden="true"><DesignIcon name="sparkle"/></span><span><strong>Progress tools</strong><small>Habit goals, patterns, and a longer view.</small></span></summary>
       <div className="pl-notebook-detail">
