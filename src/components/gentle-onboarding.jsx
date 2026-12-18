@@ -92,7 +92,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
       <fieldset disabled={busy || savingPet}>
         <div className="pl-welcome-row pl-welcome-title">
           <img src="./assets/plushlife-mascot.svg" width="56" height="56" alt=""/>
-          <div><h2 id="gentle-welcome-title">Let’s start small.</h2><span>You can explore everything else later.</span></div>
+          <div><h2 id="gentle-welcome-title">Let’s start small.</h2><span>A little space for you and your day. You can explore everything else later.</span></div>
         </div>
         <label>What should we call you?
           <input required autoComplete="nickname" value={name} onChange={event => onName(event.target.value)} maxLength={40} placeholder="Your name or nickname"/>

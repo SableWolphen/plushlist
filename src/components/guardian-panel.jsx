@@ -220,12 +220,13 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
             connected={supportViewMode === "caretaker" ? !!(activeSupportLink?.active && activeSupportLink.accepted_at) : mode === "person"} hasPeople={guardianLinksReady && ownedSupportLinks.length > 0} inviteCount={pendingSupportInvites.length}>
           {supportViewMode === "mine" && guardianLinksReady && ownedSupportLinks.length > 0 && <section className="pl-design-card pl-guardian-people" aria-label="My Guardians">
             <h2>Your people</h2>
-            <p>Choose a name to review or change access.</p>
+            <p>You choose what each person can see.</p>
             {ownedSupportLinks.map(link => (
               <button key={link.id} type="button" className="pl-guardian-person-row" onClick={()=>{setPermissionId(String(link.id));changeArea("overview");}}>
                 <strong>{personLabel(link)}</strong>
                 <span>{!link.accepted_at ? "Invite sent" : link.active ? "Connected" : "Paused"}</span>
                 <small>{!link.accepted_at ? "Waiting for them to accept. No access yet." : !link.active ? "Sharing is off." : listOn(link, SEE_PERMISSIONS) || "No tracker activity shared"}</small>
+                <b className="garden-access">{link.accepted_at ? "Manage sharing" : "Review invitation"}</b>
               </button>
             ))}
             <button type="button" className="pl-toyg-primary" onClick={()=>changeArea("invite")}>＋ Add a Guardian</button>

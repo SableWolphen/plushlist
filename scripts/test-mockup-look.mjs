@@ -84,8 +84,8 @@ const plan = renderToStaticMarkup(React.createElement(PlanNavigation, { view: "t
 assert.ok(plan.includes("<h1>My plan</h1>"), "Plan title");
 assert.ok(plan.includes("December 2026"), "Plan shows the month");
 assert.equal((plan.match(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+/g) || []).length, 7, "Plan shows a Monday to Sunday strip");
-assert.ok(plan.includes('<span aria-hidden="true">M</span><strong>7</strong>'), "day chips show a single letter and the date");
-assert.ok(/aria-current="date"[^>]*><span aria-hidden="true">S<\/span><strong>12<\/strong>/.test(plan), "the chosen day is marked");
+assert.ok(plan.includes('<span aria-hidden="true"><span class="garden-short">M</span><span class="garden-long">Mon</span></span><strong>7</strong>'), "day chips offer compact and wide labels with the date");
+assert.ok(/aria-current="date"[^>]*><span aria-hidden="true"><span class="garden-short">S<\/span><span class="garden-long">Sat<\/span><\/span><strong>12<\/strong>/.test(plan), "the chosen day is marked");
 const tasksSource = read("src/components/tasks-panel.jsx");
 assert.ok(tasksSource.includes('aria-expanded={addOpen}') && !tasksSource.includes('className="pl-plan-add"'), "One date-level action opens and closes the composer");
 assert.ok(tasksSource.includes("<QuickCapture") && tasksSource.includes("onQuickAdd={quickAddTrackerTask}"), "adding still uses the existing quick add");
