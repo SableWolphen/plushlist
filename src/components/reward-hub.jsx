@@ -9,6 +9,27 @@ const earnLabels={
   journal:"Reflection",adventure:"Room adventure",returning:"Welcome back",week:"Fourth day this week"
 };
 
+function StitchHistory({room}) {
+  const [limit,setLimit]=React.useState(7);
+  const raw=room.saved.purchaseLog;
+  const purchases=Array.isArray(raw)?raw.filter(p=>typeof p?.date==="string" && typeof p.id==="string" && Number.isSafeInteger(p.cost)&&p.cost>0):[];
+  const earlier=(room.saved.spent||0)-purchases.reduce((sum,p)=>sum+p.cost,0);
+  const entries=[...(room.stats.activityReceipts||[]),...purchases].sort((a,b)=>b.date.localeCompare(a.date));
+  return <details className="rh-breakdown garden-history">
+    <summary>Stitch history</summary>
+    <p>Activity and purchases on this device. Badge bonuses are counted separately.</p>
+    {entries.length===0&&<p>No dated activity yet.</p>}
+    <dl>{entries.slice(0,limit).map((entry,i)=><div key={entry.date+"-"+i}>
+      <dt><time dateTime={entry.date}>{entry.date}</time><br/>{entry.id?"Shop · "+entry.id.replace(/[-_]/g," "):"Activity"}</dt>
+      <dd>{entry.id?"−"+entry.cost:"+"+entry.amount}</dd>
+    </div>)}</dl>
+    {entries.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+14)}>Show earlier days</button>}
+    {earlier>0&&<p>Earlier purchases without dates · −{earlier}</p>}
+    {room.badges>0&&<p>Badge bonuses · +{room.badges*BADGE_STITCHES}</p>}
+    <strong>Balance · {room.balance}</strong>
+  </details>;
+}
+
 function Breakdown({room}) {
   const {receipt,stats,badges,saved}=room;
   return <details className="rh-breakdown">
@@ -81,6 +102,7 @@ export function RewardHub({collection,goal}) {
         <div className="rh-today">
           {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
         </div>
+        {ready&&<StitchHistory key={room.userId} room={room}/>}
         {ready&&!didCheck&&<RewardLink title={first?"Check in · +25 stitches":"Check in · +5 stitches"} action={room.onCheck}/>}
         {ready&&didCheck&&!allSteps&&<RewardLink title="See today’s steps" hint="Each finished step adds 10, up to five a day." action={()=>room.go("today")}/>}
         {collection.guardianGifts&&<RewardLink title="Guardian gifts" hint="Shared with your Guardian, separate from Stitches." action={room.visitGifts}/>}

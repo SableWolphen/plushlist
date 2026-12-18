@@ -53,6 +53,36 @@ export function CarePanel(props) {
   return props.open ? <OpenCarePanel key={props.user?.id || "local"} {...props} /> : null;
 }
 
+function CareFavorites({owner,tools,start}) {
+  const key="plushlife:care-favorites:v1:"+owner;
+  const [ids,setIds]=React.useState(()=>{
+    try {
+      const raw=JSON.parse(window.localStorage.getItem(key)||"[]");
+      return Array.isArray(raw)?raw.filter(id=>tools.some(t=>t.id===id)):[];
+    } catch {return [];}
+  });
+  const [notice,setNotice]=React.useState("");
+  function toggle(tool) {
+    const remove=ids.includes(tool.id);
+    const next=remove?ids.filter(id=>id!==tool.id):[...ids,tool.id];
+    try {
+      window.localStorage.setItem(key,JSON.stringify(next));
+      setIds(next);
+      setNotice(tool.name+(remove?" removed from favorites.":" added to favorites."));
+    } catch {setNotice("Could not save favorites on this device. Try again.");}
+  }
+  return <section className="garden-favorites" aria-label="Care favorites">
+    {tools.filter(t=>ids.includes(t.id)).map(t=><button type="button" key={t.id} onClick={()=>start(t.id)}>
+      <span aria-hidden="true">♥ </span>{t.name}
+    </button>)}
+    <details><summary>{ids.length?"Edit favorites":"Choose favorites"}</summary>
+      <p>Pin your favorite activities on this device.</p>
+      {tools.map(t=><label key={t.id}><input type="checkbox" checked={ids.includes(t.id)} onChange={()=>toggle(t)}/>{t.name}</label>)}
+      {notice&&<small role="status">{notice}</small>}
+    </details>
+  </section>;
+}
+
 function OpenCarePanel(props) {
   const { COMFORT_TOOLS, PLUSH_PATHS, SLEEP_TOOLS } = window.PlushLifeContent;
   const userId = props.user?.id || "local";
@@ -233,6 +263,7 @@ function OpenCarePanel(props) {
         <p>A quiet moment to reset</p>
         <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
       </section>}
+      {section==="quick" && props.user?.id && COMFORT_TOOLS.length>0 && <CareFavorites owner={userId} tools={COMFORT_TOOLS} start={startCare}/>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
       {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
         <summary className="pl-care-title">Help with how I’m feeling</summary>

@@ -19,7 +19,8 @@ const content = {
   PLUSH_PATHS:[{id:'path',title:'Small steps',days:[{}]}],
   SLEEP_TOOLS:[{id:'sleep',title:'Wind down'}], SOUNDSCAPES:[], GENTLE_AFFIRMATIONS:['Rest'], DAYS:[],
 };
-const scope = {window:{PlushLifeContent:content,PlushLifeSchedule:{pathOfTheWeekId:()=> 'path',dayIdForDate:()=> 'tue',formatTime12:x=>x},PlushLifeHelpers:{formatRelativeTime:()=> 'recently'}}};
+const pins=new Map();
+const scope = {window:{localStorage:{getItem:k=>pins.get(k),setItem:(k,v)=>pins.set(k,v)},PlushLifeContent:content,PlushLifeSchedule:{pathOfTheWeekId:()=> 'path',dayIdForDate:()=> 'tue',formatTime12:x=>x},PlushLifeHelpers:{formatRelativeTime:()=> 'recently'}}};
 const {CarePanel} = load('src/components/care-panel.jsx',[
   [/import \{ CozySpace \}[^;]+;/, 'const CozySpace=()=>null;'],
   [/import \{ CareHistory \}[^;]+;/, 'const CareHistory=()=>React.createElement("p",null,"Saved history");'],
@@ -39,6 +40,14 @@ assert.equal(care.root.findAllByProps({'aria-label':'Care library'}).length,0,'N
 assert.equal(care.root.findAllByProps({'aria-label':'Breathe with me'}).length,1,'One big breathing card');
 act(()=>button(care,'Start breathing').props.onClick());
 assert.deepEqual(started,['breathe']);
+const favorites=()=>care.root.findByProps({'aria-label':'Care favorites'});
+act(()=>favorites().findByType('input').props.onChange());
+assert.equal(pins.get('plushlife:care-favorites:v1:cozy'),'["breathe"]');
+act(()=>favorites().findByType('button').props.onClick());
+assert.deepEqual(started,['breathe','breathe']);
+act(()=>favorites().findByType('input').props.onChange());
+assert.equal(favorites().findAllByType('button').length,0);
+assert.equal(pins.get('plushlife:care-favorites:v1:cozy'),'[]');
 act(()=>button(care,'Sleep').props.onClick());
 assert(text(care).includes('Wind down'),'Sleep tools appear directly');
 assert(!text(care).includes('How are you feeling?'));

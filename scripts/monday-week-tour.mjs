@@ -191,6 +191,14 @@ try {
    await enter(p,"Not now");await weekly.waitFor({state:"detached"});
    await p.reload();await ready(p);await p.waitForTimeout(450);
    assert.equal(await weekly.count(),0);
+   const shortcut=p.locator(".garden-intention");
+   await shortcut.waitFor({state:"visible"});
+   assert.match(await shortcut.innerText(),/Make a little time to draw/);
+   await shortcut.click();
+   await modal(p,names.write).waitFor();
+   assert.equal(await p.getByRole("textbox",{name:"Weekly intention"}).inputValue(),"Make a little time to draw.");
+   await enter(p,"Cancel");
+   await modal(p,names.write).waitFor({state:"detached"});
    await manual(p,width);
    assert.equal(await p.getByRole("textbox",{name:"Weekly intention"}).inputValue(),"Make a little time to draw.");
    await p.getByRole("textbox",{name:"Weekly intention"}).fill("Unsaved edit");

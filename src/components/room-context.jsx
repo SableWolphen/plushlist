@@ -46,7 +46,7 @@ export function RoomProvider({userId,roomSceneClient,today,history,checks,reflec
   },[quietStart,quietEnd]);
   const doneCount=done.size;
   const days=React.useMemo(()=>earn(saved.days,today,history,checks,reflections,done,checked,care),[saved.days,today,history,checks,reflections,doneCount,checked,care]);
-  const stats=React.useMemo(()=>score(days,today,badges),[days,today,badges]);
+  const stats=React.useMemo(()=>score(days,today,badges,true),[days,today,badges]);
   const balance=stats.earned-(saved.spent||0);
   const receipt=React.useMemo(()=>todayReceipt(days,today,stats),[days,today,stats]);
   function persist(value){
@@ -83,7 +83,7 @@ export function RoomProvider({userId,roomSceneClient,today,history,checks,reflec
     return true;
   }
   function buy(id,cost){
-    return commitReward(old=>roomPurchase(old,stats.earned,id,cost));
+    return commitReward(old=>roomPurchase(old,stats.earned,id,cost,today));
   }
   function finishFocus(seconds,id){
     update(old=>recordFocus(old,today,seconds,id));

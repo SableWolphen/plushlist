@@ -78,3 +78,13 @@ assert.equal(roomItemStory({owned:[]},"pillow",5),"Available through room level 
 assert.equal(roomItemStory({owned:["mint"]},"mint",10),"Part of your collection.");
 assert.equal(roomItemStory({owned:["bear"]},"bear"),"Part of your collection.");
 assert.equal(roomItemStory({owned:[]},"unknown"),null);
+import {roomPurchase} from "../src/plushworld.mjs";
+const ledger=score(longHistory,day,2,true);
+assert.equal(ledger.activityReceipts.reduce((sum,x)=>sum+x.amount,0)+30,ledger.earned);
+const priorRoom={owned:["rug"],spent:12,days:{},layout:{}};
+const afterShop=roomPurchase(priorRoom,50,"lamp",20,day);
+assert.deepEqual(afterShop.purchaseLog,[{date:day,id:"lamp",cost:20}]);
+assert.equal(afterShop.spent,32);
+assert.equal(roomPurchase(afterShop,50,"lamp",20,day),afterShop);
+assert.equal(roomPurchase(afterShop,50,"chair",25,day),afterShop);
+assert.equal(priorRoom.purchaseLog,undefined);

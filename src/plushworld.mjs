@@ -85,10 +85,12 @@ export function roomLoad(storage,key) {
   } catch {return {value:empty,blocked:true};}
 }
 
-export function roomPurchase(saved,earned,id,cost) {
+export function roomPurchase(saved,earned,id,cost,date) {
   if(!id||isRainyDayArt(id)||!Number.isSafeInteger(cost)||cost<1||!Number.isFinite(earned)||
     saved.owned.includes(id)||earned-(saved.spent||0)<cost)return saved;
-  return {...saved,owned:[...saved.owned,id],spent:(saved.spent||0)+cost,goal:saved.goal===id?null:saved.goal};
+  const purchaseLog=Array.isArray(saved.purchaseLog)?saved.purchaseLog:[];
+  const receipt=date&&validDate(date)?{purchaseLog:[...purchaseLog,{date,id,cost}]}:{};
+  return {...saved,...receipt,owned:[...saved.owned,id],spent:(saved.spent||0)+cost,goal:saved.goal===id?null:saved.goal};
 }
 
 export const trails=[
