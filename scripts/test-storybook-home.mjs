@@ -91,7 +91,10 @@ const openCapture = /<details class="pl-storybook-capture" open/;
 assert.match(homeMarkup([], "full"), openCapture, "An empty Today opens the first-task input");
 assert.doesNotMatch(homeMarkup([], "rest"), openCapture, "Rest days stay quiet");
 assert.doesNotMatch(homeMarkup(tasks,"full"), openCapture);
-assert.match(homeMarkup(tasks,"full"), /aria-label="Done: Task 0"[^>]*><span[^>]*>✓ Done/);
+const compactHome=homeMarkup(tasks,"full");
+assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true"><\/span>/);
+assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span><span class="pl3-row-next-label">Next up<\/span>/);
+assert.match(compactHome, /pl-today-toolbar[^>]*>.*2 min timer.*Quick add/s);
 for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
