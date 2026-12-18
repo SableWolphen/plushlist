@@ -501,7 +501,7 @@
 }
 /* Existing mobile rules specify four fixed columns. */
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav.pl-app-bottom-nav {
-  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
   gap:2px!important;padding-inline:4px!important;
 }
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn {
