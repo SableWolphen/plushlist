@@ -351,7 +351,10 @@
 .pl-task-capture-flow {display:grid;gap:6px;padding:9px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface)}
 .pl-task-capture-flow .pl-task-add-scroll {overflow:auto;overscroll-behavior:contain;max-height:clamp(148px,calc(var(--pl-task-visible-height,100dvh) - 164px),560px);padding:2px}
 #main-content .pl-task-edit-dialog {
-  position:fixed;inset:var(--pl-task-visible-top,0px) 0 auto;width:100%;height:var(--pl-task-visible-height,100dvh);
+  position:fixed;inset:var(--pl-task-visible-top,0px) 0 auto;width:100%;
+  height:var(--pl-task-visible-height,100vh);
+  /* Keep the footer above the keyboard even before the JS resize handler runs. */
+  height:min(100dvh,var(--pl-task-visible-height,100dvh));
   max-width:none;max-height:none;margin:0;padding:max(8px,var(--pl-safe-top,0px)) 11px max(8px,var(--pl-safe-bottom,0px));
   border:0;box-sizing:border-box;background:transparent;overflow:hidden;overscroll-behavior:contain;
 }

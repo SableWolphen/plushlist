@@ -92,7 +92,13 @@ try{
   await currentName.fill("Brush with a little timer");
   // A short visual viewport exercises the bounded paper with its action footer
   // (does not pretend to open a physical Android keyboard).
-  if(width<600)await p.setViewportSize({width,height:460});
+  if(width<600){
+    await p.setViewportSize({width,height:460});
+    await p.waitForFunction(()=>visualViewport.height<=461);
+    // setViewportSize may resolve before visualViewport.resize and the next
+    // layout. Read both bounds only after the new viewport has rendered.
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  }
   const submit=btn(dialog,"Save changes");
   await fit(p,submit);await fit(p,btn(dialog,"Cancel"));
   if(out)await p.screenshot({path:out+"/edit-"+width+".png",animations:"disabled"});
