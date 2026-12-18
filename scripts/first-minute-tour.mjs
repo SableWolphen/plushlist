@@ -324,7 +324,7 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(a.data.tracker_tasks[0].task,"A real saved step");
       await d.p.evaluate(()=>window.setFixtureOnline(false));
       await step(d.p,"Done","A real saved step").click();
-      await step(d.p,"Undo","A real saved step").waitFor();
+      await d.p.getByRole("button",{name:"Undo completion: A real saved step",exact:true}).waitFor();
       assert.deepEqual(await wins(d.p),[],"an offline check does not play a pending animation");
       await d.p.evaluate(()=>window.setFixtureOnline(true));
       await wait(()=>dayKeys(a).includes(FIRST_MINUTE_TASK),"the offline starter completion syncs later");

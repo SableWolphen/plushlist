@@ -74,7 +74,7 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   const stats=await check.evaluate(section=>{
     const rect=el=>el.getBoundingClientRect(), nav=rect(document.querySelector(".pl-app-bottom-nav"));
     const cutoff=nav.height>0 && nav.top>0 ? nav.top : innerHeight;
-    const rows=Array.from(section.querySelectorAll(".pl-storybook-list > li[data-habit-kind]"));
+    const rows=Array.from(section.querySelectorAll(".pl-today-step-list > li[data-habit-kind]"));
     return {rowCount:rows.length,visible:rows.filter(row=>rect(row).top>=0&&rect(row).bottom<=cutoff).length,
       peekTop:rect(document.querySelector("[data-pl-personal-schedule-peek]")).top, checklistTop:rect(section).top};
   });
