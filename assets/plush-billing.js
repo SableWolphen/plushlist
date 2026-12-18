@@ -24,6 +24,7 @@
   const PLUS_BILLING_ENABLED = false;
   const PLUS_PRODUCT_ID = "plushlife_plus";
   const PLUS_BASE_PLANS = Object.freeze({ monthly: "plus-monthly", yearly: "plus-yearly" });
+  const EXPECTED_PERIODS = Object.freeze({ "plus-monthly": "P1M", "plus-yearly": "P1Y" });
   const NOT_OPEN = "PlushLife Plus purchases aren't open yet.";
 
   function nativePlugin(deps) {
@@ -40,9 +41,9 @@
   }
 
   async function serverVerify(deps, body) {
-    if (!deps || !deps.supabase) throw new Error("Not signed in.");
-    const { data, error } = await deps.supabase.functions.invoke("verify-play-subscription", { body });
-    if (error || !data || data.ok !== true) throw new Error("We couldn't confirm the purchase with Google yet. You haven't lost anything; try Restore in a moment.");
+    const token = await assertAccount(deps);
+    const { data, error } = await deps.supabase.functions.invoke("verify-play-subscription", { body, headers: { Authorization: "Bearer " + token } });
+    if (error || !data || data.ok !== true) throw new Error("We couldn't confirm the purchase with Google yet. Don’t buy again. Try Restore purchase in a moment.");
     return data;
   }
 
@@ -57,18 +58,42 @@
     return plugin;
   }
 
-  function planFromPhases(plan) {
-    const phases = Array.isArray(plan && plan.pricingPhases) ? plan.pricingPhases : [];
-    // The last phase is the regular recurring price; earlier ones are trials or intro prices.
-    const regular = phases[phases.length - 1] || {};
-    const trial = phases.find((phase) => Number(phase.priceAmountMicros) === 0);
-    return {
-      basePlanId: plan.basePlanId,
-      offerId: plan.offerId || null,
-      price: regular.formattedPrice || "",
-      period: regular.billingPeriod || "",
-      freeTrialPeriod: trial ? trial.billingPeriod : null,
-    };
+  async function assertAccount(deps) {
+    if (!deps?.userId || !deps.supabase?.auth?.getSession || deps.isCurrent?.() === false) {
+      throw new Error("Sign in to the same PlushLife account to use Google Play.");
+    }
+    const { data, error } = await deps.supabase.auth.getSession();
+    if (error || data?.session?.user?.id !== deps.userId || !data.session.access_token || deps.isCurrent?.() === false) {
+      throw new Error("Your PlushLife account changed or isn’t signed in. Try again.");
+    }
+    return data.session.access_token;
+  }
+
+  async function checkPurchaseReady(deps) {
+    const token = await assertAccount(deps);
+    if (!deps.supabase.functions?.invoke) throw new Error("Purchases can’t be verified right now.");
+    const { data, error } = await deps.supabase.functions.invoke("verify-play-subscription", { body: { action: "readiness" }, headers: { Authorization: "Bearer " + token } });
+    if (error || data?.ok !== true || data?.checkoutReady !== true) {
+      throw new Error("Purchases can’t be verified right now. No purchase was opened.");
+    }
+    await assertAccount(deps);
+  }
+
+  function validQuote(plan) {
+    return Object.values(PLUS_BASE_PLANS).includes(plan?.basePlanId) && plan.period === EXPECTED_PERIODS[plan.basePlanId]
+      && typeof plan.price === "string" && Boolean(plan.price.trim())
+      && Number.isSafeInteger(plan.priceAmountMicros) && plan.priceAmountMicros > 0
+      && /^[A-Z]{3}$/.test(plan.currencyCode || "");
+  }
+
+  function plainPlan(plan) {
+    // Intro/trial offers stay unavailable until their exact pricing has been reviewed.
+    const phases = plan?.pricingPhases;
+    if (plan?.offerId || !Array.isArray(phases) || phases.length !== 1 || phases[0].recurrenceMode !== 1) return null;
+    const phase = phases[0];
+    const quote = { basePlanId: plan.basePlanId, price: phase.formattedPrice, priceAmountMicros: phase.priceAmountMicros,
+      period: phase.billingPeriod, currencyCode: phase.currencyCode };
+    return validQuote(quote) ? quote : null;
   }
 
   const GooglePlayBillingProvider = {
@@ -82,25 +107,39 @@
     // Prices are never written into the app; Play Console is the source.
     async getProducts(deps) {
       const plugin = guard(deps);
+      await checkPurchaseReady(deps);
       const result = await plugin.getProducts({ productId: PLUS_PRODUCT_ID });
-      const plans = (result && Array.isArray(result.plans) ? result.plans : [])
-        .filter((plan) => Object.values(PLUS_BASE_PLANS).includes(plan.basePlanId));
-      const seen = new Map();
-      for (const plan of plans) {
-        const current = seen.get(plan.basePlanId);
-        if (!current || (!plan.offerId && current.offerId)) seen.set(plan.basePlanId, planFromPhases(plan));
-      }
-      return Array.from(seen.values());
+      await assertAccount(deps);
+      if (result?.productId !== PLUS_PRODUCT_ID || !Array.isArray(result.plans)) return [];
+      const plans = result.plans.map(plainPlan).filter(Boolean);
+      return [PLUS_BASE_PLANS.yearly, PLUS_BASE_PLANS.monthly]
+        .flatMap(id => plans.filter(plan => plan.basePlanId === id).length === 1 ? plans.filter(plan => plan.basePlanId === id) : []);
+
     },
 
     // Resolves { success: true, plan } only after the server has confirmed
     // the purchase with Google. Cancelled and pending purchases never count.
-    async purchase(basePlanId, deps) {
+    async purchase(quote, deps) {
       const plugin = guard(deps);
-      if (!Object.values(PLUS_BASE_PLANS).includes(basePlanId)) throw new Error("Unknown PlushLife Plus plan.");
-      if (!deps || !deps.userId) throw new Error("Sign in to buy PlushLife Plus.");
-      const hash = await accountHash(deps.userId, deps);
-      const result = await plugin.purchase({ productId: PLUS_PRODUCT_ID, basePlanId, accountHash: hash });
+      let hash;
+      try {
+        if (!validQuote(quote)) throw new Error("Check the latest Google Play price before buying.");
+        await checkPurchaseReady(deps);
+        const existing = await GooglePlayBillingProvider.getCheckoutEntitlements(deps);
+        if (existing.some(row => ["active","in_grace_period"].includes(row.status) &&
+            String(row.product_id || "").split(":")[0] === PLUS_PRODUCT_ID &&
+            (!row.expires_at || !Number.isFinite(Date.parse(row.expires_at)) || Date.parse(row.expires_at) > Date.now()))) {
+          throw new Error("This PlushLife account may already have Plus. Use Restore purchase before buying again.");
+        }
+        hash = await accountHash(deps.userId, deps);
+        await assertAccount(deps);
+      } catch (error) {
+        throw Object.assign(new Error(error?.message || "Please check Google Play prices again."), { code: "purchase_not_started" });
+      }
+      const { basePlanId, priceAmountMicros, period, currencyCode, price } = quote;
+      const result = await plugin.purchase({ productId: PLUS_PRODUCT_ID, basePlanId, accountHash: hash,
+        priceAmountMicros: String(priceAmountMicros), period, currencyCode, formattedPrice: price });
+      await assertAccount(deps);
       const status = result && result.status;
       if (status === "cancelled") return { success: false, status: "cancelled" };
       if (status === "pending") return { success: false, status: "pending" };
@@ -110,22 +149,44 @@
       }
       if (status !== "purchased" || !result.purchaseToken) throw new Error("The purchase didn't finish.");
       const verified = await serverVerify(deps, { action: "verify", purchaseToken: result.purchaseToken });
+      await assertAccount(deps);
       return { success: verified.plan === "plushplus", status: "verified", plan: verified.plan };
     },
 
     // Sends every Play subscription on this device to the server to check.
     async restorePurchases(deps) {
       const plugin = guard(deps);
+      await checkPurchaseReady(deps);
       const result = await plugin.queryPurchases();
+      await assertAccount(deps);
       const purchases = result && Array.isArray(result.purchases) ? result.purchases : [];
       let plan = "free";
       let restoredCount = 0;
+      let foundCount = 0;
       for (const purchase of purchases) {
         if (!Array.isArray(purchase.products) || !purchase.products.includes(PLUS_PRODUCT_ID)) continue;
+        foundCount += 1;
+        await assertAccount(deps);
         const verified = await serverVerify(deps, { action: "verify", purchaseToken: purchase.purchaseToken });
+        await assertAccount(deps);
         if (verified.plan === "plushplus") { plan = "plushplus"; restoredCount += 1; }
       }
-      return { success: plan === "plushplus", restoredCount, plan };
+      return { success: plan === "plushplus", restoredCount, foundCount, plan };
+    },
+
+    // A read failure is not an empty account: the store must not offer a
+    // second subscription when existing membership cannot be checked.
+    async getCheckoutEntitlements(deps) {
+      if (!isEnabled(deps)) throw new Error(NOT_OPEN);
+      await assertAccount(deps);
+      const { data, error } = await deps.supabase.from("entitlements")
+        .select("user_id, provider, product_id, status, expires_at, auto_renewing, last_verified_at")
+        .eq("user_id", deps.userId).order("updated_at", { ascending: false }).limit(5);
+      await assertAccount(deps);
+      if (error || !Array.isArray(data) || data.some(row => row?.user_id !== deps.userId)) {
+        throw new Error("Couldn’t check this account’s subscription.");
+      }
+      return data;
     },
 
     // Reads this account's own entitlement rows (server-written only).
@@ -144,6 +205,7 @@
 
     async manageSubscription(deps) {
       const plugin = guard(deps);
+      await assertAccount(deps);
       await plugin.manageSubscription({ productId: PLUS_PRODUCT_ID });
     },
   };

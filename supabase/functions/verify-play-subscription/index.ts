@@ -63,14 +63,24 @@ async function sha256Hex(text: string) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Local-only configuration check. Never expose credentials or call Google
+// during the store preflight. Console permissions still require license QA.
+async function loadServiceSigningKey() {
+  const account = JSON.parse(SERVICE_ACCOUNT_JSON);
+  if (!account.client_email || !account.private_key) throw new Error("Service account key is incomplete.");
+  const pem = String(account.private_key).replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  return { account, key };
+}
+
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
 // Signs a short-lived JWT with the service account's private key and trades
 // it for an OAuth access token limited to the Play Developer API scope.
 async function getGoogleAccessToken() {
   if (cachedToken && cachedToken.expiresAt - 60_000 > Date.now()) return cachedToken.value;
-  const account = JSON.parse(SERVICE_ACCOUNT_JSON);
-  if (!account.client_email || !account.private_key) throw new Error("Service account key is incomplete.");
+  const { account, key } = await loadServiceSigningKey();
   const nowSeconds = Math.floor(Date.now() / 1000);
   const encoder = new TextEncoder();
   const header = base64Url(encoder.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
@@ -81,9 +91,6 @@ async function getGoogleAccessToken() {
     iat: nowSeconds,
     exp: nowSeconds + 3600,
   })));
-  const pem = String(account.private_key).replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  const der = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
-  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(`${header}.${claims}`)));
   const assertion = `${header}.${claims}.${base64Url(signature)}`;
   const response = await fetch("https://oauth2.googleapis.com/token", {
@@ -182,6 +189,14 @@ Deno.serve(async (request) => {
 
   let body: { action?: unknown; purchaseToken?: unknown } = {};
   try { body = await request.json(); } catch (_e) { return json({ error: "Invalid request." }, 400); }
+  if (body?.action === "readiness") {
+    try {
+      await loadServiceSigningKey();
+      return json({ ok: true, checkoutReady: true });
+    } catch (_error) {
+      return json({ ok: false, checkoutReady: false }, 503);
+    }
+  }
   const action = body?.action === "refresh" ? "refresh" : "verify";
   const accountHash = await sha256Hex(caller.id);
 

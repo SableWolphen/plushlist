@@ -213,6 +213,11 @@
     const isSupabaseRest = (url) => /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\//.test(url);
     // Refresh and send-time consent checks need the current relationship,
     // never a recent result from before a pause, revocation or account change.
+    const isScopedEntitlementRead = ({ url, method }) => {
+      if (method !== "GET" || !isSupabaseRest(url) || !/\/rest\/v1\/entitlements(?:\?|$)/.test(url)) return false;
+      const owners = new URL(url).searchParams.getAll("user_id");
+      return owners.length === 1 && /^eq\.[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(owners[0]);
+    };
     const isSafeRead = ({ url, method, signal }) => !signal && (method === "GET" || method === "HEAD") &&
       isSupabaseRest(url) && !/\/rest\/v1\/caregiver_links(?:\?|$)/.test(url);
     const isDedupableWrite = ({ url, method, signal, body }) => !signal && isSupabaseRest(url) && ["POST", "PUT", "PATCH", "DELETE"].includes(method) && (body === null || typeof body === "string");
@@ -227,6 +232,8 @@
       if (details.signal && details.method==="GET" && isSupabaseRest(details.url) && /\/rest\/v1\/daily_progress(?:\?|$)/.test(details.url)) {
         return originalFetch(input,{...init,cache:"no-store"});
       }
+      // After checkout or restore, never reuse an earlier entitlement snapshot.
+      if (isScopedEntitlementRead(details)) return originalFetch(input, {...init,cache:"no-store"});
       if (isSafeRead(details)) {
         const key = buildKey(details), now = Date.now();
         trimRecent(now);

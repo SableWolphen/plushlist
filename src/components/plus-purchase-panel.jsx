@@ -1,114 +1,126 @@
 import { planFromEntitlementRows } from '../subscription-policy.mjs';
 import { plusBuyingOpen } from '../plush-gold.js';
 
-// Buying, restoring and managing PlushLife Plus. Rendered only when
-// PLUSH_GOLD_BILLING_ENABLED is true (src/plush-gold.js), which it is not
-// today. Never says Plus is on until the server has confirmed the purchase
-// with Google and the entitlements row reads back as active.
+const PLAN_NAMES = { 'plus-monthly': ['Monthly','month'], 'plus-yearly': ['Yearly','year'] };
 
-const PERIOD_WORDS = { P1W: 'week', P1M: 'month', P3M: '3 months', P6M: '6 months', P1Y: 'year' };
-const PLAN_NAMES = { 'plus-monthly': 'Monthly', 'plus-yearly': 'Yearly' };
-
-function periodWord(period) {
-  return PERIOD_WORDS[period] || 'period';
+// A keyed inner panel and scoped async operations prevent a former
+// account's price, completion, or entitlement migrating to the next one.
+export function PlusPurchasePanel({ user, supabaseClient }) {
+  const owner = user?.id;
+  if (!owner || !plusBuyingOpen(user)) return <div className="pl-plus-availability"><p role="status">Purchases aren’t open for this account.</p></div>;
+  return <OwnPlusStore key={owner} owner={owner} supabaseClient={supabaseClient}/>;
 }
 
-export function PlusPurchasePanel({ user, supabaseClient }) {
+function OwnPlusStore({ owner, supabaseClient }) {
   const billing = window.PlushLifeBilling?.getBillingProvider?.();
-  // Shown only when buying is open for this account (everyone, or a tester).
-  const deps = { supabase: supabaseClient, userId: user?.id, enabled: plusBuyingOpen(user) };
-  const [plans, setPlans] = React.useState([]);
-  const [plan, setPlan] = React.useState('free');
+  const nativeAvailable = window.Capacitor?.getPlatform?.() === 'android' && Boolean(window.Capacitor?.Plugins?.PlushBilling);
+  const live = React.useRef(false);
+  const inFlight = React.useRef(false);
+  const [plans, setPlans] = React.useState(null);
+  const [status, setStatus] = React.useState('checking');
+  const [member, setMember] = React.useState(false);
   const [busy, setBusy] = React.useState('');
   const [message, setMessage] = React.useState('');
-  const nativeAvailable = Boolean(window.Capacitor?.Plugins?.PlushBilling);
+  const [purchasePending, setPurchasePending] = React.useState(false);
+  const [retry, setRetry] = React.useState(0);
 
-  const readStatus = React.useCallback(async () => {
-    if (!billing || !user) return;
-    try {
-      const rows = await billing.getSubscriptionStatus(deps);
-      setPlan(planFromEntitlementRows(rows));
-    } catch (_error) { /* keep the last known plan */ }
-  }, [billing, user?.id, supabaseClient]);
+  const readMember = React.useCallback(async (deps) => {
+    const rows = await billing.getCheckoutEntitlements(deps);
+    if (!deps.isCurrent()) throw new Error('This PlushLife account changed.');
+    const active = planFromEntitlementRows(rows) === 'plushplus';
+    setMember(active);
+    setStatus('ready');
+    if (active) setPurchasePending(false);
+    return active;
+  }, [billing]);
 
+  const currentDeps = () => ({ supabase: supabaseClient, userId: owner, enabled: true, isCurrent: () => live.current });
   React.useEffect(() => {
-    let cancelled = false;
-    readStatus();
-    if (billing && nativeAvailable && user) {
-      billing.getProducts(deps)
-        .then((list) => { if (!cancelled) setPlans(list); })
-        .catch(() => { if (!cancelled) setMessage('Plans couldn’t load from Google Play just now.'); });
-    }
-    return () => { cancelled = true; };
-  }, [user?.id, nativeAvailable]);
+    live.current = true;
+    let valid = true;
+    const deps = { supabase: supabaseClient, userId: owner, enabled: true, isCurrent: () => valid && live.current };
+    setStatus('checking');
+    Promise.resolve().then(() => readMember(deps)).catch(() => {
+      if (deps.isCurrent()) setStatus('unavailable');
+    });
+    return () => { valid = false; live.current = false; };
+  }, [readMember, owner, supabaseClient, retry]);
 
-  const buy = async (basePlanId) => {
-    if (!billing || busy) return;
-    setBusy(basePlanId);
+  async function run(label, operation) {
+    if (!billing || !live.current || inFlight.current) return;
+    const deps = currentDeps();
+    inFlight.current = true;
+    setBusy(label);
     setMessage('');
-    try {
-      const result = await billing.purchase(basePlanId, deps);
-      if (result.status === 'cancelled') setMessage('No purchase made.');
-      else if (result.status === 'pending') setMessage('Google Play is still processing this payment. Plus turns on once it goes through.');
-      else if (result.success) { setPlan('plushplus'); setMessage('Thank you! PlushLife Plus is on.'); }
-      else setMessage('We couldn’t confirm the purchase yet. Try Restore purchase in a moment.');
-    } catch (error) {
-      setMessage(error?.message || 'The purchase didn’t finish.');
-    } finally {
-      setBusy('');
-      readStatus();
+    try { await operation(deps); }
+    catch (error) { if (deps.isCurrent()) setMessage(error?.message || 'Couldn’t finish in Google Play just now.'); }
+    finally {
+      inFlight.current = false;
+      if (deps.isCurrent()) setBusy('');
     }
-  };
-
-  const restore = async () => {
-    if (!billing || busy) return;
-    setBusy('restore');
-    setMessage('');
-    try {
-      const result = await billing.restorePurchases(deps);
-      setMessage(result.success ? 'PlushLife Plus is restored.' : 'No PlushLife Plus purchase found on this Google account.');
-    } catch (error) {
-      setMessage(error?.message || 'Couldn’t restore just now.');
-    } finally {
-      setBusy('');
-      readStatus();
-    }
-  };
-
-  const manage = async () => {
-    try { await billing.manageSubscription(deps); } catch (error) { setMessage(error?.message || 'Couldn’t open Google Play.'); }
-  };
-
-  if (!user) return <div className="pl-plus-availability"><p role="status">Sign in to get PlushLife Plus.</p></div>;
-  if (!nativeAvailable) {
-    return <div className="pl-plus-availability" data-plus-purchase="web">
-      <p role="status">{plan === 'plushplus' ? 'PlushLife Plus is on for your account.' : 'You can get PlushLife Plus in the PlushLife Android app.'}</p>
-    </div>;
   }
 
-  return <section className="pl-plus-availability" aria-label="Get PlushLife Plus" data-plus-purchase="android">
-    {plan === 'plushplus' ? (
-      <>
-        <p role="status"><strong>PlushLife Plus is on.</strong> Thank you for supporting PlushLife.</p>
-        <button type="button" className="pl-plus-purchase" onClick={manage}>Manage subscription</button>
-      </>
+  const checkPlayPrices = () => run('prices', async deps => {
+    setPlans(null);
+    if (await readMember(deps)) return;
+    const quotes = await billing.getProducts(deps);
+    if (!deps.isCurrent()) return;
+    setPlans(quotes);
+    if (!quotes.length) setMessage('No Plus plans are available from Google Play right now.');
+  });
+
+  const buy = quote => run(quote.basePlanId, async deps => {
+    setPlans(null);
+    // An unexpected error after starting may mean Play accepted a purchase.
+    // Restore can safely verify; do not keep a repeat Buy action available.
+    setPurchasePending(true);
+    let result;
+    try { result = await billing.purchase(quote, deps); }
+    catch (error) {
+      if (deps.isCurrent() && error?.code === 'purchase_not_started') setPurchasePending(false);
+      throw error;
+    }
+    if (!deps.isCurrent()) return;
+    if (result.status === 'cancelled') {
+      setPurchasePending(false);
+      setMessage('No purchase made.');
+    } else if (result.status === 'pending') {
+      setMessage('Google Play is still processing this payment. Try Restore purchase once it finishes.');
+    } else {
+      const active = await readMember(deps);
+      if (active) setMessage('PlushLife Plus is confirmed for this account.');
+      else setMessage('Plus isn’t confirmed yet. Don’t buy again. Try Restore purchase.');
+    }
+  });
+
+  const restore = () => run('restore', async deps => {
+    const result = await billing.restorePurchases(deps);
+    if (!deps.isCurrent()) return;
+    if (await readMember(deps)) setMessage('PlushLife Plus is confirmed for this account.');
+    else if (result.foundCount === 0) {
+      setPurchasePending(false);
+      setMessage('No Plus purchase was found in Google Play on this device.');
+    } else setMessage('A Play purchase was found but Plus isn’t confirmed for this account.');
+  });
+
+  return <section className="pl-plus-availability" aria-label="Get PlushLife Plus" data-plus-purchase={nativeAvailable ? 'android' : 'web'}>
+    {status === 'checking' ? <p role="status">Checking your Plus access…</p> : status === 'unavailable' ? (
+      <><p role="status">Couldn’t check Plus access. No purchase can start from here.</p><button type="button" onClick={()=>setRetry(value=>value+1)}>Retry access check</button></>
+    ) : member ? (
+      <><p role="status"><strong>PlushLife Plus is on for this account.</strong></p>
+      {nativeAvailable && <button type="button" className="pl-plus-purchase" disabled={Boolean(busy)} onClick={()=>run('manage',deps=>billing.manageSubscription(deps))}>Manage subscription</button>}</>
+    ) : !nativeAvailable ? (
+      <p role="status">Google Play plans can be checked in the PlushLife Android app if buying is available for your account.</p>
     ) : (
       <>
-        {plans.length === 0 && !message && <p role="status">Loading plans…</p>}
-        {plans.map((item) => (
-          <button type="button" key={item.basePlanId} className="pl-plus-purchase" disabled={Boolean(busy)} onClick={() => buy(item.basePlanId)}>
-            {busy === item.basePlanId ? 'Opening Google Play…' : `${PLAN_NAMES[item.basePlanId] || 'Plus'} · ${item.price} a ${periodWord(item.period)}`}
-            {item.freeTrialPeriod ? ` · free for the first ${periodWord(item.freeTrialPeriod)}` : ''}
-          </button>
-        ))}
-        <p className="pl-studio-muted" style={{ fontSize: 12, margin: '6px 0 0' }}>
-          Paid through Google Play. It renews until you cancel, and you can cancel anytime in Google Play.
-        </p>
+        {!purchasePending && <button type="button" className="pl-plus-back" disabled={Boolean(busy)} onClick={checkPlayPrices}>{busy === 'prices' ? 'Checking prices…' : 'Check Google Play prices'}</button>}
+        {plans?.map(item => <button type="button" key={item.basePlanId} className="pl-plus-purchase" disabled={Boolean(busy)} onClick={()=>buy(item)}>
+          {PLAN_NAMES[item.basePlanId][0]} · {item.price} ({item.currencyCode}) every {PLAN_NAMES[item.basePlanId][1]}
+        </button>)}
+        {plans?.length > 0 && <p className="pl-studio-muted" style={{ fontSize: 12 }}>Paid through Google Play. Renews at the displayed price and interval until canceled in Google Play.</p>}
+        <button type="button" className="pl-plus-back" disabled={Boolean(busy)} onClick={restore}>{busy === 'restore' ? 'Checking…' : 'Restore purchase'}</button>
       </>
     )}
-    <button type="button" className="pl-plus-back" disabled={Boolean(busy)} onClick={restore}>
-      {busy === 'restore' ? 'Checking…' : 'Restore purchase'}
-    </button>
     {message && <p role="status" aria-live="polite">{message}</p>}
   </section>;
 }

@@ -2,10 +2,11 @@
 
 **Status: built, switched off.** The pieces below can sell a PlushLife Plus
 subscription through Google Play, but buying stays closed until three
-switches are turned on together (see "Turning buying on"). With the switches
-off, the Plus screen still says "Purchases aren't open yet", every billing
-method rejects, and the server function answers "not open". Everything in the
-app stays unlocked for everyone.
+switches are turned on together (see "Turning buying on"). The public buying flags stay off. Existing
+preview-eligible testers can reach the store UI but cannot open a Play sheet if
+the authenticated verifier preflight is unavailable. This check validates local
+verifier configuration only; it does not prove Play Console permission or
+replace an on-device license test.
 
 ## What exists
 
@@ -20,7 +21,7 @@ app stays unlocked for everyone.
 | Purchase records | `public.entitlements` (already live) | Only the server can write it; each person can read only their own rows. No schema change was needed. |
 
 A purchase the server never confirms is not acknowledged, so Google refunds
-it automatically after 3 days. Nobody can be charged for Plus they didn't get.
+it automatically after 3 days in the ordinary Play purchase lifecycle. Do not treat this as a guarantee of an immediate refund or charge reversal.
 
 ## Product IDs (must match Play Console exactly)
 
@@ -28,7 +29,12 @@ it automatically after 3 days. Nobody can be charged for Plus they didn't get.
 - Base plan `plus-monthly`: auto-renewing, every 1 month
 - Base plan `plus-yearly`: auto-renewing, every 1 year
 
-Prices are set only in Play Console; the app shows whatever Play returns.
+Prices are set only in Play Console. A deliberate **Check Google Play prices**
+tap can show the localized price, ISO currency, and monthly or annual renewal
+interval of plain auto-renewing base plans. This version does not offer
+introductory/trial-only pricing. The native handoff rechecks the quoted amount,
+currency, interval and displayed price before starting the Play sheet.
+Opening the Plus screen alone makes no Play query.
 
 ## Owner steps in Play Console and Google Cloud
 
@@ -62,6 +68,14 @@ Prices are set only in Play Console; the app shows whatever Play returns.
 - Deploy `verify-play-subscription` to Supabase.
 - Test with a license tester: buy monthly, buy yearly, cancel, restore on a
   second phone, let a test subscription lapse.
+- Confirm the Play account is a license tester before any purchase, verify the
+  monthly and yearly local prices/currency from the Console and Play sheet,
+  and exercise pending payment, cancellation without purchase, valid restore,
+  wrong PlushLife account, and renewal/cancellation/refund revocation.
+- Verify automatic lifecycle reconciliation (such as a tested RTDN/refresh
+  path) and acknowledgment failure/retry before public sale. The verifier
+  currently ignores the acknowledgment return value; a readiness result
+  does not certify successful acknowledgment or later entitlement refresh.
 
 ## Which features are in Plus
 

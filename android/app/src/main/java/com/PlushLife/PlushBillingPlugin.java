@@ -137,8 +137,16 @@ public class PlushBillingPlugin extends Plugin implements PurchasesUpdatedListen
         String productId = call.getString("productId");
         String basePlanId = call.getString("basePlanId");
         String accountHash = call.getString("accountHash");
-        if (!isSafeId(productId) || !isSafeId(basePlanId) || accountHash == null || !accountHash.matches("[0-9a-f]{64}")) {
-            call.reject("Invalid purchase request.");
+        String period = call.getString("period");
+        String priceMicros = call.getString("priceAmountMicros");
+        String currency = call.getString("currencyCode");
+        String formattedPrice = call.getString("formattedPrice");
+        String expectedPeriod = "plus-monthly".equals(basePlanId) ? "P1M" : "plus-yearly".equals(basePlanId) ? "P1Y" : null;
+        if (!"plushlife_plus".equals(productId) || expectedPeriod == null || !expectedPeriod.equals(period)
+            || accountHash == null || !accountHash.matches("[0-9a-f]{64}")
+            || priceMicros == null || !priceMicros.matches("[1-9][0-9]{0,15}")
+            || currency == null || !currency.matches("[A-Z]{3}") || formattedPrice == null || formattedPrice.trim().isEmpty()) {
+            call.reject("Check the latest Google Play price before buying.");
             return;
         }
         if (pendingPurchaseCall != null) {
@@ -149,18 +157,23 @@ public class PlushBillingPlugin extends Plugin implements PurchasesUpdatedListen
             String offerToken = null;
             List<ProductDetails.SubscriptionOfferDetails> offers = details.getSubscriptionOfferDetails();
             if (offers != null) {
-                // Prefer the plain base plan; Play lists any intro offers too.
                 for (ProductDetails.SubscriptionOfferDetails offer : offers) {
-                    if (basePlanId.equals(offer.getBasePlanId()) && offer.getOfferId() == null) offerToken = offer.getOfferToken();
-                }
-                if (offerToken == null) {
-                    for (ProductDetails.SubscriptionOfferDetails offer : offers) {
-                        if (basePlanId.equals(offer.getBasePlanId())) { offerToken = offer.getOfferToken(); break; }
+                    if (!basePlanId.equals(offer.getBasePlanId()) || offer.getOfferId() != null) continue;
+                    List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
+                    if (phases.size() != 1) continue;
+                    ProductDetails.PricingPhase phase = phases.get(0);
+                    if (phase.getRecurrenceMode() == ProductDetails.RecurrenceMode.INFINITE_RECURRING
+                        && period.equals(phase.getBillingPeriod())
+                        && priceMicros.equals(Long.toString(phase.getPriceAmountMicros()))
+                        && currency.equals(phase.getPriceCurrencyCode())
+                        && formattedPrice.equals(phase.getFormattedPrice())) {
+                        offerToken = offer.getOfferToken();
+                        break;
                     }
                 }
             }
             if (offerToken == null) {
-                call.reject("That PlushLife Plus plan isn't available.");
+                call.reject("The price or plan changed. Check Google Play prices again.");
                 return;
             }
             BillingFlowParams.ProductDetailsParams productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -172,6 +185,7 @@ public class PlushBillingPlugin extends Plugin implements PurchasesUpdatedListen
                 .setObfuscatedAccountId(accountHash)
                 .build();
             getActivity().runOnUiThread(() -> {
+                if (pendingPurchaseCall != null) { call.reject("A purchase is already open."); return; }
                 pendingPurchaseCall = call;
                 call.setKeepAlive(true);
                 BillingResult launch = client().launchBillingFlow(getActivity(), flowParams);
