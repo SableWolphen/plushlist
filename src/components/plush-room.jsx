@@ -242,7 +242,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     .threadroom .tr-piece{position:absolute;width:23%;text-align:center;font-size:36px;line-height:1.25;filter:drop-shadow(0 3px 2px #63352733)}
     .tr-shell,.tr-shell svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     .tr-art-scene::before,.tr-art-scene::after{display:none}
-    .threadroom .tr-art-scene .tr-pat{bottom:0}
+    .threadroom .tr-art-scene .tr-pat{bottom:9%}
     .threadroom .tr-piece svg{display:block;width:100%;height:auto;max-height:74px}
     .threadroom .tr-shop-scene{height:175px;border-radius:0}
     .threadroom .tr-shop-scene .tr-pat{pointer-events:none}
