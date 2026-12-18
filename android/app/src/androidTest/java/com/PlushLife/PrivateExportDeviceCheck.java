@@ -302,10 +302,27 @@ final class PrivateExportDeviceCheck {
             node(n->hasText(n,"No items") || hasText(n,"No items."),"Actual empty Downloads list after cancel and validated cleanup");
             AccessibilityNodeInfo active=test.getUiAutomation().getRootInActiveWindow();
             require("No cancelled document in the opened test folder", find(active,n->hasText(n,cancelled))==null);
-            require("Dismiss verification Open picker normally",test.getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK));
-            require("Verification Open picker cancelled",elapsed.await(25,TimeUnit.SECONDS) && result.get()!=null
-                && result.get().getResultCode()!=Activity.RESULT_OK);
+            dismissVerificationOpenPicker(elapsed, result);
         } finally { test.runOnMainSync(chooser::unregister); }
+    }
+
+    private void dismissVerificationOpenPicker(CountDownLatch elapsed, AtomicReference<ActivityResult> result) throws Exception {
+        var ui=test.getUiAutomation();
+        // Back may first traverse a folder or close an overlay in ACTION_OPEN_DOCUMENT.
+        // Continue only while the real picker remains the active window; never press
+        // Back again on PlushLife and never synthesize an activity result.
+        for (int i=0; i<3 && elapsed.getCount()!=0; i++) {
+            AccessibilityNodeInfo active=ui.getRootInActiveWindow();
+            if (active==null || !isStockDocumentsUi(active) || !active.refresh()) break;
+            require("Dismiss verification Open picker normally", ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK));
+            if (elapsed.await(2,TimeUnit.SECONDS)) break;
+        }
+        boolean delivered=elapsed.await(25,TimeUnit.SECONDS);
+        ActivityResult cancelled=result.get();
+        require("Verification Open picker cancelled (callback="+delivered+", visible picker controls: "+
+            pickerDiagnostic(ui.getRootInActiveWindow())+")",
+            delivered && cancelled!=null && cancelled.getResultCode()==Activity.RESULT_CANCELED
+                && (cancelled.getData()==null || cancelled.getData().getData()==null));
     }
 
     private ActivityResultLauncher<Intent> launchReadPicker(AtomicReference<ActivityResult> result, CountDownLatch elapsed) {

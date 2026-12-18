@@ -179,6 +179,13 @@ try{
   assert.equal(await title.inputValue(),ambiguous);await capture.getByRole("button",{name:/^Someday/}).press("Enter");
   assert.equal(await capture.getByRole("button",{name:/^Reminder/}).count(),0);await btn(capture,"Use this schedule").press("Enter");
   assert.equal(writes.filter(x=>x.changes.task===ambiguous).length,0);
+  // The schedule picker restores keyboard focus on the next animation frame.
+  // Wait for that handoff before moving focus to Add and sending another Enter,
+  // so it can't land back on the Schedule button halfway through the keypress.
+  await settle(p,async()=>sched(capture).evaluate(button=>
+    button.getAttribute("aria-expanded")==="false" && button===document.activeElement));
+  assert.equal(await title.inputValue(),ambiguous);
+  assert.match(await sched(capture).innerText(),/Someday/);
   await btn(capture,"Add task").press("Enter");await capture.getByText(/Added .*Do laundry/).waitFor();
   const someday=data.tracker_tasks.find(x=>x.task===ambiguous);
   assert.equal(someday.paused_until,"2099-12-31");assert.equal(someday.paused_since,actualDate);assert.equal(someday.reminder_time,null);
