@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {levelsFor,cleanPack,readDepth,writeDepth,PACKS} from "../src/plus-depth.mjs";
+const data=new Map();
+const store={getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value)};
+assert.equal(writeDepth(store,null,"mix",{rain:100}),false);
+assert.equal(data.size,0);
+assert.equal(writeDepth(store,"owner-a","mix",{rain:18}),true);
+assert.equal(readDepth(store,"owner-b","mix"),null);
+assert.deepEqual(readDepth(store,"owner-a","mix"),{rain:18});
+assert.equal(writeDepth({setItem(){throw Error();}},"owner-a","mix",{}),false);
+assert.deepEqual(levelsFor({rain:300,breeze:-1,hum:"words"}),{rain:100,breeze:0,hum:0});
+assert.equal(cleanPack(" ",[{full:"begin"}]),null);
+assert.deepEqual(cleanPack("  My pack ",[{full:" full ",tiny:" tiny "}]),{name:"My pack",steps:[{full:"full",tiny:"tiny"}]});
+for(const pack of PACKS)assert.ok(pack.steps.every(step=>step.full&&step.tiny));
+console.log("Plus mixers and routine packs: bounds, owner keying, blocked storage, and complete Tiny templates passed.");

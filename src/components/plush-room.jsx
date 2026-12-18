@@ -1,3 +1,5 @@
+import { usePlusRoomScene } from "./use-plus-room-scene.js";
+const PlusRoomScenes=React.lazy(()=>import("./plus-room-scenes.jsx"));
 import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
 const RainyDayCollection=React.lazy(()=>import("./rainy-day-collection.jsx"));
 import { MORE_ROOM_ITEMS, SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
@@ -61,7 +63,7 @@ const voices={
   Nurturing:"You can take a breather here, sweetheart.",Sleepy:"Blankets first. Then a little stretch.",
   Encouraging:"You showed up. That counts.",Silly:"Have you seen my left sock?",Structured:"Let's pick one step for today."
 };
-export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward}){
+export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward,roomSceneClient}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
     // A direct visit from the Plus example is a read-only fitting, not a
@@ -80,6 +82,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   };
   function requestDecorate(){setRoomDraft(null);setNotice("");setTab("Decorate");}
   React.useEffect(()=>{if(tab!=="Decorate")setRoomDraft(null);setNotice("");},[tab]);
+  const sceneController=usePlusRoomScene({owner:userId,client:roomSceneClient,active:tab==="Room"||tab==="Room scenes"});
   const tucked=saved.tuckedDate===today;
   const setTucked=value=>update({tuckedDate:value?today:null});
   React.useEffect(()=>{
@@ -174,23 +177,24 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     edit({design:{...preview.design,[slot]:{...preview.design?.[slot],[surface]:use?decorId:""}}});
   }
   function sceneArt(state,selection=null){
+    const atmosphere=selection?.atmosphere;
     const rainy=selection?.rainyDay==="wall"||selection?.rainyDay==="both";
-    const chosen=selection&&!rainy&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
+    const chosen=selection&&!rainy&&!Object.hasOwn(selection,"atmosphere")&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
     const design=chosen.design?.[slot]||{};
     const shell=Object.fromEntries(["wall","floor","window"].map(key=>[key,SHOP_DETAILS[design[key]]?.surface===key&&(chosen.owned.includes(design[key])||selection?.id===design[key])?design[key]:null]));
     if(rainy)shell.wall=RAINY_DAY_PREVIEW.paper; // Render override only: never placed in the saved layout.
     const picked=chosen.layout[slot]||{};
     const isNew=chosen.roomStyle==="bare";
-    const isPreview=!!selection;
+    const isPreview=!!selection&&!selection.applied;
     const displayItems=isPreview&&selection.id&&!owned.some(([id])=>id===selection.id)
       ?[...owned,...pieces.filter(([id])=>id===selection.id)]:owned;
     const previewWear=isPreview&&!rainy&&roomWearable(selection.id)?selection.id:undefined;
     const combination=previewWear?wardrobePair(saved.wear,extra?.[0],previewWear,roomWearable):null;
     return <div className={"tr-scene"+(isNew?" tr-art-scene":"")+(isPreview?" tr-shop-scene":"")}>
-      {isNew?<div className="tr-shell"><ShopRoomSurfaces {...shell} scene={scene} night={night} placedShelves={positions.slice(0,2).map(pos=>!!picked[pos])}/></div>:
-        <Bedroom {...decorateRoom(chosen,slot,scene)} shell={shell} emptyShelves={positions.slice(0,2).map(pos=>!picked[pos])} night={night} lit={saved.lights??night} month={month}/>}
+      {isNew?<div className="tr-shell"><ShopRoomSurfaces {...shell} weather={atmosphere} scene={scene} night={night} placedShelves={positions.slice(0,2).map(pos=>!!picked[pos])}/></div>:
+        <Bedroom {...decorateRoom(chosen,slot,scene)} weather={atmosphere} shell={shell} emptyShelves={positions.slice(0,2).map(pos=>!picked[pos])} night={night} lit={saved.lights??night} month={month}/>}
       {[3,4,2].map(n=>saved.owned.includes(saved["decor"+n])?<Textile key={n} id={saved["decor"+n]}/>:null)}
-      {saved.sky==="Rain"&&<span aria-hidden="true" className="pw-rain"/>}
+      {!atmosphere&&saved.sky==="Rain"&&<span aria-hidden="true" className="pw-rain"/>}
       {positions.map((pos,i)=>{
         const item=displayItems.find(([id])=>id===picked[pos]);
         if(!item)return null;
@@ -272,7 +276,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       {decorating&&<button className="rh-back" type="button" onClick={()=>setTab("Room")}>‹ My Plush</button>}
       <div className="tb-stage">
         <div className="tb-stage-main">
-          {sceneArt(preview)}
+          {sceneArt(preview,stage&&sceneController.scene?{atmosphere:sceneController.scene,applied:true}:null)}
           {!decorating&&<button className="tr-buy tb-hug" type="button" onClick={()=>setEffect("hug")}>Give a hug</button>}
           {!decorating&&<p className="tb-room-note" aria-live="polite">{effect==="hug"?"Hug received ♡":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</p>}
         </div>
@@ -280,6 +284,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
           <small className="tb-eyebrow">IN THIS SPACE</small>
           <RewardLink title="Dress up" art="✿" action={()=>collection.show("mascot")}/>
           <RewardLink title="Decorate" art="⌂" action={requestDecorate}/>
+          <RewardLink title="Room scenes" art="☀" action={()=>setTab("Room scenes")}/>
           <RewardLink title="Collection &amp; memories" art="♡" action={()=>setTab("Keepsakes")}/>
         </section>}
         {decorating&&<section className="tb-doors tb-layout" aria-label="Manual room decoration">
@@ -312,7 +317,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       </>}
     </>}
     {failed&&<strong ref={failure} tabIndex={-1} role="alert">Changes cannot be saved. Your previous room was preserved. Check device storage and reopen the app.</strong>}
-    {tab!==RAINY_DAY_PREVIEW.tab && !failed && (!Number.isSafeInteger(balance) || balance<0) && <strong role="alert">Waiting for your progress. Spending is paused until your balance is available.</strong>}
+    {tab!==RAINY_DAY_PREVIEW.tab && tab!=="Room scenes" && !failed && (!Number.isSafeInteger(balance) || balance<0) && <strong role="alert">Waiting for your progress. Spending is paused until your balance is available.</strong>}
     {tab==="Workshop"?<button className="rh-back" type="button" onClick={()=>setTab("Rewards")}>‹ Rewards</button>:null}
     {tab==="Rewards" && <RewardHub {...{collection,goal}}/>}
     {tab==="Collection" && <>
@@ -419,6 +424,8 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         <p role="status">{pin}</p>
       </details>}
     </>}
+    {tab==="Room scenes"&&<React.Suspense fallback={<p role="status">Opening room scenes…</p>}><PlusRoomScenes controller={sceneController}
+      onBack={()=>setTab("Room")} renderScene={atmosphere=>sceneArt(saved,{atmosphere})}/></React.Suspense>}
     {tab===RAINY_DAY_PREVIEW.tab&&<React.Suspense fallback={<p role="status">Opening season preview…</p>}><RainyDayCollection roomCanRead={!failed}
       renderOutfit={()=> <WardrobePlush rainyDayPreview/>} renderRoom={rainyDay=>sceneArt(saved,{rainyDay})}
       onShop={()=>setTab("Shop")} onProgress={()=>go("progress")}/></React.Suspense>}

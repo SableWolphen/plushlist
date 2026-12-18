@@ -223,18 +223,6 @@
     window.requestAnimationFrame(() => overlay.querySelector("[data-share]")?.focus());
   }
 
-  function makeNextEasier() {
-    const easier = [...document.querySelectorAll("button")].find((button) => visible(button) && /make easier/i.test(clean(button.textContent)));
-    if (easier) easier.click();
-    else {
-      const tiny = findDayModeButton("tiny");
-      if (tiny) tiny.click();
-    }
-    writeState({ lastChoice: "tiny", lastChoiceDate: today, choicesByDate: choiceHistoryWith("tiny") });
-    removeToast();
-    window.setTimeout(() => { installNextStepReason(true); pulseNextStep(); }, 120);
-  }
-
   function showToast(title, body, actions) {
     removeToast();
     document.getElementById("plushlife-mascot-reaction")?.classList.remove("is-visible");
@@ -257,56 +245,24 @@
     window.setTimeout(() => { if (toast.isConnected) toast.remove(); }, 14000);
   }
 
-  function celebrationCopy(count) {
-    const mode = readState().lastChoiceDate === today ? readState().lastChoice : null;
-    if (count === 1 && mode === "tiny") return ["Tiny win, still a win 🌱", "You picked a smaller day and still showed up. That is exactly what Tiny is for."];
-    if (count === 1 && mode === "soft") return ["Soft day success 🌤️", "Gentler did not mean giving up. You made something doable and did it."];
-    if (count === 1 && mode === "full") return ["You’re moving ☀️", "One useful thing is done. You do not have to finish the whole day at once."];
-    if (count === 1) return ["First step done 🌱", "One thing is done. You can keep going or let this be enough."];
-    const messages = [
-      ["Another one tucked in 💜", "A little more care is done. You can keep going or let this be enough."],
-      ["That helped today ✨", "You turned one more intention into something real."],
-      ["Still counts 🧸", "Progress can be quiet. This one belongs to you too."],
-    ];
-    return messages[(Math.max(2, count) - 2) % messages.length];
-  }
-
-  function recordCompletionSignal(feedback) {
+  function recordCompletionSignal() {
     const current = readState();
     const counts = { ...(current.completionCountByDate || {}) };
     counts[today] = Number(counts[today] || 0) + 1;
-    const count = counts[today];
     writeState({
       completionCountByDate: counts,
       successDate: today,
       firstSuccessEver: current.firstSuccessEver || new Date().toISOString(),
     });
-
-    // Only the first step of the day asks how it felt, and only when the app
-    // is not already showing something. Later steps get the small mascot
-    // note instead of a second, longer card.
-    if (count !== 1 || feedback?.inline || document.documentElement.dataset.plushlifePopup || document.querySelector('[data-toybox-home], dialog[open]')) return;
-    const [title, body] = celebrationCopy(count);
-    showToast(title, `${body} Did that step feel manageable?`, [
-      { label: "Yep", primary: true, action: () => { writeState({ lastFeedback: "manageable", lastFeedbackDate: today }); showToast("Nice.", "I’ll keep aiming for steps that feel doable.", [{ label: "Share this win", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]); } },
-      { label: "Too much", action: () => { writeState({ lastFeedback: "too_much", lastFeedbackDate: today }); showToast("Got you.", "I can make the next step smaller without erasing today’s progress.", [{ label: "Make next one Tiny", primary: true, action: makeNextEasier }, { label: "Not now", action: removeToast }]); } },
-    ]);
   }
 
-  // Count actual task completions only. Guardian settings checkboxes and generic
-  // buttons such as "Done" must never create task celebration popups.
-  let stagedFeedback;
-  // Existing counts stay intact. The verified first minute already has its
-  // own in-list moment, so do not add the older feedback question on top.
-  window.addEventListener("plushlife:first-minute-win", () => { if (stagedFeedback) stagedFeedback.inline=true; });
+  // The old bottom question appeared on a first tick where Today’s markers
+  // were absent (older shells and other surfaces). Count the real completion
+  // as before, but any share dialog or copy confirmation requires a manual tap.
   window.addEventListener("plushlife:task-completion-feedback", (event) => {
     if (event.detail?.completed !== true) return;
     if (document.querySelector('.pl-tool-panel, .pl-companion-modal, [role="dialog"][aria-modal="true"]')) return;
-    const feedback = stagedFeedback = {};
-    window.setTimeout(() => {
-      if (stagedFeedback===feedback) stagedFeedback=null;
-      recordCompletionSignal(feedback);
-    }, 160);
+    recordCompletionSignal();
   });
 
   let scheduled = false;

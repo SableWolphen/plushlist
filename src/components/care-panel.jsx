@@ -5,6 +5,7 @@ import { DesignIcon } from "./design-icon.jsx";
 import { startFocusTimer } from "../focus-event.js";
 import { CareHistory } from "./care-history.jsx";
 import { PageScene } from "./page-scene.jsx";
+const LazyPlusSoundscapes = React.lazy(() => import("./plus-depth.jsx").then(m=>({default:m.PlusDepth})));
 /*
  * Product-quality compatibility contract:
  * data-actionable-care-recommendation
@@ -306,6 +307,7 @@ function OpenCarePanel(props) {
         <div className="plushcare-library">
           {section === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
         </div>
+        {section === "sleep" && <React.Suspense fallback={null}><LazyPlusSoundscapes key={userId} user={props.user} client={props.supabase} kind="mix" onPlay={props.stopSingleSoundscape}/></React.Suspense>}
       </section>}
       {section === "quick" && <CareDoor/>}
       <nav className="pl-care-links" aria-label="More care">
