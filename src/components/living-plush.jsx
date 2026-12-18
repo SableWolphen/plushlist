@@ -29,7 +29,7 @@ function Moment({mood}) {
   return null;
 }
 
-export default function LivingPlush({happy=false, reaction="", preview, outfit, roomLayer, tucked=false, playing=false, rest=false, still=false}){
+export default function LivingPlush({happy=false, reaction="", preview, outfit, roomLayer, roomLayers, extraWear, tucked=false, playing=false, rest=false, still=false}){
   const theme=React.useContext(ThemeWorldContext);
   const room=React.useContext(RoomContext);
   const {saved={},quiet=false}=room||{};
@@ -41,11 +41,13 @@ export default function LivingPlush({happy=false, reaction="", preview, outfit, 
   },[preview]);
   const night=hour>=21||hour<6;
   const look=preview ?? saved.wear ?? (night?"pjs":"");
-  const id=roomLayer?.id||(outfit||theme?.outfit)?.id;
+  const additions=roomLayers?.length?roomLayers:roomLayer?[roomLayer]:[];
+  const id=(outfit||theme?.outfit)?.id;
+  const extraIsStars=extraWear==="stars";
   const sleepy=tucked||(night&&preview==null);
   const mood=reaction||(playing?"dance":sleepy?"sleep":rest?"rest":happy?"happy":hour<10?"stretch":"hello");
   const calm=mood==="sleep"||mood==="rest";
-  const layer=(which)=><use href={`./assets/${roomLayer?"plush-wardrobe-v1":"plush-outfits"}.svg#${id}-${which}`} width="100" height="100"/>;
+  const layer=(which,item=id,room=false)=><use href={`./assets/${room?(item.startsWith("wardrobe-stitch-")?"plush-wardrobe-stitch-v1":"plush-wardrobe-v1"):"plush-outfits"}.svg#${item}-${which}`} width="100" height="100"/>;
   return <svg viewBox="-7 -11 114 116" aria-hidden="true" className="lp-character" data-mood={mood} data-still={quiet||still||preview!=null?"yes":"no"}>
     <ellipse className="lp-shadow" cx="50" cy="96" rx="40" ry="5" fill="#673459" opacity=".15"/>
     <g className="lp-body">
@@ -53,7 +55,8 @@ export default function LivingPlush({happy=false, reaction="", preview, outfit, 
         <path d="M82 66Q105 40 96 29Q93 23 85 29" stroke="#FFB724" strokeWidth="8"/>
         <path d="M87 28q9-6 11 5" stroke="#fff" strokeWidth="2" opacity=".62"/>
       </g>
-      {(roomLayer?.back||REAR_OUTFITS.has(id))&&layer("back")}
+      {!additions.length&&REAR_OUTFITS.has(id)&&layer("back")}
+      {additions.filter(a=>a.back).map(a=><g key={a.id}>{layer("back",a.id,true)}</g>)}
       <circle cx="50" cy="56" r="39" fill="#FFF4FC" stroke="#AE49C7" strokeWidth="4"/>
       <path d="M36 21L41 3L48 22Z M53 22L61 6L66 25Z" fill="#24BFA5" stroke="#159C89" strokeWidth="1.8"/>
       {[23,77].map(x=><g className="lp-ear" key={x}>
@@ -68,9 +71,10 @@ export default function LivingPlush({happy=false, reaction="", preview, outfit, 
       <circle cx="32" cy="65" r="4.8" fill="#F5ABDB"/><circle cx="68" cy="65" r="4.8" fill="#F5ABDB"/>
       <path d="M30 64l1-1m35 1 1-1" stroke="white" opacity=".8" strokeWidth="1.6" strokeLinecap="round"/>
       <path d="M43 68Q50 76 57 68" stroke="#493B58" strokeWidth="3" fill="none" strokeLinecap="round"/>
-      {(roomLayer||FRONT_OUTFITS.has(id))&&<g transform={roomLayer?undefined:frontOutfitTransform(id)}>{layer("front")}</g>}
+      {!additions.length&&FRONT_OUTFITS.has(id)&&<g transform={frontOutfitTransform(id)}>{layer("front")}</g>}
+      {additions.map(a=><g key={a.id}>{layer("front",a.id,true)}</g>)}
       {look==="pacifier"&&<g stroke="#8e5279" strokeWidth="1.8"><path fill="#ffbad0" d="M36 68q0-6 14-2q14-4 14 2q0 10-14 10T36 68"/><circle cx="50" cy="74" r="5" fill="#fff6e5"/></g>}
-      {look==="stars"&&<path fill="#ffcf63" stroke="#95611d" d="M22 12l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>}
+      {(look==="stars"||extraIsStars)&&<path fill="#ffcf63" stroke="#95611d" d="M22 12l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>}
       {(look==="pjs"||look==="mint"||tucked)&&<g stroke="#965676" strokeWidth="1.8">
         <path d="M14 75Q50 84 86 75L79 92Q50 103 21 92Z" fill={look==="mint"?"#9de2cb":"#ffbdd1"}/>
         <path d="M41 79l9 7 9-7m-9 7v9" fill="none"/>

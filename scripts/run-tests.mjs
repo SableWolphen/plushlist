@@ -26,6 +26,8 @@ const repoRoot = path.resolve(scriptsDir, "..");
 const TESTS = [
   "test-room.mjs",
   "test-room-wardrobe.mjs",
+  "test-stitch-shop-catalog.mjs",
+  "test-stitch-shop-rules.mjs",
   "test-plushworld.mjs",
   "test-midnight-rollover.mjs",
   "test-calm-guardian.cjs",

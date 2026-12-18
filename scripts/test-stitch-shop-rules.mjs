@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {shopDate,shopSeason,seasonalLabel,availableInShop,itemPositions,previewRoomItem,wardrobePair} from "../src/stitch-shop-rules.mjs";
+import {roomWearable} from "../src/room-wardrobe.mjs";
+import {SHOP_DETAILS} from "../src/stitch-shop-catalog.mjs";
+const seasons=["winter","winter","spring","spring","spring","summer","summer","summer","fall","fall","fall","winter"];
+for(let m=0;m<12;m++){
+  const date=shopDate(new Date(2030,m,1,0,0,0));
+  assert.equal(shopSeason(date),seasons[m]);
+  for(let i=0;i<12;i++)assert.equal(availableInShop("season"+i,{},date),m===i);
+  for(const [id,detail] of Object.entries(SHOP_DETAILS))assert.equal(availableInShop(id,detail,date),!detail.season||detail.season===seasons[m]);
+}
+assert.equal(shopSeason("bogus"),null);
+assert.equal(availableInShop("wardrobe-penguin",{},"2030-06-01"),false);
+assert.equal(seasonalLabel("season11"),"December");
+const old={days:{},owned:["chair"],layout:{A:{"Left floor":"chair"},B:{"Left shelf":"plant"}},design:{A:{wall:"Mint",floor:"Pine",rug:"Cloud"}},roomPacks:{A:"stars"}};
+const original=JSON.stringify(old);
+const withLamp=previewRoomItem(old,"A","lamp",{placement:"ground"},"Left floor");
+assert.deepEqual(withLamp.layout.A,{"Left floor":"lamp"});assert.deepEqual(withLamp.layout.B,old.layout.B);
+assert.equal(previewRoomItem(old,"A","lamp",{placement:"ground"},"Left shelf"),old);
+const withWindow=previewRoomItem(old,"A","window-round",{surface:"window"},"Left floor");
+assert.deepEqual(withWindow.design.A,{...old.design.A,window:"window-round"});assert.deepEqual(withWindow.roomPacks,old.roomPacks);
+assert.equal(JSON.stringify(old),original);assert.ok(!withWindow.owned.includes("window-round"));
+assert.deepEqual(itemPositions({placement:"wall"}),["Left wall","Right wall"]);
+const pair=(...ids)=>wardrobePair(...ids,roomWearable);
+assert.deepEqual(pair("wardrobe-scarf",null,"wardrobe-clip"),{wear:"wardrobe-clip",wearExtra:"wardrobe-scarf"});
+assert.deepEqual(pair("wardrobe-clip","wardrobe-scarf","wardrobe-beanie"),{wear:"wardrobe-beanie",wearExtra:"wardrobe-scarf"});
+assert.deepEqual(pair("wardrobe-clip","wardrobe-scarf","wardrobe-wizard"),{wear:"wardrobe-wizard",wearExtra:null});
+assert.deepEqual(pair("wardrobe-clip","wardrobe-scarf",""),{wear:"",wearExtra:null});
+assert.deepEqual(pair("pjs",null,"wardrobe-clip"),{wear:"wardrobe-clip",wearExtra:null});
+console.log("Local season and month boundaries, preview isolation and compatible layers passed.");

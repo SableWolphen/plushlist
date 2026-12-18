@@ -56,6 +56,7 @@ const APP_SHELL = [
   "./assets/figma/soft.svg",
   "./assets/plush-outfits.svg",
   "./assets/plush-wardrobe-v1.svg",
+  "./assets/plush-wardrobe-stitch-v1.svg",
   "./assets/figma/signature-dino.svg",
   "./assets/figma/signature-nursery.svg",
   "./assets/plush-theme-copy.js",

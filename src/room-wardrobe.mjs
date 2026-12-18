@@ -1,3 +1,4 @@
+import {MORE_WEARABLE_ITEMS} from "./stitch-shop-catalog.mjs";
 // Room-only wearables use the existing earned-Stitches ledger and one room-outfit choice.
 export const ROOM_WEARABLES = [
   ["pjs","Berry pajamas","🍓",90,"cozy"],
@@ -49,6 +50,7 @@ export const ROOM_WEARABLES = [
   ["wardrobe-penguin","Snowy Penguin",null,400,"costumes",false],
   ["wardrobe-otter","Seashell Beachcomber",null,320,"costumes",false],
 ];
+ROOM_WEARABLES.push(...MORE_WEARABLE_ITEMS);
 export const WARDROBE_GROUPS = [["","All"],["hats","Hats"],["clips","Clips"],["cozy","Cozy"],["costumes","Costumes"]];
 const roomOutfitIds = new Map(ROOM_WEARABLES.map(look=>[look[0],look]));
 export function roomWearable(id) { return roomOutfitIds.get(id); }
