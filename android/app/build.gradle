@@ -54,6 +54,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (project.hasProperty('plushlifeSmokeTest')) {
+                proguardFiles 'proguard-optimized-smoke.pro'
+            }
             ndk {
                 debugSymbolLevel 'FULL'
             }
@@ -89,6 +92,7 @@ dependencies {
     // Use the same Core API as Capacitor at compile time, not AppCompat's older API dependency.
     implementation "androidx.core:core:$androidxCoreVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     implementation project(':capacitor-cordova-android-plugins')

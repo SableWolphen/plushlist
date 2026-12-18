@@ -1,0 +1,97 @@
+{
+  "exported_at": "TEST_DYNAMIC_ISO8601",
+  "export_manifest": {
+    "version": 1,
+    "owner_id": "00000000-0000-4000-8000-000000000041",
+    "source": "synced account records for the listed categories; not a single database snapshot",
+    "records": {
+      "tasks": 0,
+      "schedules": 0,
+      "daily_progress": 1,
+      "rest_days": 1,
+      "private_reflections": 1,
+      "mood_and_energy_check_ins": 0,
+      "weekly_intentions": 0,
+      "weekly_intention_checkins": 0,
+      "task_completion_history": 0,
+      "care_session_history": 0,
+      "plush_path_progress": 0
+    },
+    "exclusions": [
+      "Guardian-linked data",
+      "account credentials and device tokens",
+      "billing",
+      "preferences and room inventory",
+      "legacy private chats",
+      "offline changes waiting to sync",
+      "other on-device data"
+    ],
+    "on_device_habits": "saved"
+  },
+  "tasks": [],
+  "schedules": [],
+  "daily_progress": [
+    {
+      "user_id": "00000000-0000-4000-8000-000000000041",
+      "progress_date": "2025-03-04",
+      "completed_keys": [
+        "walk",
+        "walk"
+      ],
+      "updated_at": "2025-03-04T12:00:00Z"
+    }
+  ],
+  "rest_days": [
+    {
+      "user_id": "00000000-0000-4000-8000-000000000041",
+      "rest_date": "2025-03-05",
+      "created_at": "2025-03-04T12:00:00Z"
+    }
+  ],
+  "private_reflections": [
+    {
+      "user_id": "00000000-0000-4000-8000-000000000041",
+      "note_date": "2025-03-04",
+      "body": "Synthetic UTF-8 🧸 reflection",
+      "prompt": "Synthetic prompt",
+      "updated_at": "2025-03-04T12:00:00Z"
+    }
+  ],
+  "mood_and_energy_check_ins": [],
+  "weekly_intentions": [],
+  "weekly_intention_checkins": [],
+  "task_completion_history": [],
+  "care_session_history": [],
+  "plush_path_progress": [],
+  "on_device_habit_amounts": {
+    "source": "this Android app, this account",
+    "status": "saved",
+    "version": 1,
+    "goals": {
+      "walk": {
+        "minimum": 3,
+        "stretch": 5,
+        "unit": "miles"
+      }
+    },
+    "amount_logs": {
+      "2025-03-04": {
+        "walk": {
+          "amount": 2.5,
+          "unit": "miles",
+          "minimum": false,
+          "stretch": false
+        }
+      },
+      "2025-03-05": {
+        "walk": {
+          "amount": null,
+          "unit": "miles",
+          "minimum": false,
+          "stretch": false,
+          "lighter": true
+        }
+      }
+    }
+  }
+}
