@@ -22,10 +22,10 @@ export function guardianLanding(viewMode, hasInvitations = false) {
   return "support";
 }
 
-export const COZY_DESTINATIONS = MAIN_DESTINATIONS.slice(0,4);
+export const COZY_DESTINATIONS = MAIN_DESTINATIONS;
 
 export function cozyNeighbor(page, direction) {
-  const current = page === "guardian" ? "care" : page === "plush" ? "today" : mainDestination(page);
+  const current = page === "plush" ? "today" : mainDestination(page);
   const position = COZY_DESTINATIONS.findIndex(item=>item.id===current);
   return COZY_DESTINATIONS[position+direction]?.id || current;
 }

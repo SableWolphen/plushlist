@@ -35,7 +35,7 @@ export function ProgressPanel(props) {
         <React.Suspense fallback={null}><LazyGrowthMoments user={props.user} /></React.Suspense>
       </div>} />;
   return <div className="pl-progress-page">
-    <header className="pl-workspace-heading"><h1>My progress</h1><p>Look back on what you did, not on days you missed.</p><PageScene /></header>
+    <header className="pl-workspace-heading"><h1>My progress</h1><p>See what you did and what helped.</p><PageScene /></header>
     <WorkspaceNavigation label="Progress sections" items={[["overview","This week"],["story","My story"],["areas","Care areas"]]} value={props.progressView} onChange={props.setProgressView} />
     {props.progressView === "overview" && <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date} />}
     {props.progressView === "overview" && <div className="pl-week-progress">
@@ -47,6 +47,9 @@ export function ProgressPanel(props) {
           ? <button type="button" onClick={() => props.retryIntentions?.()}>Try loading my intention again</button>
           : <span role="status">Loading your intention…</span>}
     </div>}
+    {props.progressView === "overview" && goldInsights && <button type="button" className="garden-insights" onClick={()=>props.setProgressView("story")}>
+      <DesignIcon name="progress"/><span><strong>What helped this week?</strong><small>Explore deeper patterns in My story</small></span>
+    </button>}
     {props.progressView==="overview" && props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
     {props.progressView === "overview" && props.earnedBadges?.length > 0 && <section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map((item) => <div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
     {props.progressView === "overview" && <button type="button" className="pl-progress-plush-link" onClick={() => room ? room.open("Rewards") : props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>}

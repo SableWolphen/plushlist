@@ -69,7 +69,7 @@ function OpenCarePanel(props) {
 
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
   const [libraryOpen, setLibraryOpen] = React.useState(false);
-  const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
+  const [feelingOpen,setFeelingOpen]=React.useState(!props.careSection || ["quick","feel"].includes(props.careSection));
   React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
   // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
   // so open the drawer too (CozySpace itself reads and clears the flag).
@@ -137,7 +137,7 @@ function OpenCarePanel(props) {
   const section = ["sleep", "paths", "history"].includes(props.careSection) ? props.careSection : "quick";
   const sectionNav = React.useRef(null);
   const selectSection = id => {
-    if(id === "quick")setFeelingOpen(false);
+    if(id === "quick")setFeelingOpen(true);
     props.setCareSection(id);
     if (id === "paths" || id === "history") sectionNav.current?.scrollIntoView?.({block:"start"});
   };
