@@ -1,3 +1,4 @@
+import { RoomWindowWeather } from "./plus-room-scene-art.jsx";
 import { ShopPaper, ShopFloor, ShopWindow } from "./stitch-shop-art.jsx";
 // Draw the bedroom around the original character. The view through the window
 // uses the same set of scenes as the corresponding themes.
@@ -36,7 +37,7 @@ function ShelfArt({motif}){
   return null;
 }
 
-export function Bedroom({scene,night,wall,floor,rug,lit,month,motif,emptyShelves,shell={}}){
+export function Bedroom({scene,night,wall,floor,rug,lit,month,motif,emptyShelves,weather,shell={}}){
   const [paper,wood,white,curtain,trim]=walls[wall]||walls[night?"Twilight":"Linen"];
   const ground=({Maple:"#e5bb90",Walnut:"#906051",Pine:"#e5c7a9"})[floor]||wood;
   const mat=({Cloud:"#cee6fa",Berry:"#ffb7cb",Meadow:"#bce1b7"})[rug]||white;
@@ -54,7 +55,7 @@ export function Bedroom({scene,night,wall,floor,rug,lit,month,motif,emptyShelves
     {shell.floor?<g transform="translate(0 15.5) scale(1 .936)"><ShopFloor id={shell.floor}/></g>:<><path fill={ground} d="M0 177H360V242H0Z"/>
     <path d="M0 187H360M0 211H360M85 178 28 242M126 178l-30 64M234 178l30 64M275 178l57 64" stroke="#6b4535" opacity=".18" strokeWidth="2"/>
     <path d="M0 172H360" stroke={white} strokeWidth="11"/></>}
-    {shell.window?<ShopWindow id={shell.window} night={night} scene={scene}/>:<><rect x="105" y="11" width="150" height="127" rx="48" fill={white} stroke={wood} strokeWidth="4"/>
+    {shell.window?<ShopWindow id={shell.window} night={night} scene={scene} weather={weather}/>:<><rect x="105" y="11" width="150" height="127" rx="48" fill={white} stroke={wood} strokeWidth="4"/>
     <g clipPath="url(#pl-window)">
       <rect x="109" y="15" width="142" height="122" fill={night?"#4f508d":"#a6ddf4"}/>
       <image href={"./assets/worlds/"+scene+".svg"} x="110" y="16" width="140" height="118" preserveAspectRatio="xMidYMid slice"/>
@@ -62,6 +63,7 @@ export function Bedroom({scene,night,wall,floor,rug,lit,month,motif,emptyShelves
       <circle cx="209" cy="42" r="14" fill="#fff1a1"/>
       {night&&<circle cx="215" cy="38" r="12" fill="#58568d"/>}
       {Array.from({length:12},(_,i)=><circle key={i} cx={120+i*11} cy={22+i*17%57} r={month===11||month===0?2:1.4} fill="#fff"/>)}
+      {weather&&<RoomWindowWeather scene={weather}/>}
       <path d="M180 12v127M110 68h140" stroke={white} strokeWidth="5"/>
     </g></>}
     {[0,1].map(n=><g key={n} transform={n?"translate(360 0) scale(-1 1)":""}>

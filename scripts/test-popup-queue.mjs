@@ -55,13 +55,12 @@ const growth = fs.readFileSync("assets/growth-loop.js", "utf8");
 const polish = fs.readFileSync("assets/experience-polish.js", "utf8");
 const reflection = fs.readFileSync("assets/weekly-reflection-window.js", "utf8");
 assert.match(app, /root\.dataset\.plushlifePopup = autoPopupToShow \|\| ""/, "the app tells the page what it is showing");
-assert.match(growth, /if \(count !== 1 \|\| feedback\?\.inline \|\| document\.documentElement\.dataset\.plushlifePopup \|\| document\.querySelector\(.*?\)\) return;/, "the how-did-that-feel note is once a day and waits for the app");
-assert.doesNotMatch(growth, /count <= 3/, "no extra Share-week cards on the 2nd and 3rd steps");
-assert.match(growth, /plushlife-mascot-reaction"\)\?\.classList\.remove\("is-visible"\)/, "the bigger note replaces the small mascot note");
-assert.match(polish, /if \(feedback\.inline \|\| document\.documentElement\.dataset\.plushlifePopup \|\| document\.querySelector\(.*?\)\) return;\s*if \(document\.getElementById\("plushlife-growth-toast"\)\) return;\s*showMascotReaction/, "one tap, one note");
-for (const legacy of [growth,polish]) {
-  assert.match(legacy,/addEventListener\("plushlife:first-minute-win"/,"the verified inline moment replaces older presentation");
-}
+const growthListener = growth.slice(growth.indexOf('window.addEventListener("plushlife:task-completion-feedback"'));
+assert.match(growthListener, /recordCompletionSignal\(\)/, "legacy growth counts remain");
+assert.doesNotMatch(growthListener, /showToast|showShareCard\(/, "ordinary Done never creates a fixed feedback question");
+assert.match(growth, /showToast\("Copied 💜"/, "explicit Share copy confirmation remains available");
+assert.match(polish, /addEventListener\(COMPLETION_EVENT, \(event\) => \{[\s\S]*?recordCompletion\(event.detail\)/, "local completion tracking remains");
+assert.doesNotMatch(polish, /showMascotReaction|plushlife-mascot-reaction/, "ordinary Done never creates a fixed mascot pill");
 assert.doesNotMatch(reflection, /scheduleMaybeShow|DOMContentLoaded|weekly-reflection-recheck/, "no second automatic weekly card is armed");
 assert.match(reflection, /plushlife:weekly-reflection-request/, "the old private reflection remains explicitly available");
 assert.match(reflection, /dataset\.plushlifePopup === "weekly_kickoff"\) return/, "a manual legacy summary cannot stack on the Monday dialog");
@@ -90,7 +89,5 @@ assert.match(app, /autoPopupToShow && autoPopupToShow !== "busy"\) \{\s*document
 // A reward note under the checklist scrolls into view, so it never holds the queue unseen.
 const reward = fs.readFileSync("src/components/reward-moment.jsx", "utf8");
 assert.ok(reward.includes("scrollIntoView"), "the reward note is brought into view");
-// The first step of the day is not called "another one".
-assert.ok(/if \(count === 1\) return \["First step done/.test(growth), "the first step of the day has its own words");
 
 console.log("Pop-up queue checks passed: one at a time, in order, no repeats.");

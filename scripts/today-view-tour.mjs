@@ -33,8 +33,9 @@ async function open(width,{serverRest=false,rangeRest=false}={}){
   let id=USER_ID;
   const data=fixtures({dark_mode:width===320,appearance_theme:width===320?"ocean":null});
   const date=data.daily_progress.at(-1).progress_date;
+  if(width===390&&!serverRest&&!rangeRest)data.tracker_tasks=data.tracker_tasks.slice(0,3);
   data.tracker_tasks[1].tiny_label="Rinse your mouth";
-  const savedCheck={user_id:USER_ID,check_date:date,day_type:serverRest?"rest":"soft",soft_day:!serverRest,capacity:"medium",custom_essentials:["tour-teeth","tour-walk"]};
+  const savedCheck={user_id:USER_ID,check_date:date,day_type:serverRest?"rest":width===390?"full":"soft",soft_day:!serverRest&&width!==390,capacity:"medium",custom_essentials:["tour-teeth","tour-walk"]};
   if(serverRest||rangeRest)data.rest_days=[{user_id:USER_ID,rest_date:date}];
   data.daily_check_ins.unshift(structuredClone(savedCheck));
   const second=structuredClone(data);
@@ -67,8 +68,15 @@ async function open(width,{serverRest=false,rangeRest=false}={}){
       if(table==="daily_progress"){
         const body=req.postDataJSON();
         const row=Array.isArray(body)?body[0]:body;
-        const before=owner.daily_progress.find(item=>item.progress_date===row.progress_date);
-        if(before)Object.assign(before,row);
+        const date=row.progress_date || url.searchParams.get("progress_date")?.slice(3);
+        const before=owner.daily_progress.find(item=>item.progress_date===date);
+        if(req.method()==="POST"&&before&&!url.searchParams.get("on_conflict"))return send({code:"23505",message:"Row exists"},409);
+        if(req.method()==="PATCH"&&(!before || url.searchParams.get("updated_at")!=="eq."+before.updated_at ||
+          url.searchParams.get("completed_keys")!=="eq."+JSON.stringify(before.completed_keys)))return send([]);
+        const updated={...before,user_id:id,progress_date:date,...row};
+        owner.daily_progress=owner.daily_progress.filter(item=>item.progress_date!==date).concat(updated);
+        const single=(req.headers().accept||"").includes("vnd.pgrst.object");
+        return send(single?updated:[updated],req.method()==="POST"?201:200);
       }
     }
     return answerSupabase(route,owner);
@@ -84,6 +92,14 @@ async function open(width,{serverRest=false,rangeRest=false}={}){
   await load();
   return {p,ctx,writes,errors,data,savedCheck,date,load,switchTo};
 }
+const confirmed=async(data,date,expected)=>{
+  for(let attempt=0;attempt<40;attempt++){
+    const keys=data.daily_progress.find(row=>row.progress_date===date)?.completed_keys||[];
+    if(expected.length===keys.length&&expected.every(key=>keys.includes(key)))return;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw new Error("Expected completion was not persisted to the fixture");
+};
 const filtered=writes=>writes.filter(({table})=>["tracker_tasks","daily_progress","daily_check_ins","rest_days","tracker_personal_schedule","caregiver_links"].includes(table));
 try{
   for(const width of [320,390,1240]){
@@ -147,10 +163,36 @@ try{
     await undo.waitFor();
     await check(p).getByRole("status").filter({hasText:"✓ Brush my teeth done"}).waitFor();
     assert.equal(await undo.evaluate(e=>e===document.activeElement),true,"focus moves to inline undo after keyboard completion");
+    await check(p).getByRole("heading",{name:"Nice work",exact:true}).waitFor();
+    assert.equal(await next(p).count(),0,"the next task does not jump under the same tap");
+    assert.equal(await highlights.count(),0);
     await shot(p,`receipt-${width}`);
-    assert.equal(await p.locator(".pl-badge-toast,#plushlife-growth-toast").count(),0);
+    await confirmed(data,date,["tour-water","tour-teeth"]);
+    if(width===390){
+      await b(next(p),"Done: Short walk outside").waitFor();
+      assert.match(await highlights.innerText(),/Short walk outside.*Next up/s);
+    }else{
+      await check(p).getByRole("heading",{name:/day complete/i}).waitFor();
+      assert.equal(await next(p).count(),0,"the soft quota does not start a new task");
+    }
+    await check(p).getByRole("status").filter({hasText:"Step done"}).waitFor();
+    assert.equal(await undo.evaluate(e=>e===document.activeElement),true,"Undo keeps keyboard focus when the next task appears");
+    assert.equal(await p.locator(".pl-badge-toast,#plushlife-growth-toast,#plushlife-mascot-reaction").count(),0);
     await undo.press("Enter");
     await b(next(p),"Done: "+label).waitFor();
+    await confirmed(data,date,["tour-water"]);
+    if(width===390){
+      await b(next(p),"Done: "+label).tap();
+      await b(next(p),"Done: Short walk outside").waitFor();
+      await b(next(p),"Done: Short walk outside").tap();
+      await check(p).getByRole("heading",{name:"Nice work",exact:true}).waitFor();
+      await check(p).getByRole("heading",{name:/day complete|Today · all done/i}).waitFor();
+      assert.equal(await next(p).count(),0,"the final check-off does not suggest a finished task");
+      await b(check(p),"Undo completion: Short walk outside").waitFor();
+      await confirmed(data,date,["tour-water","tour-teeth","tour-walk"]);
+      await load();
+      await check(p).getByRole("heading",{name:"Today · all done",exact:true}).waitFor();
+    }
     assert.equal(filtered(writes).some(row=>row.table==="tracker_tasks"||row.table==="rest_days"||row.table==="daily_check_ins"),false);
     assert.deepEqual(errors,[]);
     await ctx.close();
@@ -167,4 +209,21 @@ try{
     await ctx.close();
   }
   console.log("Legacy saved Rest stays untouched and distinct from the reversible Today view.");
+  {
+    // The old guard relied on a shell marker. Exercise the unmarked listener
+    // path using fake completion events and no authenticated provider writes.
+    const {p,ctx,writes,errors}=await open(390);
+    const before=filtered(writes).length;
+    assert.equal(await p.evaluate(()=>!!window.PlushLifeGrowthLoop && !!window.PlushLifeExperiencePolish),true);
+    await p.evaluate(()=>{
+      document.querySelectorAll("[data-toybox-home]").forEach(node=>node.removeAttribute("data-toybox-home"));
+      window.dispatchEvent(new CustomEvent("plushlife:task-completion-feedback",{detail:{completed:true,label:"One synthetic check"}}));
+      window.dispatchEvent(new CustomEvent("plushlife:task-completion-feedback",{detail:{completed:true,label:"Another synthetic check"}}));
+    });
+    await p.waitForTimeout(500);
+    assert.equal(await p.locator("#plushlife-growth-toast,#plushlife-mascot-reaction").count(),0);
+    assert.equal(filtered(writes).length,before);
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+  }
 }finally{await browser.close();server.closeAllConnections();server.close();}

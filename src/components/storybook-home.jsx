@@ -175,6 +175,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   // Ignore a second tap that lands within a moment of the first, so one
   // double-tap can't finish two tasks or finish and undo the same one.
   const [recent,setRecent]=React.useState(null);
+  const [shownReceipt,setShownReceipt]=React.useState(null);
   const completionFocusRef = React.useRef(null);
   const heroRef = React.useRef(null);
   const optionsFocusRef = React.useRef(null);
@@ -191,6 +192,15 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     return ()=>clearTimeout(timeout);
   },[recent]);
   const undoRow=recent && recent.user===userId && recent.date===period?.date && viewDone[recent.key] && rows.find(row=>row.key===recent.key);
+  // The completion is written by the existing action immediately. Only the
+  // visible suggestion pauses, and only when that completed row was Next up.
+  const receiptKey=undoRow?.key;
+  const showingHandoff=Boolean(!quietDay && recent?.advance && receiptKey && shownReceipt!==recent);
+  React.useEffect(()=>{
+    if(!showingHandoff)return;
+    const timeout=setTimeout(()=>setShownReceipt(recent),1600);
+    return()=>clearTimeout(timeout);
+  },[recent,showingHandoff]);
   React.useEffect(()=>{
     if(undoRow&&focusUndo.current) {
       focusUndo.current=false;
@@ -203,7 +213,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     if (!row?.key || quietDay || (now-lastTapRef.current.at < 450 && (event?.detail > 0 || row.key===lastTapRef.current.key&&!row.done))) return;
     focusUndo.current=event?.detail===0&&!row.done;
     lastTapRef.current={key:row.key,at:now};
-    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date});
+    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date,advance:row.key===next?.key});
     toggle?.(row.key,period?.date,!row.done,true);
   };
   // Skip rotates suggestions only. The plan, completion history and reminders stay intact.
@@ -313,7 +323,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       </button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
-        <h2>{quietDay?"Today is for rest":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":"Next up"}</h2>
+        <h2>{quietDay?"Today is for rest":showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":"Next up"}</h2>
         <div className="pl3-list-tools">
           {!quietDay&&total>0&&<span className="pl3-count" aria-label={`${completed} of ${total} done`}>{completed} of {total}</span>}
           <button type="button" className="pl-today-options-button" ref={optionsFocusRef} aria-haspopup="dialog" onClick={()=>{setOptionTaskKey("");setOptions(true);}}>Options</button>
@@ -322,7 +332,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {!quietDay && total > 0 && <progress className="garden-done" aria-label="Today's completed steps" max={total} value={completed}/>}
       {quietDay?<p className="pl3-list-note">{restingHere?"Rest view is on for today, on this device. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
       {restingHere&&<button className="pl-today-resume" type="button" onClick={event=>{setLocalRest(false);if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Resume today</button>}
-      {next?<ul className="pl-storybook-list pl-today-hero" ref={heroRef} aria-label="Next up">
+      {showingHandoff?null:next?<ul className="pl-storybook-list pl-today-hero" ref={heroRef} aria-label="Next up">
         <li key={next.key} data-habit-kind={next.habitType} className="pl3-row-next" data-focused-step="true">
           <span className="pl-toybox-complete-action">
             <button className="pl-storybook-check" type="button" aria-label={"Done: "+next.label} aria-pressed={false} onClick={event=>tapToggle(next,event)}><span aria-hidden="true">Done</span></button>
@@ -339,8 +349,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </li>
       </ul>:!quietDay&&!total?<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>:null}
       {undoRow&&<div className="pl-finish-line pl-today-receipt" ref={completionFocusRef}>
-        <div role="status"><strong>✓ {undoRow.label} done</strong>{receiptAmount>0&&<small>{receiptAmount} Stitches earned today</small>}</div>
-        {!quietDay&&<button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>heroRef.current?.querySelector("button")?.focus({preventScroll:true}));}}>Undo</button>}
+        <div role="status"><strong>✓ {recent.advance&&!showingHandoff?"Step done":undoRow.label+" done"}</strong>{receiptAmount>0&&<small>{receiptAmount} Stitches earned today</small>}</div>
+        {!quietDay&&<button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>(heroRef.current?.querySelector("button")??optionsFocusRef.current)?.focus({preventScroll:true}));}}>Undo</button>}
       </div>}
       {!quietDay&&available>0&&<details className="pl-today-steps" open={expanded}>
         <summary onClick={event=>{event.preventDefault();setExpanded(!expanded);}}>
@@ -348,7 +358,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </summary>
         {expanded&&<ul className="pl-storybook-list pl-today-step-list">
           {ordered.map(row=>{
-            const highlighted=row.key===next?.key;
+            const highlighted=!showingHandoff&&row.key===next?.key;
             const title=highlighted&&tinyOn?tinyText:row.label;
             return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined}>
               <span className="pl-toybox-row-check"><button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":highlighted?"Done in list: ":"Done: ")+row.label} aria-pressed={row.done} onClick={event=>tapToggle(row,event)}>
@@ -365,7 +375,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           })}
         </ul>}
       </details>}
-      {total>0&&completed===total&&!quietDay&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
+      {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
       <div className="pl-today-toolbar">
         <details className="pl-storybook-capture" open={!quietDay && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
@@ -405,7 +415,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </details>}
         {viewMessage&&<small role="status">{viewMessage}</small>}
       </TodayOptions>}
-      {!quietDay && reached && completed > 0 && tomorrowDateString && openTaskManager &&
+      {!quietDay && !showingHandoff && reached && completed > 0 && tomorrowDateString && openTaskManager &&
         <button type="button" className="pl3-tomorrow-link" onClick={() => openTaskManager(tomorrowDateString)}>
           {tomorrowPreviewRows.length ? "View tomorrow’s plan" : "Plan for tomorrow"} ›
           <small>{tomorrowPreviewRows.length ? tomorrowPreviewRows[0].label : "Tomorrow is open. Add a step if you like."}</small>

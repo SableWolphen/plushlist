@@ -86,6 +86,7 @@ try {
       await p.getByText(/Current run/).waitFor();
       const tab=name=>p.locator(".pl-app-bottom-nav [data-tab="+name+"]").click();
       await tab("progress");
+      await p.locator(".pl-notebook-history > summary").click();
       await p.locator(".pl-extra-progress > summary").click();
       await p.locator(".pl-extra-progress").getByText("Monthly memory book").click();
       await p.locator(".pl-extra-progress").getByText(/Current run/).waitFor();

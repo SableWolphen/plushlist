@@ -63,6 +63,10 @@ try {
     try{
       await page.getByRole("button",{name:"Plan",exact:true}).click();
       await page.getByRole("region",{name:"Your task list",exact:true}).waitFor();
+      // Plus is optional, but its entry must not throw a lazy-chunk error
+      // before saved tasks and Quick Add can be used without connectivity.
+      await page.locator("details > summary").filter({hasText:/^Routine packs\s*· Plus$/}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Reload PlushLife",exact:true}).count(),0);
     }catch(error){
       console.error("Cold offline Plan fixture diagnostic",width,errors,await page.locator("body").innerText().then(t=>t.slice(0,300)).catch(()=>""));
       throw error;

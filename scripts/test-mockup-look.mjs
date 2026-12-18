@@ -135,6 +135,12 @@ const weekDays = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-
 const progressProps = { open: true, progressView: "overview", setProgressView: () => {}, weekDays, period: { date: "2026-12-12" }, user: { created_at: "2026-01-01T12:00:00" }, littleWinsTotal: 24, earnedBadges: [{ id: "first_step", badge: "🌱", name: "First Step" }, { id: "honest_checkin", badge: "♥", name: "Honest Check-In" }, { id: "regular_visitor", badge: "🧸", name: "Regular Visitor" }], onOpenPlush: () => {} };
 const progress = renderToStaticMarkup(React.createElement(ProgressPanel, progressProps));
 assert.ok(progress.includes("My progress"), "Progress title");
+for (const label of ["Journal &amp; reflections", "My history", "Progress tools", "See a Plus example", "PLUS EXAMPLE"]) assert.ok(progress.includes(label), label+" is findable on the Progress hub.");
+const { ProgressPlusExample } = await bundle("src/components/progress-plus-example.jsx");
+const silhouette = renderToStaticMarkup(React.createElement(ProgressPlusExample));
+assert.ok(silhouette.includes('aria-hidden="true"') && silhouette.includes("MADE-UP DATA") && silhouette.includes("See a Plus example"));
+assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true})), "", "Paid access does not show nonmember sample.");
+assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true,previewIncluded:true})), "", "A verified member does not need a Plus teaser during the free preview.");
 assert.ok(progress.includes("24 little wins") && progress.includes("Across your saved history."), "Lifetime wins are distinguished from this week");
 const { WeekSummary } = await bundle("src/components/progress-week.jsx");
 const weekly = renderToStaticMarkup(React.createElement(WeekSummary, {today:progressProps.period.date,weekDays}));
