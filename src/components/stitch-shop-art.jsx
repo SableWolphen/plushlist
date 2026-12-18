@@ -1,3 +1,4 @@
+import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
 import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
 
 const legacy={
@@ -25,15 +26,16 @@ const paperDesign={
    scallop:"M0 8Q6 18 12 8Q18 18 24 8M0 20Q6 30 12 20Q18 30 24 20",
    petal:"M14 10c0-7-9-8-9-1 0 5 9 8 9 8s9-3 9-8c0-7-9-6-9 1Z",
    leaf:"M4 19q1-13 16-13q0 12-14 14m-3 2 11-10",
+   "rainy-day":"M5 5c0 2-2.8 3.7-2.8 6.1a2.8 2.8 0 0 0 5.6 0C7.8 8.7 5 7 5 5ZM16.5 15c0 1.5-2.2 3.4-2.2 5.1a2.2 2.2 0 0 0 4.4 0c0-1.7-2.2-3.6-2.2-5.1Z",
 };
 export function ShopPaper({id,swatch=false}) {
-  const job=SHOP_DETAILS[id];
+  const job=id===RAINY_DAY_PREVIEW.paper?RAINY_DAY_PREVIEW.wallpaper:SHOP_DETAILS[id];
   const pattern="paper"+React.useId().replace(/:/g,"");
   const fill=job?.fill||"#f4dfc1", trim=job?.trim||"#a37e55";
   const style=job?.design||"linen";
   return <>
     <defs><pattern id={pattern} width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d={paperDesign[style]||paperDesign.linen} fill="none" stroke={trim} strokeLinecap="round" strokeWidth={style==="check"?2:1.5} opacity={swatch ? .64 : .25}/>
+      <path d={paperDesign[style]||paperDesign.linen} fill={style==="rainy-day"?trim:"none"} stroke={trim} strokeLinecap="round" strokeWidth={style==="check"?2:style==="rainy-day"?.4:1.5} opacity={swatch ? .64 : style==="rainy-day"?.36:.25}/>
     </pattern></defs>
     <rect width="360" height="177" fill={fill}/>
     <rect width="360" height="177" fill={"url(#"+pattern+")"}/>

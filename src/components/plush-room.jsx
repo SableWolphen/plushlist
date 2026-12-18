@@ -1,3 +1,5 @@
+import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
+const RainyDayCollection=React.lazy(()=>import("./rainy-day-collection.jsx"));
 import { MORE_ROOM_ITEMS, SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
 import { ShopItemArt, ShopRoomSurfaces } from "./stitch-shop-art.jsx";
 import { itemPlacement, itemPositions, placeRoomItem, previewRoomItem, roomPositions as positions, wardrobePair, wardrobePart } from "../stitch-shop-rules.mjs";
@@ -62,8 +64,11 @@ const voices={
 export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
-    if(outfit)update(old=>({looks:[outfit,...(old.looks||[]).filter(id=>id!==outfit)].slice(0,60)}));
-  },[outfit]);
+    // A direct visit from the Plus example is a read-only fitting, not a
+    // room visit that should record even the current app outfit in Keepsakes.
+    if(tab!==RAINY_DAY_PREVIEW.tab && outfit && saved.looks?.[0]!==outfit)
+      update(old=>({looks:[outfit,...(old.looks||[]).filter(id=>id!==outfit)].slice(0,60)}));
+  },[outfit,tab]);
   const [effect,setEffect]=React.useState("");
   const [notice,setNotice]=React.useState("");
   const [friend,setFriend]=React.useState("");
@@ -169,15 +174,17 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     edit({design:{...preview.design,[slot]:{...preview.design?.[slot],[surface]:use?decorId:""}}});
   }
   function sceneArt(state,selection=null){
-    const chosen=selection&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
+    const rainy=selection?.rainyDay==="wall"||selection?.rainyDay==="both";
+    const chosen=selection&&!rainy&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
     const design=chosen.design?.[slot]||{};
     const shell=Object.fromEntries(["wall","floor","window"].map(key=>[key,SHOP_DETAILS[design[key]]?.surface===key&&(chosen.owned.includes(design[key])||selection?.id===design[key])?design[key]:null]));
+    if(rainy)shell.wall=RAINY_DAY_PREVIEW.paper; // Render override only: never placed in the saved layout.
     const picked=chosen.layout[slot]||{};
     const isNew=chosen.roomStyle==="bare";
     const isPreview=!!selection;
     const displayItems=isPreview&&selection.id&&!owned.some(([id])=>id===selection.id)
       ?[...owned,...pieces.filter(([id])=>id===selection.id)]:owned;
-    const previewWear=isPreview&&roomWearable(selection.id)?selection.id:undefined;
+    const previewWear=isPreview&&!rainy&&roomWearable(selection.id)?selection.id:undefined;
     const combination=previewWear?wardrobePair(saved.wear,extra?.[0],previewWear,roomWearable):null;
     return <div className={"tr-scene"+(isNew?" tr-art-scene":"")+(isPreview?" tr-shop-scene":"")}>
       {isNew?<div className="tr-shell"><ShopRoomSurfaces {...shell} scene={scene} night={night} placedShelves={positions.slice(0,2).map(pos=>!!picked[pos])}/></div>:
@@ -203,7 +210,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         return <button key={pos} type="button" className="ss-position-marker" aria-label={"Preview on "+pos.toLowerCase()} style={{[i%2?"right":"left"]:"8%",bottom:i<2?"47%":i<4?"5%":"65%"}} onClick={()=>selection.onPosition(pos)}>+</button>;
       })}
       {!isPreview&&<span className="tb-scene-tag">{decorating&&roomDraft?"Layout preview":chosen.roomStyle==="bare"?"Your room":"Your cozy room"}</span>}
-      {isPreview?<span className="tr-pat"><DressedPlush saved={saved} hideAccessory={combination?hideFor([roomWearable(combination.wear),roomWearable(combination.wearExtra)]):hideAccessory}><WardrobePlush preview={previewWear} combine still/></DressedPlush></span>:
+      {isPreview?<span className="tr-pat"><DressedPlush saved={saved} hideAccessory={selection.rainyDay==="both"||(combination?hideFor([roomWearable(combination.wear),roomWearable(combination.wearExtra)]):hideAccessory)}><WardrobePlush preview={previewWear} rainyDayPreview={selection.rainyDay==="both"} combine still/></DressedPlush></span>:
       <button className="tr-pat" type="button" aria-label="Give your plush a hug" onClick={()=>setEffect("hug")}><DressedPlush saved={saved} bedtime={tucked} hideAccessory={hideAccessory}><WardrobePlush key={effect} tucked={tucked} reaction={effect}/></DressedPlush></button>}
     </div>
   }
@@ -215,7 +222,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const intro=birthday?"Happy birthday! Let’s have a little dance.":anniversary?"It’s our PlushLife anniversary!":stats.dates.length===0?"Welcome home. I’m glad you’re here.":tucked?"All tucked in. Sweet dreams.":saved.affirmation||voices[voice];
   const stage=tab==="Room";
   const world=["World","Dream","Workshop","Camp"].includes(tab);
-  const rewards=["Rewards","Shop","Workshop"].includes(tab);
+  const rewards=["Rewards","Shop","Workshop",RAINY_DAY_PREVIEW.tab].includes(tab);
   const blankets=tab==="Collection" && collection.tab==="mascot"?ownedBlankets(saved):[];
   const panel=React.useRef(null);
   const failure=React.useRef(null);
@@ -305,7 +312,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       </>}
     </>}
     {failed&&<strong ref={failure} tabIndex={-1} role="alert">Changes cannot be saved. Your previous room was preserved. Check device storage and reopen the app.</strong>}
-    {!failed && (!Number.isSafeInteger(balance) || balance<0) && <strong role="alert">Waiting for your progress. Spending is paused until your balance is available.</strong>}
+    {tab!==RAINY_DAY_PREVIEW.tab && !failed && (!Number.isSafeInteger(balance) || balance<0) && <strong role="alert">Waiting for your progress. Spending is paused until your balance is available.</strong>}
     {tab==="Workshop"?<button className="rh-back" type="button" onClick={()=>setTab("Rewards")}>‹ Rewards</button>:null}
     {tab==="Rewards" && <RewardHub {...{collection,goal}}/>}
     {tab==="Collection" && <>
@@ -412,6 +419,9 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         <p role="status">{pin}</p>
       </details>}
     </>}
+    {tab===RAINY_DAY_PREVIEW.tab&&<React.Suspense fallback={<p role="status">Opening season preview…</p>}><RainyDayCollection roomCanRead={!failed}
+      renderOutfit={()=> <WardrobePlush rainyDayPreview/>} renderRoom={rainyDay=>sceneArt(saved,{rainyDay})}
+      onShop={()=>setTab("Shop")} onProgress={()=>go("progress")}/></React.Suspense>}
     {tab==="Shop" && <React.Suspense fallback={<p role="status">Opening Stitch Shop…</p>}><RewardShop {...{pieces,wearables,ownedLooks,goal,showOwned}} renderRoom={selection=>sceneArt(saved,selection)} renderPlush={showWearPreview} roomLayout={saved.layout[slot]||{}} onBuy={()=>{
       if(saved.sound && canChime())chime();
     }}/></React.Suspense>}

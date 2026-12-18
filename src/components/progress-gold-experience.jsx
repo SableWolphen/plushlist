@@ -1,23 +1,9 @@
 import { GoldStoryView, GoldSpacesView } from "./progress-gold-views.jsx";
+import { readGrowthExperiment, writeGrowthExperiment } from "../progress-experiment-storage.mjs";
 
-const STORAGE_KEY = "plushlife:gold-growth-experiment:v1";
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function readExperiment() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeExperiment(value) {
-  try {
-    if (value) localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {}
+function deviceStorage() {
+  try{return window.localStorage;}catch{return null;}
 }
 
 function pickExperiment(props) {
@@ -111,16 +97,19 @@ function TinyButton({ children, onClick, primary = false }) {
 }
 
 function PlushLab({ props }) {
+  const owner=props.user?.id;
   const suggestion = React.useMemo(() => pickExperiment(props), [props.weeklyOverallPct, props.weeklyEssentialPct, props.weekOverWeekDelta, props.careAreas]);
-  const [experiment, setExperiment] = React.useState(() => readExperiment());
+  const [experiment, setExperiment] = React.useState(() => readGrowthExperiment(deviceStorage(),owner));
+  const [failed,setFailed]=React.useState(false);
   const age = daysSince(experiment?.startedAt);
   const readyToReview = Boolean(experiment?.status === "running" && age >= 6);
   const observed = experiment ? observedResult(experiment, props) : null;
 
   const save = React.useCallback((next) => {
-    setExperiment(next);
-    writeExperiment(next);
-  }, []);
+    const okay=writeGrowthExperiment(deviceStorage(),owner,next);
+    setFailed(!okay);
+    if(okay)setExperiment(next);
+  }, [owner]);
 
   const start = React.useCallback(() => {
     save({ ...suggestion, status: "running", startedAt: Date.now(), feedback: null, completedAt: null });
@@ -134,12 +123,14 @@ function PlushLab({ props }) {
   const reset = React.useCallback(() => save(null), [save]);
   const current = experiment?.status === "running" ? experiment : suggestion;
 
+  if(!owner)return null;
   return <section data-plush-gold-lab="true" style={{ marginTop: 9, borderRadius: 14, border: "1px solid #E6D58F", background: "linear-gradient(145deg,#FFFDF3,#FFF8E4)", boxShadow: "0 3px 10px rgba(151,112,173,.05)", padding: "11px 12px" }}>
     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
-      <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.8, fontWeight: 900, color: "#8D6710" }}>🧪 PlushLab</div><div style={{ marginTop: 2, fontSize: 9.7, lineHeight: 1.35, color: "#8E7B4A" }}>One small experiment to learn what actually helps.</div></div>
+      <div style={{ minWidth: 0 }}><div style={{ fontSize: 12.8, fontWeight: 900, color: "#8D6710" }}>🧪 PlushLab</div><div style={{ marginTop: 2, fontSize: 9.7, lineHeight: 1.35, color: "#8E7B4A" }}>One small experiment to learn what actually helps. It stays with this profile on this device.</div></div>
       {experiment?.status === "running" && <span style={{ flexShrink: 0, fontSize: 9.3, fontWeight: 900, color: "#9A8656" }}>Day {Math.min(7, age + 1)} of 7</span>}
     </div>
 
+    {failed&&<p role="alert">Couldn’t save to this device. Your experiment hasn’t changed.</p>}
     {!experiment && <>
       <div style={{ marginTop: 8, padding: "8px 9px", borderRadius: 10, background: "rgba(255,255,255,.72)", border: "1px solid #EEE0AE" }}>
         <div style={{ fontSize: 11.2, fontWeight: 900, color: "#493D2D" }}>{current.icon} {current.title}</div>
@@ -172,9 +163,9 @@ function PlushLab({ props }) {
 }
 
 export function GoldStoryExperience(props) {
-  return <><GoldStoryView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab props={props} /></details></>;
+  return <><GoldStoryView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab key={props.user?.id} props={props} /></details></>;
 }
 
 export function GoldSpacesExperience(props) {
-  return <><GoldSpacesView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab props={props} /></details></>;
+  return <><GoldSpacesView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab key={props.user?.id} props={props} /></details></>;
 }

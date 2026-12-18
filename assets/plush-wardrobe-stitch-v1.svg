@@ -21,4 +21,20 @@
 <symbol id="wardrobe-stitch-maple-clip-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#996038" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M60 28l2-8-4-2 5-3 1-6 5 3 4-4 2 6 5 1-4 5 2 4-8-1-2 6-3-3Z" fill="#dc9d64" /><path d="M63 31l9-15" fill="none" stroke="#fff1d0"/></g></symbol>
 <symbol id="wardrobe-stitch-snow-pin-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#608c9e" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="68" cy="20" r="9" fill="#b4d5e5"/><path d="M68 12v16m-7-12 14 8m0-8-14 8" fill="none" stroke="#fff1d0"/></g></symbol>
 <symbol id="wardrobe-stitch-mitten-hood-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#7387a0" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M22 30Q25 8 41 8q8-6 19-2 19 4 21 26l-9 9-6-13q-16-8-32 0l-4 13Z" fill="#bdcae1" /><path d="M31 22q19-12 38-1" fill="none" stroke="#fff1d0" stroke-dasharray="2 2"/><circle cx="35" cy="18" r="4" fill="#fff1d0"/><circle cx="65" cy="18" r="4" fill="#fff1d0"/></g></symbol>
+  <!-- Original spring preview art: deliberately excluded from the purchasable wardrobe. -->
+  <symbol id="wardrobe-stitch-preview-cherry-raincoat-back" viewBox="0 0 100 100">
+    <path d="M18 69 11 76l5 12 10-3h48l10 3 5-12-7-7" fill="#ab6457" stroke="#854c42" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M18 76l4 7m60-7-4 7" fill="none" stroke="#f3bba2" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="wardrobe-stitch-preview-cherry-raincoat-front" viewBox="0 0 100 100">
+    <g stroke="#8e5147" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 69q9-4 19 2l14 7 14-7q10-6 19-2l-3 17-8-3-2 16H30l-2-16-8 3Z" fill="#d78674"/>
+      <path d="m24 66 12 5 14 7-15 3-9-6-6 4-3-9Zm52 0-12 5-14 7 15 3 9-6 6 4 3-9Z" fill="#f1ae91"/>
+      <path d="M50 79v17m-17-1h34" stroke="#fee1af" stroke-width="1.7" stroke-dasharray="2 3"/>
+      <path d="M58 88v5h11v-7" fill="#e5a089" stroke-width="1.2"/>
+      <circle cx="45" cy="84" r="1.5" fill="#fff4c6" stroke-width=".9"/>
+      <circle cx="45" cy="90" r="1.5" fill="#fff4c6" stroke-width=".9"/>
+      <circle cx="45" cy="96" r="1.5" fill="#fff4c6" stroke-width=".9"/>
+    </g>
+  </symbol>
 </svg>
