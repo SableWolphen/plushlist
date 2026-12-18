@@ -13,11 +13,11 @@ const second = {...link,id:"relationship-b",label:"Person B"};
 const user = {id:"owner"};
 const calls=[];
 let rows=[];
-let taskRows=[],moodRows=[];
+let taskRows=[],moodRows=[],eventRows=[],reviewRows=[];
 let fail=false;
 const client={
   from(table){
-    const q={select(){return q},eq(){return q},in(){return q},order(){return q},limit(){return q},then(resolve,reject){calls.push({read:table});return Promise.resolve({data:table==="guardian_agreements"?rows:table==="guardian_agreement_tasks"?taskRows:moodRows,error:fail?Error("offline"):null}).then(resolve,reject)}};
+    const q={select(){return q},eq(){return q},in(){return q},order(){return q},limit(){return q},then(resolve,reject){calls.push({read:table});return Promise.resolve({data:table==="guardian_agreements"?rows:table==="guardian_agreement_tasks"?taskRows:table==="guardian_behavior_events"?eventRows:table==="guardian_behavior_reviews"?reviewRows:table==="guardian_shared_notebooks"?[]:moodRows,error:fail?Error("offline"):null}).then(resolve,reject)}};
     return q;
   },
   async rpc(name,args){calls.push({name,args});return {data:{},error:fail?Error("offline"):null};}
@@ -101,6 +101,23 @@ const button=(tree,label)=>tree.root.findAllByType("button").find(b=>b.children.
   assert.ok(!text(tree).includes("Private feeling"));
   assert.ok(button(tree,"Propose for mutual acceptance"));
   assert.ok(calls.filter(c=>c.name).every(c=>c.name.startsWith("guardian_agreement")),"no existing permission, task or mood API is written");
+  // The evaluator can only attach outcomes both people accepted (issue #402).
+  rows=[{id:"agreement",owner_user_id:"owner",guardian_user_id:"guardian",proposed_by:"owner",mode:"accountability",status:"accepted",expectations:"Exact terms",boundaries:"Stop anytime",rewards:"Film night",consequences:""}];
+  eventRows=[{id:"ev1",agreement_id:"agreement",author_user_id:"owner",body:"Walked the dogs",created_at:"2026-12-18T10:00:00Z"}];
+  reviewRows=[{id:"rv1",event_id:"ev1",actor_user_id:"guardian",score:3,reason:"Lovely",outcome:"reward",created_at:"2026-12-18T11:00:00Z"}];
+  await act(async()=>{tree.update(React.createElement(AgreementWorkspace,{key:"evaluator",client,user:{id:"guardian"},link,area:"behavior"}));await flush()});
+  assert.ok(text(tree).includes("Agreed reward: Film night"),"history shows the agreed outcome");
+  const outcome=tree.root.findByProps({"aria-label":"Agreed outcome ev1"});
+  const offered=outcome.findAllByType("option").map(o=>o.props.value);
+  assert.deepEqual(offered,["none","reward"],"no correction is offered when none was agreed");
+  await act(async()=>outcome.props.onChange({target:{value:"reward"}}));
+  await act(async()=>tree.root.findByProps({"aria-label":"Score note ev1"}).props.onChange({target:{value:" Kind effort "}}));
+  await act(async()=>tree.root.findByProps({"aria-label":"Score event ev1"}).props.onChange({target:{value:"4"}}));
+  await act(async()=>{await button(tree,"Record score").props.onClick();await flush()});
+  const scored=calls.filter(c=>c.name==="guardian_behavior_action").at(-1).args;
+  assert.deepEqual([scored.p_score,scored.p_reason,scored.p_outcome],[4,"Kind effort","reward"]);
+  await act(async()=>{tree.update(React.createElement(AgreementWorkspace,{key:"evaluator-owner",client,user,link,area:"behavior"}));await flush()});
+  assert.equal(tree.root.findAllByProps({"aria-label":"Agreed outcome ev1"}).length,0,"only the evaluator sees scoring controls");
   await act(async()=>tree.unmount());
   console.log("Guardian Agreements UI: explicit consent, supportive default, private moods, independent relationships, unavailable backend and account switching passed.");
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>fs.rmSync(temp,{recursive:true,force:true}));

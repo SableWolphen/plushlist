@@ -50,7 +50,7 @@ try {
   await query("insert into caregiver_links values($1,$2,'guardian@test.invalid',true,now()),($3,$2,'other@test.invalid',true,now()),($4,$2,'stranger@test.invalid',true,null)",[link,owner,secondLink,pendingLink]);
   const migration = fs.readdirSync("supabase/migrations").find(file=>file.endsWith("_guardian_agreements.sql"));
   await db.exec(fs.readFileSync(`supabase/migrations/${migration}`,"utf8"));
-  for (const name of ["20261107190000_guardian_mood_edit.sql","20261107191000_guardian_behavior_notebooks.sql","20261107192000_guardian_task_recurrence.sql"]) await db.exec(fs.readFileSync(`supabase/migrations/${name}`,"utf8"));
+  for (const name of ["20261107190000_guardian_mood_edit.sql","20261107191000_guardian_behavior_notebooks.sql","20261107192000_guardian_task_recurrence.sql","20261219000000_guardian_behavior_agreed_outcomes.sql"]) await db.exec(fs.readFileSync(`supabase/migrations/${name}`,"utf8"));
   await as(null);
   await denied("select * from public.guardian_agreements");
   await assert.rejects(propose());
@@ -79,7 +79,13 @@ try {
   const behavior=await action("guardian_behavior_action",[a.id,"log",null,"Completed a gentle routine",null,""]);
   const eventId=behavior.guardian_behavior_action;
   await action("guardian_behavior_action",[a.id,"score",eventId,null,2,"Encouraging"]);
-  check((await query("select score from guardian_behavior_reviews where event_id=$1",[eventId])).rows,[{score:2}]);
+  check((await query("select score,outcome from guardian_behavior_reviews where event_id=$1",[eventId])).rows,[{score:2,outcome:"none"}]);
+  // Outcomes must come from terms both people accepted; re-scores keep history.
+  await action("guardian_behavior_action",[a.id,"score",eventId,null,3,"Kept going","reward"]);
+  await action("guardian_behavior_action",[a.id,"score",eventId,null,-1,"Talk it over","correction"]);
+  await assert.rejects(action("guardian_behavior_action",[a.id,"score",eventId,null,1,"","punishment"]));
+  check((await query("select score,outcome from guardian_behavior_reviews where event_id=$1 order by created_at,score desc",[eventId])).rows.map(r=>r.outcome).sort(),["correction","none","reward"]);
+  check((await query("select body from guardian_behavior_events where id=$1",[eventId])).rows,[{body:"Completed a gentle routine"}]);
   const note=await action("guardian_notebook_action",[a.id,"create",null,"Shared ideas","First draft",null]);
   const noteId=note.guardian_notebook_action;
   await action("guardian_notebook_action",[a.id,"edit",noteId,null,"Second draft",1]);
@@ -152,6 +158,19 @@ try {
   // A participant in a different relationship cannot reach this one's child IDs.
   await assert.rejects(task(b.id,"complete",t.id));
   await assert.rejects(mood(b.id,"share",m.id));
+  // Accountability with no agreed reward or correction: the evaluator can score,
+  // but cannot attach an outcome nobody accepted.
+  await revoke(b.id);
+  await as(owner);
+  const c = await propose(secondLink,{...terms,rewards:"",consequences:""});
+  await as(other);
+  await accept(c.id);
+  const cEvent=(await action("guardian_behavior_action",[c.id,"log",null,"Tidied the desk",null,""])).guardian_behavior_action;
+  await assert.rejects(action("guardian_behavior_action",[c.id,"score",cEvent,null,2,"","reward"]));
+  await assert.rejects(action("guardian_behavior_action",[c.id,"score",cEvent,null,-2,"","correction"]));
+  await action("guardian_behavior_action",[c.id,"score",cEvent,null,2,"Nice","none"]);
+  check((await query("select outcome from guardian_behavior_reviews where event_id=$1",[cEvent])).rows,[{outcome:"none"}]);
+  await revoke(c.id);
   await as(guardian);
   await revoke(a.id);
   for(const table of ["guardian_behavior_events","guardian_behavior_reviews","guardian_shared_notebooks","guardian_notebook_revisions"])check((await query(`select * from public.${table}`)).rows,[]);
