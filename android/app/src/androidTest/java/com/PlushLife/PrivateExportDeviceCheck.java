@@ -318,12 +318,61 @@ final class PrivateExportDeviceCheck {
     }
 
     private void downloads() throws Exception {
-        // The stock emulator exposes the DocumentsUI navigation drawer as “Show roots.”
-        // Never tap vendor-provided dialogs or choose an arbitrary default folder.
-        click(node(n->"Show roots".contentEquals(String.valueOf(n.getContentDescription())),"System file picker roots menu"),"Show roots");
-        click(node(n->hasText(n,"Downloads"),"Stock Downloads root"),"Choose Downloads");
-        node(n->!n.isEditable() && "android.widget.TextView".equals(String.valueOf(n.getClassName())) && hasText(n,"Downloads"),
-            "Downloads is the active picker folder");
+        // Android CTS scopes root selection to roots_list, not arbitrary matching text
+        // (the title, breadcrumb and filename can all be "Downloads" too).
+        var ui=test.getUiAutomation();
+        var info=ui.getServiceInfo();
+        int before=info.flags;
+        try {
+            if ((before & android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS)==0) {
+                info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+                ui.setServiceInfo(info);
+            }
+            Predicate<AccessibilityNodeInfo> rootRow=n->isStockDocumentsUi(n) && n.isEnabled()
+                && hasText(n,"Downloads") && withinPickerSection(n,"roots_list");
+            AccessibilityNodeInfo active=ui.getRootInActiveWindow();
+            if (active==null || !isStockDocumentsUi(active) || find(active, rootRow)==null) {
+                Predicate<AccessibilityNodeInfo> showRoots=n->isStockDocumentsUi(n) && n.isEnabled()
+                    && "Show roots".contentEquals(String.valueOf(n.getContentDescription()))
+                    && withinPickerSection(n,"toolbar");
+                tapPickerControl(showRoots,"Open the stock roots drawer");
+            }
+            tapPickerControl(rootRow,"Choose the stock Downloads row");
+
+            long until=SystemClock.uptimeMillis()+20_000L;
+            do {
+                active=ui.getRootInActiveWindow();
+                if (active!=null && isStockDocumentsUi(active) && find(active,rootRow)==null
+                    && find(active,n->!n.isEditable() && hasText(n,"Downloads")
+                        && (withinPickerSection(n,"toolbar") || withinPickerSection(n,"horizontal_breadcrumb")))!=null)
+                    return;
+                SystemClock.sleep(150);
+            } while (SystemClock.uptimeMillis()<until);
+            throw new AssertionError("Downloads folder title not verified after closing the stock drawer");
+        } finally {
+            if (info.flags!=before) { info.flags=before; ui.setServiceInfo(info); }
+        }
+    }
+
+    private static boolean withinPickerSection(AccessibilityNodeInfo n,String section) {
+        for (; n!=null && isStockDocumentsUi(n); n=n.getParent()) {
+            String id=n.getViewIdResourceName();
+            if (("com.android.documentsui:id/"+section).equals(id)
+                || ("com.google.android.documentsui:id/"+section).equals(id)) return true;
+        }
+        return false;
+    }
+
+    private void tapPickerControl(Predicate<AccessibilityNodeInfo> match,String label) throws Exception {
+        AccessibilityNodeInfo target=node(match,label);
+        AccessibilityNodeInfo active=test.getUiAutomation().getRootInActiveWindow();
+        require(label+" is still visible in the correct stock system window",
+            target.refresh() && target.isVisibleToUser() && match.test(target)
+                && active!=null && isStockDocumentsUi(active) && active.getWindowId()==target.getWindowId());
+        Rect point=new Rect(), frame=new Rect();
+        target.getBoundsInScreen(point); active.getBoundsInScreen(frame);
+        require(label+" hit is inside the visible control", !point.isEmpty() && point.intersect(frame));
+        tapScreen(point.exactCenterX(),point.exactCenterY(),label);
     }
 
     private AccessibilityNodeInfo node(Predicate<AccessibilityNodeInfo> predicate,String label) throws Exception {
