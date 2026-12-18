@@ -190,7 +190,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const week=weekDays.map(day=>saved.days[day]||{});
   const anniversary=accountStart && accountStart<today && accountStart.slice(5)===today.slice(5);
   const birthday=saved.birthday===today.slice(5);
-  const lastDay=stats.dates.filter(d=>d<today).at(-1);
+  const lastDay=stats.dates.filter(d=>d<today).slice(-1)[0];
   const previous=lastDay&&saved.days[lastDay];
   const voice=saved.voice||"Gentle";
   function edit(change){setRoomDraft(old=>({...old,...change}));setNotice("");}
@@ -237,7 +237,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   function sceneArt(state,selection=null){
     const atmosphere=selection?.atmosphere;
     const rainy=selection?.rainyDay==="wall"||selection?.rainyDay==="both";
-    const chosen=selection&&!rainy&&!Object.hasOwn(selection,"atmosphere")&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
+    const chosen=selection&&!rainy&&!Object.prototype.hasOwnProperty.call(selection,"atmosphere")&&!roomWearable(selection.id)?previewRoomItem(state,slot,selection.id,itemPlacement(selection.id,SHOP_DETAILS[selection.id]),selection.position):state;
     const design=chosen.design?.[slot]||{};
     const shell=Object.fromEntries(["wall","floor","window"].map(key=>[key,SHOP_DETAILS[design[key]]?.surface===key&&(chosen.owned.includes(design[key])||selection?.id===design[key])?design[key]:null]));
     if(rainy)shell.wall=RAINY_DAY_PREVIEW.paper; // Render override only: never placed in the saved layout.

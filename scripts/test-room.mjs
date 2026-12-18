@@ -45,6 +45,16 @@ console.log("Navigation, calm activities, recap, seasonal stickers and comeback 
 // Receipts must reconcile with the ledger. Never invent a badge award date.
 import {todayReceipt} from "../src/room-model.mjs";
 const details=(days,date=day,badges=3)=>todayReceipt(days,date,score(days,date,badges));
+// The signed-in RoomProvider computes a receipt even for an empty history
+// before Settings can open. Stock Android 10 lacks Array.prototype.at.
+const nativeArrayAt = Object.getOwnPropertyDescriptor(Array.prototype,"at");
+try {
+  delete Array.prototype.at;
+  assert.deepEqual(details({}),{credits:{},total:0});
+  assert.equal(details(resumed,"2026-12-15").credits.returning,10);
+} finally {
+  if (nativeArrayAt) Object.defineProperty(Array.prototype,"at",nativeArrayAt);
+}
 assert.equal(details(first).total,30);
 assert.equal(details(first,day,99).total,30);
 assert.equal(details(next).total,85);

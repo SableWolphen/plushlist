@@ -1251,7 +1251,7 @@ function GlowUpTracker() {
     const run=Promise.resolve().then(async()=>{
       if (!current()) return;
       const initial=getProgressQueue(owner);
-      flushStartedOrder.current=initial.ops.at(-1)?.order || 0;
+      flushStartedOrder.current=initial.ops[initial.ops.length-1]?.order || 0;
       if (!initial.ops.length) {
         if (initial.legacy || initial.unavailable) setSyncStatus("error");
         return;
@@ -5419,7 +5419,7 @@ function GlowUpTracker() {
     try {
       const ops=getProgressQueue(owner).ops;
       const id=window.crypto.randomUUID();
-      const order=Math.max(Date.now(),(ops.at(-1)?.order || 0)+1);
+      const order=Math.max(Date.now(),(ops[ops.length-1]?.order || 0)+1);
       const op={id,progressDate:date,order,edits};
       window.localStorage.setItem(progressIntentKey(owner,id),JSON.stringify(op));
       getProgressQueue(owner);

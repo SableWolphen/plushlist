@@ -33,7 +33,7 @@ function dailyCredits(day, previous, date, weekDay) {
 const creditTotal = credits => Object.values(credits).reduce((sum,value)=>sum+value,0);
 
 export function todayReceipt(days, today, stats) {
-  const credits = dailyCredits(days[today], stats.dates.at(-2), today, stats.week);
+  const credits = dailyCredits(days[today], stats.dates[stats.dates.length-2], today, stats.week);
   return {credits, total:creditTotal(credits)};
 }
 

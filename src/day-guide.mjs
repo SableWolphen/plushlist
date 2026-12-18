@@ -21,10 +21,10 @@ export function blocks(rows, minutes, mode, energy, completed = 0) {
 export function suggestedRoutine(rows,evening,energy,completed){
   const section=evening?"evening":"morning";
   const fallback=evening?["Set one thing out for tomorrow.","Write down one thing that went well.","Dim the lights and settle in."]:["Open a curtain and take a moment.","Choose one thing that matters today.","Leave room for a pause."];
-  if(energy==="rest")return [fallback.at(-1)];
+  if(energy==="rest")return [fallback[fallback.length-1]];
   const options=rows.filter(r=>r.sourceTask?.section?.toLowerCase()===section);
   const tasks=blocks(options,30,"Plan my day",energy,completed).slice(0,2);
-  return tasks.length?[...tasks.map(b=>b.row.label),fallback.at(-1)]:fallback;
+  return tasks.length?[...tasks.map(b=>b.row.label),fallback[fallback.length-1]]:fallback;
 }
 export function breakdown(row) {
   const label = row.label.toLowerCase();

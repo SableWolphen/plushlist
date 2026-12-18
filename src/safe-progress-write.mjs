@@ -61,7 +61,7 @@ export async function writeProgressIntent(client, owner, op, { current, checkpoi
     const after = overlayProgressIntents(before,date,[op]);
     if (data && JSON.stringify(before)===JSON.stringify(after)) return {keys:after,updatedAt:data?.updated_at || ""};
     const base = data ? JSON.stringify([data.updated_at,before]) : null;
-    if (Object.hasOwn(op,"attempt") && op.attempt!==base) return "blocked";
+    if (Object.prototype.hasOwnProperty.call(op,"attempt") && op.attempt!==base) return "blocked";
     const earlierTime = Date.parse(data?.updated_at || "");
     const updatedAt = new Date(Math.max(Date.now(), Number.isFinite(earlierTime) ? earlierTime+1 : 0)).toISOString();
     if (!checkpoint({...op,attempt:base}) || !current()) return "retry";

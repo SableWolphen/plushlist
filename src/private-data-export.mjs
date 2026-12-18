@@ -43,7 +43,7 @@ export async function verifyExportOwner(client, context) {
 function projectRow(input, table) {
   const projected = {};
   for (const key of table.fields) {
-    if (!Object.hasOwn(input,key)) throw new ExportStop("incomplete");
+    if (!Object.prototype.hasOwnProperty.call(input,key)) throw new ExportStop("incomplete");
     const value = input[key];
     if (key === "entries" && Array.isArray(value)) {
       if (!value.every(row => safeRecord(row) && typeof row.time === "string" && typeof row.text === "string")) throw new ExportStop("incomplete");
@@ -98,7 +98,7 @@ function localMap(values, fields, numeric) {
   return Object.fromEntries(Object.entries(values).map(([key, value]) => {
     if (!key || key.length > 120 || !safeRecord(value) || !numeric.every(field => (Number.isFinite(value[field]) && value[field] >= 0)
         || (field === "amount" && value.lighter === true && value.amount === null))) throw new ExportStop("local");
-    return [key,Object.fromEntries(fields.filter(field=>Object.hasOwn(value,field)).map(field=>{
+    return [key,Object.fromEntries(fields.filter(field=>Object.prototype.hasOwnProperty.call(value,field)).map(field=>{
       if (!scalar(value[field])) throw new ExportStop("local");
       return [field,value[field]];
     }))];

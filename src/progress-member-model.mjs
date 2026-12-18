@@ -79,7 +79,7 @@ export function summarizeMemberPatterns({today,count=2,owner,history=[],rest=[],
     return {start,end,stepDays,restDays};
   });
   const split=count/2;
-  const grouping=(slice)=>({start:slice[0].start,end:slice.at(-1).end,
+  const grouping=(slice)=>({start:slice[0].start,end:slice[slice.length-1].end,
     stepDays:slice.reduce((n,week)=>n+week.stepDays,0),restDays:slice.reduce((n,week)=>n+week.restDays,0)});
   const earlier=grouping(blocks.slice(0,split)),recent=grouping(blocks.slice(split));
   const total=earlier.stepDays+recent.stepDays;
@@ -121,7 +121,7 @@ export function summarizeHabitDive({today,owner,count=2,key,history=[],rest=[]}=
     if(keys.length)logged.set(date,!!logged.get(date)||keys.includes(key));
   }
   const period=blocks=>{
-    const start=blocks[0].start,end=blocks.at(-1).end;
+    const start=blocks[0].start,end=blocks[blocks.length-1].end;
     let habitDays=0,recordedDays=0,rest=0,activeWeeks=0;
     const weeks=blocks.map(block=>{
       let habit=0,recorded=0;

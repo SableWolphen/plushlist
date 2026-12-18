@@ -50,7 +50,7 @@ function normalizeRoutineRun(value) {
     const status=value.visits?.[key];
     return ['done','already','skip','lighter'].includes(status) ? [[key,status]] : [];
   }));
-  const last=Object.hasOwn(visits,value.last) ? value.last : '';
+  const last=Object.prototype.hasOwnProperty.call(visits,value.last) ? value.last : '';
   return {date,keys,visits,paused:value.paused===true,last};
 }
 
