@@ -51,8 +51,8 @@ try {
     };
     try{
       await tab.goto(base+"?view=today");
-      await tab.locator(".pl-extra-today > summary").click();
-      await btn(/Explore PlushWorld/).first().waitFor();
+      await btn("Open My Plush").waitFor();
+      assert.equal(await btn("Explore PlushWorld").count(),0);
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
       await verifyTabBar(tab,dark?5:4);
       await shot("today");
@@ -84,12 +84,15 @@ try {
       await click("2 min timer");
       await btn("Open paused timer").waitFor();
       await click("Close timer");
-      await click(/Explore PlushWorld/);
-      await heading("PlushWorld");
-      await tab.locator(".pw-map").waitFor();
+      await click("Open My Plush");
+      await click("Collection & memories");
+      await click(/^Past adventures/);
+      await heading("Past adventures");
+      await tab.getByRole("navigation",{name:"Past adventure destinations"}).waitFor();
+      assert.equal(await tab.locator(".pw-map,.pw-path").count(),0);
       assert.equal(await tab.locator("#weekly-kickoff-title").count(),0);
-      await shot("map");
-      const back=async()=>{await click("‹ Map");await heading("PlushWorld");};
+      await shot("past-adventures");
+      const back=async()=>{await click("‹ Past adventures");await heading("Past adventures");};
       assert.equal(await btn("Dreamland").count(),0);
       for(const place of trails){
         console.log(width,place.id);
@@ -116,6 +119,7 @@ try {
         if(place.id==="garden"){
           await click(/My Habit Studio/);
           await click("Together");
+          await tab.locator("summary",{hasText:"Try a sample routine"}).click();
           await click("Evening routine");
           await click("Pause routine");
           await click("Continue routine");
@@ -180,12 +184,15 @@ try {
       await heading("Stitch shop");
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       await click("Spend time together");
-      await click("Explore PlushWorld");
-      await tab.locator(".pw-map").waitFor();
+      assert.equal(await btn("Explore PlushWorld").count(),0);
+      await click("‹ My Plush");
+      await click("Collection & memories");
+      await click(/^Past adventures/);
+      await tab.getByRole("navigation",{name:"Past adventure destinations"}).waitFor();
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       assert.equal(await tab.getByText(/Room packs/i).count(),0);
       const before=await room();
-      await click("Decorate my room");
+      await click("Decorate");
       await tab.getByText("Choose another layout or change its look",{exact:true}).click();
       await click("B");
       await tab.getByLabel("Wallpaper").selectOption("Mint");
@@ -196,8 +203,8 @@ try {
       await tab.locator(".tr-scene").scrollIntoViewIfNeeded();
       await shot("legacy-style");
       await tab.reload();
-      await tab.locator(".pl-extra-today > summary").click();
-      await btn(/Explore PlushWorld/).first().waitFor();
+      await btn("Open My Plush").waitFor();
+      assert.equal(await btn("Explore PlushWorld").count(),0);
       const saved=await room();
       assert.equal(saved.buddy,"nest");
       assert.equal(saved.patches,undefined);
@@ -213,7 +220,7 @@ try {
       await tab.locator(".pl-extra-progress > summary").click();
       await tab.getByText(/My world ·/).first().click();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
-      await click("Visit PlushWorld");
+      await click("Past adventures");
       await click("Together Park");
       await click("Open Guardian");
       await tab.getByRole("navigation",{name:"Guardian sections"}).waitFor();
@@ -293,12 +300,12 @@ try {
   tab.on("pageerror",e=>errors.push(e.message));
   try{
     await tab.goto(base+"?view=today");
-    const invite=tab.getByRole("dialog",{name:"A new week begins"});
+    const invite=tab.getByRole("dialog",{name:"Your week with Plush"});
     await invite.waitFor();
     const note=tab.getByText(previous,{exact:true}).first();
     assert.equal(await note.isVisible(),false);
     assert.ok(await invite.evaluate(el=>el.matches(":modal")));
-    await tab.getByText("Read last week’s intention").click();
+    await invite.getByRole("button",{name:"Look back",exact:true}).click();
     await note.waitFor();
     await tab.keyboard.press("Escape");
     await tab.getByRole("button",{name:"Care",exact:true}).first().click();

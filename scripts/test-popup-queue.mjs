@@ -61,11 +61,11 @@ assert.match(polish, /if \(feedback\.inline \|\| document\.documentElement\.data
 for (const legacy of [growth,polish]) {
   assert.match(legacy,/addEventListener\("plushlife:first-minute-win"/,"the verified inline moment replaces older presentation");
 }
-assert.match(reflection, /document\.documentElement\.dataset\.plushlifePopup\) \{\s*scheduleMaybeShow/, "the weekly look-back waits while the app shows something");
-assert.match(reflection, /if \(window\.__plushlifeAutoPopupShownThisVisit\) return;/, "the weekly look-back is saved for the next visit after another pop-up");
-assert.match(reflection, /plushlife:weekly-kickoff-done:/, "on Mondays the new-week card goes first");
+assert.doesNotMatch(reflection, /scheduleMaybeShow|DOMContentLoaded|weekly-reflection-recheck/, "no second automatic weekly card is armed");
+assert.match(reflection, /plushlife:weekly-reflection-request/, "the old private reflection remains explicitly available");
+assert.match(reflection, /dataset\.plushlifePopup === "weekly_kickoff"\) return/, "a manual legacy summary cannot stack on the Monday dialog");
 
-// --- Monday: the weekly story waits while "A new week begins" is up ----------
+// --- Monday: the weekly story waits while "Your week with Plush" is up -------
 const build = buildSync({ entryPoints: ["src/components/storybook-home.jsx"], bundle: true, write: false, format: "esm", platform: "browser", target: "es2022", loader: { ".jsx": "jsx" } });
 globalThis.React = React;
 globalThis.window = { PlushLifeThemeCopy: { worlds: { soft: { asset: "soft" } } } };

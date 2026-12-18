@@ -62,7 +62,7 @@ const checks = [
   [!today.includes("HabitRetentionTools") && !today.includes("HabitResilienceSuite"), "advanced habit tool suites stay off Today"],
   [today.includes("useSmartNextStep") && smartNextStep.includes("focusHabitId") && smartNextStep.includes("rankSmartTask") && taskIntelligence.includes("preferredPeriod") && taskIntelligence.includes("stability") && taskIntelligence.includes("completionLikelihood") && taskIntelligence.includes("lowCapacity"), "One Next Step quietly ranks Focus Habit, timing, stability and capacity"],
   [today.includes('dayType === "rest" ? null') && today.includes("smartNextStep.task || props.nextStepTask") && today.includes("smartNextStepHidden ? null"), "Next Step stays available across caring day modes while Rest Day remains quiet"],
-  [todayCore.includes('data-plushlife-compact-card="next-step"') && todayCore.includes('data-plushlife-compact-card="plushweek"'), "Next Step and PlushWeek use compact mobile summary cards"],
+  [read("src/components/storybook-home.jsx").includes('className="pl3-row-next-label"') && !todayCore.includes('className="pl-storybook-plush-drawer"'), "Today shows the next step in the checklist without duplicating its Plush hero"],
   [todayCore.includes('whiteSpace: "nowrap"') && todayCore.includes('textOverflow: "ellipsis"'), "compact Today summaries prevent long text from growing the page"],
   [todayCore.includes("nextStepReason") && todayCore.includes("No catching up. We're only looking at today."), "Today explains smart next-step choices and keeps comeback language guilt-free"],
   [todayCore.includes("Resume normally") && todayCore.includes("Essentials only") && todayCore.includes("Lighter routine"), "returning users get clear restart choices"],

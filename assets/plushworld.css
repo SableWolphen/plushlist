@@ -35,12 +35,11 @@ details.pw-review{display:block;padding-block:4px}
 .pw-today{width:100%}
 .pw-today [role=alert],.pw-status{font-size:14px}
 #main-content .pw .pw-safety{border-style:dashed}
-.pw-map{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 8px;border-radius:24px;padding:14px 6px;border:1px solid #b5cbb9;outline:2px dashed #ffffffab;outline-offset:-6px;
- background:radial-gradient(ellipse 40% 18% at 18% 61%,#a3dce5 65%,#fce2bb 68% 75%,transparent 77%),radial-gradient(ellipse 75% 31% at 100% 0,#f8c6ba 48%,transparent 49%),radial-gradient(ellipse 70% 36% at 95% 105%,#b5c7e8 64%,transparent 65%),linear-gradient(163deg,#e4efcf,#bde1cb 47%,#ffd4bc)}
-[data-pl-dark=true] .pw-map{background:radial-gradient(ellipse at 5% 10%,#514568,#334368 54%,#316166);outline-color:#ffffff6b}
-.pw-path{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-#main-content .pw .pw-map button{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent!important;border:0;box-shadow:none!important;padding:3px 1px;justify-content:center}
-#main-content .pw-map button span{background:#fffaf2!important;color:#3f3346!important;font:850 clamp(13px,3.5vw,16px)/1.25 Nunito,system-ui,sans-serif;padding:5px 9px;border-radius:18px;box-shadow:0 2px 0 #5a354331;max-width:100%}
+/* Past activities use a quiet, keyboard-friendly list instead of a map. */
+.pw-adventure-list ul{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+#main-content .pw-adventure-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:48px;text-align:start;padding-inline:12px}
+.pw-adventure-list button small{color:var(--pl-theme-muted,var(--ink))}
+.pw-adventure-list button>span:last-child{font-size:21px;line-height:1}
 .pw-icon{width:clamp(56px,17vw,88px);height:auto;filter:drop-shadow(0 4px 0 #7959681f)}
 .pw-banner{position:relative;display:grid;place-items:center;isolation:isolate;height:108px;border-radius:20px;overflow:hidden}
 .pw-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
@@ -72,10 +71,6 @@ details.pw-review{display:block;padding-block:4px}
 .pw-quilt-preview{width:min(195px,87%);margin:12px auto;font-size:16px;text-align:center}
 .pw-quilt-preview>.pw-quilt{margin-bottom:13px;font-size:30px}
 .pw-friend .pw-quilt{position:absolute;inset:auto 17% -4%;width:66%;font-size:14px;transform:scaleY(.69);transform-origin:bottom;z-index:2}
-@media(prefers-reduced-motion:no-preference){
- .pw-map .pw-icon{transition:transform .24s ease}
- .pw-map button:is(:hover,:focus-visible) .pw-icon{transform:translateY(-4px) rotate(4deg)}
-}
 @media(max-width:360px){#main-content .pw :is(button,select){font-size:14px;padding:9px 6px}.pw-three{grid-template-columns:1fr}.pw-section{padding-block:12px}.pw-letter{padding:14px 17px}}
 
 /* Let the active moment finish before inviting feedback or a new connection. */
@@ -91,3 +86,9 @@ details.pw-review{display:block;padding-block:4px}
 #main-content .pl-closet-shell .pl-collection-item:has(.pl-outfit-preview){padding-block:12px!important}
 #main-content#main-content.pl-calm-shell .pl-guardian-page-title,
 #main-content section[aria-label="Do It Together"]{padding-inline:17px!important}
+
+
+/* Room tab changes scroll into view; don't align them behind phone system bars. */
+@media(max-width:759px){
+  #main-content#main-content[data-pl-world]:has(.threadroom.toybox-plush){scroll-padding-top:var(--pl-safe-top,0px)!important}
+}

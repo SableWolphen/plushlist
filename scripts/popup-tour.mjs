@@ -190,13 +190,13 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serveWww();
   const base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const report = [];
   const problems = [];
 
-  async function scenario(name, { at, data, play, warmUp = true }) {
+  async function scenario(name, { at, data, play, warmUp = true, warmAt = at }) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", timezoneId: TIME_ZONE, locale: "en-US" });
-    await context.clock.install({ time: new Date(at) });
+    await context.clock.install({ time: new Date(warmUp ? warmAt : at) });
     await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
     // Answer the live-update socket locally too, so the pretend account never reaches the real project.
@@ -209,6 +209,7 @@ async function main() {
       await warm.goto(base + "?view=today", { waitUntil: "load", timeout: 45000 }).catch(() => {});
       await warm.waitForTimeout(7000);
       await warm.close();
+      if (warmAt !== at) await context.clock.setSystemTime(new Date(at));
     }
     const tab = await context.newPage();
     const errors = [];
@@ -343,25 +344,28 @@ async function main() {
   });
 
   await scenario("monday-morning", {
+    // The warm visit must not consume the real once-weekly Monday receipt.
+    warmAt: `${dateKey(monday,-1)}T08:30:00-06:00`,
     at: `${monday}T08:30:00-06:00`, data: {
       ...fixtures(monday, { doneToday: 0 }),
       weekly_intentions: [{ user_id: USER_ID, week_start: dateKey(monday,-7), body: "A private Monday note" }],
     },
     play: async ({ tab, watch, closeTop }) => {
       await watch("open the app", 12000);
-      const invite = tab.getByRole("dialog",{name:"A new week begins"});
+      const invite = tab.getByRole("dialog",{name:"Your week with Plush"});
       await invite.waitFor({ timeout: 5000 });
       if (await tab.getByText("A private Monday note").first().isVisible()) throw new Error("Private weekly text appeared before a tap");
       if (!(await invite.evaluate(el=>el.matches(":modal")))) throw new Error("Weekly kickoff must be a modal");
-      await invite.getByText("Read last week’s intention").click();
+      await invite.getByRole("button",{name:"Look back",exact:true}).click();
       await tab.getByText("A private Monday note").first().waitFor({ timeout: 5000 });
       await watch("read the previous intention", 900);
-      await invite.getByRole("button",{name:"Write my intention"}).click();
+      await tab.getByRole("button",{name:"Back to week",exact:true}).click();
+      await invite.getByRole("button",{name:"Set an intention",exact:true}).click();
       const editor = tab.getByRole("textbox",{name:"Weekly intention",exact:true});
       if (!(await editor.evaluate(el=>el===document.activeElement))) throw new Error("Intention editor did not receive focus");
       await editor.fill("Visit the garden");
       await tab.getByRole("button",{name:"Save intention",exact:true}).click();
-      await tab.getByRole("dialog",{name:"Intention saved"}).waitFor({timeout:5000});
+      await invite.getByRole("status").filter({hasText:"This week’s intention saved."}).waitFor({timeout:5000});
       if (!(await tab.locator('.pl-app-bottom-nav [data-tab="today"][aria-current="page"]').count())) throw new Error("Intention entry left Today");
       const ack = await tab.evaluate(([week,id])=>{
         const key = "plushlife:weekly-kickoff-done:" + week;
@@ -369,6 +373,10 @@ async function main() {
       },[monday,USER_ID]);
       if (!ack) throw new Error("A successful save must acknowledge this Monday only for this account before Done");
       await watch("save this week’s intention", 900);
+      await invite.getByRole("button",{name:"Look back",exact:true}).click();
+      await tab.getByRole("dialog",{name:"Look back on last week",exact:true}).waitFor();
+      await tab.getByRole("button",{name:"Back to week",exact:true}).click();
+      await invite.getByRole("button",{name:"Not now",exact:true}).click();
       for (let i = 1; i <= 3; i += 1) {
         if (!(await closeTop(`close pop-up ${i}`))) break;
         await watch(`after closing pop-up ${i}`, 9000);

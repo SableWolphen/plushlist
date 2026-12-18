@@ -2,6 +2,7 @@ import { CareDoor, UrgentHelp } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
+import { startFocusTimer } from "../focus-event.js";
 import { CareHistory } from "./care-history.jsx";
 import { PageScene } from "./page-scene.jsx";
 /*
@@ -207,6 +208,7 @@ function OpenCarePanel(props) {
         {[["quick","Calm down"], ["feel","Feel better"], ["sleep","Sleep"]].map(([id,label]) =>
           <button key={id} type="button" aria-pressed={section === id} onClick={()=>selectSection(id)}>{label}</button>)}
       </div>
+      {section === "quick" && <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>}
       <UrgentHelp/>
       <section className="pl3-care-people" aria-label="Your people">
         <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>

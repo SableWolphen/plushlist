@@ -11,3 +11,8 @@ export function localPlan(goal,time){
   ][goals.indexOf(goal)];
   return "This week I want to "+goal.toLowerCase()+". I’ll set aside up to "+time+" minutes on three days.\n"+ideas.map((s,i)=>(i+1)+". "+s+".").join("\n");
 }
+
+export const weeklyRatingOptions = [
+  ["not_really", "Not really"], ["a_little", "A little"], ["okay", "It was okay"],
+  ["pretty_good", "Pretty good"], ["yes", "I did it"],
+];

@@ -14,24 +14,18 @@ const progress = fs.readFileSync("src/components/progress-panel-core.jsx", "utf8
 buildSync({ entryPoints: ["src/components/today-panel-core.jsx", "src/components/organized-settings.jsx", "src/components/care-panel.jsx", "src/components/progress-panel-core.jsx", "src/components/tasks-panel.jsx"], bundle: true, write: false, outdir: "out", format: "esm", platform: "browser", target: "es2022", loader: { ".jsx": "jsx" } });
 
 assert(home.includes('aria-label="Today\'s checklist"'), "The actual Home checklist remains primary");
-assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-storybook-doors"'), "Show tasks before actions");
-assert(home.indexOf('className="pl-storybook-doors"') < home.indexOf('className="pl-storybook-lookahead"'), "Optional previews must not push daily actions below the fold");
-for(const [label,action] of [
-  ["Check in", "openDailyCheckIn?.()"],
-  ["Journal", "openTodayJournal?.()"],
-  ["Guardian", 'goToDashboard?.("guardian")'],
-  ["Focus", "onClick={focus}"],
-]){
-  assert(home.includes('<strong>'+label+'</strong>'), "Daily action missing: "+label);
-  assert(home.includes(action), "Daily action handler missing: "+label);
-}
+assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-extra-today pl-home-extras"'), "Show tasks before extras");
+assert(home.includes('aria-label="How are you feeling today?"'), "Direct check-in stays on Today");
+assert.equal((today.match(/onClick=\{openTodayJournal\}/g)||[]).length,1,"One Daily Journal route");
+assert(!home.includes("<GuardianNudge") && home.includes('aria-label="Optional Guardian support"'), "Only first-win Guardian support stays on Today");
+assert(!home.includes("pl-storybook-schedule") && app.includes("<PlanNavigation view="), "Schedule lives under Plan");
 assert(home.includes('<QuickCapture compact onQuickAdd={onQuickAdd}'), "Home must create tasks inline");
 assert(home.includes('toggle?.(row.key,period?.date,!row.done,true)'), "Checklist must still edit the real saved task state");
 assert(home.includes("habitTypeForRow(row)"), "Habit identity must remain visible");
 assert(!home.includes('className="pl-storybook-support"'), "Home should not duplicate Guardian settings");
 assert(home.includes('goToDashboard?.("guardian")'), "Home offers the unified Guardian entry");
 assert(home.includes("pl-storybook-lookahead") && home.includes("weekStory.line"), "Existing weekly recap and tomorrow plan remain available");
-assert.equal((today.match(/className="pl-home-extras"/g)||[]).length,1,"Only one all-tools hub should remain");
+assert.equal((home.match(/className="pl-extra-today pl-home-extras"/g)||[]).length,1,"Only one all-tools hub should remain");
 assert.equal((today.match(/className="pl-storybook-planning"/g)||[]).length,0,"More for today no longer repeats the planning cards");
 assert(app.includes('<PlanNavigation view='), "Tasks and Calendar share Plan navigation");
 assert(tasks.includes("groupByTimeOfDay(displayRows)") && tasks.includes('className="pl3-time-group"'), "Plan groups the day into Morning, Afternoon, Evening and Anytime");
@@ -42,7 +36,7 @@ assert(care.includes('<CozySpace '), "Cozy Space remains available in Care");
 assert(!today.includes('<details className="pl-home-advanced">'), "Do not nest a second More options drawer");
 
 assert(!today.includes("<DayAgenda"), "Home shows tasks and schedule once; no second agenda inside More for today");
-for(const feature of ["schedulePreview={homeSections.schedule}","<CompletedToday rows=","{homeSections.habits}","{optionalTools}","<CozyDayHome focusOnly userId="]) {
+for(const feature of ["<CompletedToday rows=","<Habits rows=","{optionalTools}","<CozyDayHome focusOnly userId="]) {
   assert(today.includes(feature), "Secondary feature was deleted rather than organized: "+feature);
 }
 assert(settings.includes('new Set(["personalize", "notifications", "privacy", "account", "support"])'), "Everyday Settings must lead with five relevant categories");

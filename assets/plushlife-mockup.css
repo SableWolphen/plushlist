@@ -327,3 +327,12 @@
   #main-content .pl-week-dialog .pl-week-body{padding-block:18px 12px;gap:7px}
   #main-content .pl-week-dialog textarea{height:80px}
 }
+
+/* The Monday hub changes panes in a single native dialog. */
+#main-content .pl-week-dialog button.pl-week-choice{position:relative;display:grid;gap:3px;min-height:56px;padding-inline-end:40px;text-align:left;background:var(--pl-theme-surface-2);border:1px solid var(--pl-theme-line)}
+#main-content .pl-week-dialog .pl-week-choice::after{content:"";position:absolute;inset-inline-end:20px;top:50%;width:8px;height:8px;border-right:2px solid var(--pl-theme-muted);border-top:2px solid var(--pl-theme-muted);transform:translateY(-50%) rotate(45deg);pointer-events:none}
+#main-content .pl-week-dialog .pl-week-choice strong{font-size:16px}
+#main-content .pl-week-dialog .pl-week-choice small{font-size:13px;color:var(--pl-theme-muted);line-height:1.25}
+#main-content .pl-week-dialog .pl-week-last-plan{padding:10px 12px}
+#main-content .pl-week-dialog .pl-week-last-plan :is(blockquote,p){margin:7px 0 0}
+#main-content .pl-week-dialog .pl-week-feelings button[aria-pressed=true]{background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important}

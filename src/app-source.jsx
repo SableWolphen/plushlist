@@ -1,5 +1,6 @@
 import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
-import { WeeklyKickoff } from "./components/weekly-kickoff.jsx";
+import { weeklyRatingOptions } from "./week-options.mjs";
+const WeeklyKickoff = React.lazy(() => import("./components/weekly-kickoff.jsx").then(m => ({default:m.WeeklyKickoff})));
 import { useInlinePageFocus } from "./hooks/use-inline-page-focus.js";
 import { CURRENT_CHANGELOG_VERSION } from "./release-notes.mjs";
 import { WhatsChanged } from "./components/whats-changed.jsx";
@@ -1612,7 +1613,7 @@ function GlowUpTracker() {
         }
         if (!tasksResult.error) setTrackerTasks((tasksResult.data || []).filter(task=>task.user_id===user.id));
         const welcomeReadsOk = !profileResult.error && !tasksResult.error && !dailyResult.error && !legacyResult.error;
-        setWelcomeTracker({owner:user.id,eligible:welcomeReadsOk && firstMinuteCandidate(user,profileResult.data,tasksResult.data||[],
+        setWelcomeTracker({owner:user.id,cozy:!profileResult.error && profileResult.data?.account_type==="little",eligible:welcomeReadsOk && firstMinuteCandidate(user,profileResult.data,tasksResult.data||[],
           !!dailyResult.data?.completed_keys?.length || (legacyResult.data||[]).some(row=>row.completed))});
         if (!snoozesResult.error) setTaskSnoozes(snoozesResult.data || []);
         if (!schedulesResult.error) setPersonalSchedules(schedulesResult.data || []);
@@ -2399,7 +2400,7 @@ function GlowUpTracker() {
   }, [user?.id, preferences.onboarding_complete, weeklyIntentionsLoaded, period.date, period.weekStart]);
 
   const saveWeeklyIntentionEdit = async (draft) => {
-    if (!user || !weeklyIntentionsLoaded) return false;
+    if (!currentWeeklyScope()) return false;
     const text = (typeof draft === "string" ? draft : weeklyIntentionDraft).trim();
     const { error } = await supabase.from("weekly_intentions").upsert({
       user_id: user.id,
@@ -2407,8 +2408,7 @@ function GlowUpTracker() {
       body: text,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,week_start" });
-    if (intentionScopeRef.current !== intentionScope) return;
-    if (error) return false;
+    if (!currentWeeklyScope() || error) return false;
     markWeeklyKickoffDone(period.weekStart, user.id);
     setWeeklyIntentionText(text);
     setWeeklyIntentionHistory((entries) => {
@@ -2857,9 +2857,15 @@ function GlowUpTracker() {
     }, 80);
   };
 
+  const currentWeeklyScope = () => Boolean(user?.id && weeklyIntentionsLoaded &&
+    currentAccountIdRef.current === user.id && intentionScopeRef.current === intentionScope);
+  const acknowledgeWeeklyKickoff = () => {
+    if (currentWeeklyScope()) markWeeklyKickoffDone(period.weekStart, user.id);
+  };
   const dismissWeeklyKickoff = () => {
+    if (!currentWeeklyScope()) return;
     setReviewIdea(null);
-    markWeeklyKickoffDone(period.weekStart, user?.id);
+    acknowledgeWeeklyKickoff();
     setWeeklyKickoffOpen(false);
     setWeeklyIntentionEditing(false);
     setWeeklyIntentionMessage("");
@@ -2888,7 +2894,15 @@ function GlowUpTracker() {
     });
   };
 
+  const loadWeeklyKickoffFeeling = async () => {
+    if (!currentWeeklyScope() || !canOpenWeekLookBack) return;
+    const { data, error } = await supabase.from("weekly_intention_checkins").select("feeling")
+      .eq("user_id", user.id).eq("week_start", offsetDate(period.weekStart, -7)).maybeSingle();
+    if (!currentWeeklyScope() || error) return;
+    return {ok:true,feeling:data?.feeling};
+  };
   const saveWeeklyKickoffFeeling = async (feeling) => {
+    if (!currentWeeklyScope() || !canOpenWeekLookBack || !weeklyKickoffNote || !weeklyRatingOptions.some(([id])=>id===feeling)) return false;
     // This rates the week that just closed, not the new week the popup
     // opened on — same reasoning as the kickoff lookup above.
     const { error } = await supabase.from("weekly_intention_checkins").upsert({
@@ -2896,9 +2910,9 @@ function GlowUpTracker() {
       week_start: offsetDate(period.weekStart, -7),
       feeling,
     }, { onConflict: "user_id,week_start" });
-    if (intentionScopeRef.current !== intentionScope) return;
-    if (!error) markWeeklyKickoffDone(period.weekStart, user.id);
-    return !error;
+    if (!currentWeeklyScope() || error) return false;
+    acknowledgeWeeklyKickoff();
+    return true;
   };
 
   useEffect(() => {
@@ -6352,6 +6366,9 @@ function GlowUpTracker() {
   const ownedSupportLinks = supportLinks.filter((link) => link.owner_user_id === user?.id);
   const hasOwnGuardian = ownedSupportLinks.some((link) => link.active && link.accepted_at);
   const isGuardianAccount = !!user && trackerProfile?.account_type === "caretaker";
+  // A distinct account can finish loading intentions before its role arrives.
+  // Don't show an automatic/private Cozy look-back until its own role is known.
+  const canOpenWeekLookBack = !!user?.id && welcomeTracker?.owner===user.id && welcomeTracker.cozy && !isGuardianAccount;
 
 
   useEffect(() => {
@@ -6729,7 +6746,7 @@ function GlowUpTracker() {
   // The automatic invitation belongs to Today. Progress can open the same
   // editor directly, even after this week's invitation has been dismissed.
   const weeklyKickoffOpen = weeklyIntentionsLoaded && !inlineUtilityOpen && !popupBlockingModalOpen && !manageTasks
-    && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && !isGuardianAccount && !isHistoricalView));
+    && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && canOpenWeekLookBack && !isHistoricalView));
   const autoPopupToShow = (() => {
     if (onboardingStep > 0) return "onboarding";
     if (checkInPopupOpen) return "check_in";
@@ -7402,9 +7419,10 @@ function GlowUpTracker() {
         </div>
       )}
       {autoPopupToShow === "weekly_kickoff" && (
-        <WeeklyKickoff idea={reviewIdea?.scope===intentionScope?reviewIdea.idea:""} client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
+        <React.Suspense fallback={null}><WeeklyKickoff idea={reviewIdea?.scope===intentionScope?reviewIdea.idea:""} client={supabase} account={user?.id} key={intentionScope} week={period.weekStart}
           editing={weeklyIntentionEditing} previous={weeklyKickoffNote} current={weeklyIntentionText}
-          onSave={saveWeeklyIntentionEdit} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/>
+          canLookBack={canOpenWeekLookBack} onSeen={acknowledgeWeeklyKickoff} onSave={saveWeeklyIntentionEdit}
+          loadRating={loadWeeklyKickoffFeeling} onRate={saveWeeklyKickoffFeeling} onDismiss={dismissWeeklyKickoff}/></React.Suspense>
       )}
       {shareCardOpen && (
         <div role="dialog" aria-modal="true" aria-labelledby="share-card-title" onClick={() => setShareCardOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 60, display: "grid", placeItems: "center", padding: 18, background: "rgba(64,39,80,.46)", backdropFilter: "blur(5px)" }}>
