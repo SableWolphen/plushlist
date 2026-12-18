@@ -44,6 +44,18 @@ try{
   for(const width of [320,390,1240]){
     const {ctx,p,errors,writes}=await device(width);
     await stableTabs(p);
+    const shell=p.locator('#main-content');
+    const banner=p.locator('.pl-storybook-banner');
+    if(width===320){
+      assert.equal(await shell.getAttribute('data-pl-dark'),'true');
+      assert.equal(await banner.locator('svg:has(#pl-toybox-sunrise)').count(),0);
+    } else {
+      assert.equal(await shell.getAttribute('data-pl-world'),'none');
+      assert.equal(await shell.getAttribute('data-pl-dark'),'false');
+      assert.equal(await banner.locator('svg:has(#pl-toybox-sunrise)').count(),1);
+      assert.equal(await banner.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(247, 207, 172)');
+      assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Georgia/i);
+    }
     const next=list(p).locator('[data-focused-step=true]');
     const tiny=button(next,'Tiny version');
     await tiny.waitFor();

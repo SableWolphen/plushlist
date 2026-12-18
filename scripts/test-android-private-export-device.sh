@@ -24,10 +24,10 @@ adb -e shell pm path com.PlushLife.test | grep -q '^package:'
 evidence="android/app/build/outputs/smoke/api-$api-$scenario"
 mkdir -p "$evidence"
 echo "Required export gate on Android API $api: $scenario"
-adb -e shell am instrument -w -e plushlifeCase "$scenario" \
-  com.PlushLife.test/com.PlushLife.EdgeToEdgeInstrumentation | tee "$evidence/instrumentation.txt"
+adb -e shell am instrument -r -w -e plushlifeCase "$scenario" \
+  com.PlushLife.test/com.PlushLife.EdgeToEdgeInstrumentation | tr -d '\r' | tee "$evidence/instrumentation.txt"
 # Only the test runner's synthetic runtime marker, not the app or SAF logs.
 adb -e logcat -d -s PlushLifeTestExport:I '*:S' | tee "$evidence/webview.txt"
 grep -F "API $api WebView " "$evidence/webview.txt" | grep -F "test=$(if test "$api" = 29; then echo stock-fallback; else echo actual-save; fi)"
 grep -F "$expected" "$evidence/instrumentation.txt"
-grep -F 'INSTRUMENTATION_CODE: -1' "$evidence/instrumentation.txt"
+grep -Fx 'INSTRUMENTATION_CODE: -1' "$evidence/instrumentation.txt"

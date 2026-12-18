@@ -76,16 +76,16 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
 // the default light scene; a chosen world and night mode keep their own art.
 function ToyboxGarden() {
   return <svg viewBox="0 0 640 210" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-    <rect width="640" height="210" rx="16" fill="#fff5db" />
-    <path d="M0 180 Q120 142 262 185 T540 184 T670 177" fill="none" stroke="#fffefa" strokeWidth="3" strokeDasharray="8 7"/>
-    <circle cx="505" cy="41" r="37" fill="#ffde88" />
-    <path d="M0 135q130-54 270 4 110 43 213-9 82-43 157-1v81H0z" fill="#dcebbd"/>
-    <path d="M0 165q134-34 265 11 157 47 258-6 68-23 117-12v52H0z" fill="#b9d491"/>
-    <path d="M382 59q11-17 28-11 10-19 29-11 7 3 10 10 15-3 21 12zm157 38q9-15 18-10 6-12 19-8 5 1 8 7 11-2 17 11z" fill="#fff9e4"/>
-    <path d="M442 196v-28m32 27 6-30m112 28-2-30" stroke="#447c65" strokeWidth="4" strokeLinecap="round"/>
-    <circle cx="442" cy="169" r="7" fill="#fff1bf"/><circle cx="480" cy="165" r="6" fill="#f4c3cd"/><circle cx="590" cy="163" r="7" fill="#fff1bf"/>
-    <path d="M557 45q2 10 12 12-10 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fffbe6"/>
-    <path d="M12 10h616v188H12z" fill="none" stroke="#fff9e6" strokeWidth="2" strokeDasharray="5 5"/>
+    {/* Deliberately no mascot here: the equipped companion renders above this scene. */}
+    <defs><linearGradient id="pl-toybox-sunrise"><stop stopColor="#f4bea7"/><stop offset="1" stopColor="#ffe6aa"/></linearGradient></defs>
+    <rect width="640" height="210" rx="16" fill="url(#pl-toybox-sunrise)" />
+    <path d="M430 159v-53a71 71 0 0 1 142 0v53Z" fill="#fff0cd" stroke="#af784f" strokeWidth="5"/>
+    <path d="M433 145q29-22 64-4t72-7v23H433Z" fill="#bdcc91"/>
+    <circle cx="535" cy="92" r="17" fill="#f6c75e"/>
+    <path d="M501 37v122m-69-53h138" fill="none" stroke="#b98052" strokeWidth="4"/>
+    <path d="M410 164h185v11H410z" fill="#ad754d"/>
+    <path d="M603 59q3 10 12 12-9 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fff5d9"/>
+    <rect x="10" y="9" width="620" height="192" rx="12" fill="none" stroke="#ab6f55" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="5 5"/>
   </svg>;
 }
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
