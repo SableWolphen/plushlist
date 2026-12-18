@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { build } from "esbuild";
-import { personalScheduleAlertPlan, personalScheduleAlertsEnabled, setPersonalScheduleAlerts } from "../src/personal-schedule-notifications.mjs";
+import { personalScheduleAlertPlan, personalScheduleAlertsEnabled, setPersonalScheduleAlerts, personalScheduleAlertMode, setPersonalScheduleAlertMode } from "../src/personal-schedule-notifications.mjs";
 import { clearAccountDeviceData } from "../src/account-device-storage.mjs";
 
 const bundle = await build({ entryPoints: [new URL("../src/native-bridge.js", import.meta.url).pathname], bundle: true, write: false, format: "iife", platform: "browser", logLevel: "silent" });
@@ -103,3 +103,53 @@ const privatePings=bridge.scheduled.filter(n=>n.extra.plushlifeKind==="personal-
 assert.equal(privatePings.length,4,"quiet hours suppress every 22:15 item");
 assert(privatePings.every(n=>!JSON.stringify(n).match(/Dentist|Take a walk|Quiet hour/)),"no private schedule labels in the notification payload when discreet");
 console.log("Schedule alerts passed: opt-in and account isolation, timed weekly and temporary entries, one-time and paused task bounds, quiet hours, discreet copy, deduplication and cancellation.");
+
+
+const afternoonItems = [
+  {key:"evening",date:"2026-12-13",minute:1170,title:"Evening stretch"},
+  {key:"morning",date:"2026-12-13",minute:570,title:"Visit dentist"},
+  {key:"middle",date:"2026-12-13",minute:700,title:"Walk the dogs"},
+  {key:"later",date:"2026-12-13",minute:870,title:"Shop for treats"},
+  {key:"duplicate",date:"2026-12-13",minute:570,title:"  VISIT   DENTIST "},
+  {key:"passed",date:"2026-12-12",minute:580,title:"No catch-up this morning"},
+  {key:"already-early",date:"2026-12-14",minute:420,title:"Too early for the summary"},
+  {key:"untimed",date:"2026-12-15",minute:null,title:"Not scheduled"},
+  {key:"invalid",date:"2026-02-30",minute:570,title:"Invalid date"},
+];
+assert.equal(setPersonalScheduleAlerts(store,OWNER,true),true);
+assert.equal(personalScheduleAlertMode(store,OWNER),"each","prior on setting keeps individual alerts");
+assert.equal(setPersonalScheduleAlertMode(store,OWNER,"morning"),true);
+assert.equal(personalScheduleAlertMode(store,OWNER),"morning");
+assert.equal(personalScheduleAlertMode(store,other),"off");
+assert.equal(setPersonalScheduleAlertMode(store,OWNER,"unexpected"),false);
+assert.equal(personalScheduleAlertMode(store,OWNER),"morning");
+clearAccountDeviceData(store,OWNER);
+assert.equal(personalScheduleAlertMode(store,OWNER),"off");
+const digestBase = {...base, personalScheduleReminderMode:"morning", personalScheduleReminders:afternoonItems};
+const personal = item=>item.extra.plushlifeKind.startsWith("personal-schedule");
+bridge=loadBridge();
+await bridge.native.syncDailyReminders({...digestBase,discreet:false});
+const summary=bridge.scheduled.filter(personal);
+assert.equal(summary.length,1,"only dates with upcoming times receive one alert, no individual alerts or catch-up");
+assert.equal(summary[0].extra.plushlifeKind,"personal-schedule-summary");
+assert.equal(summary[0].extra.scheduleDate,"2026-12-13");
+assert.equal(summary[0].extra.owner,OWNER);
+assert.equal(summary[0].actionTypeId,undefined,"summary has no snooze action");
+assert.equal(summary[0].schedule.at.getHours(),8);
+assert.equal(summary[0].schedule.at.getMinutes(),0);
+assert.equal(summary[0].body,"9:30 AM Visit dentist · 11:40 AM Walk the dogs · 2:30 PM Shop for treats · +1 more");
+await bridge.native.syncDailyReminders({...digestBase,personalScheduleReminderMode:"off"});
+assert(bridge.cancelled.some(item=>item.id===summary[0].id),"switching off clears a queued summary");
+assert.equal(bridge.scheduled.filter(personal).length,1,"off doesn't trust stale entries");
+
+bridge=loadBridge();
+await bridge.native.syncDailyReminders({...digestBase,discreet:true,quietEnd:"10:15"});
+const quietSummary=bridge.scheduled.filter(personal);
+assert.equal(quietSummary.length,1);
+assert.equal(quietSummary[0].schedule.at.getHours(),10);
+assert.equal(quietSummary[0].schedule.at.getMinutes(),15);
+assert(!JSON.stringify(quietSummary).match(/dentist|dogs|treats|stretch/i),"discreet summary never contains event names");
+bridge=loadBridge();
+await bridge.native.syncDailyReminders({...digestBase,quietEnd:"12:00"});
+assert.equal(bridge.scheduled.filter(personal).length,0,"don't send an afternoon morning summary");
+console.log("Morning schedule summary passed: opt-in compatibility, one per date, no late catch-up, discreet payload, quiet hours, and disabling.");

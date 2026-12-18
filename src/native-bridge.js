@@ -16,7 +16,7 @@
  * immediately when the Capacitor runtime is not present.
  */
 import { cozyReminderCopy } from './cozy-profile.js';
-import { NOTIFICATION_EVENTS_KEY, readAccountDeviceRaw, writeAccountDeviceRaw } from './account-device-storage.mjs';
+import { NOTIFICATION_EVENTS_KEY, SCHEDULE_SNOOZE_RECEIPTS, accountDeviceKey, readAccountDeviceRaw, writeAccountDeviceRaw } from './account-device-storage.mjs';
 import { currentCompanionAccountId } from './companion-account-storage.mjs';
 (function () {
   if (!window.Capacitor || !window.Capacitor.Plugins) return;
@@ -170,6 +170,10 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
     // execute their global, unbound Done/Tiny/Skip/Snooze payloads.
     try { localStorage.removeItem("plushlife:pending-notification-action:v1"); } catch (_error) {}
 
+    var scheduleActionType = "plushlife-schedule-actions-v1";
+    var scheduleSnoozeAction = "plushlife-schedule-snooze-10";
+    LocalNotifications.registerActionTypes?.({types:[{id:scheduleActionType,actions:[{id:scheduleSnoozeAction,title:"Snooze 10 min"}]}]})?.catch(function () {});
+
     var scheduleLocalReminder = function (details) {
       var at = details.at instanceof Date ? details.at : new Date(details.at);
       if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now()) return Promise.resolve();
@@ -316,6 +320,40 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
       return options.openTaskKeys.indexOf(key) < 0;
     };
 
+    // Never navigate or schedule from a tray payload alone. It contains no
+    // item titles; compare opaque identity with the current owner's own plan.
+    var scheduleActionMaxAge = 30 * 60 * 1000;
+    var scheduleTap, pendingScheduleSnooze;
+    var scheduleFingerprint = function (entry) {
+      var value = String(entry.title || "").normalize("NFKC").trim();
+      return String(window.PlushLifeCare.notificationId("schedule-identity-" + value));
+    };
+    var scheduleEntry = function (extra, options) {
+      if (!options?.enabled || !ownerMatches(options) || options.owner !== extra.owner) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(extra.scheduleDate || "")) return null;
+      var date = new Date(extra.scheduleDate + "T12:00:00");
+      if (!Number.isFinite(date.getTime()) || window.PlushLifeCare.localDateString(date) !== extra.scheduleDate) return null;
+      var mode = options.personalScheduleReminderMode || "each";
+      var entries = Array.isArray(options.personalScheduleReminders) ? options.personalScheduleReminders : [];
+      if (extra.plushlifeKind === "personal-schedule-summary") {
+        return mode === "morning" ? entries.find(function (e) { return e.date === extra.scheduleDate; }) : null;
+      }
+      if (mode !== "each") return null;
+      return entries.find(function (e) {
+        return e.date === extra.scheduleDate && e.key === extra.scheduleKey && e.minute === extra.scheduleMinute &&
+          scheduleFingerprint(e) === extra.scheduleFingerprint;
+      }) || null;
+    };
+    var scheduleActionPayload = function (entry, owner, kind) {
+      return { plushlifeKind: kind, owner: owner, scheduleDate: entry.date,
+        scheduleKey: entry.key, scheduleMinute: entry.minute, scheduleFingerprint: scheduleFingerprint(entry) };
+    };
+    var scheduleSnoozeIsStale = function (item, options) {
+      return !scheduleEntry(item.extra, options) || (options.discreet !== false && item.extra.discreet !== true) ||
+        !Number.isFinite(item.extra.snoozedUntil) || item.extra.snoozedUntil <= Date.now() ||
+        isQuietAt(new Date(item.extra.snoozedUntil), options);
+    };
+
     // Cancel-and-reschedule is ordered with later preference/account changes;
     // a late promise from earlier settings cannot reintroduce private text.
     var reminderWork = Promise.resolve(), latestRecipe, shownPrivacy = "";
@@ -342,7 +380,9 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         var pending = await LocalNotifications.getPending();
         // Also clears scheduled notifications formerly sent by the retired bot.
         var old = (pending.notifications || []).filter(function (item) {
+          if (item.extra && item.extra.plushlifeKind === "personal-schedule-summary") return true;
           if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
+          if (item.extra && item.extra.plushlifeKind === "personal-schedule-snooze") return scheduleSnoozeIsStale(item, options);
           return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder" || item.extra.plushlifeKind === "personal-schedule-reminder");
         });
         if (old.length) await LocalNotifications.cancel({ notifications: old.map(function (item) { return { id: item.id }; }) });
@@ -501,7 +541,9 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         });
         // Weekly entries and date-specific extras are optional on this phone.
         // Ignore untimed, stale and nonexistent local DST clock times.
-        (Array.isArray(options.personalScheduleReminders) ? options.personalScheduleReminders : []).forEach(function (entry) {
+        var scheduleItems = options.personalScheduleReminderMode !== "off" && Array.isArray(options.personalScheduleReminders) ? options.personalScheduleReminders : [];
+        var morningSummary = options.personalScheduleReminderMode === "morning";
+        (morningSummary ? [] : scheduleItems).forEach(function (entry) {
           if (!entry || !entry.key || !entry.title || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isInteger(entry.minute) || entry.minute < 0 || entry.minute >= 1440) return;
           var at = new Date(entry.date + "T00:00:00");
           at.setHours(Math.floor(entry.minute/60), entry.minute%60, 0, 0);
@@ -516,9 +558,47 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
             channelId: reminderChannelId,
             schedule: { at: at, allowWhileIdle: true },
             autoCancel: true,
-            extra: { plushlifeKind: "personal-schedule-reminder", owner: options.owner },
+            actionTypeId: scheduleActionType,
+            extra: scheduleActionPayload(entry, options.owner, "personal-schedule-reminder"),
           });
         });
+        if (morningSummary) {
+          var daysWithSchedule = new Map();
+          scheduleItems.forEach(function (entry) {
+            if (!entry || !entry.title || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date || "") || !Number.isInteger(entry.minute) || entry.minute < 0 || entry.minute >= 1440) return;
+            var date = new Date(entry.date + "T00:00:00");
+            date.setHours(Math.floor(entry.minute/60), entry.minute%60, 0, 0);
+            if (!Number.isFinite(date.getTime()) || window.PlushLifeCare.localDateString(date) !== entry.date || date.getHours()*60+date.getMinutes() !== entry.minute) return;
+            var timed = daysWithSchedule.get(entry.date) || [];
+            var key = slotKey(date, entry.title);
+            if (!timed.some(function(item){return item.key===key;})) timed.push({key:key, minute:entry.minute, title:String(entry.title)});
+            daysWithSchedule.set(entry.date, timed);
+          });
+          daysWithSchedule.forEach(function (items, date) {
+            var at = new Date(date + "T08:00:00");
+            // Start at 8 AM, or the first time out of quiet hours before noon.
+            // A past time isn't caught up when opening the app later.
+            while (at.getHours() < 12 && inQuietTime(at)) at.setMinutes(at.getMinutes() + 1);
+            if (at.getHours() >= 12 || at.getTime() <= Date.now() || window.PlushLifeCare.localDateString(at) !== date) return;
+            var after = at.getHours()*60+at.getMinutes();
+            var upcoming = items.filter(function (item) { return item.minute >= after; });
+            upcoming.sort(function(a,b) { return a.minute-b.minute; });
+            if (!upcoming.length) return;
+            var summary = options.discreet ? "" : upcoming.slice(0,3).map(function (item) {
+              var hour = Math.floor(item.minute/60);
+              return (hour%12 || 12) + ":" + String(item.minute%60).padStart(2,"0") + (hour<12 ? " AM " : " PM ") + item.title.slice(0,40);
+            }).join(" · ") + (upcoming.length>3 ? " · +" + (upcoming.length-3) + " more" : "");
+            notifications.push({
+              id: window.PlushLifeCare.notificationId("personal-schedule-summary-" + date),
+              title: options.discreet ? "A gentle PlushLife reminder" : "Today on your schedule",
+              body: options.discreet ? "Open PlushLife to see today’s schedule." : summary,
+              channelId: reminderChannelId,
+              schedule: { at: at, allowWhileIdle: true },
+              autoCancel: true,
+              extra: { plushlifeKind: "personal-schedule-summary", owner: options.owner, scheduleDate: date },
+            });
+          });
+        }
         notifications.sort(function (a, b) { return new Date(a.schedule.at).getTime() - new Date(b.schedule.at).getTime(); });
         if (notifications.length > REMINDER_LIMIT) notifications = notifications.slice(0, REMINDER_LIMIT);
         if (notifications.length && latestRecipe === options && ownerMatches(options)) {
@@ -526,10 +606,55 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         }
     };
 
+    var applyPendingScheduleSnooze = async function () {
+      var pending = pendingScheduleSnooze;
+      if (!pending || latestRecipe === undefined) return;
+      if (latestRecipe?.owner === pending.extra.owner && latestRecipe.personalScheduleReady === false) return;
+      pendingScheduleSnooze = null;
+      var options = latestRecipe;
+      if (Date.now() - pending.receivedAt > scheduleActionMaxAge) return;
+      var entry = scheduleEntry(pending.extra, options);
+      if (!entry) return;
+      var at = new Date(pending.receivedAt + 10 * 60 * 1000);
+      var original = new Date(entry.date + "T00:00:00");
+      original.setHours(Math.floor(entry.minute / 60),entry.minute % 60,0,0);
+      if (Date.now() < original.getTime() || Date.now() - original.getTime() > scheduleActionMaxAge ||
+          at.getTime() <= Date.now() || isQuietAt(at, options)) return;
+
+      // The same original may reappear in a replay or after an app restart.
+      // Store only an opaque per-owner identifier, never a title or label.
+      var seenKey = accountDeviceKey(SCHEDULE_SNOOZE_RECEIPTS,options.owner);
+      if (!seenKey) return;
+      var receipt = entry.key + "|" + entry.minute + "|" + scheduleFingerprint(entry);
+      var id = window.PlushLifeCare.notificationId("personal-schedule-snooze-" + receipt);
+      try {
+        var seen = JSON.parse(localStorage.getItem(seenKey) || "[]");
+        if (!Array.isArray(seen)) return;
+        if (seen.some(function (e) { return e.key === receipt; })) return;
+        var queued = await LocalNotifications.getPending();
+        if (latestRecipe !== options || !ownerMatches(options)) return;
+        var notifications = queued.notifications || [];
+        if (notifications.some(function (n) { return n.id === id; }) || notifications.length >= REMINDER_LIMIT) return;
+        seen = seen.filter(function (e) { return e.until > Date.now(); }).slice(-47);
+        seen.push({ key: receipt, until: original.getTime() + scheduleActionMaxAge });
+        // Mark before sending to prevent an uncertain plugin reply from
+        // scheduling another snooze. This operation never opens a view.
+        localStorage.setItem(seenKey, JSON.stringify(seen));
+        var discreet = options.discreet !== false;
+        await scheduleLocalReminder({
+          id: id, at: at,
+          title: discreet ? "A gentle PlushLife reminder" : "On your schedule: " + String(entry.title).slice(0,80),
+          body: discreet ? "You have something on your PlushLife schedule." : "From your schedule, snoozed 10 minutes.",
+          extra: { ...scheduleActionPayload(entry, options.owner, "personal-schedule-snooze"), discreet: discreet, snoozedUntil: at.getTime() },
+        });
+      } catch (_error) { /* Storage denied or scheduling uncertain; do not retry blindly. */ }
+    };
+
     window.PlushLifeNativeNotifications = {
       // Removes every reminder this app has scheduled on the device.
       cancelAll: function () {
         latestRecipe = null;
+        scheduleTap = pendingScheduleSnooze = null;
         return runReminderWork(async function () {
           var pending = await LocalNotifications.getPending();
           var all = (pending.notifications || []).map(function (item) { return { id: item.id }; });
@@ -539,7 +664,16 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
       },
       syncDailyReminders: function (options) {
         latestRecipe = options;
-        return runReminderWork(function () { return refreshReminders(options); });
+        return runReminderWork(async function () {
+          await refreshReminders(options);
+          if (latestRecipe === options) await applyPendingScheduleSnooze();
+        });
+      },
+      takeScheduleDate: function (owner) {
+        var tap = scheduleTap;
+        scheduleTap = null;
+        return tap && tap.extra.owner === owner && Date.now() - tap.receivedAt <= scheduleActionMaxAge &&
+          scheduleEntry(tap.extra, latestRecipe) ? tap.extra.scheduleDate : "";
       },
       snoozeTask: function (options) {
         return runReminderWork(async function () {
@@ -565,9 +699,19 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
       var notification = event && event.notification;
       var extra = notification && notification.extra;
       var owner = signedInOwner();
-      // New notifications open the app; old action buttons are ignored. Never
-      // attribute an old account's tap to the next user on this phone.
-      if (!owner || !extra || extra.owner !== owner || event.actionId !== "tap") return;
+      // Old unbound action buttons are still ignored. The new scoped action
+      // queues for the account's first reminder sync if the app was closed.
+      if (!owner || !extra || extra.owner !== owner) return;
+      if (event.actionId === scheduleSnoozeAction && extra.plushlifeKind === "personal-schedule-reminder") {
+        pendingScheduleSnooze = { extra: extra, receivedAt: Date.now() };
+        if (latestRecipe !== undefined) runReminderWork(applyPendingScheduleSnooze).catch(function () {});
+        return;
+      }
+      if (event.actionId !== "tap") return;
+      if (extra.plushlifeKind === "personal-schedule-reminder" || extra.plushlifeKind === "personal-schedule-snooze" || extra.plushlifeKind === "personal-schedule-summary") {
+        scheduleTap = { extra: extra, receivedAt: Date.now() };
+        window.dispatchEvent(new CustomEvent("plushlife:open-schedule-reminder"));
+      }
       try {
         var storedEvents = JSON.parse(readAccountDeviceRaw(NOTIFICATION_EVENTS_KEY) || "[]");
         if (!Array.isArray(storedEvents)) storedEvents = [];

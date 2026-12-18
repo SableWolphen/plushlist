@@ -39,6 +39,15 @@ act(()=>tree.update(React.createElement(SettingsPanel,{...props,preferences:{not
 assert.equal(scheduleToggle().props.checked,false,"calendar alerts start off");
 act(()=>scheduleToggle().props.onChange({target:{checked:true}}));
 assert.equal(scheduleChoice,true,"only explicit use of the toggle changes the phone choice");
+assert.equal(tree.root.findAllByProps({name:"schedule-alert-mode"}).length,0,"mode controls stay out of the way when schedule alerts are off");
+act(()=>tree.update(React.createElement(SettingsPanel,{...props,preferences:{notifications_enabled:true},scheduleAlertsAvailable:true,scheduleAlertsEnabled:true,scheduleAlertMode:"each",onChangeScheduleAlertMode:value=>{scheduleChoice=value;return true;}})));
+const modes = tree.root.findAllByProps({name:"schedule-alert-mode"});
+assert.equal(modes.length,2);
+assert.equal(modes[0].props.checked,true);
+assert.equal(modes[1].props.checked,false);
+act(()=>modes[1].props.onChange());
+assert.equal(scheduleChoice,"morning","mode changes only when explicitly selected");
+
 
 assert.equal(tree.root.findAllByProps({'aria-label':'Back to settings'}).length,1,'Related settings do not repeat navigation');
 openCategory('Privacy & Data');

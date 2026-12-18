@@ -119,7 +119,7 @@ function DetailHeader({ title, onBack }) {
 
 const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(module=>({default:module.ProgressWaiting})).catch(()=>({default:()=> <p>Waiting changes are kept. Connect to review.</p>})));
 
-export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
+export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
   const cozy = React.useContext(CozyComfortContext);
@@ -315,13 +315,27 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       </Card>
       <Card>
         <strong>Schedule reminders</strong>
-        <p style={{fontSize:13,margin:"5px 0 8px"}}>Get a phone alert at the start of a timed item in your weekly schedule, including temporary extras. Quiet hours still apply.</p>
+        <p style={{fontSize:13,margin:"5px 0 8px"}}>Choose an alert at each timed item, or one morning summary. Quiet hours still apply.</p>
         {scheduleAlertsAvailable ? <>
           <label style={{minHeight:44,display:"flex",alignItems:"center",gap:8}}>
             <input type="checkbox" style={{width:22,height:22,accentColor:"var(--pl-theme-accent)"}} checked={scheduleAlertsEnabled} disabled={!preferences.notifications_enabled}
               onChange={event=>setScheduleAlertError(onToggleScheduleAlerts?.(event.target.checked) ? "" : "Couldn’t save your choice on this device.")}/>
             Remind me about my schedule
           </label>
+          {scheduleAlertsEnabled && <fieldset disabled={!preferences.notifications_enabled} style={{border:0,padding:0,margin:"4px 0 8px"}}>
+            <legend>Schedule alert timing</legend>
+            <label style={{minHeight:44,display:"flex",alignItems:"center",gap:8}}>
+              <input type="radio" name="schedule-alert-mode" style={{width:22,height:22,accentColor:"var(--pl-theme-accent)"}} checked={scheduleAlertMode==="each"}
+                onChange={()=>setScheduleAlertError(onChangeScheduleAlertMode?.("each") ? "" : "Couldn’t save your choice on this device.")}/>
+              At each item
+            </label>
+            <label style={{minHeight:44,display:"flex",alignItems:"center",gap:8}}>
+              <input type="radio" name="schedule-alert-mode" style={{width:22,height:22,accentColor:"var(--pl-theme-accent)"}} checked={scheduleAlertMode==="morning"}
+                onChange={()=>setScheduleAlertError(onChangeScheduleAlertMode?.("morning") ? "" : "Couldn’t save your choice on this device.")}/>
+              Morning summary
+            </label>
+            {scheduleAlertMode==="morning" && <small>One alert around 8:00 AM on days with timed items still ahead. No individual schedule alerts.</small>}
+          </fieldset>}
           <small>{preferences.notifications_enabled ? "This choice applies only to this phone." : "Enable notifications above first."}</small>
           {scheduleAlertError && <p role="status">{scheduleAlertError}</p>}
         </> : <small>Schedule alerts are available in the Android app.</small>}
