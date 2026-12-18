@@ -30,6 +30,16 @@ const openCategory=title=>{
 };
 openCategory('Notifications & Reminders');
 assert(text().includes('Protected rest'),'Rest settings live beside reminders');
+assert(text().includes("available in the Android app"),"web does not promise a phone alert");
+let scheduleChoice=null;
+const scheduleToggle=()=>tree.root.findAllByType("input").find(n=>n.type==="input" && n.props.type==="checkbox" && n.parent.findAllByType("label").some(label=>label.children.includes("Remind me about my schedule")));
+act(()=>tree.update(React.createElement(SettingsPanel,{...props,scheduleAlertsAvailable:true,onToggleScheduleAlerts:value=>{scheduleChoice=value;return true;}})));
+assert.equal(scheduleToggle().props.disabled,true,"master reminders remain opt-in");
+act(()=>tree.update(React.createElement(SettingsPanel,{...props,preferences:{notifications_enabled:true},scheduleAlertsAvailable:true,onToggleScheduleAlerts:value=>{scheduleChoice=value;return true;}})));
+assert.equal(scheduleToggle().props.checked,false,"calendar alerts start off");
+act(()=>scheduleToggle().props.onChange({target:{checked:true}}));
+assert.equal(scheduleChoice,true,"only explicit use of the toggle changes the phone choice");
+
 assert.equal(tree.root.findAllByProps({'aria-label':'Back to settings'}).length,1,'Related settings do not repeat navigation');
 openCategory('Privacy & Data');
 assert(text().includes('Suggestion privacy'));

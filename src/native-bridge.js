@@ -213,8 +213,12 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
     var taskAppliesToDate = function (task, date) {
       if (!task) return false;
       // Completing a repeating task today must not suppress future days.
-      var isToday = window.PlushLifeCare.localDateString(date) === window.PlushLifeCare.localDateString(new Date());
+      var dateKey = window.PlushLifeCare.localDateString(date);
+      var isToday = dateKey === window.PlushLifeCare.localDateString(new Date());
       if (isToday && (task.done || task.completed || task.isDone)) return false;
+      if (task.pausedSince && dateKey >= task.pausedSince && (!task.pausedUntil || dateKey <= task.pausedUntil)) return false;
+      if (task.scheduleType === "once" && task.onceDate !== dateKey) return false;
+      if (task.scheduleType === "range" && ((task.startDate && dateKey < task.startDate) || (task.endDate && dateKey > task.endDate))) return false;
       var dayId = window.PlushLifeCare.DAY_IDS[date.getDay()];
       return !(Array.isArray(task.scheduleDays) && task.scheduleDays.length && !task.scheduleDays.includes(dayId));
     };
@@ -339,7 +343,7 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         // Also clears scheduled notifications formerly sent by the retired bot.
         var old = (pending.notifications || []).filter(function (item) {
           if (item.extra && item.extra.plushlifeKind === "task-snooze") return taskSnoozeIsStale(item, options);
-          return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder");
+          return item.extra && (item.extra.plushlifeKind === "daily-reminder" || item.extra.plushlifeKind === "task-reminder" || item.extra.plushlifeKind === "guardian-routine" || item.extra.plushlifeKind === "guardian-tomorrow" || item.extra.plushlifeKind === "guardian-care" || item.extra.plushlifeKind === "calendar-reminder" || item.extra.plushlifeKind === "personal-schedule-reminder");
         });
         if (old.length) await LocalNotifications.cancel({ notifications: old.map(function (item) { return { id: item.id }; }) });
         if (!options || !options.enabled || latestRecipe !== options || !ownerMatches(options)) return;
@@ -354,6 +358,10 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
         var restDates = new Set(Array.isArray(options.restDates) ? options.restDates : []);
         var notifications = [];
         var coveredTasks = new Set();
+        var namesAtTime = new Set();
+        var slotKey = function (at, title) {
+          return window.PlushLifeCare.localDateString(at) + "|" + (at.getHours()*60+at.getMinutes()) + "|" + String(title || "").trim().replace(/\s+/g," ").slice(0,120).toLowerCase();
+        };
         var duplicateWindowMinutes = 45;
 
         // Once today's essentials are done, today's general check-in
@@ -424,9 +432,12 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
             if (suggestedTask && suggestedTask.taskKey) {
               var suggestedMinutes = taskMinutes(suggestedTask);
               var reminderMinutes = at.getHours() * 60 + at.getMinutes();
-              if (suggestedMinutes !== null && Math.abs(suggestedMinutes - reminderMinutes) <= duplicateWindowMinutes) {
+              if (!coveredTasks.has(dateKey + "::" + suggestedTask.taskKey) && suggestedMinutes !== null && Math.abs(suggestedMinutes - reminderMinutes) <= duplicateWindowMinutes) {
                 coveredTasks.add(dateKey + "::" + suggestedTask.taskKey);
-              }
+                var coveredAt = new Date(at.getTime());
+                coveredAt.setHours(Math.floor(suggestedMinutes/60), suggestedMinutes%60,0,0);
+                namesAtTime.add(slotKey(coveredAt,suggestedTask.label));
+              } else { suggestedTask = null; }
             }
             var cozyCopy = cozyReminderCopy(options.cozyReminderStyle, suggestedTask ? suggestedTask.label : "");
             notifications.push({
@@ -456,6 +467,7 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
             date.setHours(Math.floor(taskAtMinutes / 60), taskAtMinutes % 60, 0, 0);
             if (date.getTime() <= Date.now()) return;
             if (inQuietTime(date)) return;
+            namesAtTime.add(slotKey(date, task.label));
             notifications.push({
               id: window.PlushLifeCare.notificationId("task-" + task.taskKey + "-" + dateKey),
               title: options.discreet ? "A gentle PlushLife reminder" : cozyReminderCopy(options.cozyReminderStyle, task.label).title,
@@ -474,6 +486,7 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
           if (!reminder || !reminder.key) return;
           var at = new Date(reminder.at);
           if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now() || inQuietTime(at)) return;
+          namesAtTime.add(slotKey(at, reminder.title));
           notifications.push({
             id: window.PlushLifeCare.notificationId("calendar-" + reminder.key),
             title: options.discreet ? "A gentle PlushLife reminder" : "Reminder: " + String(reminder.title || "").slice(0, 80),
@@ -484,6 +497,26 @@ import { currentCompanionAccountId } from './companion-account-storage.mjs';
             channelId: reminderChannelId,
             autoCancel: true,
             extra: { plushlifeKind: "calendar-reminder", owner: options.owner, calendarKey: reminder.key },
+          });
+        });
+        // Weekly entries and date-specific extras are optional on this phone.
+        // Ignore untimed, stale and nonexistent local DST clock times.
+        (Array.isArray(options.personalScheduleReminders) ? options.personalScheduleReminders : []).forEach(function (entry) {
+          if (!entry || !entry.key || !entry.title || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isInteger(entry.minute) || entry.minute < 0 || entry.minute >= 1440) return;
+          var at = new Date(entry.date + "T00:00:00");
+          at.setHours(Math.floor(entry.minute/60), entry.minute%60, 0, 0);
+          if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now() || window.PlushLifeCare.localDateString(at) !== entry.date || at.getHours()*60+at.getMinutes() !== entry.minute || inQuietTime(at)) return;
+          var slot = slotKey(at, entry.title);
+          if (namesAtTime.has(slot)) return;
+          namesAtTime.add(slot);
+          notifications.push({
+            id: window.PlushLifeCare.notificationId("personal-schedule-" + entry.key),
+            title: options.discreet ? "A gentle PlushLife reminder" : "On your schedule: " + String(entry.title).slice(0,80),
+            body: options.discreet ? "You have something on your PlushLife schedule." : "It’s time for this item on your schedule.",
+            channelId: reminderChannelId,
+            schedule: { at: at, allowWhileIdle: true },
+            autoCancel: true,
+            extra: { plushlifeKind: "personal-schedule-reminder", owner: options.owner },
           });
         });
         notifications.sort(function (a, b) { return new Date(a.schedule.at).getTime() - new Date(b.schedule.at).getTime(); });

@@ -9,7 +9,8 @@ import { currentCompanionAccountId } from "./companion-account-storage.mjs";
 
 export const HABIT_COACH_KEY = "plushlife:habit-coach:v1";
 export const NOTIFICATION_EVENTS_KEY = "plushlife:notification-events:v1";
-export const ACCOUNT_DEVICE_KEYS = [HABIT_COACH_KEY, NOTIFICATION_EVENTS_KEY];
+export const PERSONAL_SCHEDULE_ALERTS = "plushlife:personal-schedule-alerts:v1";
+export const ACCOUNT_DEVICE_KEYS = [HABIT_COACH_KEY, NOTIFICATION_EVENTS_KEY, PERSONAL_SCHEDULE_ALERTS];
 
 const VALID_USER_ID = /^[0-9a-z-]{12,}$/i;
 

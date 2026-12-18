@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { build } from "esbuild";
+import { personalScheduleAlertPlan, personalScheduleAlertsEnabled, setPersonalScheduleAlerts } from "../src/personal-schedule-notifications.mjs";
+import { clearAccountDeviceData } from "../src/account-device-storage.mjs";
 
 const bundle = await build({ entryPoints: [new URL("../src/native-bridge.js", import.meta.url).pathname], bundle: true, write: false, format: "iife", platform: "browser", logLevel: "silent" });
 const OWNER = "fixture-owner-one";
@@ -14,6 +16,7 @@ class FakeDate extends Date {
 }
 function loadBridge() {
   const scheduled = [];
+  const cancelled = [];
   const memory = new Map([["sb-pvitdhixycegmcovapyh-auth-token",JSON.stringify({access_token:"fixture",user:{id:OWNER}})]]);
   const localStorage = { getItem: (key) => (memory.has(key) ? memory.get(key) : null), setItem: (key, value) => memory.set(key, String(value)), removeItem: (key) => memory.delete(key) };
   const noop = () => Promise.resolve();
@@ -21,7 +24,7 @@ function loadBridge() {
     addEventListener() {}, removeEventListener() {}, dispatchEvent() {},
     Capacitor: { Plugins: { LocalNotifications: {
       createChannel: noop, registerActionTypes: noop, addListener() {},
-      cancel: noop, getPending: async () => ({ notifications: [] }),
+      cancel: async ({notifications}) => cancelled.push(...notifications), getPending: async () => ({ notifications: scheduled }),
       schedule: async ({ notifications }) => { scheduled.push(...notifications); },
     } } },
     PlushLifeCare: {
@@ -33,7 +36,7 @@ function loadBridge() {
   const document = { addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [], getElementById: () => null };
   const context = vm.createContext({ window, document, localStorage, console: { error() {}, warn() {}, log() {} }, Date: FakeDate, Promise, setTimeout, clearTimeout, CustomEvent: class {}, KeyboardEvent: class {}, Event: class {} });
   vm.runInContext(bundle.outputFiles[0].text, context);
-  return { native: window.PlushLifeNativeNotifications, scheduled };
+  return { native: window.PlushLifeNativeNotifications, scheduled, cancelled };
 }
 const base = { owner: OWNER, enabled: true, times: ["12:00"], quietStart: "22:00", quietEnd: "07:00", restDates: [] };
 
@@ -56,3 +59,47 @@ assert.ok(times.every((time, index) => index === 0 || times[index - 1] <= time),
 const firstDayCount = bridge.scheduled.filter((item) => new Date(item.schedule.at).getDate() === 12).length;
 assert.ok(firstDayCount > 20, "today's reminders are kept first");
 console.log("Reminder horizon checks passed: three weeks ahead, capped at 400, soonest kept.");
+
+
+// Use the same recurring and temporary schedule that Today displays. No
+// notification preference is inferred from a previous account or a timed entry.
+const kv=new Map(), store={getItem:k=>kv.get(k)||null,setItem:(k,v)=>kv.set(k,v),removeItem:k=>kv.delete(k)};
+const other="fixture-owner-two";
+assert.equal(personalScheduleAlertsEnabled(store,OWNER),false);
+assert.equal(setPersonalScheduleAlerts(store,OWNER,true),true);
+assert.equal(personalScheduleAlertsEnabled(store,OWNER),true);
+assert.equal(personalScheduleAlertsEnabled(store,other),false);
+clearAccountDeviceData(store,OWNER);
+assert.equal(personalScheduleAlertsEnabled(store,OWNER),false);
+
+const dateFor=(day)=>new Date(day+"T12:00:00");
+const seq=(day,offset)=>{const d=dateFor(day);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+const projection={dayIdForDate:date=>["sun","mon","tue","wed","thu","fri","sat"][dateFor(date).getDay()],legacyScheduleToEntries:()=>[]};
+const planned=personalScheduleAlertPlan("2026-12-12",[{day_id:"sat",entries:[{time:"10:00",text:"Take a walk"},{time:"10:00",text:"Take a walk"},{time:"",text:"Untimed"},{time:"22:15",text:"Quiet hour"}]}],
+  [{id:"extra",start_date:"2026-12-14",end_date:"2026-12-14",entries:[{time:"18:00",text:"Dentist"}]}],projection,seq);
+assert.equal(planned.filter(item=>item.title==="Take a walk").length,3,"one weekly alert per occurrence");
+assert.equal(planned.some(item=>item.title==="Untimed"),false);
+assert.equal(planned.filter(item=>item.title==="Dentist").length,1,"date-specific extra never repeats");
+const calendarTime=new Date(2026,11,14,18);
+bridge=loadBridge();
+await bridge.native.syncDailyReminders({...base,discreet:false,
+  taskReminders:[{taskKey:"appointment",label:"One-time task",time:"09:00",scheduleDays:["mon"],scheduleType:"once",onceDate:"2026-12-21"},
+    {taskKey:"walk",label:"Take a walk",time:"10:00",scheduleDays:["sat"],pausedSince:"2026-12-12",pausedUntil:"2026-12-18"}],
+  calendarReminders:[{key:"calendar-dentist",title:"Dentist",at:calendarTime.toISOString(),timed:true}],
+  personalScheduleReminders:planned});
+const schedulePings=bridge.scheduled.filter(n=>n.extra.plushlifeKind==="personal-schedule-reminder");
+assert.equal(schedulePings.length,1,"restored task owns future exact slots; calendar owns matching one-off");
+assert.equal(schedulePings[0].schedule.at.getDate(),12,"paused task must not suppress the separate weekly appointment");
+assert.equal(schedulePings[0].title,"On your schedule: Take a walk");
+const once=bridge.scheduled.filter(n=>n.extra.taskKey==="appointment");
+assert.equal(once.length,1,"one-time reminder cannot leak onto prior or later Mondays");
+assert.equal(once[0].schedule.at.getDate(),21);
+await bridge.native.syncDailyReminders({enabled:false});
+assert(bridge.cancelled.some(x=>x.id===schedulePings[0].id),"disabling clears pending schedule alerts");
+
+bridge=loadBridge();
+await bridge.native.syncDailyReminders({...base,discreet:true,personalScheduleReminders:planned});
+const privatePings=bridge.scheduled.filter(n=>n.extra.plushlifeKind==="personal-schedule-reminder");
+assert.equal(privatePings.length,4,"quiet hours suppress every 22:15 item");
+assert(privatePings.every(n=>!JSON.stringify(n).match(/Dentist|Take a walk|Quiet hour/)),"no private schedule labels in the notification payload when discreet");
+console.log("Schedule alerts passed: opt-in and account isolation, timed weekly and temporary entries, one-time and paused task bounds, quiet hours, discreet copy, deduplication and cancellation.");
