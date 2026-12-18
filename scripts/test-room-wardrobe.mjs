@@ -4,10 +4,10 @@ import {ROOM_WEARABLES,WARDROBE_GROUPS,ownsRoomWearable,roomWearable} from "../s
 import {roomPurchase} from "../src/plushworld.mjs";
 const oldItems=[["pjs","Berry pajamas","🍓",90],["mint","Mint pajamas","🌱",90],["stars","Star pin","⭐",60],["pacifier","Pacifier","🍼",60]];
 assert.deepEqual(ROOM_WEARABLES.slice(0,4).map(o=>o.slice(0,4)),oldItems);
-const items=ROOM_WEARABLES.slice(4);
+const items=ROOM_WEARABLES.slice(4,48);
 assert.equal(items.length,44);
-assert.equal(new Set(ROOM_WEARABLES.map(x=>x[0])).size,48);
-assert.equal(new Set(ROOM_WEARABLES.map(x=>x[1])).size,48);
+assert.equal(new Set(ROOM_WEARABLES.map(x=>x[0])).size,ROOM_WEARABLES.length);
+assert.equal(new Set(ROOM_WEARABLES.map(x=>x[1])).size,ROOM_WEARABLES.length);
 const prices=[
  [100,80,40,100,60,30,40,180,30,60,160],
  [30,40,80,60,30,30,60,40,60,80,40],

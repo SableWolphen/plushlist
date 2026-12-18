@@ -105,11 +105,17 @@ export async function rewardTour(browser,base,out) {
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
         await click("Shop with Stitches");
-        await tab.getByRole("region",{name:"Mallow",exact:true}).getByRole("button",{name:"Save as goal"}).click();
+        await click("For the room");
+        await click("Friends");
+        if(!await btn("Preview Mallow").isVisible())await click("Show more items");
+        await click("Preview Mallow");
+        await click("Save as goal");
         assert.equal((await saved()).goal,"rabbit");
         assert.equal((await saved()).spent??0,0);
         await shot("goal");
-        await click("Review · 25 stitches");
+        if(!await btn("Preview Fern").isVisible())await click("All");
+        await click("Preview Fern");
+        await click("Buy for 25 Stitches");
         const before=await saved();
         await tab.evaluate(key=>{
           const write=Storage.prototype.setItem;
@@ -173,7 +179,8 @@ export async function rewardTour(browser,base,out) {
         await hub();
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
         await click("Shop with Stitches");
-        assert.equal(await btn(/Review ·/).count(),0);
+        await click("For the room");
+        assert.equal(await btn(/Buy for|Spend \d+ stitches/).count(),0);
         assert.equal(await tab.evaluate(key=>localStorage.getItem(key),key),"{");
         await shot("unreadable");
       } else if(mode==="revoked"){
@@ -216,15 +223,19 @@ export async function rewardTour(browser,base,out) {
         await rewards();
         await rewardOnly();
         await click("Shop with Stitches");
-        await click("Review · 25 stitches");
+        await click("For the room");
+        if(!await btn("Preview Fern").isVisible())await click("All");
+        await click("Preview Fern");
+        await click("Buy for 25 Stitches");
         assert.equal((await saved()).spent,80);
         await shot("review");
         await click("Cancel");
         assert.equal((await saved()).spent,80);
-        await click("Review · 25 stitches");
+        if(!await btn("Preview Fern").isVisible())await click("All");
+        await click("Preview Fern");
+        await click("Buy for 25 Stitches");
         await click("Spend 25 stitches");
-        const fern=tab.getByRole("region",{name:"Fern",exact:true});
-        await fern.getByRole("button",{name:"Use in My Plush"}).click();
+        await click("Use in My Plush");
         await tab.getByRole("heading",{name:"Decorate my room",exact:true}).waitFor();
         assert.equal(await tab.getByRole("combobox",{name:"Owned decoration"}).inputValue(),"plant");
         await tab.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf");

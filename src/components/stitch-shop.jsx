@@ -1,0 +1,206 @@
+import {RoomContext} from "./companion-contexts.js";
+import {WARDROBE_GROUPS,roomWearable} from "../room-wardrobe.mjs";
+import {availableInShop,itemPlacement,itemPositions,seasonalLabel,shopDate,wardrobePair} from "../stitch-shop-rules.mjs";
+import {SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
+import {ShopItemArt} from "./stitch-shop-art.jsx";
+import {Goal} from "./reward-hub.jsx";
+
+const roomFilters=[["","All"],["furniture","Furniture"],["decor","Decor"],["friends","Friends"],["wall","Wallpaper"],["floor","Floors"],["window","Windows"]];
+const baseCategories={chair:"furniture",bed:"furniture",bear:"friends",pup:"friends",cat:"friends",rabbit:"friends"};
+const seasonalTones={winter:"Winter",spring:"Spring",summer:"Summer",fall:"Fall"};
+const artLegacy=new Set(["plant","lamp","chair","bear","bed","pup","cat","rabbit"]);
+function ProductArt({id,icon}) {
+  if(id.startsWith("wardrobe-stitch-")||!roomWearable(id)&&(SHOP_DETAILS[id]||artLegacy.has(id)))return <ShopItemArt id={id}/>;
+  if(roomWearable(id)) {
+    if(id.startsWith("wardrobe-"))return <svg aria-hidden="true" viewBox={({hats:"0 -12 100 68",clips:"5 0 95 55",cozy:"0 46 100 70"})[roomWearable(id)[4]]||"0 0 100 100"}><use href={"./assets/plush-wardrobe-v1.svg#"+id+"-front"} width="100" height="100"/></svg>;
+    return <span aria-hidden="true">{icon}</span>;
+  }
+  return <span aria-hidden="true">{icon}</span>;
+}
+
+export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy,renderRoom,renderPlush,roomLayout}) {
+  const room=React.useContext(RoomContext);
+  const {saved,balance,failed,commitReward,setTab}=room;
+  const [notice,setNotice]=React.useState("");
+  const [mode,setMode]=React.useState(()=>goal&&!roomWearable(goal[0])?"room":"wear");
+  const [group,setGroup]=React.useState("");
+  const [chosen,setChosen]=React.useState(()=>goal?.[0]||null);
+  const [position,setPosition]=React.useState("");
+  const [showOwnedOnly,setShowOwnedOnly]=React.useState(false);
+  const [affordable,setAffordable]=React.useState(false);
+  const [limit,setLimit]=React.useState(4);
+  const [review,setReview]=React.useState(null);
+  const [expanded,setExpanded]=React.useState(false);
+  const [date,setDate]=React.useState(shopDate);
+  const descriptionId=React.useId();
+  const dialog=React.useRef(null);
+  const enlarge=React.useRef(null);
+  const stage=React.useRef(null);
+  const buyButton=React.useRef(null);
+  const confirmButton=React.useRef(null);
+  const ready=!failed&&Number.isSafeInteger(balance)&&balance>=0;
+  const have=id=>saved.owned.includes(id)||ownedLooks.some(([key])=>id===key);
+  const seasonOpen=(id,now=date)=>availableInShop(id,SHOP_DETAILS[id],now);
+  React.useEffect(()=>{
+    const refresh=()=>setDate(shopDate()), timer=setInterval(refresh,10000);
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+  },[]);
+  React.useEffect(()=>{
+    if(!expanded)return;
+    const node=dialog.current;
+    node.showModal();
+    return ()=>{if(node.open)node.close()};
+  },[expanded]);
+  React.useEffect(()=>{if(review)confirmButton.current?.focus()},[review]);
+  const featured=mode==="wear"?["wardrobe-clip","wardrobe-beanie","wardrobe-scarf","wardrobe-beret"]:["plant","lamp","chair","bear"];
+  const pool=mode==="wear"?wearables:pieces;
+  const items=[...pool.filter(x=>featured.includes(x[0])).sort((a,b)=>featured.indexOf(a[0])-featured.indexOf(b[0])),...pool.filter(x=>!featured.includes(x[0]))].filter(([id,,,cost,category])=>{
+    const kind=mode==="wear"?category:SHOP_DETAILS[id]?.surface||category||baseCategories[id]||"decor";
+    return (showOwnedOnly?have(id):seasonOpen(id)) && (!group||group===kind) && (!affordable||ready&&cost<=balance||have(id));
+  });
+  const item=items.find(([id])=>id===chosen)||items[0];
+  const [id,name,,cost]=item||[];
+  const owned=id&&have(id);
+  const itemPositionsHere=item&&!SHOP_DETAILS[id]?.surface&&mode==="room"?itemPositions(itemPlacement(id,SHOP_DETAILS[id])):[];
+  const currentSpot=itemPositionsHere.find(key=>roomLayout[key]===id);
+  const firstSpot=currentSpot||itemPositionsHere.find(key=>!roomLayout[key])||itemPositionsHere[0];
+  const spot=itemPositionsHere.includes(position)?position:firstSpot;
+  const reviewOpen=review?.id===id&&review?.balance===balance&&ready&&!owned;
+  const tryWear=id&&mode==="wear"?wardrobePair(saved.wear,have(saved.wearExtra)?saved.wearExtra:null,id,roomWearable):null;
+  const retained=tryWear&&(tryWear.wear===id?tryWear.wearExtra:tryWear.wear);
+  const replaced=mode==="wear"&&id&&id!==saved.wear&&id!==saved.wearExtra&&saved.wear&&!retained&&roomWearable(saved.wear)?.[1];
+  const positionCopy=spot&&roomLayout[spot]&&roomLayout[spot]!==id?"Preview puts the other item away":"Tap a spot to try it there";
+  function changeMode(next) {
+    setMode(next);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");
+  }
+  function selectItem(selected) {
+    setChosen(selected);setPosition("");setReview(null);setNotice("");
+    const here=stage.current?.getBoundingClientRect();
+    if(here&&here.bottom<160)stage.current.scrollIntoView({block:"nearest"});
+  }
+  function toggleGoal() {
+    if(!item||!ready||!seasonOpen(id,shopDate()))return;
+    const remove=saved.goal===id;
+    if(commitReward(old=>({...old,goal:remove?null:id,goalInfo:remove?null:{cost,name}})))
+      setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No Stitches spent.");
+  }
+  function purchase(){
+    if(!item||!reviewOpen)return;
+    const now=shopDate();
+    if(!seasonOpen(id,now)){
+      setDate(now);setReview(null);
+      setNotice("This collection has ended. No Stitches spent.");
+      return;
+    }
+    setReview(null);
+    if(!room.buy(id,cost)){
+      setNotice("Couldn’t save this item. No Stitches spent.");
+      buyButton.current?.focus();
+      return;
+    }
+    setNotice(name+" is yours. "+(balance-cost)+" stitches left.");
+    onBuy?.();
+  }
+  function showGoal(){
+    if(!goal)return;
+    changeMode(roomWearable(goal[0])?"wear":"room");
+    setShowOwnedOnly(false);setAffordable(false);setChosen(goal[0]);setLimit(pieces.length+wearables.length);
+    stage.current?.scrollIntoView({block:"nearest"});
+  }
+  function previewArtwork(){
+    return mode==="wear"?<div className="ss-plush">{renderPlush(id)}</div>:renderRoom({id,position:spot,onPosition:spot?setPosition:null});
+  }
+  function placementControls(){
+    return !!itemPositionsHere.length&&<div className="ss-spots" role="group" aria-label="Preview placement">
+      {itemPositionsHere.map(key=><button key={key} type="button" aria-pressed={spot===key} onClick={()=>setPosition(key)}>{key}</button>)}
+    </div>;
+  }
+  return <div className="ss-shop">
+    <style>{`
+      .ss-shop{display:grid;gap:8px}.ss-shop .ss-top{display:flex;align-items:end;justify-content:space-between;gap:6px}
+      .ss-shop .ss-top h1{margin:0}.ss-shop .ss-back{display:block;width:max-content;max-width:100%;padding-inline:3px;border:0;background:transparent;min-height:44px;font-size:.83rem}
+      .ss-wallet,.ss-action{background:var(--pl-theme-soft,#f5ead6);border:1px solid var(--pl-theme-line,#decfac);border-radius:14px;padding:8px;font-weight:800}
+      .ss-wallet{white-space:nowrap}#main-content .threadroom .ss-shop :is(.ss-switch,.ss-chips) button[aria-pressed=true],#main-content .threadroom .ss-shop .ss-primary{background:#506447!important;color:#fff!important;border-color:#3c4f37!important}
+      #main-content .threadroom .ss-shop .ss-switch button[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+      .ss-switch,.ss-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .ss-stage{position:relative;border:1px solid var(--pl-theme-line,#d9c5a0);border-radius:17px;overflow:hidden;background:var(--pl-theme-surface,#fff9ed);scroll-margin-top:10px}
+      .ss-preview-tag,.ss-stage .ss-expand{position:absolute;top:5px;z-index:4;background:var(--pl-theme-surface,#fff9ed);border-radius:11px;font-size:.78rem;padding:5px 8px;min-width:44px}
+      .ss-preview-tag{left:6px}.ss-stage .ss-expand{right:6px;min-height:44px}
+      .ss-plush{height:158px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#ffeeb2 0,#efd3a0 65%,#e5bc82)}
+      .ss-plush .pw-friend,.ss-plush .lp-character{display:block;width:132px;height:132px;position:relative}
+      .ss-stage-note,.ss-spots,.ss-chips,.ss-utilities,.ss-action{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+      .threadroom .ss-position-marker{position:absolute;z-index:3;width:44px;height:44px;min-height:44px;border:2px dashed #89654b;border-radius:50%;background:#fff4d4;color:#523d2a;padding:0;font-size:1.3rem}
+      .ss-stage-note{padding:7px 9px;justify-content:space-between}.ss-stage-note small{font-size:.76rem}
+      .ss-spots{padding:0 7px 7px}.ss-spots button,.ss-chips button,.ss-utilities button{font-size:.78rem;padding:5px 8px;min-width:44px}
+      .ss-chips,.ss-utilities{gap:5px}.ss-chip-label{text-transform:capitalize}
+      .ss-products .ss-product{width:100%;display:grid;gap:4px;text-align:left;line-height:1.2;overflow-wrap:anywhere;padding:5px 5px 8px}
+      .ss-product-art{display:grid;place-items:center;min-height:59px;max-height:72px;overflow:hidden;border-radius:10px;background:var(--pl-theme-soft,#f4e3bc);color:#553e37;font-size:36px}
+      .ss-products section:nth-child(4n+2) .ss-product-art{background:#e4e2f3}
+      .ss-products section:nth-child(4n+3) .ss-product-art{background:#e4ecd2}
+      .ss-products section:nth-child(4n+4) .ss-product-art{background:#f3ded9}
+      .ss-product-art svg{width:72px;height:66px;display:block}
+      .ss-product-label,.ss-product-price{padding-inline:3px}.ss-product-price{font-size:.76rem}
+      #main-content .threadroom .ss-shop .ss-product[aria-pressed=true]{outline:2px solid #56704e;outline-offset:-3px;background:#fff6dc!important;color:#473827!important}
+      #main-content .threadroom .ss-shop .ss-product[aria-pressed=true] small{color:#473827!important}
+      .ss-action{padding:7px 8px;justify-content:space-between;align-items:center}.ss-action p{margin:0;flex:1 1 120px;font-weight:600}
+      .ss-action .ss-confirm{display:flex;gap:5px;align-items:center}.ss-action button{margin:0;font-size:.85rem}
+      .ss-action small,.ss-shop .ss-help{font-size:.76rem}.ss-shop .ss-help{margin:0}.ss-stage strong{font-size:.91rem}
+      .ss-expand-dialog{width:min(92vw,520px);max-height:90vh;overflow:auto;border:1px solid var(--pl-theme-line,#d9c5a0);border-radius:20px;background:var(--pl-theme-surface,#fff9ed);color:inherit;padding:12px}
+      .ss-expand-dialog::backdrop{background:#39283780}.ss-expand-dialog .ss-plush,.ss-expand-dialog .tr-shop-scene{height:255px}.ss-expand-dialog .ss-plush .pw-friend,.ss-expand-dialog .ss-plush .lp-character{height:201px;width:201px}
+      @media(max-width:390px){.ss-shop .ss-top h1{font-size:1.62rem}.ss-wallet{font-size:.8rem}.ss-product-label{font-size:.82rem}.ss-shop .ss-action p{flex-basis:102px}}
+    `}</style>
+    <header className="ss-top tb-heading"><div><button type="button" className="ss-back" onClick={()=>setTab("Rewards")}>‹ Rewards</button><h1>Stitch Shop</h1></div>
+      <div className="ss-wallet" role="status">{ready?balance+" Stitches":"Balance unavailable"}</div>
+    </header>
+    <div className="ss-switch" role="group" aria-label="Shop catalog">
+      <button type="button" aria-pressed={mode==="wear"} onClick={()=>changeMode("wear")}>For Plush</button>
+      <button type="button" aria-pressed={mode==="room"} onClick={()=>changeMode("room")}>For the room</button>
+    </div>
+    <div className="ss-stage" ref={stage}>
+      <span className="ss-preview-tag">Preview only</span><button ref={enlarge} type="button" className="ss-expand" onClick={()=>setExpanded(true)}>Expand preview</button>
+      {previewArtwork()}
+      <div className="ss-stage-note" aria-live="polite"><strong>{mode==="wear"?"On your Plush":"In your room"}</strong>
+        <small>{retained?"Keeps your "+roomWearable(retained)?.[1]:replaced?"Would replace your "+replaced:spot?spot+" · "+positionCopy:"No Stitches spent"}</small>
+      </div>
+    </div>
+    <div className="ss-chips" role="group" aria-label="Item filters">
+      {(mode==="wear"?WARDROBE_GROUPS:roomFilters).map(([key,label])=><button key={key} type="button" aria-pressed={group===key} onClick={()=>{setGroup(key);setChosen(null);setLimit(4);setPosition("");setReview(null)}}>{label}</button>)}
+    </div>
+    <div className="ss-products">
+      {items.slice(0,limit).map(([key,label,icon,price])=><section key={key} aria-label={label}>
+        <button type="button" className="ss-product" aria-label={"Preview "+label} aria-describedby={descriptionId+"-"+key} aria-pressed={id===key} onClick={()=>selectItem(key)}>
+          <span className="ss-product-art"><ProductArt id={key} icon={icon}/></span><strong className="ss-product-label">{label}</strong>
+          <small className="ss-product-price" id={descriptionId+"-"+key}>{have(key)?key===saved.wear||key===saved.wearExtra?"Owned · Wearing":"Owned":price+" Stitches"}{seasonalLabel(key,SHOP_DETAILS[key])&&<span className="ss-chip-label"> · {seasonalTones[seasonalLabel(key,SHOP_DETAILS[key])]||seasonalLabel(key,SHOP_DETAILS[key])}</span>}</small>
+        </button>
+      </section>)}
+    </div>
+    {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
+    {item&&<section className="ss-action" aria-label={"Selected item: "+name}>
+      <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":!ready?cost+" Stitches":balance>=cost?(balance-cost)+" Stitches left if bought":(cost-balance)+" more Stitches needed"}</small></p>
+      {owned?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:ready&&balance>=cost?
+        reviewOpen?<div className="ss-confirm"><button type="button" onClick={()=>{setReview(null);requestAnimationFrame(()=>buyButton.current?.focus())}}>Cancel</button>
+          <button type="button" className="ss-primary" ref={confirmButton} onClick={purchase}>Spend {cost} stitches</button></div>:
+        <button type="button" className="ss-primary" ref={buyButton} onClick={()=>setReview({id,balance})}>Buy for {cost} Stitches</button>:
+        <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={toggleGoal}>{!ready?"Unavailable":saved.goal===id?"Remove goal":"Save as goal"}</button>}
+    </section>}
+    {notice&&<p role="status" className="ss-help">{notice}</p>}
+    {items.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+8)}>Show more items</button>}
+    <details className="rh-breakdown ss-more"><summary>More shop options</summary>
+    <div className="ss-utilities">
+      <button type="button" aria-pressed={showOwnedOnly} onClick={()=>{setShowOwnedOnly(v=>!v);setReview(null);setLimit(4)}}>My items</button>
+      <label className="tr-choice"><input type="checkbox" checked={affordable} onChange={e=>{setAffordable(e.target.checked);setLimit(4);setReview(null)}}/>Within my balance</label>
+    </div>
+    {goal&&<details className="rh-breakdown"><summary>Saving for {goal[1]}</summary><Goal room={room} goal={goal}/>
+      {seasonOpen(goal[0])&&<button type="button" onClick={showGoal}>Show goal</button>}
+      <button type="button" disabled={!ready} onClick={()=>{if(commitReward(old=>({...old,goal:null,goalInfo:null})))setNotice("Goal removed. Your balance is unchanged.")}}>Clear goal</button>
+    </details>}
+    </details>
+    <p className="ss-help">First activity: +20. Finished steps: +10 each, up to five a day. Seasonal items return in season and stay yours once bought.</p>
+    <button type="button" onClick={()=>setTab("Workshop")}>Craft an item</button>
+    {expanded&&<dialog ref={dialog} className="ss-expand-dialog" aria-label="Expanded shop preview" onClose={()=>{setExpanded(false);enlarge.current?.focus()}}>
+      <button type="button" autoFocus onClick={()=>dialog.current?.close()}>Close preview</button>
+      {previewArtwork()}{placementControls()}<p>{name||"Preview"} · Nothing saved or spent.</p>
+    </dialog>}
+  </div>;
+}

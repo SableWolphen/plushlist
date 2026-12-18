@@ -9,9 +9,17 @@ export function RoomPanel({collection}){
   const room=React.useContext(RoomContext);
   return room ? <React.Suspense fallback={<p>Opening My Plush…</p>}><Room {...room} collection={collection}/></React.Suspense> : null;
 }
-export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,badges=0,children}){
+export function RoomProvider({userId,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,accountCreatedAt,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
-  const [initial]=React.useState(()=>roomLoad({getItem:k=>localStorage.getItem(k)},key));
+  const [initial]=React.useState(()=>{
+    const loaded=roomLoad({getItem:k=>localStorage.getItem(k)},key);
+    // No inference from an empty ledger: old accounts on a new device keep
+    // their original default. Only a new account with no stored room starts bare.
+    if(!loaded.blocked&&loaded.raw==null&&typeof accountCreatedAt==="string"&&
+      Date.parse(accountCreatedAt)>=Date.parse("2026-12-18T12:25:26.597Z"))
+      return {...loaded,value:{...loaded.value,roomStyle:"bare",wear:""}};
+    return loaded;
+  });
   const [failed,setFailed]=React.useState(!!initial.blocked);
   const togetherRequest=React.useRef(false);
   const giftRequest=React.useRef(false);
