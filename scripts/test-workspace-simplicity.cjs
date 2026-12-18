@@ -45,7 +45,7 @@ assert.equal(tree.root.findAllByType('button').length,5);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],
- [/import \{ hasGoldFeature \}[^;]+;/,'const hasGoldFeature=()=>true;'],
+ [/import \{ hasGoldAccess, hasGoldFeature, isFoundingMember, plusBuyingOpen \}[^;]+;/,'const hasGoldAccess=()=>true,hasGoldFeature=()=>true,isFoundingMember=()=>false,plusBuyingOpen=()=>false;'],
  [/const LazyExistingProgressPanel[^;]+;/,'const LazyExistingProgressPanel=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Summary only":"Duplicate navigation");'],
  [/const LazyGoldStoryView[^;]+;/,'const LazyGoldStoryView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Story only":"Duplicate navigation");'],
  [/const LazyGoldSpacesView[^;]+;/,'const LazyGoldSpacesView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Areas only":"Duplicate navigation");'],
@@ -59,8 +59,9 @@ for(const view of ['overview','story','areas']){
  const buttons=tree.root.findByProps({'aria-label':'Progress sections'}).findAllByType('button');
  assert.equal(buttons.filter(b=>b.props['aria-pressed']).length,1);
  act(()=>buttons[2].props.onClick());
- if(view==='overview') act(()=>tree.root.findByProps({className:'pl-progress-plush-link'}).props.onClick());
- else assert.equal(tree.root.findAllByProps({className:'pl-progress-plush-link'}).length,0);
+ const shortcut=tree.root.findAllByProps({className:"pl-progress-plush-link"});
+ assert.equal(shortcut.length,1,"One persistent Rewards shortcut regardless of tool view");
+ if(view==="overview")act(()=>shortcut[0].props.onClick());
  act(()=>tree.unmount());
 }
 assert.deepEqual(chosen,['areas','areas','areas']);assert.equal(plush,1);

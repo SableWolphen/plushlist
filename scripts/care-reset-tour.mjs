@@ -53,6 +53,7 @@ try{
   if(output)await page.screenshot({path:output+"/reset-"+width+".png"});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   await page.goto(base+"?view=progress");
+  await page.locator(".pl-notebook-history > summary").press("Enter");
   const history=page.locator(".pl-care-history-details > summary");
   await history.press("Enter");
   const records=page.getByRole("region",{name:"Your private history"});

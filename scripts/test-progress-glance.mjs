@@ -127,10 +127,10 @@ for (const source of [component, model]) {
   assert.doesNotMatch(source, /🔥|streak|missed|don't break|lose your/i, "the glance never pressures or shames");
 }
 
-// Wiring: lazy-loaded on Overview, data passed in, stylesheet shipped
+// Wiring: lazy-loaded in My history, data passed in, stylesheet shipped
 const panel = read("src/components/progress-panel.jsx");
 assert.match(panel, /React\.lazy\(\(\) => import\("\.\/progress-glance\.jsx"\)/, "the glance is a lazy chunk so the first load stays light");
-assert.match(panel, /progressView === "overview" && <React\.Suspense fallback=\{null\}><LazyProgressGlance/);
+assert.match(panel, /pl-notebook-history[\s\S]*?<LazyProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
 const app = read("src/app-source.jsx");
 assert.match(app, /<ProgressPanel [^\n]*restDates=\{restDates\} trackerTasks=\{trackerTasks\} habitRewards=\{HABIT_REWARDS\}/);
 assert.match(app, /moodTone\(value\)\?\.color/, "check-in mood choices use their own soft colors");

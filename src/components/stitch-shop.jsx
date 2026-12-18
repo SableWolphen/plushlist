@@ -1,3 +1,4 @@
+import { RAINY_DAY_PREVIEW,rainyDayInSeason } from "../rainy-day-preview.mjs";
 import {RoomContext} from "./companion-contexts.js";
 import {WARDROBE_GROUPS,roomWearable} from "../room-wardrobe.mjs";
 import {availableInShop,itemPlacement,itemPositions,seasonalLabel,shopDate,wardrobePair} from "../stitch-shop-rules.mjs";
@@ -197,6 +198,9 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
     </details>}
     </details>
     <p className="ss-help">First activity: +20. Finished steps: +10 each, up to five a day. Seasonal items return in season and stay yours once bought.</p>
+    {rainyDayInSeason(date)&&<button type="button" className="ss-season-preview" onClick={()=>{
+      const now=shopDate();setDate(now);if(rainyDayInSeason(now))setTab(RAINY_DAY_PREVIEW.tab);
+    }}>Preview the Rainy Day collection</button>}
     <button type="button" onClick={()=>setTab("Workshop")}>Craft an item</button>
     {expanded&&<dialog ref={dialog} className="ss-expand-dialog" aria-label="Expanded shop preview" onClose={()=>{setExpanded(false);enlarge.current?.focus()}}>
       <button type="button" autoFocus onClick={()=>dialog.current?.close()}>Close preview</button>

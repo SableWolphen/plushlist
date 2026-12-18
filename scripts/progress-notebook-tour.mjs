@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {chromium} from "playwright";
+import {fixtures,returningSession,serveWww,answerSupabase,keepRealtimeLocal,SUPABASE_HOST} from "./screen-tour.mjs";
+
+const output=process.argv[3];
+if(output)fs.mkdirSync(output,{recursive:true});
+const server=await serveWww();
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+try{
+  for(const [width,dark] of [[320,false],[390,false],[1240,true]]){
+    const data=fixtures({dark_mode:dark}),requests=[],errors=[];
+    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,serviceWorkers:"block"});
+    await returningSession(context);
+    await keepRealtimeLocal(context);
+    await context.route("**/*",r=>{
+      const req=r.request(),href=req.url(),host=new URL(href).hostname;
+      if(href.startsWith("http://127.0.0.1:"))return r.continue();
+      if(host!==SUPABASE_HOST)return r.abort();
+      requests.push([req.method(),new URL(href).pathname]);
+      return answerSupabase(r,data);
+    });
+    const page=await context.newPage();
+    page.setDefaultTimeout(12000);
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
+    const notebook=page.locator(".pl-progress-notebook");
+    await notebook.getByRole("heading",{name:"My progress"}).waitFor();
+    assert.ok(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible());
+    assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Journal & reflections","My history","Progress tools"]);
+    assert.equal(await notebook.locator(".pl-notebook-door[open]").count(),0);
+    if(output)await page.screenshot({path:output+"/notebook-"+width+".png"});
+    const reflect=notebook.locator(".pl-notebook-reflect > summary");
+    await reflect.press("Enter");
+    const journal=notebook.getByRole("button",{name:/^My journal/}).first();
+    await journal.waitFor();
+    await journal.press("Enter");
+    await page.getByText(/Private journal ·/).first().waitFor();
+    await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
+    await notebook.locator(".pl-notebook-history > summary").press("Enter");
+    await notebook.getByText("Month calendar & care history",{exact:true}).waitFor();
+    await notebook.locator(".pl-care-history-details > summary").press("Enter");
+    await notebook.getByRole("region",{name:"Your private history"}).waitFor();
+    await notebook.locator(".pl-care-history-details > summary").press("Enter");
+    await notebook.locator(".pl-extra-progress > summary").press("Enter");
+    await notebook.getByRole("heading",{name:"My achievements"}).waitFor();
+    await notebook.locator(".pl-notebook-history > summary").press("Enter");
+    const sample=notebook.getByRole("region",{name:"Deeper patterns"});
+    assert.ok(await sample.locator(".pl-notebook-plus-decor").evaluate(el=>getComputedStyle(el).filter.includes("blur")));
+    assert.ok(await sample.getByText(/made-up data/i).isVisible());
+    const example=sample.getByRole("button",{name:"See a Plus example",exact:true});
+    await example.press("Enter");
+    await sample.getByText(/Basic history don’t require Plus/i).waitFor();
+    assert.ok(!requests.some(([verb,path])=>path.includes("verify-play-subscription")||path.endsWith("/entitlements")),"public free preview neither checks payment nor enables gating");
+    await sample.getByRole("button",{name:"Hide example",exact:true}).press("Enter");
+    await notebook.locator(".pl-notebook-tools > summary").press("Enter");
+    const progressTools=notebook.getByRole("group",{name:"Progress sections"});
+    await progressTools.getByRole("button",{name:"My story",exact:true}).press("Enter");
+    assert.equal(await progressTools.getByRole("button",{name:"My story",exact:true}).getAttribute("aria-pressed"),"true");
+    await progressTools.getByRole("button",{name:"Care areas",exact:true}).press("Enter");
+    assert.equal(await progressTools.getByRole("button",{name:"Care areas",exact:true}).getAttribute("aria-pressed"),"true");
+    await progressTools.getByRole("button",{name:"Habits & trends",exact:true}).press("Enter");
+    assert.equal(await progressTools.getByRole("button",{name:"Habits & trends",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    assert.ok(!requests.some(([verb,path])=> !["GET","OPTIONS","HEAD"].includes(verb) && /caregiver_links|daily_reflections|daily_progress/.test(path)),"browsing progress does not write, share, or change records");
+    assert.deepEqual(errors,[]);
+    await context.close();
+    console.log(width+"px: notebook doors, keyboard, actual journal/history/tools, and non-purchasable Plus example passed.");
+  }
+}finally{await browser.close();server.close();}

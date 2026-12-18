@@ -1,4 +1,5 @@
 // All unlocks use personal activity. A missed date never removes anything.
+import { isRainyDayArt } from "./rainy-day-preview.mjs";
 import { validDate } from "./companion-journey.mjs";
 
 export function dayGoal(rows, done, mode) {
@@ -85,7 +86,7 @@ export function roomLoad(storage,key) {
 }
 
 export function roomPurchase(saved,earned,id,cost) {
-  if(!id||!Number.isSafeInteger(cost)||cost<1||!Number.isFinite(earned)||
+  if(!id||isRainyDayArt(id)||!Number.isSafeInteger(cost)||cost<1||!Number.isFinite(earned)||
     saved.owned.includes(id)||earned-(saved.spent||0)<cost)return saved;
   return {...saved,owned:[...saved.owned,id],spent:(saved.spent||0)+cost,goal:saved.goal===id?null:saved.goal};
 }

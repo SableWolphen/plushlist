@@ -1,3 +1,5 @@
+import { RoomWindowWeather } from "./plus-room-scene-art.jsx";
+import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
 import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
 
 const legacy={
@@ -25,15 +27,16 @@ const paperDesign={
    scallop:"M0 8Q6 18 12 8Q18 18 24 8M0 20Q6 30 12 20Q18 30 24 20",
    petal:"M14 10c0-7-9-8-9-1 0 5 9 8 9 8s9-3 9-8c0-7-9-6-9 1Z",
    leaf:"M4 19q1-13 16-13q0 12-14 14m-3 2 11-10",
+   "rainy-day":"M5 5c0 2-2.8 3.7-2.8 6.1a2.8 2.8 0 0 0 5.6 0C7.8 8.7 5 7 5 5ZM16.5 15c0 1.5-2.2 3.4-2.2 5.1a2.2 2.2 0 0 0 4.4 0c0-1.7-2.2-3.6-2.2-5.1Z",
 };
 export function ShopPaper({id,swatch=false}) {
-  const job=SHOP_DETAILS[id];
+  const job=id===RAINY_DAY_PREVIEW.paper?RAINY_DAY_PREVIEW.wallpaper:SHOP_DETAILS[id];
   const pattern="paper"+React.useId().replace(/:/g,"");
   const fill=job?.fill||"#f4dfc1", trim=job?.trim||"#a37e55";
   const style=job?.design||"linen";
   return <>
     <defs><pattern id={pattern} width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d={paperDesign[style]||paperDesign.linen} fill="none" stroke={trim} strokeLinecap="round" strokeWidth={style==="check"?2:1.5} opacity={swatch ? .64 : .25}/>
+      <path d={paperDesign[style]||paperDesign.linen} fill={style==="rainy-day"?trim:"none"} stroke={trim} strokeLinecap="round" strokeWidth={style==="check"?2:style==="rainy-day"?.4:1.5} opacity={swatch ? .64 : style==="rainy-day"?.36:.25}/>
     </pattern></defs>
     <rect width="360" height="177" fill={fill}/>
     <rect width="360" height="177" fill={"url(#"+pattern+")"}/>
@@ -54,7 +57,7 @@ export function ShopFloor({id}) {
     <path d="M0 164h360v5H0z" fill={trim} opacity=".55"/>
   </g>;
 }
-export function ShopWindow({id,night=false,scene,swatch=false}) {
+export function ShopWindow({id,night=false,scene,weather,swatch=false}) {
   const job=SHOP_DETAILS[id];
   const design=job?.design||"arch", stroke=job?.fill||"#a67450", rail=job?.trim||"#e8c499";
   const cut="window"+React.useId().replace(/:/g,"");
@@ -69,6 +72,7 @@ export function ShopWindow({id,night=false,scene,swatch=false}) {
       <circle cx="207" cy="54" r="14" fill="#fff0aa"/>
       {night&&<circle cx="212" cy="51" r="12" fill="#586082"/>}
       <path d="M100 116q60-56 111 2 30-24 51-9v45H100Z" fill={night?"#5e687e":"#9bb58e"} opacity=".87"/>
+      {weather&&<RoomWindowWeather scene={weather}/>}
       <path d={frameMuntins[design]||frameMuntins.arch} stroke={rail} strokeWidth="5"/>
       {id==="window-frost"&&<path d="M105 126q29-18 19-45q22 19 16 58m116-3q-33-26-30-56q-14 14-12 58" fill="#f1fbff" opacity=".72"/>}
     </g>
@@ -78,9 +82,9 @@ export function ShopWindow({id,night=false,scene,swatch=false}) {
 }
 // Empty by design: the walls, baseboard, floor and window are the shell.
 // The room parent is responsible for all player-owned placements.
-export function ShopRoomSurfaces({wall,floor,window:windowId,scene,night,placedShelves=[],children}) {
+export function ShopRoomSurfaces({wall,floor,window:windowId,scene,night,weather,placedShelves=[],children}) {
   return <svg aria-hidden="true" viewBox="0 0 360 242" preserveAspectRatio="none" className="tr-bedroom stitch-shop-shell">
-    <ShopPaper id={wall}/><ShopFloor id={floor}/><ShopWindow id={windowId} night={night} scene={scene}/>{placedShelves.map((visible,i)=>visible&&<g key={i} transform={i?"translate(266 0)":"translate(12 0)"}><rect x="0" y="109" width="78" height="7" rx="3.5" fill="#b17e57"/><path d="M10 116v9l11-9m46 0v9l-11-9" fill="#a07551"/></g>)}{children}
+    <ShopPaper id={wall}/><ShopFloor id={floor}/><ShopWindow id={windowId} night={night} scene={scene} weather={weather}/>{placedShelves.map((visible,i)=>visible&&<g key={i} transform={i?"translate(266 0)":"translate(12 0)"}><rect x="0" y="109" width="78" height="7" rx="3.5" fill="#b17e57"/><path d="M10 116v9l11-9m46 0v9l-11-9" fill="#a07551"/></g>)}{children}
   </svg>;
 }
 
