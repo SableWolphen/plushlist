@@ -63,6 +63,9 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
     if(moveFocus.current&&heading.current){heading.current.focus();moveFocus.current=false;}
   },[next,current?.paused,finished,openDate]);
   React.useEffect(()=>{setOpenDate('');setNote('');},[studio?.date,studio?.editableDay,resting]);
+  React.useEffect(()=>{
+    if(!builder&&studio?.editableDay&&!resting&&current&&studio.consumeRoutineView?.())setOpenDate(studio.date);
+  },[builder,studio?.date,studio?.editableDay,resting,!!current]);
   if(!studio||(!builder&&(!studio.editableDay||resting||(!available.length&&!keys.length&&!Object.keys(current?.visits||{}).length))))return null;
   const order=studio.state.routine;
   const canStart=studio.editableDay&&!resting&&available.length>0;
@@ -137,7 +140,7 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
       </form>:!order.length?<p>Add a task or habit first.</p>:null}
       {!!order.length&&<p>Only today’s scheduled steps join the run. Changes apply the next time you start.</p>}
       {resting&&<p>Today is for rest. You can still edit tomorrow’s routine.</p>}
-      {goToday&&canStart&&!finished&&<button type="button" className="pl-next-primary" onClick={()=>{if(current||transition('start',''))goToday();}}>{current?'Continue on Today':'Start on Today'}</button>}
+      {goToday&&canStart&&!finished&&<button type="button" className="pl-next-primary" onClick={()=>{if(current||transition('start','')){studio.requestRoutineView();goToday();}}}>{current?'Continue on Today':'Start on Today'}</button>}
       {studio.message&&<p role="status">{studio.message}</p>}
     </details>;
   }

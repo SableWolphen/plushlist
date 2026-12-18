@@ -90,12 +90,14 @@ try {
     await builder.getByRole("button",{name:"Move Brush my teeth up",exact:true}).click();
     assert.match(await builder.getByRole("listitem").first().innerText(),/Brush my teeth/);
     await builder.getByRole("button",{name:"Start on Today",exact:true}).click();
-    const routine=page.getByRole("region",{name:"My routine",exact:true});
+    const routine=page.getByRole("dialog").filter({has:page.getByRole("button",{name:"Back to Today",exact:true})});
+    // Explicit Start from Plan opens the selected saved run without an extra tap.
     await routine.getByRole("heading",{name:"Brush my teeth",exact:true}).waitFor();
     await routine.getByRole("button",{name:"Pause routine",exact:true}).click();
-    await page.reload();
     await routine.getByRole("heading",{name:"My routine is paused",exact:true}).waitFor();
-    await routine.getByRole("button",{name:"Resume my routine",exact:true}).press("Enter");
+    await page.reload();
+    await page.getByRole("button",{name:"Resume my routine",exact:true}).press("Enter");
+    await routine.getByRole("heading",{name:"Brush my teeth",exact:true}).waitFor();
     await routine.getByRole("button",{name:"Skip this step",exact:true}).press("Enter");
     await routine.getByRole("heading",{name:"Short walk outside",exact:true}).waitFor();
     assert.equal(await routine.getByRole("heading",{name:"Short walk outside",exact:true}).evaluate(el=>document.activeElement===el),true,"Next step receives keyboard focus");
@@ -111,6 +113,8 @@ try {
     }else{
       await routine.getByRole("button",{name:"Skip this step",exact:true}).click();
     }
+    await routine.getByRole("button",{name:"Back to Today",exact:true}).click();
+    await routine.waitFor({state:"hidden"});
     if(await page.getByText("Log amount",{exact:true}).count()===0) {
       const show=page.getByRole("button",{name:/Show all .* tasks here/});
       if(await show.isVisible())await show.click();

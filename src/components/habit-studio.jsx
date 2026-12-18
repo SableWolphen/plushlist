@@ -25,11 +25,21 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   const key=`plushlife:habit-studio:${userId}:v1`;
   const [state,setState]=React.useState(()=>readStudio(deviceStorage(),key));
   const [message,setMessage]=React.useState('');
+  const routineView=React.useRef('');
   const latest=React.useRef({key,date,editableDay});
   latest.current={key,date,editableDay};
   const mounted=React.useRef(true);
   React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const isCurrent=()=>mounted.current&&latest.current.key===key&&latest.current.date===date&&latest.current.editableDay;
+  // A Plan button may explicitly request Today’s sheet. This is UI only:
+  // it cannot survive reload, cross an account/date, or start another run.
+  const requestRoutineView=()=>{if(isCurrent())routineView.current=date;};
+  const consumeRoutineView=()=>{
+    const requested=routineView.current;
+    routineView.current='';
+    return requested===date&&isCurrent();
+  };
+  React.useEffect(()=>{if(routineView.current!==date||!editableDay)routineView.current='';},[date,editableDay]);
   const update=change=>{
     if(!mounted.current||latest.current.key!==key)return false;
     let checked=false,accepted=false;
@@ -86,7 +96,7 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   });};
   const scheduled=(task,date)=>window.PlushLifeSchedule.taskIsScheduledForDate(task,date)&&!(task.paused_since&&date>=task.paused_since&&(!task.paused_until||date<=task.paused_until));
   const currentHistory=!editableDay?history:[...history.filter(h=>h.progress_date!==date),{progress_date:date,completed_keys:Object.keys(done).filter(key=>done[key])}];
-  const value={state,message,update,saveGoal,logGoal,logLighter,undoEntry,beginExperiment,tasks:active,rows,done,history:currentHistory,restDates,date,editableDay,scheduled,onToggle,isCurrent};
+  const value={state,message,update,saveGoal,logGoal,logLighter,undoEntry,beginExperiment,tasks:active,rows,done,history:currentHistory,restDates,date,editableDay,scheduled,onToggle,isCurrent,requestRoutineView,consumeRoutineView};
   return <HabitStudioContext.Provider value={value}>{children}</HabitStudioContext.Provider>;
 }
 export function HabitStudio({initialTab='plan',compact=false,plan=false}) {
