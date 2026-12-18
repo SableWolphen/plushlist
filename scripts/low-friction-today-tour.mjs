@@ -37,7 +37,7 @@ async function device(width,{invite=false,caretaker=false}={}){
   return {ctx,p,data,errors,writes};
 }
 async function stableTabs(p){
-  if(p.viewportSize().width<1000)await verifyTabBar(p,4);
+  if(p.viewportSize().width<1000)await verifyTabBar(p,5);
   assert.deepEqual(await nav(p).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
 }
 try{
