@@ -83,7 +83,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const planDate = selectedProgressDate || period?.date || "";
   const planDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(planDate) ? new Date(planDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Today";
   const composer = <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
-              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={taskView === "later" || (planDay && !!period?.date && planDate === offsetDate(period.date, 1))} selectedDate={planDay && planDate !== period?.date ? planDate : ""} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} />
+              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={taskView === "later" || (planDay && !!period?.date && planDate === offsetDate(period.date, 1))} selectedDate={planDay ? planDate : ""} today={period?.date} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onCancel={planDay ? ()=>{setAddOpen(false);requestAnimationFrame(()=>document.querySelector(".pl-plan-add-round")?.focus());}:undefined} />
             </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>

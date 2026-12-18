@@ -220,14 +220,14 @@ async function firstDay(browser, base) {
     await tab.getByRole("button", {name:"Back to today"}).waitFor();
     await tab.locator(".pl-plan-add-round").click();
     const composer = tab.locator(".pl-task-composer");
-    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    await composer.getByText(/Tomorrow · Just once · No reminder/).waitFor();
     await tab.getByRole("button", {name:"Back to today"}).click();
     await tab.getByRole("button", {name:"Next week"}).click();
     await tab.getByRole("button", {name:"Back to today"}).waitFor();
     if (!await composer.count()) await tab.locator(".pl-plan-add-round").click();
     const add = async name => {
       await composer.getByLabel("Quickly add a task").fill(name);
-      await composer.getByRole("button", {name:"Add",exact:true}).click();
+      await composer.getByRole("button", {name:"Add task",exact:true}).click();
     };
     await add("Walk the dog");
     await composer.getByText(/Added .*Walk the dog/).waitFor();
@@ -236,7 +236,7 @@ async function firstDay(browser, base) {
     await composer.getByRole("alert").filter({hasText:/already have/}).waitFor();
     assert.equal(data.tracker_tasks.length, 2);
     await tab.getByRole("navigation",{name:"Plan views"}).getByRole("button",{name:"Later"}).click();
-    await composer.getByText(/Tomorrow · Change schedule/).waitFor();
+    await composer.getByText(/Tomorrow · Just once · No reminder/).waitFor();
     assert.equal(await composer.getByRole("alert").count(), 0);
     await add("Pick up a book");
     await composer.getByText(/Added .*Pick up a book.*Tomorrow/).waitFor();
@@ -339,6 +339,12 @@ async function main() {
   } catch (error) {
     console.error(error);
     problems.push("Schedule preview safety: " + error.message);
+  }
+  try {
+    await import("./task-compose-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Task add, edit and reminder safety: " + error.message);
   }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);

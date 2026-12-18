@@ -1,139 +1,99 @@
-import { quickTaskDaySummary, readQuickTaskPhrase } from "../quick-task-schedule.mjs";
+import { readQuickTaskPhrase } from "../quick-task-schedule.mjs";
+import { timingSummary } from "../task-editor-model.mjs";
+import { SmallerVersion, TaskTimingFields, TaskTypePicker } from "./task-timing-fields.jsx";
 
-const DAYS = [["mon","Mon"], ["tue","Tue"], ["wed","Wed"], ["thu","Thu"], ["fri","Fri"], ["sat","Sat"], ["sun","Sun"]];
-function scheduleCopy(repeat, when, selectedLabel, days) {
-  return repeat === "daily" ? "Every day" : repeat === "weekdays" ? "Weekdays" : repeat === "custom"
-    ? (quickTaskDaySummary(days) ? "Every " + quickTaskDaySummary(days) : "Choose repeating days")
-    : when === "selected" ? selectedLabel : when === "tomorrow" ? "Tomorrow" : when === "someday" ? "Someday" : "Today";
-}
+// Plain titles stay one tap to add. A sentence that mentions a schedule
+// cannot save before review or an explicit choice in the manual schedule.
+export function QuickCapture({compact=false,habit=false,selectedDate="",today="",isTomorrow=false,onQuickAdd,quickAddMessage,onCancel}) {
+  const initialDay=isTomorrow?"tomorrow":selectedDate&&selectedDate!==today?"selected":"today";
+  const initialTiming=()=>({repeat:habit?"daily":"once",day:initialDay,days:[],reminder:""});
+  const [text,setText]=React.useState(""),[tiny,setTiny]=React.useState("");
+  const [kind,setKind]=React.useState(habit?"build":"regular");
+  const [timing,setTiming]=React.useState(initialTiming);
+  const [busy,setBusy]=React.useState(false),saving=React.useRef(false);
+  const [review,setReview]=React.useState(false),[timingOpen,setTimingOpen]=React.useState(false);
+  const [manual,setManual]=React.useState(null);
+  const [seed,setSeed]=React.useState(null),[suggestedTitle,setSuggestedTitle]=React.useState(null);
+  const [result,setResult]=React.useState(""),[error,setError]=React.useState("");
+  const reviewFocus=React.useRef(null),name=React.useRef(null),form=React.useRef(null);
+  React.useEffect(()=>{
+    const viewport=globalThis.window?.visualViewport;
+    if(!viewport)return;
+    const measure=()=>form.current?.style.setProperty("--pl-task-visible-height",viewport.height+"px");
+    measure();viewport.addEventListener("resize",measure);
+    return ()=>viewport.removeEventListener("resize",measure);
+  },[]);
+  const reading=readQuickTaskPhrase(text);
+  const needsPreview=manual!==text&&reading.status!=="plain";
+  const invalidHabit=kind!=="regular"&&reading.status==="preview"&&reading.repeat==="once";
+  React.useEffect(()=>{if(review)reviewFocus.current?.focus();},[review]);
 
-// A regular title still saves in one tap. A sentence with scheduling language
-// has a review step, and unknown phrasing cannot silently become today's task.
-export function QuickCapture({ compact = false, habit = false, selectedDate = "", isTomorrow = false, onQuickAdd, quickAddMessage }) {
-  const [text, setText] = React.useState("");
-  const selectedLabel = selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) ? new Date(selectedDate + "T12:00:00").toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"}) : "";
-  const initialDay = isTomorrow ? "tomorrow" : selectedDate ? "selected" : "today";
-  const [when, setWhen] = React.useState(initialDay);
-  const [repeat, setRepeat] = React.useState(habit ? "daily" : "once");
-  const [kind, setKind] = React.useState(habit ? "build" : "regular");
-  const [days, setDays] = React.useState([]);
-  const [reminder,setReminder]=React.useState("");
-  const schedule = scheduleCopy(repeat, when, selectedLabel, days);
-  const detailsRef = React.useRef(null);
-  const reviewRef = React.useRef(null);
-  const [reviewed, setReviewed] = React.useState(false);
-  const [manual, setManual] = React.useState(false);
-  const reading = readQuickTaskPhrase(text);
-  const needsPreview = !manual && reading.status !== "plain";
-  const invalidHabit = kind !== "regular" && reading.status === "preview" && reading.repeat === "once";
-  const [busy, setBusy] = React.useState(false);
-  const savingRef = React.useRef(false);
-  const [justAdded, setJustAdded] = React.useState("");
-  const [error, setError] = React.useState("");
-  // Shown only when the parent gave no reason of its own for a declined save.
-  const [declined, setDeclined] = React.useState("");
-
-  React.useEffect(() => { if (reviewed) reviewRef.current?.focus(); }, [reviewed]);
-
-  const submit = async (draft) => {
-    const name = draft.title.trim();
-    if (!name || savingRef.current) return;
-    if (draft.repeat === "custom" && !draft.days.length) {
-      setError("Pick at least one repeating day.");
-      if (detailsRef.current) detailsRef.current.open = true;
-      return;
-    }
-    savingRef.current = true;
-    setBusy(true);
-    setError("");
-    setDeclined("");
+  function reset() {
+    setText("");setTiny("");setManual(null);setReview(false);setSeed(null);setSuggestedTitle(null);setTimingOpen(false);
+    setTiming(initialTiming());setKind(habit?"build":"regular");
+  }
+  const save=async()=>{
+    if (!text.trim() || saving.current || timingOpen) return;
+    if (needsPreview){setReview(true);reviewFocus.current?.focus();return;}
+    saving.current=true;setBusy(true);setResult("");setError("");
     try {
-      const ok = await onQuickAdd?.(name, draft.repeat === "once" ? draft.day : "today", {
-        kind, repeat: draft.repeat,
-        ...(draft.repeat === "custom" ? { days: draft.days } : {}),
-        ...(draft.day === "selected" && draft.repeat === "once" ? { selectedDate } : {}),
-        reminder: draft.repeat === "once" && draft.day === "someday" ? "" : draft.reminder
-      });
-      if (ok) {
-        setReminder(""); setText(""); setManual(false); setReviewed(false);
-        setJustAdded(`Added “${name}” · ${scheduleCopy(draft.repeat, draft.day, selectedLabel, draft.days)} ✓`);
-        // Repeating one task does not mean every subsequent task repeats.
-        if (!habit) { setRepeat("once"); setWhen(initialDay); setKind("regular"); setDays([]); }
-      }
-      else { setJustAdded(""); setDeclined("Couldn’t save that yet. Your task is still here—please try again."); }
-    } catch (_error) { setJustAdded(""); setError("Couldn't save. Your task is still here; please try again."); }
-    finally { savingRef.current = false; setBusy(false); }
+      const when=timing.repeat==="once"?timing.day:"today";
+      const ok=await onQuickAdd?.(text.trim(),when,{kind,repeat:timing.repeat,
+        ...(timing.repeat==="custom"?{days:timing.days}:{}),
+        ...(when==="selected"?{selectedDate}:{}),
+        reminder:when==="someday"?"":timing.reminder,tinyLabel:tiny.trim()});
+      if(ok){setResult(`Added “${text.trim()}” · ${timingSummary(timing,selectedDate)} ✓`);reset();}
+      else setError(quickAddMessage||"Couldn’t save that yet. Your item is still here. Try again.");
+    } catch {setError("Couldn’t save that yet. Your item is still here. Try again.");}
+    finally {saving.current=false;setBusy(false);}
   };
-  const add = () => {
-    if (!text.trim() || savingRef.current) return;
-    if (needsPreview) {
-      setReviewed(true);
-      reviewRef.current?.focus();
-      return;
-    }
-    return submit({ title: text, day: when, repeat, days, reminder });
-  };
-  const useManual = () => {
-    if (reading.status === "preview") {
-      setText(reading.title);
-      setRepeat(invalidHabit ? "daily" : reading.repeat);
-      setDays(reading.days);
-      setWhen(reading.day);
-      if (reading.reminder) setReminder(reading.reminder);
-    }
-    setManual(true); setReviewed(false); setError(""); setDeclined("");
-    if (detailsRef.current) {
-      detailsRef.current.open = true;
-      detailsRef.current.querySelector("select")?.focus();
-    }
-  };
-  const reminderCopy = reading.reminder ? (globalThis.window?.PlushLifeSchedule?.formatTime12?.(reading.reminder) || reading.reminder) : "";
-  return (
-    <div className={`pl-toybox-capture ${compact ? "pl-quick-capture-compact" : "pl-quick-capture"}`}>
-      <div className="pl-toybox-capture-input">
-        <input value={text} disabled={busy} onChange={event => { setText(event.target.value); setReviewed(false); setJustAdded(""); setError(""); setDeclined(""); }}
-          onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent?.isComposing) { event.preventDefault(); add(); } }}
-          maxLength={240} placeholder={habit ? "e.g. Read every day" : "What needs doing?"} enterKeyHint={needsPreview ? "go" : "done"}
-          aria-label={habit ? "Quickly add a habit" : "Quickly add a task"} />
-        <button type="button" className="pl-toybox-capture-primary" onClick={add} disabled={busy || !text.trim()}>
-          {busy ? "Saving…" : needsPreview ? "Preview" : "Add"}
-        </button>
-      </div>
-      {reviewed && needsPreview && <section className="pl-toybox-schedule-preview" aria-label="Quick add schedule preview" tabIndex={-1} ref={reviewRef}>
-        {reading.status === "preview" && !invalidHabit ? <>
-          <b>Check the schedule</b>
-          <p><strong>{reading.title}</strong> · {kind === "regular" ? "Task" : "Habit"}<br />{scheduleCopy(reading.repeat, reading.day, selectedLabel, reading.days)}{reminderCopy ? ` · Reminder ${reminderCopy}, if enabled` : " · No reminder"}</p>
-          <button type="button" className="pl-toybox-capture-primary" disabled={busy} onClick={() => submit(reading)}>{busy ? "Saving…" : kind === "regular" ? "Save task" : "Save habit"}</button>
-          <button type="button" className="pl-toybox-capture-quiet" disabled={busy} onClick={useManual}>Change schedule</button>
-        </> : <>
-          <b>No schedule was saved</b>
-          <p>{invalidHabit ? "Habits need a repeating schedule. Pick days below, or save this as a task." : "That schedule isn’t clear or supported in quick add. Try “Take out trash every Tuesday”, or choose a schedule yourself."}</p>
-          <button type="button" className="pl-toybox-capture-quiet" onClick={useManual}>{reading.status === "preview" ? "Choose a repeat" : "Keep text and choose schedule"}</button>
-        </>}
-      </section>}
-      <details className="pl-toybox-capture-details" ref={detailsRef}>
-        <summary>{schedule} · Change schedule{habit ? " or habit type" : ""}</summary>
-        <fieldset disabled={busy} className="pl-quick-capture-options">
-          <label>{habit ? "Habit type" : "Type"} <select aria-label="Quick add habit type" value={kind} onChange={event => {
-            const next = event.target.value;
-            setReviewed(false); setKind(next);
-            if (next !== "regular" && repeat === "once") setRepeat("daily");
-          }}>{!habit && <option value="regular">Task</option>}<option value="build">Build a habit</option><option value="reduce">Cut back on a habit</option></select></label>
-          <label>Repeat <select aria-label="Quick add repeat" value={repeat} onChange={event => { setReviewed(false); setRepeat(event.target.value); }}>
-            {kind === "regular" && <option value="once">Just once</option>}<option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="custom">Pick days</option>
-          </select></label>
-          {repeat === "custom" && <fieldset className="pl-toybox-capture-days"><legend>Repeat on</legend>{DAYS.map(([id, label]) => <label key={id}><input type="checkbox" checked={days.includes(id)} onChange={event => {
-            setReviewed(false); const enabled = event.target.checked;
-            setDays(current => enabled ? [...current, id] : current.filter(day => day !== id));
-          }} />{label}</label>)}</fieldset>}
-          {repeat === "once" && <label>When <select aria-label="Quick add day" value={when} onChange={event => setWhen(event.target.value)}>{selectedLabel && !isTomorrow && <option value="selected">{selectedLabel}</option>}<option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="someday">Someday</option></select></label>}
-          {(repeat!=="once" || when!=="someday") && <label>Reminder time <input type="time" aria-label="Reminder time" value={reminder} onChange={e=>setReminder(e.target.value)}/></label>}
-          {reminder && (repeat!=="once" || when!=="someday") && <small>Check notification permissions in Settings for alerts.</small>}
-          <small>Try “Take out trash every Tuesday”.</small>
-        </fieldset>
-      </details>
-      {justAdded && <div role="status" aria-live="polite" className="pl-toybox-capture-result">{justAdded}</div>}
-      {(error || declined) && <div role="alert" className="pl-toybox-capture-result">{error || quickAddMessage || declined}</div>}
+  function changeKind(next){
+    setKind(next);setReview(false);
+    if (next!=="regular"&&timing.repeat==="once")setTiming({...timing,repeat:"daily",day:"today",days:[]});
+  }
+  function applyManual(value) {
+    setTiming(value);
+    const name=suggestedTitle===null?text:suggestedTitle;
+    if(name!==text)setText(name);
+    setManual(name);setSeed(null);setSuggestedTitle(null);setReview(false);setError("");
+  }
+  function editSchedule() {
+    setSeed(reading.status==="preview"&&!invalidHabit?{...reading}:null);
+    setSuggestedTitle(reading.status==="preview"&&!invalidHabit?reading.title:null);
+    setTimingOpen(true);setReview(false);
+  }
+  const label=kind==="regular"?"Add task":"Add habit";
+  return <div ref={form} className={`pl-toybox-capture pl-task-editor pl-task-capture-flow ${compact?"pl-quick-capture-compact":"pl-quick-capture"}`}>
+    <div className="pl-task-add-scroll">
+    <div className="pl-task-edit-head"><strong>Quick Add</strong></div>
+    <TaskTypePicker kind={kind} onChange={changeKind} disabled={busy||timingOpen}/>
+    <label className="pl-task-title-field">{kind==="regular"?"Task name":"Habit name"}
+      <input ref={name} value={text} disabled={busy||timingOpen} onChange={e=>{
+        setText(e.target.value);setReview(false);setManual(null);setError("");setResult("");
+      }} onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent?.isComposing){e.preventDefault();save();}}}
+      maxLength={240} placeholder={kind==="regular"?"What needs doing?":"e.g. Walk after lunch"}
+      enterKeyHint={needsPreview?"go":"done"} aria-label={kind==="regular"?"Quickly add a task":"Quickly add a habit"}/>
+    </label>
+    <SmallerVersion tiny={tiny} onTiny={setTiny} disabled={busy||timingOpen}/>
+    <TaskTimingFields value={timing} kind={kind} today={today} selectedDate={selectedDate} open={timingOpen} setOpen={setTimingOpen}
+      disabled={busy} initialDraft={seed} onApply={applyManual} onCancelReview={()=>{setSeed(null);setSuggestedTitle(null);}}/>
+    {review&&needsPreview&&<section className="pl-toybox-schedule-preview" aria-label="Quick add schedule preview" tabIndex={-1} ref={reviewFocus}>
+      {reading.status==="preview"&&!invalidHabit?<><strong>Check the schedule</strong>
+        <p>{reading.title} · {kind==="regular"?"Task":"Habit"}<br/>{timingSummary(reading,selectedDate)}</p>
+        <button type="button" className="pl-task-primary" onClick={()=>{setTiming(reading);setText(reading.title);setManual(reading.title);setReview(false);name.current?.focus();}}>Use this schedule</button>
+        <button type="button" onClick={editSchedule}>Change schedule</button>
+      </>:<><strong>No schedule was saved</strong>
+        <p>{invalidHabit?"Habits need a repeating schedule. Choose a repeat or change the type to Task.":"That wording isn’t clear. Keep your text and choose the schedule yourself."}</p>
+        <button type="button" onClick={editSchedule}>{invalidHabit?"Choose a repeat":"Keep text and choose schedule"}</button>
+      </>}
+    </section>}
+    {result&&<p role="status" aria-live="polite" className="pl-toybox-capture-result">{result}</p>}
+    {error&&<p role="alert" className="pl-toybox-capture-result">{quickAddMessage||error}</p>}
     </div>
-  );
+    <div className="pl-task-editor-actions">
+      <button type="button" onClick={()=>{reset();setResult("");setError("");onCancel?.();}} disabled={busy}>Cancel</button>
+      <button type="button" className="pl-task-primary" onClick={save} disabled={busy||!text.trim()||timingOpen}>{busy?"Saving…":needsPreview?"Preview":label}</button>
+    </div>
+    {!review&&!timingOpen&&<small className="pl-task-capture-tip">Tip: Try “Take out trash every Tuesday”.</small>}
+  </div>;
 }

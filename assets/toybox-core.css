@@ -311,3 +311,61 @@
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] :is(.pl-storybook-mascot,.pl-storybook-settings,.pl-storybook-date-link,.pl-storybook-check,.pl-storybook-detail):focus-visible {
   outline:2px solid currentColor!important;outline-offset:-2px!important;
 }
+
+/* Add and edit are one compact task form, with optional sections underneath. */
+#main-content .pl-task-editor {
+  --task-action:#315f49;--task-action-text:#fff;--task-tint:color-mix(in srgb,var(--pl-theme-surface-2) 86%,#76a68b);
+  color:var(--pl-theme-ink);min-width:0;font-family:Nunito,system-ui,sans-serif;
+}
+#main-content[data-pl-dark] .pl-task-editor {--task-action:#9bc5a9;--task-action-text:#223b2e;--task-tint:color-mix(in srgb,var(--pl-theme-surface-2) 89%,#446453)}
+#main-content .pl-task-editor :is(button,input:not([type="checkbox"]),select,summary) {min-height:44px;box-sizing:border-box;min-width:0}
+#main-content .pl-task-editor :is(input:not([type="checkbox"]),select) {display:block;width:100%;padding:8px 10px;border:1px solid var(--pl-theme-line);border-radius:10px;font:600 16px/1.25 Nunito,system-ui,sans-serif;background:var(--pl-theme-surface);color:var(--pl-theme-ink)}
+#main-content .pl-task-editor button {width:auto;padding:7px 10px;border:1px solid var(--pl-theme-line);border-radius:11px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font:800 14px/1.22 Nunito,system-ui,sans-serif;white-space:normal;cursor:pointer;overflow-wrap:anywhere}
+#main-content .pl-task-editor button:is(.pl-task-primary,[aria-pressed="true"]) {background:var(--task-action);border-color:var(--task-action);color:var(--task-action-text)}
+#main-content .pl-task-editor button:disabled {opacity:.57;cursor:not-allowed}
+#main-content .pl-task-editor :is(button,input,select,summary):focus-visible {outline:2px solid var(--pl-theme-ink);outline-offset:2px}
+#main-content .pl-task-editor :is(p,small) {margin:0;overflow-wrap:anywhere;color:var(--pl-theme-muted);font-size:13px;line-height:1.35}
+#main-content .pl-task-editor label {display:grid;gap:4px;min-width:0;font-size:14px;font-weight:800}
+#main-content .pl-task-editor .pl-task-check-label {display:flex;align-items:center;gap:7px;min-height:44px}
+.pl-task-type-controls,.pl-task-edit-scroll,.pl-task-add-scroll,.pl-task-timing-body {display:grid;gap:7px;min-width:0;align-content:start}
+.pl-task-segments,.pl-task-dates,.pl-task-pane-actions,.pl-task-editor-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.pl-task-editor .pl-task-fold {display:block;min-width:0;overflow-wrap:anywhere;border:1px solid var(--pl-theme-line);border-radius:11px;background:var(--pl-theme-surface)}
+.pl-task-editor .pl-task-fold>summary {display:grid;align-content:center;padding:6px 10px 6px 29px;position:relative;cursor:pointer;font-weight:850;list-style:none}
+.pl-task-editor .pl-task-fold>summary::before,.pl-task-editor .pl-task-fold-button::before {content:"›";position:absolute;left:10px;top:10px;color:var(--pl-theme-muted)}
+.pl-task-editor details[open]>summary::before,.pl-task-editor .pl-task-fold-button[aria-expanded=true]::before {transform:rotate(90deg)}
+#main-content .pl-task-editor button.pl-task-fold-button {display:grid;position:relative;text-align:left;width:100%;align-content:center;padding:6px 10px 6px 29px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);border-color:var(--pl-theme-line)}
+.pl-task-editor details.pl-task-fold[open] {padding:0 7px 7px}
+.pl-task-editor details.pl-task-fold[open]>summary {margin-inline:-7px;padding-left:29px}
+.pl-task-editor details.pl-task-fold[open]>:not(summary) {margin-top:6px}
+.pl-task-editor .pl-task-soft-option summary,.pl-task-editor .pl-task-natural summary {display:grid;align-content:center;cursor:pointer;font-weight:800}
+.pl-task-editor .pl-task-timing-body {padding:7px;margin-top:4px;border-radius:11px;border:1px solid var(--pl-theme-line);background:var(--task-tint)}
+.pl-task-editor .pl-task-timing-body h3 {margin:0;font-size:16px;font-weight:900}
+#main-content .pl-task-editor button.pl-task-choice {display:grid;justify-items:start;text-align:left;width:100%}
+#main-content .pl-task-editor button.pl-task-choice[aria-pressed=true] small {color:inherit}
+.pl-task-editor .pl-task-day-grid {display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:5px}
+#main-content .pl-task-editor .pl-task-day-grid button {padding-inline:1px}
+.pl-task-editor .pl-task-editor-actions {grid-template-columns:minmax(72px,1fr) minmax(0,1.6fr);grid-auto-flow:column}
+.pl-task-editor .pl-task-edit-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#main-content .pl-task-editor .pl-task-edit-head h2 {margin:0;color:var(--pl-theme-ink);font-size:clamp(20px,6vw,26px);font-weight:900}
+#main-content .pl-task-editor .pl-task-edit-close {width:44px;flex:none;padding:0;font-size:23px}
+.pl-task-capture-flow {display:grid;gap:6px;padding:9px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface)}
+.pl-task-capture-flow .pl-task-add-scroll {overflow:auto;overscroll-behavior:contain;max-height:clamp(148px,calc(var(--pl-task-visible-height,100dvh) - 164px),560px);padding:2px}
+#main-content .pl-task-edit-dialog {
+  position:fixed;inset:var(--pl-task-visible-top,0px) 0 auto;width:100%;
+  height:var(--pl-task-visible-height,100vh);
+  /* Keep the footer above the keyboard even before the JS resize handler runs. */
+  height:min(100dvh,var(--pl-task-visible-height,100dvh));
+  max-width:none;max-height:none;margin:0;padding:max(8px,var(--pl-safe-top,0px)) 11px max(8px,var(--pl-safe-bottom,0px));
+  border:0;box-sizing:border-box;background:transparent;overflow:hidden;overscroll-behavior:contain;
+}
+#main-content .pl-task-edit-dialog[open] {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center}
+.pl-task-edit-dialog::backdrop {background:rgb(35 29 44 / .46)}
+.pl-task-edit-dialog .pl-task-edit-paper {
+  display:grid;gap:8px;grid-template-rows:auto minmax(0,1fr) auto;width:min(100%,440px);max-height:min(100%,615px);
+  padding:11px;box-sizing:border-box;border:1px solid var(--pl-theme-line);border-radius:22px;background:var(--pl-theme-surface);overflow:hidden;
+  box-shadow:0 18px 42px rgb(33 30 44 / .2);
+}
+.pl-task-edit-dialog .pl-task-edit-scroll {overflow:auto;overscroll-behavior:contain;padding:3px;scroll-padding-block:6px}
+.pl-task-edit-footer {display:grid;gap:5px;background:var(--pl-theme-surface);z-index:1}
+.pl-task-edit-footer [role=status] {font-size:13px}
+@media(max-width:540px){#main-content .pl-task-edit-dialog[open]{align-items:end}}

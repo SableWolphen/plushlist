@@ -1,3 +1,4 @@
+import { NextPersonalSchedule } from "./personal-schedule-display.jsx";
 const DayGuide=React.lazy(()=>import("./day-guide.jsx"));
 import { dayGoal } from "../plushworld.mjs";
 import { RoomLink, RoomContext } from "./room-context.jsx";
@@ -86,7 +87,7 @@ function ToyboxGarden() {
 }
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
 const GreetingLine=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.GreetingLine})));
-export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onSofterDay, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, onOpenGuardian}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,firstMinuteSupport,onDismissFirstMinuteSupport,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onSofterDay, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, onOpenGuardian}) {
   const companion=useGuardianState(userId);
   const routineIsNext=useHabitRoutineFocus(period?.date,rows,dayType==="rest");
   const room=React.useContext(RoomContext);
@@ -229,6 +230,7 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
       </div>}
       {(online===false || syncStatus==="error" || syncStatus==="syncing") && <span className="pl-companion-sync" role="status">{online===false?"Offline · changes will sync later":syncStatus==="error"?"Sync needs attention":"Saving…"}</span>}
     </header>
+    <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {returning && <aside className="pl-home-return-short" style={cardStyle("shortcuts")}>
       <strong>Welcome back, {displayName || "Cozy"}.</strong>
       <button type="button" className="pl-home-extra-link" onClick={onSofterDay}>Make today softer →</button>
@@ -296,7 +298,10 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
             details.open=true;
             details.querySelector("input")?.focus();
           }
-        }}>＋ Quick add</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
+        }}>＋ Quick add</summary><QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
+          const capture=document.querySelector(".pl-storybook-capture");
+          if(capture){capture.open=false;capture.querySelector("summary")?.focus();}
+        }} /></details>
       </div>
       <div className="pl-today-list-links">
         {!reached && <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>}

@@ -19,7 +19,7 @@ assert(home.includes('aria-label="How are you feeling today?"'), "Direct check-i
 assert.equal((today.match(/onClick=\{openTodayJournal\}/g)||[]).length,1,"One Daily Journal route");
 assert(!home.includes("<GuardianNudge") && home.includes('aria-label="Optional Guardian support"'), "Only first-win Guardian support stays on Today");
 assert(!home.includes("pl-storybook-schedule") && app.includes("<PlanNavigation view="), "Schedule lives under Plan");
-assert(home.includes('<QuickCapture compact onQuickAdd={onQuickAdd}'), "Home must create tasks inline");
+assert(home.includes('className="pl-storybook-capture"') && home.includes('<QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd}'), "Home must create dated tasks inline");
 assert(home.includes('toggle?.(row.key,period?.date,!row.done,true)'), "Checklist must still edit the real saved task state");
 assert(home.includes("habitTypeForRow(row)"), "Habit identity must remain visible");
 assert(!home.includes('className="pl-storybook-support"'), "Home should not duplicate Guardian settings");
