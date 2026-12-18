@@ -224,8 +224,8 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
 
     <header className="pl-storybook-banner">
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
+      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={dayType==="rest"}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
       <button type="button" className="pl-storybook-mascot" aria-label="Open My Plush" style={{cursor:"pointer",padding:0,border:0,pointerEvents:"auto"}} onClick={()=>room?room.open("Room"):onOpenRewards?.()}><React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={dayType==="rest"}/></React.Suspense>{room&&<span className="rh-today-plush-label" aria-hidden="true">My Plush ›</span>}</button>
-      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : storybookGreeting(undefined, displayName)}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={dayType==="rest"}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear"/></button>
       {!simpleToday && dayType !== "rest" && total > 0 && <div className="pl3-ring-card" role="status">
         <span className="pl3-ring" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><circle className="pl3-ring-track" cx="24" cy="24" r="20" /><circle className="pl3-ring-fill" cx="24" cy="24" r="20" strokeDasharray={`${(progress/100*125.66).toFixed(1)} 125.66`} transform="rotate(-90 24 24)" /></svg><b>{completed}/{total}</b></span>
@@ -254,14 +254,14 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
           const isPinned = row.key === pinnedDone?.key;
           const front = isNext || isPinned;
           const check = <button className="pl-storybook-check" type="button" aria-label={(row.done ? "Undo: " : "Done: ")+row.label} aria-pressed={row.done} onClick={event => tapToggle(row,event)}>
-            <span aria-hidden="true">{isPinned ? "Undo" : row.done ? "✓" : isNext ? "✓ Done" : ""}</span>
+            <span aria-hidden="true">{isPinned ? "Undo" : row.done ? "✓" : ""}</span>
           </button>;
           return <li key={row.key} data-habit-kind={row.habitType} className={front ? "pl3-row-next" : undefined}>
             <span className={front ? (isPinned ? "pl-toybox-complete-action pl-finish-line" : "pl-toybox-complete-action") : "pl-toybox-row-check"}
               ref={isPinned ? completionFocusRef : null}>{check}</span>
             <span className="pl-storybook-task-copy">
-              {isNext && <span className="pl3-row-next-label">Next up</span>}
               <span className={row.done ? "pl-storybook-complete" : "pl-storybook-task-title"}>{row.label}</span>
+              {isNext && <span className="pl3-row-next-label">Next up</span>}
               <HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/>
               {row.done && <span className="pl-storybook-world-motif" aria-hidden="true">{atmosphere.check}</span>}
               {row.habitType !== "regular" && <HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}
@@ -270,12 +270,6 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
             {rowTime(row) && <span className="pl-mockup-row-time">{rowTime(row)}</span>}
             <button type="button" className="pl-storybook-detail" aria-label={"Edit "+row.label} onClick={() => row.sourceTask && onEditTask ? onEditTask(row.sourceTask) : openTaskManager?.(period?.date)}>›</button>
             {row.habitType!=="regular"&&dayType!=="rest"&&<HabitAmountEntry taskKey={row.key} />}
-            {isNext && <span className="pl3-next-actions">
-              <button type="button" className="pl3-next-smaller-button pw-focus-start" onClick={() => startFocusTimer({minutes:2,taskLabel:next.label,step:smallerText,taskKey:row.key,date:period?.date})}>2 min timer</button>
-              {!expanded && simpleToday && pending.length > 1
-                ? <button type="button" className="pl3-next-smaller-button" onClick={skipNext}>Skip for now</button>
-                : typeof pickEasierSuggestion === "function" && !smallerText && <button type="button" className="pl3-next-smaller-button" onClick={() => pickEasierSuggestion(next.key)}>Make it easier</button>}
-            </span>}
           </li>;
         })}
       </ul> : dayType === "rest" ? <div className="pl-storybook-empty"><p>💜 Your little jobs can wait. Rest counts.</p></div> :
@@ -292,21 +286,32 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
           <button type="button" className="pl3-ask-skip" onClick={onDismissFirstMinuteSupport}>Not now</button>
         </div>
       </aside>}
-      {dayType !== "rest" && (expanded || available>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${available} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
-      <details className="pl-storybook-capture" open={dayType !== "rest" && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
-        const details=event.currentTarget.parentElement;
-        if(!details.open){
-          event.preventDefault();
-          details.open=true;
-          details.querySelector("input")?.focus();
-        }
-      }}>＋ Quick add</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
+      <div className="pl-today-toolbar">
+        {!routineIsNext && visible.includes(next) && <>
+          <button type="button" className="pl3-next-smaller-button pw-focus-start" onClick={() => startFocusTimer({minutes:2,taskLabel:next.label,step:smallerText,taskKey:next.key,date:period?.date})}>2 min timer</button>
+          {!expanded && simpleToday && pending.length > 1
+            ? <button type="button" className="pl3-next-smaller-button" onClick={skipNext}>Skip for now</button>
+            : typeof pickEasierSuggestion === "function" && !smallerText && <button type="button" className="pl3-next-smaller-button" onClick={() => pickEasierSuggestion(next.key)}>Make it easier</button>}
+        </>}
+        <details className="pl-storybook-capture" open={dayType !== "rest" && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
+          const details=event.currentTarget.parentElement;
+          if(!details.open){
+            event.preventDefault();
+            details.open=true;
+            details.querySelector("input")?.focus();
+          }
+        }}>＋ Quick add</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
+      </div>
+      <div className="pl-today-list-links">
+        <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>
+        {dayType !== "rest" && (expanded || available>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${available} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
+      </div>
       {dayType !== "rest" && reached && completed > 0 && tomorrowDateString && openTaskManager &&
         <button type="button" className="pl3-tomorrow-link" onClick={() => openTaskManager(tomorrowDateString)}>
           {tomorrowPreviewRows.length ? "View tomorrow’s plan" : "Plan for tomorrow"} ›
           <small>{tomorrowPreviewRows.length ? tomorrowPreviewRows[0].label : "Tomorrow is open. Add a step if you like."}</small>
         </button>}
-      <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>
+
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>
