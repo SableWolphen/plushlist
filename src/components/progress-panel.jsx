@@ -67,6 +67,15 @@ export function ProgressPanel(props) {
   const [toolsOpen,setToolsOpen]=React.useState(view !== "overview");
   const historyDoor=React.useRef(null);
   const reflectionDoor=React.useRef(null);
+  const toolsDoor=React.useRef(null);
+  const focusStory=React.useRef(false);
+  React.useEffect(()=>{
+    if (!focusStory.current || view!=="story" || !toolsOpen) return;
+    focusStory.current=false;
+    const heading=toolsDoor.current?.querySelector("summary");
+    heading?.focus?.({preventScroll:true});
+    heading?.scrollIntoView?.({block:"nearest"});
+  },[view,toolsOpen]);
   const openHistory=()=>{
     const door=historyDoor.current;
     if(!door)return;
@@ -146,10 +155,10 @@ export function ProgressPanel(props) {
         </details>
       </div>
     </details>
-    {view === "overview" && goldInsights && <button type="button" className="garden-insights" onClick={()=>props.setProgressView("story")}>
+    {view === "overview" && goldInsights && <button type="button" className="garden-insights" onClick={()=>{focusStory.current=true;setToolsOpen(true);props.setProgressView("story");}}>
       <DesignIcon name="progress"/><span><strong>What helped this week?</strong><small>Explore deeper patterns in My story</small></span>
     </button>}
-    <details className="pl-notebook-door pl-notebook-tools" open={toolsOpen} onToggle={event=>setToolsOpen(event.currentTarget.open)}>
+    <details ref={toolsDoor} className="pl-notebook-door pl-notebook-tools" open={toolsOpen} onToggle={event=>setToolsOpen(event.currentTarget.open)}>
       <summary><span aria-hidden="true"><DesignIcon name="sparkle"/></span><span><strong>Progress tools</strong><small>Habit goals, patterns, and a longer view.</small></span></summary>
       <div className="pl-notebook-detail">
         <WorkspaceNavigation label="Progress sections" items={progressTools} value={view} onChange={props.setProgressView}/>

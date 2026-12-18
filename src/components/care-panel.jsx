@@ -260,6 +260,20 @@ function OpenCarePanel(props) {
           </div>
         )}
       </details>}
+      {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
+        <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
+        <h2>Breathe with me</h2>
+        <p>A quiet moment to reset</p>
+        <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
+      </section>}
+      <section className="pl3-care-people" aria-label="Guardian support">
+        <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
+        <span className="pl3-care-people-copy">
+          <strong>{props.guardianInviteCount ? "Guardian invitation" : props.hasGuardian ? "Your Guardians" : props.guardianWaiting ? "Guardian invite pending" : "Add a Guardian"}</strong>
+          <small>{props.guardianInviteCount ? "Review what this person wants to share. Nothing changes unless you accept." : props.hasGuardian ? "Ask for help or change what you share." : props.guardianWaiting ? "No access until they accept." : "Ask a friend for support. You decide what they see."}</small>
+        </span>
+        <button type="button" onClick={() => props.onOpenSupport?.()}>{props.guardianInviteCount ? "Review invitation" : "Open Guardian"}</button>
+      </section>
       {section === "quick" && <div className="pl-reset-links" aria-label="More ways to reset">
         {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
         <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>

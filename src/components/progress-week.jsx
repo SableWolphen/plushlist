@@ -61,7 +61,7 @@ export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
     {offline&&<p className="pl-toy-week-range" role="status">Offline · showing records available on this device.</p>}
     {hadCare?<><ol className="pl-toy-week-days" aria-label="Week at a glance">
       {week.days.map(day=><li key={day.date} data-kind={day.kind} aria-current={day.date===today?"date":undefined}>
-        <time dateTime={day.date}><span className="pl-toy-week-sr">{calendarDate(day.date)}: {dayStatus(day)}</span>
+        <time dateTime={day.date}><span className="pl-toy-week-sr visually-hidden">{calendarDate(day.date)}: {dayStatus(day)}</span>
           <small aria-hidden="true">{weekday(day.date)}</small><b aria-hidden="true">{DAY_SIGNS[day.kind]}</b>
         </time>
       </li>)}
