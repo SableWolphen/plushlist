@@ -22,6 +22,20 @@ function RoutineDialog({titleId,busy,onBack,children}) {
       if(previous?.isConnected)previous.focus?.({preventScroll:true});
     };
   },[]);
+  React.useEffect(()=>{
+    if(!dialog.current)return;
+    // Capacitor Back dispatches an Escape event at the document. An untrusted
+    // key doesn't trigger native dialog cancel, so consume that bridge event
+    // explicitly rather than navigating/arming app exit underneath the sheet.
+    const nativeBack=event=>{
+      if(event.target!==document||event.key!=='Escape'||!dialog.current?.open||event.defaultPrevented||event.plushlifeHandled)return;
+      event.plushlifeHandled=true;
+      event.preventDefault();
+      if(!busy)onBack();
+    };
+    document.addEventListener('keydown',nativeBack,true);
+    return ()=>document.removeEventListener('keydown',nativeBack,true);
+  },[busy,onBack]);
   return <dialog ref={dialog} className="pl-next-routine pl-routine-sheet" aria-labelledby={titleId}
     onCancel={event=>{event.preventDefault();if(!busy)onBack();}}>
     {children}

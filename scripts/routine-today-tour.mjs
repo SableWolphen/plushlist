@@ -18,7 +18,7 @@ const allRows=async p=>{
   const b=p.getByRole('button',{name:/Show all .* tasks here/});
   if(await b.count())await b.click();
 };
-async function start(width,{own=true,routine=sequence,offline=false,rest=false,prior=false}={}){
+async function start(width,{own=true,routine=sequence,offline=false,rest=false,prior=false,nativeBridge=false}={}){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce',serviceWorkers:'block'});
   const data=fixtures({dark_mode:width===320,appearance_theme:width===320?'ocean':null}), writes=[];
   const day=data.daily_progress.at(-1).progress_date,yesterday=data.daily_progress[0].progress_date;
@@ -57,6 +57,20 @@ async function start(width,{own=true,routine=sequence,offline=false,rest=false,p
     }
     return answerSupabase(route,data);
   });
+  if(nativeBridge)await ctx.addInitScript(()=>{
+    const trace=window.__routineBackTrace={history:0,exit:0};
+    window.history.back=()=>{trace.history++;};
+    window.Capacitor={
+      isNativePlatform:()=>true,getPlatform:()=>'android',
+      Plugins:{App:{
+        addListener:(name,listener)=>{
+          if(name==='backButton')window.__routineNativeBack=listener;
+          return Promise.resolve({remove:()=>Promise.resolve()});
+        },
+        exitApp:()=>{trace.exit++;return Promise.resolve();}
+      }}
+    };
+  });
   const p=await ctx.newPage();p.setDefaultTimeout(5000);
   await p.goto(origin+'?view=today', {waitUntil:'networkidle'});
   await p.getByRole('region',{name:"Today's checklist"}).waitFor();
@@ -70,10 +84,15 @@ async function local(p,key=ownerKey){return p.evaluate(k=>JSON.parse(localStorag
 async function testTap(target){const b=await target.boundingBox();assert.ok(b&&b.width>=44&&b.height>=44,JSON.stringify(b));}
 try{
   for(const width of [320,390,1240]){
-    const {ctx,p,data,writes,day,yesterday,amount,original}=await start(width);
+    const native=width===390;
+    const {ctx,p,data,writes,day,yesterday,amount,original}=await start(width,{nativeBridge:native});
     const shortcut=button(p,'Start my routine');await shortcut.waitFor();await testTap(shortcut);
     assert.equal(await p.locator('.pl-routine-shortcut').count(),1);
     assert.equal((await local(p)).routineRun,undefined,'view does not start the routine');
+    if(native){
+      await p.waitForFunction(()=>typeof window.__routineNativeBack==='function');
+      assert.deepEqual(await p.evaluate(()=>{window.__routineNativeBack({canGoBack:true});return window.__routineBackTrace;}),{history:1,exit:0},'ordinary Back still uses history when no routine is open');
+    }
     assert.ok(await shortcut.evaluate(el=>el.closest('.pl-storybook-today')),'shortcut belongs within compact checklist');
     await shortcut.press('Enter');
     const sheet=dialog(p); await sheet.waitFor();
@@ -91,6 +110,17 @@ try{
     assert.equal((await local(p)).routineRun.date,day);
     const continueButton=button(p,'Continue my routine');
     assert.equal(await continueButton.evaluate(el=>document.activeElement===el),true,'Escape restores focus');
+    await continueButton.press('Enter');await sheet.getByRole('heading',{name:'Brush my teeth'}).waitFor();
+    if(native)assert.deepEqual(await p.evaluate(()=>{window.__routineNativeBack({canGoBack:true});return window.__routineBackTrace;}),{history:1,exit:0},'actual built bridge dispatch closes the routine without route back or exit');
+    else assert.equal(await p.evaluate(()=>{
+      const escape=new KeyboardEvent('keydown',{key:'Escape'});
+      document.dispatchEvent(escape);
+      return escape.plushlifeHandled===true;
+    }),true,'document Escape contract consumed');
+    await sheet.waitFor({state:'hidden'});
+    assert.equal(await continueButton.evaluate(el=>document.activeElement===el),true,'hardware Back restores focus');
+    assert.equal((await local(p)).routineRun.date,day,'hardware Back does not discard the saved step');
+    if(native)assert.deepEqual(await p.evaluate(()=>{window.__routineNativeBack({canGoBack:true});return window.__routineBackTrace;}),{history:2,exit:0},'ordinary Back resumes after the one dismissal');
     await continueButton.press('Enter');await sheet.getByRole('heading',{name:'Brush my teeth'}).waitFor();
     if(screenshots)await p.screenshot({path:path.join(screenshots,`routine-${width}.png`),animations:'disabled'});
     if(width===390){
