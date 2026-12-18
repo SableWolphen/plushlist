@@ -151,7 +151,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
     const mutual = supportRelationships.find((rel) => rel.they_support_me_link_id === link.id && rel.i_support_them);
     const statusLabel = pending ? "Invite sent" : link.active ? "Connected" : "Paused";
     return (
-    <div key={link.id} className="pl-guardian-access">
+    <section key={link.id} className="pl-guardian-access" aria-label={"Sharing with " + personLabel(link)}>
       <div className="pl-guardian-identity">
         <strong>{guardianPersonName(link)}</strong>
         <span>{statusLabel}</span>
@@ -167,9 +167,9 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           )}
         </div>
       )}
-      <div className="pl-guardian-preview">
-        {pending ? <p>Sent {formatInviteAge(link.created_at)}. Nothing is shared until they accept. Tracker access stays off until you turn it on.</p> : !link.active ? <p>Sharing is paused. These settings apply if you turn it back on.</p> : null}
-        {!pending && <><div><strong>They can see:</strong> {listOn(link, SEE_PERMISSIONS) || "No tracker activity"}</div>
+      <div className="pl-guardian-preview" aria-label="Current sharing">
+        {pending ? <p>Sent {formatInviteAge(link.created_at)}. Nothing is shared until they accept. Tracker access stays off until you turn it on.</p> : !link.active ? <p>Sharing is paused. Nothing is shared through this connection right now. Your previous settings only apply if you turn it back on.</p> : null}
+        {!pending && link.active && <><div><strong>They can see:</strong> {listOn(link, SEE_PERMISSIONS) || "No tracker activity"}</div>
           <div><strong>They can do:</strong> {listOn(link, DO_PERMISSIONS) || "No additional actions"}</div></>}
       </div>
       {!pending && <>
@@ -194,11 +194,14 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           <button type="submit" disabled={!link.active || sendBusy(link.id)}>Save note</button>
         </form>
       </details>
-      <button type="button" className="pl-toyg-route" disabled={sendBusy(link.id)} onClick={()=>{setAccessDraft(null);runSend(link.id,setSupportAdultActive,link.id,!link.active);}}>{link.active ? "Pause" : "Turn back on"}</button>
       </>}
-      <button type="button" className="pl-toyg-route" disabled={sendBusy(link.id)} onClick={()=>runSend(link.id,removeSupportAdult,link.id)}>{pending ? "Cancel invite" : "Remove Guardian"}</button>
+      <div className="pl-guardian-connection-actions" style={{display:"grid",gap:6,marginTop:8}} aria-label="Connection controls">
+        {!pending && <button type="button" className="pl-toyg-route" disabled={sendBusy(link.id)} onClick={()=>{setAccessDraft(null);runSend(link.id,setSupportAdultActive,link.id,!link.active);}}>{link.active ? "Pause" : "Turn back on"}</button>}
+        <button type="button" className="pl-toyg-route" disabled={sendBusy(link.id)} onClick={()=>runSend(link.id,removeSupportAdult,link.id)}>{pending ? "Cancel invite" : "Remove Guardian"}</button>
+        {!pending && <small>Pause keeps the connection. Removing a Guardian stops future access, but can’t pull back anything they’ve already saved.</small>}
+      </div>
       {!pending && onOpenSettings && <button type="button" className="pl-calm-text-button" onClick={onOpenSettings}>Manage notification privacy</button>}
-    </div>
+    </section>
     );
   };
   return (
@@ -257,7 +260,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   <input ref={inviteField} type="email" autoComplete="off" autoCapitalize="none" required spellCheck={false}
                     aria-label="Guardian email address" value={inviteEmail || ""} onChange={event=>setInviteEmail(event.target.value)} placeholder="name@example.com"/>
                 </label>
-                <p>They’ll find your invitation when they sign in with this email. They won’t get access to private entries.</p>
+                <p>They’ll find your invitation when they sign in with this email. Trackers, moods and private journal entries are not shared by this invitation.</p>
                 <button className="pl-toyg-primary" type="submit" disabled={!reviewedAddress}>Review invitation</button>
               </form>
             </> : guardianArea === "reviewInvite" ? <div className="pl-toyg-review" tabIndex={-1} ref={reviewField}>

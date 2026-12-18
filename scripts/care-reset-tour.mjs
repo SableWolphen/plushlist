@@ -26,7 +26,15 @@ try{
   const b=name=>page.getByRole("button",{name,exact:true}).first();
   const group=page.getByRole("group",{name:"Care sections"});
   await group.waitFor();
-  assert.deepEqual(await group.getByRole("button").allTextContents(),["Reset","Sleep"]);
+  assert.deepEqual(await group.getByRole("button").evaluateAll(nodes=>nodes.map(el=>el.getAttribute("aria-label"))),["Reset","Sleep"]);
+  assert.ok(await b("Reset").getAttribute("aria-describedby"));
+  assert.ok(await b("Sleep").getAttribute("aria-describedby"));
+  const checkin = b("How are you feeling? Optional check-in");
+  await checkin.press("Enter");
+  const checkinPage=page.getByRole("region",{name:"How are you today?",exact:true});
+  await checkinPage.getByRole("button",{name:"Close",exact:true}).click();
+  await checkinPage.waitFor({state:"hidden"});
+  assert.equal(await page.locator(".pl-care-daily-check").count(),1);
   assert.equal(await b("Reset").getAttribute("aria-pressed"),"true");
   await b("Start breathing").waitFor();
   await b("My journal").waitFor();

@@ -4507,7 +4507,7 @@ function GlowUpTracker() {
     setSettingsMessage(data.comfort_item_name ? "Comfort item saved 💛" : "Comfort item cleared.");
   };
 
-  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false, sensory } = {}) => {
+  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false, starterKind, starterTiny, sensory } = {}) => {
     if (!user || currentAccountIdRef.current !== user.id || onboardingSaving.current) return;
     if (firstMinute && !firstMinuteWelcome) return;
     const displayName = displayNameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
@@ -4525,7 +4525,7 @@ function GlowUpTracker() {
       const {saveFirstMinuteStarter}=await import("./components/first-minute-welcome.jsx");
       const current=()=>currentAccountIdRef.current===user.id;
       const {row,review,message}=await saveFirstMinuteStarter(supabase,{
-        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],current,
+        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],kind:starterKind,tinyLabel:starterTiny,current,
       });
       if (!current()) return;
       if (message) {setOnboardingMessage(message);return;}

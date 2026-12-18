@@ -38,14 +38,14 @@ export function PlanNavigation({ view, onSelect, onEditSchedule, selectedDate, t
     <div className="pl-plan-heading pl-workspace-heading"><div>{month && <span className="pl3-plan-month">{month}</span>}<h1>My plan</h1></div>
       <button type="button" onClick={onEditSchedule}>Edit schedule</button>
     </div>
+    <nav className="pl-workspace-tabs" aria-label="Plan views">{PLAN_VIEWS.map(([id, label]) =>
+      <button key={id} type="button" aria-pressed={view === id} onClick={() => onSelect(id)}>{label}</button>
+    )}</nav>
     {view === "today" && week.length > 0 && <div className="pl-plan-week-controls" role="group" aria-label="Change week"><button type="button" aria-label="Previous week" onClick={() => onPickDate(shiftDate(anchor, -7))}>‹</button><button type="button" disabled={!isoDate(today) || anchor === isoDate(today)} onClick={() => onPickDate(isoDate(today))}>{anchor === isoDate(today) ? "This week" : "Back to today"}</button><button type="button" aria-label="Next week" onClick={() => onPickDate(shiftDate(anchor, 7))}>›</button></div>}
     {view === "today" && week.length > 0 && <div className="pl3-week" role="group" aria-label="Pick a day">{week.map(day =>
       <button key={day.date} type="button" aria-current={day.selected ? "date" : undefined} aria-label={`${day.name} ${day.number}${day.today ? ", today" : ""}`} className={day.today ? "is-today" : undefined} onClick={() => onPickDate(day.date)}>
         <span aria-hidden="true"><span className="garden-short">{day.name.charAt(0)}</span><span className="garden-long">{day.name}</span></span><strong>{day.number}</strong>
       </button>
     )}</div>}
-    <nav className="pl-workspace-tabs" aria-label="Plan views">{PLAN_VIEWS.map(([id, label]) =>
-      <button key={id} type="button" aria-pressed={view === id} onClick={() => onSelect(id)}>{label}</button>
-    )}</nav>
   </section>;
 }

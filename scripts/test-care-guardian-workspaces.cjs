@@ -32,7 +32,7 @@ const {CarePanel} = load('src/components/care-panel.jsx',[
 let care, started=[],selectedPaths=[];
 function Harness(){const [careSection,setCareSection]=React.useState('quick');return React.createElement(CarePanel,{open:true,user:{id:'cozy'},careSection,setCareSection,HELP_ME_NOW_OPTIONS:[],careSessionHistory:[],pathProgress:[],period:{weekStart:'2026-10-19'},openCareSession:id=>started.push(id),setSleepToolOpen:id=>started.push(id),setSelectedCarePath:id=>selectedPaths.push(id)});}
 const text = tree => JSON.stringify(tree.toJSON());
-const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.children.filter(c=>typeof c==='string').join('')===label);
+const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.props['aria-label']===label || n.children.filter(c=>typeof c==='string').join('')===label);
 act(()=>{care=create(React.createElement(Harness));});
 assert.equal(care.root.findAllByProps({'aria-label':'Care sections'}).length,1);
 assert.equal(care.root.findAllByProps({'aria-label':'Care library'}).length,0,'No nested section switcher');

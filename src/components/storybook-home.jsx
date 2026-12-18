@@ -76,10 +76,11 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
 // the default light scene; a chosen world and night mode keep their own art.
 function ToyboxGarden() {
   return <svg viewBox="0 0 640 210" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-    <rect width="640" height="210" rx="16" fill="#d9efda" />
+    <rect width="640" height="210" rx="16" fill="#fff5db" />
+    <path d="M0 180 Q120 142 262 185 T540 184 T670 177" fill="none" stroke="#fffefa" strokeWidth="3" strokeDasharray="8 7"/>
     <circle cx="505" cy="41" r="37" fill="#ffde88" />
-    <path d="M0 135q130-54 270 4 110 43 213-9 82-43 157-1v81H0z" fill="#acd4ac"/>
-    <path d="M0 165q134-34 265 11 157 47 258-6 68-23 117-12v52H0z" fill="#81b894"/>
+    <path d="M0 135q130-54 270 4 110 43 213-9 82-43 157-1v81H0z" fill="#dcebbd"/>
+    <path d="M0 165q134-34 265 11 157 47 258-6 68-23 117-12v52H0z" fill="#b9d491"/>
     <path d="M382 59q11-17 28-11 10-19 29-11 7 3 10 10 15-3 21 12zm157 38q9-15 18-10 6-12 19-8 5 1 8 7 11-2 17 11z" fill="#fff9e4"/>
     <path d="M442 196v-28m32 27 6-30m112 28-2-30" stroke="#447c65" strokeWidth="4" strokeLinecap="round"/>
     <circle cx="442" cy="169" r="7" fill="#fff1bf"/><circle cx="480" cy="165" r="6" fill="#f4c3cd"/><circle cx="590" cy="163" r="7" fill="#fff1bf"/>
@@ -304,19 +305,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
-    {(room || typeof onOpenRewards === "function") && <div className="pl-mapfree-destinations pl-home-header-destinations">
-      <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
-        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
-        <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
-      </button>
-      <RoomLink open={onOpenRewards}/>
-    </div>}
     {returning && !quietDay && <aside className="pl-home-return-short" style={cardStyle("shortcuts")}>
       <strong>Welcome back, {displayName || "Cozy"}.</strong>
       <button type="button" className="pl-home-extra-link" onClick={onSofterDay}>Make today softer →</button>
     </aside>}
     {weeklyNote != null && editWeeklyNote && !quietDay && !weeklyKickoffShowing &&
-      <button type="button" className="garden-intention" onClick={()=>editWeeklyNote()}>
+      <button type="button" className="garden-intention" style={{order:cardStyle("tasks").order-1}} onClick={()=>editWeeklyNote()}>
         <strong>This week</strong>
         <span>{weeklyNote || "Write my intention"}</span>
         {weeklyNote && <b>Edit</b>}
@@ -424,6 +418,13 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <HabitRoutineEntry rest={quietDay} />
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
+    {(room || typeof onOpenRewards === "function") && <div style={{order:cardStyle("tasks").order+2}} className="pl-mapfree-destinations pl-home-header-destinations">
+      <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
+        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
+        <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
+      </button>
+      <RoomLink open={onOpenRewards}/>
+    </div>}
     {/* The earned look stays next to the work that earned it, without moving the checklist. */}
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>

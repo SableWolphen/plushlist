@@ -50,7 +50,7 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
       <div><div className="pl-toyg-kicker">{caretaker ? "Guardian · Their shared space" : "Guardian · Your people"}</div>
         <h1>{caretaker ? name ? `Supporting ${name}` : "People I support" : "Your Guardians"}</h1>
-        <p>{loading ? "Checking your connections…" : caretaker ? "You only see what they choose to share. This is not their private tracker." : "Invite someone you trust. You don't need a Guardian to use PlushLife."}</p>
+        <p>{loading ? "Checking your connections…" : caretaker ? "You only see what they choose to share. This is not their private tracker." : "People you trust, at your pace. You don't need a Guardian to use PlushLife."}</p>
       </div>
     </header>
     <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
@@ -61,12 +61,15 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
     {area === "home" && <>
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
       {!caretaker && <GuardianLetter/>}
-      {!loading && !caretaker && !hasPeople && !connected && <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>}
+      {!loading && !caretaker && !hasPeople && !connected && <section className="pl-design-card pl-guardian-start" aria-label="Invite someone">
+        <h2>Invite a Guardian</h2><p>Choose what each person can see after they accept.</p>
+        <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
+      </section>}
       {children}
       {!caretaker && connected && quote && <section className="pl-guardian-welcome"><h2>Latest encouragement</h2><blockquote>{quote}</blockquote></section>}
       {!caretaker && guardianDisplayName && <p className="pl-toyg-connected">Connected: {guardianDisplayName}</p>}
       {!caretaker && connected && <button type="button" className="pl-toyg-route" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>}
-      {(caretaker || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How it works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
+      {!loading && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How sharing works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
     </>}
     {area === "care" && (loading ? <p role="status">Checking your connections…</p> :
       connected === false ? <section className="pl-design-card">

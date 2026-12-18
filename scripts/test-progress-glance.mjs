@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { build } from "esbuild";
 import {
   buildHistory, monthGrid, glanceRings, routineCards, careSquares, dayStory,
-  routineIcon, routineHue, moodTone, shiftMonth, monthLabel, ROUTINE_HUES,
+  routineIcon, routineHue, moodTone, shiftMonth, monthLabel, periodCare, ROUTINE_HUES,
 } from "../src/progress-glance-model.mjs";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -64,6 +64,9 @@ const year = rings.find((ring) => ring.id === "year");
 assert.equal(year.possible, 11, "days before joining are not counted");
 assert.equal(year.count, 4, "November 30 was before joining");
 assert.deepEqual(glanceRings(buildHistory({ today: "" })), []);
+assert.deepEqual(periodCare(lookups,"2026-12-01","2026-12-31"),{ count:4, possible:11 }, "check-in + check-off deduplicate, rest and future do not count");
+assert.equal(periodCare(lookups,"2026-12-12","2026-12-31").count,0);
+assert.equal(periodCare(lookups,"2026-11-01","2026-11-30").count,1);
 
 // Routine cards
 const tasks = [
@@ -115,7 +118,7 @@ assert.equal(flat.find((item) => item.date === "2026-12-04").level, 0);
 assert.match(dayStory(lookups, tasks, "2026-12-07").summary, /You did 2 little things/);
 assert.deepEqual(dayStory(lookups, tasks, "2026-12-07").doneNames.sort(), ["Drink water", "Morning walk"]);
 assert.match(dayStory(lookups, tasks, "2026-12-09").summary, /checked in/);
-assert.match(dayStory(lookups, tasks, "2026-12-10").summary, /Rest counts too/);
+assert.match(dayStory(lookups, tasks, "2026-12-10").summary, /rest day was recorded/);
 assert.match(dayStory(lookups, tasks, "2026-12-04").summary, /That's okay/);
 assert.match(dayStory(lookups, tasks, "2026-12-20").summary, /hasn't happened yet/);
 assert.equal(dayStory(lookups, tasks, "nope"), null);
@@ -180,9 +183,10 @@ assert.match(css, /prefers-reduced-motion/);
   Renderer.act(() => tree.root.findByProps({ children: "Show all 30" }).props.onClick());
   assert.equal(tree.root.findAll((node) => node.type === "article").length, 30);
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history, checkIns, tasks, rewards, part: "top" })); });
-  assert.doesNotMatch(text(tree), /Mood and care calendar|Your care, last few months/);
+  assert.match(text(tree), /Progress period|Mood and care calendar/);
+  assert.doesNotMatch(text(tree), /Your care, last few months/);
   const rings = tree.root.findByProps({"aria-label":"Days of care"}).findAllByType("strong");
-  assert.deepEqual(rings.map(node=>node.parent.props.className.split(" ").at(-1)),["is-week","is-month","is-year"]);
+  assert.deepEqual(rings.map(node=>node.parent.props.className.split(" ").at(-1)),["is-month","is-week","is-year"]);
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history, checkIns, tasks, rewards, part: "history" })); });
   assert.doesNotMatch(text(tree), /Your routines|Days of care/);
   assert.match(text(tree), /Mood and care calendar/);

@@ -75,6 +75,7 @@ try {
     await p.goto(base + "?view=care");
     await p.locator(".pl3-care-people button").click();
     await button("Invite someone").waitFor();
+    await p.getByText("How sharing works",{exact:true}).waitFor();
     assert.ok(await p.getByRole("navigation",{name:"Main navigation"}).isVisible());
     await snap("private");
     await button("Invite someone").click();
@@ -102,6 +103,8 @@ try {
     const picker=p.getByRole("combobox",{name:"Choose a Guardian"});
     await picker.selectOption(paused.id);
     await button("Turn back on").waitFor();
+    await p.getByText(/Nothing is shared through this connection right now/).waitFor();
+    assert.equal(await p.locator(".pl-guardian-preview").getByText("They can see:",{exact:true}).count(),0);
     await p.getByText(/Change what they can see and do/).click();
     assert.ok(await p.getByLabel("Today's tasks").isDisabled());
     await picker.selectOption(B.id);

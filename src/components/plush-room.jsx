@@ -18,7 +18,7 @@ import {ThemeWorldContext} from "./theme-world.jsx";
 import {Bedroom,wallNames} from "./room-art.jsx";
 import {decorateRoom} from "../room-packs.mjs";
 import { WardrobePlush } from "./wardrobe-plush.jsx";
-import { ROOM_WEARABLES as wearables, ownsRoomWearable, roomWearable } from "../room-wardrobe.mjs";
+import { ROOM_WEARABLES as wearables, WARDROBE_GROUPS, ownsRoomWearable, roomWearable } from "../room-wardrobe.mjs";
 import {chime} from "./companion-today.jsx";
 import {validDate,weeklyDates, summarize} from "../companion-journey.mjs";
 const Calm=React.lazy(()=>import("./companion-calm.jsx"));
@@ -76,12 +76,27 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const [friend,setFriend]=React.useState("");
   const [roomDraft,setRoomDraft]=React.useState(null);
   const [pickedItem,pickItem]=React.useState("");
+  const [decorGroup,setDecorGroup]=React.useState("");
+  const [wardrobeDraft,setWardrobeDraft]=React.useState(null);
+  const [wardrobeGroup,setWardrobeGroup]=React.useState("");
+  const wardrobeReturn=React.useRef(null);
   const showOwned=id=>{
-    if(roomWearable(id)){collection.show("mascot");return;}
-    setRoomDraft(null);pickItem(id);setNotice("");setTab("Decorate");
+    if(roomWearable(id)){
+      setWardrobeGroup("");
+      if((saved.wear??"auto")!==id&&extra?.[0]!==id)previewOutfit(id);
+      collection.show("mascot");return;
+    }
+    setRoomDraft(null);setDecorGroup("");pickItem(id);setNotice("");setTab("Decorate");
   };
-  function requestDecorate(){setRoomDraft(null);setNotice("");setTab("Decorate");}
-  React.useEffect(()=>{if(tab!=="Decorate")setRoomDraft(null);setNotice("");},[tab]);
+  function requestDecorate(){setRoomDraft(null);setDecorGroup("");setNotice("");setTab("Decorate");}
+  React.useEffect(()=>{
+    if(tab!=="Decorate")setRoomDraft(null);
+    if(tab!=="Collection"||collection.tab!=="mascot"){
+      setWardrobeDraft(null);
+      setWardrobeGroup("");
+    }
+    setNotice("");
+  },[tab,collection.tab,userId]);
   const sceneController=usePlusRoomScene({owner:userId,client:roomSceneClient,active:tab==="Room"||tab==="Room scenes"});
   const tucked=saved.tuckedDate===today;
   const setTucked=value=>update({tuckedDate:value?today:null});
@@ -124,6 +139,39 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   // Keep the saved textile setting; only hide a layer that shares this garment's anchor.
   const hideFor=looks=>looks.some(look=>look&&(look[4]==="costumes"||(look[4]==="cozy"?accessoryCut===0:accessoryCut===1)));
   const hideAccessory=hideFor([wardrobe,extra]);
+  const wardrobeView=wardrobeDraft?.next;
+  const wearOptions=[["auto","Pajamas at night"],["","No room outfit"],...ownedLooks];
+  const visibleLooks=wearOptions.filter(([, , , , group])=>!wardrobeGroup||group===wardrobeGroup);
+  function previewOutfit(id){
+    if(failed || (id!=="auto" && id!=="" && !ownedLooks.some(([key])=>key===id)))return;
+    const original={wear:saved.wear,wearExtra:saved.wearExtra};
+    const current=wardrobeView||{wear:saved.wear??"auto",wearExtra:extra?.[0]};
+    const equipped=current.wear===id||current.wearExtra===id;
+    if(equipped&&(id==="auto"||id===""))return;
+    const next=equipped
+      ?{wear:current.wear===id?current.wearExtra||"":current.wear,wearExtra:undefined}
+      :wardrobePair(current.wear,current.wearExtra,id==="auto"?null:id,roomWearable);
+    next.wearExtra=next.wearExtra||undefined;
+    const changed=(next.wear??"auto")!==(saved.wear??"auto")||next.wearExtra!==(extra?.[0]||undefined);
+    setWardrobeDraft(changed?{original,next}:null);
+    setNotice(changed?"Preview only. Save to wear this outfit.":"Back to your saved outfit.");
+  }
+  function saveOutfit(){
+    if(!wardrobeDraft||failed)return;
+    const {original,next}=wardrobeDraft;
+    const stillOwned=[next.wear,next.wearExtra].every(id=>!id||id==="auto"||ownsRoomWearable(saved,stats.level,id));
+    if(!stillOwned||original.wear!==saved.wear||original.wearExtra!==saved.wearExtra){
+      setWardrobeDraft(null);setNotice("Your saved outfit changed. Try the look again.");return;
+    }
+    if(commitReward(old=>{
+      if(old.wear!==original.wear||old.wearExtra!==original.wearExtra||
+        ![next.wear,next.wearExtra].every(id=>!id||id==="auto"||ownsRoomWearable(old,stats.level,id)))return old;
+      return {...old,...next};
+    })){
+      setWardrobeDraft(null);setNotice("Outfit saved. No Stitches spent.");
+      wardrobeReturn.current?.focus();
+    }else setNotice("Couldn’t save this outfit. Your previous outfit is unchanged.");
+  }
   const ownedShop=[...pieces.filter(([id])=>saved.owned.includes(id)),...ownedLooks];
   const goal=[...pieces,...wearables].find(([id])=>id===saved.goal && !ownedShop.some(([key])=>key===id));
   const friends=owned.filter(([id])=>["pup","cat","rabbit","fox","bear","panda"].includes(id));
@@ -170,7 +218,8 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     const x=(e.clientX-bounds.left)/bounds.width,y=(e.clientY-bounds.top)/bounds.height;
     if(x>=0&&x<=1&&y>=0&&y<=1)place(start.id,positions[(x>.5?1:0)+(y>.5?2:0)]);
   }
-  const decorId=owned.some(([id])=>id===pickedItem)?pickedItem:owned[0]?.[0]||"";
+  const visibleDecor=owned.filter(([id])=>!decorGroup||(SHOP_DETAILS[id]?.surface||"furniture")===decorGroup);
+  const decorId=visibleDecor.some(([id])=>id===pickedItem)?pickedItem:visibleDecor[0]?.[0]||"";
   const surface=SHOP_DETAILS[decorId]?.surface;
   function chooseSurface(use){
     if(!surface||!owned.some(([id])=>id===decorId)||failed)return;
@@ -257,6 +306,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     .threadroom .tr-piece svg{display:block;width:100%;height:auto;max-height:74px}
     .threadroom .tr-shop-scene{height:175px;border-radius:0}
     .threadroom .tr-shop-scene .tr-pat{pointer-events:none}
+    .tb-item-groups{display:flex;flex-wrap:wrap;gap:6px}.tb-item-groups button{padding:6px 10px;font-size:.88rem}.tb-dress-preview[data-wardrobe-view="preview"]{outline:2px dashed var(--pl-theme-accent,#66794d);outline-offset:-3px}
     .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .tr-card{padding:12px;border-radius:18px;border:1px solid var(--pl-theme-line,#dab6c1);display:grid;gap:7px;align-content:start;overflow-wrap:anywhere}
     .threadroom progress{width:100%;accent-color:#a34f75}
@@ -286,17 +336,22 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
           <RewardLink title="Decorate" art="⌂" action={requestDecorate}/>
           <RewardLink title="Room scenes" art="☀" action={()=>setTab("Room scenes")}/>
           <RewardLink title="Collection &amp; memories" art="♡" action={()=>setTab("Keepsakes")}/>
+          <RewardLink title="Browse Stitch Shop" art="✧" action={()=>setTab("Shop")}/>
         </section>}
         {decorating&&<section className="tb-doors tb-layout" aria-label="Manual room decoration">
-          <label>Owned decoration<select value={decorId} onChange={e=>pickItem(e.target.value)} disabled={!owned.length||failed}>
-            {owned.length?owned.map(([id,name,icon])=><option key={id} value={id}>{icon} {name}</option>):<option value="">No decorations yet</option>}
+          <div className="tb-item-groups" role="group" aria-label="Owned room item categories">
+            {[["","All"],["window","Windows"],["floor","Floors"],["wall","Walls"],["furniture","Furniture & decor"]].map(([value,label])=>
+              <button type="button" key={value} aria-pressed={decorGroup===value} onClick={()=>setDecorGroup(value)}>{label}</button>)}
+          </div>
+          <label>Owned decoration<select value={decorId} onChange={e=>pickItem(e.target.value)} disabled={!visibleDecor.length||failed}>
+            {visibleDecor.length?visibleDecor.map(([id,name,icon])=><option key={id} value={id}>{icon} {name}</option>):<option value="">No owned items in this group</option>}
           </select></label>
           {surface?<label>Use in this layout<select value={preview.design?.[slot]?.[surface]===decorId?"use":""} disabled={failed} onChange={e=>chooseSurface(e.target.value==="use")}>
             <option value="">Not in use</option><option value="use">Use this {surface==="wall"?"wallpaper":surface}</option>
-          </select></label>:owned.length>0?<label>Placement<select value={positions.find(key=>layout[key]===decorId)||""} disabled={failed} onChange={e=>place(decorId,e.target.value)}>
+          </select></label>:visibleDecor.length>0?<label>Placement<select value={positions.find(key=>layout[key]===decorId)||""} disabled={failed} onChange={e=>place(decorId,e.target.value)}>
             <option value="">Put away</option>{[...new Set([...itemPositions(itemPlacement(decorId,SHOP_DETAILS[decorId])),...positions.filter(key=>layout[key]===decorId)])].map(key=><option key={key}>{key}</option>)}
           </select></label>:<RewardLink title="Browse stitch shop" action={()=>setTab("Shop")}/>}
-          {owned.length>0&&!surface&&<small>Picking an occupied spot puts the other item away. You can also drag an item to a shelf or floor.</small>}
+          {visibleDecor.length>0&&!surface&&<small>Picking an occupied spot puts the other item away. You can also drag an item to a shelf or floor.</small>}
           <button className="tr-buy" type="button" disabled={!roomDraft||failed} onClick={saveLayout}>Save layout</button>
           {roomDraft&&<button type="button" onClick={()=>{setRoomDraft(null);setNotice("Unsaved changes discarded.");}}>Discard changes</button>}
           <p role="status">{notice}</p>
@@ -324,22 +379,23 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       <button className="rh-back" type="button" onClick={()=>setTab("Keepsakes")}>‹ Collection</button>
       <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>{collection.tab==="mascot"?"Dress my plush":collection.tab==="badges"?"Badges":"Memories"}</h1>{collection.tab==="mascot"&&<p>Try something you already own. Changing outfits costs no Stitches.</p>}</header>
       {collection.tab==="mascot" && <section className="rh-group rh-room-looks" aria-label="Room outfits">
-        <span className="tb-dress-preview"><DressedPlush saved={saved} bedtime={tucked&&!wardrobe} hideAccessory={hideAccessory}><WardrobePlush tucked={tucked&&!wardrobe}/></DressedPlush></span>
-        <h2>Room outfits</h2>
-        <p>A hat or clip can go with a cozy piece. Costumes replace both. Earned looks below also work outside your room.</p>
-        <div className="tr-grid">
-          {[["auto","Pajamas at night"],["","No room outfit"],...ownedLooks].map(([id,name])=>
-            <button type="button" disabled={failed} key={id} aria-pressed={(saved.wear??"auto")===id||extra?.[0]===id} onClick={()=>{
-              const equipped=(saved.wear??"auto")===id||extra?.[0]===id;
-              if(equipped&&(id==="auto"||id===""))return;
-              if(commitReward(old=>{
-                if(id!=="auto"&&id!==""&&!ownsRoomWearable(old,stats.level,id))return old;
-                if(equipped)return {...old,wear:old.wear===id?extra?.[0]||"":old.wear,wearExtra:undefined};
-                const next=wardrobePair(old.wear,extra?.[0],id==="auto"?null:id,roomWearable);
-                return {...old,wear:next.wear,wearExtra:next.wearExtra||undefined};
-              }))setNotice(name+(equipped?" put away.":" selected."));
-            }}>{name}</button>)}
+        <span className="tb-dress-preview" data-wardrobe-view={wardrobeView?"preview":"saved"}><DressedPlush saved={saved} bedtime={!wardrobeView&&tucked&&!wardrobe} hideAccessory={wardrobeView?hideFor([roomWearable(wardrobeView.wear),roomWearable(wardrobeView.wearExtra)]):hideAccessory}><WardrobePlush outfitDraft={wardrobeView} tucked={!wardrobeView&&tucked&&!wardrobe} still={!!wardrobeView}/></DressedPlush></span>
+        <h2 tabIndex={-1} ref={wardrobeReturn}>Room outfits</h2>
+        <p>{wardrobeView?"Preview only · nothing saved or spent":"Try an owned item, then Save outfit to wear it."}</p>
+        <div className="tb-item-groups" role="group" aria-label="Owned outfit categories">
+          {WARDROBE_GROUPS.map(([value,label])=><button type="button" key={value} aria-pressed={wardrobeGroup===value} onClick={()=>setWardrobeGroup(value)}>{label}</button>)}
         </div>
+        <div className="tr-grid">
+          {visibleLooks.map(([id,name])=>{
+            const selected=wardrobeView?(wardrobeView.wear??"auto")===id||wardrobeView.wearExtra===id:(saved.wear??"auto")===id||extra?.[0]===id;
+            return <button type="button" disabled={failed} key={id} aria-pressed={selected} onClick={()=>previewOutfit(id)}>{name}</button>;
+          })}
+        </div>
+        {visibleLooks.length===0&&<p>No owned outfits in this group yet.</p>}
+        {wardrobeView&&<div className="tb-item-groups" aria-label="Outfit preview choices">
+          <button className="tr-buy" type="button" disabled={failed} onClick={saveOutfit}>Save outfit</button>
+          <button type="button" onClick={()=>{setWardrobeDraft(null);setNotice("Preview discarded. Your saved outfit is unchanged.");wardrobeReturn.current?.focus()}}>Cancel preview</button>
+        </div>}
         {blankets.length>0&&<label>Bedtime blanket <select disabled={failed} value={blankets.includes(saved.blanket)?String(saved.blanket):""} onChange={e=>{
           const id=e.target.value===""?null:Number(e.target.value);
           if(id!==null&&!blankets.includes(id))return;
@@ -355,6 +411,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>Your collection</h1><p>Outfits, badges, friends and memories you have already earned.</p></header>
       <div className="tb-collection">
         <RewardLink title="Outfits" hint="Ready to wear" art="✿" action={()=>collection.show("mascot")}/>
+        <RewardLink title="Room items" hint="Decorations you own" art="⌂" action={requestDecorate}/>
         <RewardLink title="Badges" hint="Your milestones" art="✦" action={()=>collection.show("badges")}/>
         <RewardLink title="Friends" hint="Your companions" art="♡" action={()=>setTab("Play")}/>
         <RewardLink title="Memories" hint="Your saved moments" art="☾" action={()=>collection.show("wins")}/>

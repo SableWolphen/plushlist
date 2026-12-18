@@ -57,7 +57,10 @@ try{
     assert.equal(await list(p).getByRole('button',{name:'Help me decide'}).count(),0);
     assert.equal(await p.locator('.pl-first-minute-support,.pl-badge-toast,#plushlife-growth-toast').count(),0);
     assert.equal(await p.getByRole('button',{name:'Review Guardian invitation'}).count(),0);
-    assert.ok(await button(p,'Open My Plush').isVisible());
+    const plush=button(p,'Open My Plush');
+    assert.ok(await plush.isVisible());
+    const [nextBox,plushBox]=await Promise.all([next.boundingBox(),plush.boundingBox()]);
+    assert.ok(nextBox&&plushBox&&nextBox.y+nextBox.height<=plushBox.y,'Next up is visually ahead of My Plush at '+width+'px');
     await tiny.press('Enter');
     assert.equal(await tiny.getAttribute('aria-pressed'),'true');
     await next.getByText('Rinse your mouth',{exact:true}).waitFor();

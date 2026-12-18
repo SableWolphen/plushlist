@@ -199,7 +199,7 @@ export function SettingsPanel({ open, onClose, onOpenGuardian, guardianInviteCou
 
   const categories = [
     ...(onOpenGuardian?[["guardian", "♡", "Guardian", guardianInviteCount ? "Review incoming Guardian invitations" : "Manage people you trust and what you share", "guardian sharing support invite"]]:[]),
-    ["personalize", "🎨", "Personalize", "Themes, text size, accessibility, your name & plush", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
+    ["personalize", "🎨", "Appearance & comfort", "Themes, text size, motion and contrast", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
     ["notifications", "🔔", "Notifications & Reminders", "Reminder times, quiet hours, rest & vacation", "notifications reminders quiet push nurturing discreet"],
     ["experience", "✨", "Text & accessibility", "Focus, accessibility, motion, contrast, PlushInsights", "focus accessibility text motion contrast simple insights colorblind consistency"],
     ["recommendations", "🧠", "Recommendations", "Suggestion boundaries and learned-pattern corrections", "recommendations learning profile boundaries forget correction"],
@@ -207,14 +207,14 @@ export function SettingsPanel({ open, onClose, onOpenGuardian, guardianInviteCou
     ["rest", "🌴", "Rest & Vacation", "Pause tasks and reminders without losing progress", "rest vacation illness pause"],
     ["privacy", "🔐", "Privacy & Data", "Backup, restore, suggestion privacy & data controls", "privacy data backup restore export delete reflections check-ins"],
     ["support", "💬", "Help & Feedback", "Send feedback or report something that feels off", "feedback help support bug"],
-    ["gold", "✨", "PlushLife Plus Preview", "Future premium intelligence · everything included free for now", "gold premium plus preview subscription intelligence"],
-    ["account", "🔑", "Account", "Email, sync, membership & sign out", "account email sync sign out delete account"],
+    ["gold", "✨", "PlushLife Plus Preview", "Optional extras; everyday tools and history stay free", "gold premium plus preview subscription intelligence"],
+    ["account", "🔑", "Account & sync", "Email, sync, membership & sign out", "account email sync sign out delete account"],
   ];
 
   const query = search.trim().toLowerCase();
   const visibleCategories = query ? categories.filter((item) => `${item[2]} ${item[3]} ${item[4]}`.toLowerCase().includes(query)) : categories;
-  const primaryCategoryIds = new Set(["guardian", "personalize", "notifications", "privacy", "account", "support"]);
-  const primaryCategories = visibleCategories.filter((item) => primaryCategoryIds.has(item[0]));
+  const primaryCategoryIds = ["personalize", "notifications", "account", "privacy", "gold", "guardian", "support"];
+  const primaryCategories = primaryCategoryIds.map(id=>visibleCategories.find(item=>item[0]===id)).filter(Boolean);
 
   const home = (
     <>
@@ -238,7 +238,7 @@ export function SettingsPanel({ open, onClose, onOpenGuardian, guardianInviteCou
 
   const personalize = (
     <>
-      <DetailHeader title="Personalize" onBack={() => setSection("home")} />
+      <DetailHeader title="Appearance & comfort" onBack={() => setSection("home")} />
       <SectionTitle icon="👤" title="Make PlushLife yours" description="Your name, comfort wording, and visual style live here." />
       <details className="pl-settings-related"><summary>Names & comfort item</summary>
       <Card>

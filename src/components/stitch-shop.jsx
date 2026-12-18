@@ -25,6 +25,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   const [notice,setNotice]=React.useState("");
   const [mode,setMode]=React.useState(()=>goal&&!roomWearable(goal[0])?"room":"wear");
   const [group,setGroup]=React.useState("");
+  const [seasonalOnly,setSeasonalOnly]=React.useState(false);
   const [chosen,setChosen]=React.useState(()=>goal?.[0]||null);
   const [position,setPosition]=React.useState("");
   const [showOwnedOnly,setShowOwnedOnly]=React.useState(false);
@@ -58,7 +59,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   const pool=mode==="wear"?wearables:pieces;
   const items=[...pool.filter(x=>featured.includes(x[0])).sort((a,b)=>featured.indexOf(a[0])-featured.indexOf(b[0])),...pool.filter(x=>!featured.includes(x[0]))].filter(([id,,,cost,category])=>{
     const kind=mode==="wear"?category:SHOP_DETAILS[id]?.surface||category||baseCategories[id]||"decor";
-    return (showOwnedOnly?have(id):seasonOpen(id)) && (!group||group===kind) && (!affordable||ready&&cost<=balance||have(id));
+    return (showOwnedOnly?have(id):seasonOpen(id)) && (!seasonalOnly||!!seasonalLabel(id,SHOP_DETAILS[id])) && (!group||group===kind) && (!affordable||ready&&cost<=balance||have(id));
   });
   const item=items.find(([id])=>id===chosen)||items[0];
   const [id,name,,cost]=item||[];
@@ -106,7 +107,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   function showGoal(){
     if(!goal)return;
     changeMode(roomWearable(goal[0])?"wear":"room");
-    setShowOwnedOnly(false);setAffordable(false);setChosen(goal[0]);setLimit(pieces.length+wearables.length);
+    setShowOwnedOnly(false);setAffordable(false);setSeasonalOnly(false);setChosen(goal[0]);setLimit(pieces.length+wearables.length);
     stage.current?.scrollIntoView({block:"nearest"});
   }
   function previewArtwork(){
@@ -124,7 +125,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
       .ss-wallet,.ss-action{background:var(--pl-theme-soft,#f5ead6);border:1px solid var(--pl-theme-line,#decfac);border-radius:14px;padding:8px;font-weight:800}
       .ss-wallet{white-space:nowrap}#main-content .threadroom .ss-shop :is(.ss-switch,.ss-chips) button[aria-pressed=true],#main-content .threadroom .ss-shop .ss-primary{background:#506447!important;color:#fff!important;border-color:#3c4f37!important}
       #main-content .threadroom .ss-shop .ss-switch button[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
-      .ss-switch,.ss-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .ss-switch,.ss-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ss-switch{grid-template-columns:repeat(3,minmax(0,1fr))}.ss-switch>button{overflow-wrap:anywhere;line-height:1.12}
       .ss-stage{position:relative;border:1px solid var(--pl-theme-line,#d9c5a0);border-radius:17px;overflow:hidden;background:var(--pl-theme-surface,#fff9ed);scroll-margin-top:10px}
       .ss-preview-tag,.ss-stage .ss-expand{position:absolute;top:5px;z-index:4;background:var(--pl-theme-surface,#fff9ed);border-radius:11px;font-size:.78rem;padding:5px 8px;min-width:44px}
       .ss-preview-tag{left:6px}.ss-stage .ss-expand{right:6px;min-height:44px}
@@ -157,6 +158,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
     <div className="ss-switch" role="group" aria-label="Shop catalog">
       <button type="button" aria-pressed={mode==="wear"} onClick={()=>changeMode("wear")}>For Plush</button>
       <button type="button" aria-pressed={mode==="room"} onClick={()=>changeMode("room")}>For the room</button>
+      <button type="button" aria-pressed={seasonalOnly} onClick={()=>{setSeasonalOnly(!seasonalOnly);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");}}>Seasonal</button>
     </div>
     <div className="ss-stage" ref={stage}>
       <span className="ss-preview-tag">Preview only</span><button ref={enlarge} type="button" className="ss-expand" onClick={()=>setExpanded(true)}>Expand preview</button>
@@ -176,7 +178,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
         </button>
       </section>)}
     </div>
-    {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
+    {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":seasonalOnly?"No seasonal items to show here. Try the other shop category or turn off Seasonal.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
     {item&&<section className="ss-action" aria-label={"Selected item: "+name}>
       <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":!ready?cost+" Stitches":balance>=cost?(balance-cost)+" Stitches left if bought":(cost-balance)+" more Stitches needed"}</small></p>
       {owned?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:ready&&balance>=cost?

@@ -90,6 +90,15 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   await peek.press("Enter");
   const cal=p.getByRole("region",{name:"Schedule",exact:true});
   await cal.waitFor();
+  const destinations=p.getByRole("navigation",{name:"Plan views"});
+  assert.deepEqual(await destinations.getByRole("button").allTextContents(),["Day","Habits","Later","Calendar"]);
+  assert.equal(await destinations.getByRole("button",{name:"Calendar",exact:true}).getAttribute("aria-pressed"),"true");
+  await destinations.getByRole("button",{name:"Day",exact:true}).press("Enter");
+  const dayRail=p.getByRole("group",{name:"Pick a day"});
+  await dayRail.waitFor();
+  assert.ok(await dayRail.evaluate(rail=>Boolean(document.querySelector('nav[aria-label="Plan views"]').compareDocumentPosition(rail)&Node.DOCUMENT_POSITION_FOLLOWING)));
+  await destinations.getByRole("button",{name:"Calendar",exact:true}).press("Enter");
+  await cal.waitFor();
   const text=await cal.innerText();assert.match(text,/Breakfast.*Visit from a friend.*Walk the dogs/s);assert.match(text,/Temporary extra/);
   assert.equal(await p.getByRole("tab",{name:/Day/}).getAttribute("aria-selected"),"true");
   assert.equal(await p.getByLabel("Day to review").inputValue(),date);

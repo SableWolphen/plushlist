@@ -114,6 +114,18 @@ export function caredOn(lookups, date) {
   return (lookups.doneByDate.get(date)?.size || 0) > 0 || lookups.moodByDate.has(date);
 }
 
+// Counts distinct recorded care days; a date after today never counts.
+export function periodCare(lookups, from, through) {
+  if (![from,through,lookups?.today].every(value=>DATE_RE.test(value||""))) return { count:0, possible:1 };
+  let count = 0;
+  let possible = 0;
+  for (let date=from; date<=through && date<=lookups.today && possible<400; date=shiftDate(date,1)) {
+    possible += 1;
+    if (caredOn(lookups,date)) count += 1;
+  }
+  return { count, possible: Math.max(1,possible) };
+}
+
 export function monthGrid(lookups, monthKey) {
   const [year, month] = String(monthKey).split("-").map(Number);
   const first = new Date(year, month - 1, 1, 12);
@@ -157,10 +169,11 @@ export function glanceRings(lookups, joined = "") {
 }
 
 // One card per routine: last 7 days, times this month, and the next badge.
-export function routineCards(lookups, tasks = [], rewards = [], limit = 6) {
+export function routineCards(lookups, tasks = [], rewards = [], limit = 6, month = "") {
   const today = lookups.today;
   if (!DATE_RE.test(String(today || ""))) return [];
-  const monthPrefix = today.slice(0, 7);
+  const monthPrefix = /^\d{4}-\d{2}$/.test(month)&&month<=today.slice(0,7) ? month : today.slice(0,7);
+  const anchor = monthPrefix < today.slice(0,7) ? shiftDate(shiftMonth(monthPrefix,1)+"-01",-1) : today;
   const seen = new Set();
   const cards = [];
   for (const task of Array.isArray(tasks) ? tasks : []) {
@@ -169,13 +182,13 @@ export function routineCards(lookups, tasks = [], rewards = [], limit = 6) {
     seen.add(key);
     const week = [];
     for (let offset = 6; offset >= 0; offset -= 1) {
-      const date = shiftDate(today, -offset);
-      week.push({ date, letter: WEEKDAY_SHORT[new Date(date + "T12:00:00").getDay()], day: Number(date.slice(8)), done: !!lookups.doneByDate.get(date)?.has(key), isToday: offset === 0 });
+      const date = shiftDate(anchor, -offset);
+      week.push({ date, letter: WEEKDAY_SHORT[new Date(date + "T12:00:00").getDay()], day: Number(date.slice(8)), done: !!lookups.doneByDate.get(date)?.has(key), isToday: date === today });
     }
     let total = 0;
     let thisMonth = 0;
     for (const [date, keys] of lookups.doneByDate) {
-      if (!keys.has(key)) continue;
+      if (date > today || !keys.has(key)) continue;
       total += 1;
       if (date.startsWith(monthPrefix)) thisMonth += 1;
     }
@@ -239,7 +252,7 @@ export function dayStory(lookups, tasks = [], date = "") {
   const summary = future ? "This day hasn't happened yet."
     : keys.length ? `You did ${keys.length} little ${keys.length === 1 ? "thing" : "things"}.`
     : mood ? "You checked in with yourself."
-    : lookups.rest.has(date) ? "A rest day. Rest counts too."
+    : lookups.rest.has(date) ? "A rest day was recorded."
     : "A quiet day. That's okay.";
   return { date, label, mood, tone: moodTone(mood), doneNames, unnamed: Math.max(0, unnamed), summary };
 }

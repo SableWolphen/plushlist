@@ -131,7 +131,9 @@ const ready=async p=>p.locator("#main-content").waitFor();
 const manual=async(p,w)=>{
  if(w>=600)await enter(p.getByRole("complementary",{name:"Desktop navigation"}),"Progress");
  else await enter(p.getByRole("navigation",{name:"Main navigation"}),"Progress");
- await enter(p,"My weekly intention");
+ const journal=p.locator(".pl-notebook-reflect");
+ await journal.locator(":scope > summary").press("Enter");
+ await enter(journal,"My weekly intention");
 };
 const signalsOK=async(f)=>{
  assert.deepEqual(f.errors,[]);
@@ -143,6 +145,7 @@ try {
    const f=await device({width}),{p,ctx,alice}=f;
    const weekly=modal(p,names.week);
    await weekly.waitFor();await shot(p,width+"-week");
+   assert.equal(await weekly.locator(".pl-week-choice").first().getAttribute("aria-label"),"Set an intention");
    for(const label of ["Look back","Set an intention"]) {
      assert.equal(await one(p,label).evaluate(button=>getComputedStyle(button).borderStyle),"solid");
    }

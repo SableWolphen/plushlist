@@ -66,6 +66,7 @@ export function ProgressPanel(props) {
   const view=props.progressView || "overview";
   const [toolsOpen,setToolsOpen]=React.useState(view !== "overview");
   const historyDoor=React.useRef(null);
+  const reflectionDoor=React.useRef(null);
   const openHistory=()=>{
     const door=historyDoor.current;
     if(!door)return;
@@ -115,9 +116,9 @@ export function ProgressPanel(props) {
       .pl-notebook-plus-decor i{display:block;width:100%;min-width:5px;background:var(--pl-theme-accent);border-radius:3px}
       @media(max-width:365px){.pl-notebook-plus{grid-template-columns:42px minmax(0,1fr)}.pl-notebook-plus-decor{gap:1px}}
     `}</style>
-    <header className="pl-workspace-heading"><h1>My progress</h1><p>See what you did and what helped.</p><PageScene /></header>
-    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} part="top"/>
-    <details className="pl-notebook-door pl-notebook-reflect">
+    <header className="pl-workspace-heading"><h1>My progress</h1><p>Little things add up.</p><PageScene /></header>
+    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>{const door=reflectionDoor.current;if(door){door.open=true;door.querySelector("summary")?.focus();}}} part="top"/>
+    <details ref={reflectionDoor} className="pl-notebook-door pl-notebook-reflect">
       <summary><span aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal &amp; reflections</strong><small>Write for yourself or look back on the week.</small></span></summary>
       <div className="pl-notebook-detail">
         {!!props.careHistory?.openTodayJournal && <button type="button" className="pl-progress-plush-link" onClick={props.careHistory.openTodayJournal}><DesignIcon name="journal"/>My journal <span aria-hidden="true">›</span></button>}
