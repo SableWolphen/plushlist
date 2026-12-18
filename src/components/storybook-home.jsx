@@ -237,7 +237,6 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
     {!simpleToday && <div className="tr-tools"><RoomLink open={onOpenRewards} />
       {room&&<button type="button" className="tr-help" onClick={()=>room.open("Calm")}>I need help</button>}
     </div>}
-    <HabitRoutineEntry rest={dayType==="rest"} />
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
         <h2>{dayType === "rest" ? "Today is for rest" : reached ? (shortDay ? dayNames[dayType]+" Day complete" : "Today · all done") : "Today’s little steps"}</h2>
@@ -312,6 +311,7 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
           <small>{tomorrowPreviewRows.length ? tomorrowPreviewRows[0].label : "Tomorrow is open. Add a step if you like."}</small>
         </button>}
 
+      <HabitRoutineEntry rest={dayType==="rest"} />
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>

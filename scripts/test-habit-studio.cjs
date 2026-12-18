@@ -99,7 +99,7 @@ function RoutineHarness({date='2026-10-01',builder=false,rest=false,restDates=[]
     React.createElement(Probe),React.createElement(m.ToyboxRoutine,{builder,rest,goToday:()=>{}}));
 }
 await act(async()=>{tree=create(React.createElement(RoutineHarness));});
-const button=label=>tree.root.findAllByType('button').find(b=>b.children.join('')===label);
+const button=label=>tree.root.findAllByType('button').find(b=>b.children.join('')===label||b.props['aria-label']===label);
 const heading=label=>tree.root.findAllByType('h3').some(h=>h.children.join('')===label);
 const press=async label=>{assert.ok(button(label),label);await act(async()=>button(label).props.onClick());};
 await press('Start my routine');
@@ -118,6 +118,10 @@ await press('Done · next step');assert.ok(heading('Read'),'A failed completion 
 assert.deepEqual(activeCompletion.pop(),{key:'read',targetDate:'2026-10-01',completed:true});
 rejectDone=false;
 await press('Done · next step');assert.ok(heading('Park'));
+await press('Back to Today');
+assert.ok(button('Continue my routine'));
+assert.equal(heading('Park'),false,'Return closes only the UI');
+await press('Continue my routine');assert.ok(heading('Park'),'Reopen shows the durable current step without writing it again');
 await press('Undo last routine step');assert.ok(heading('Read'));
 assert.deepEqual(activeCompletion,[{key:'read',targetDate:'2026-10-01',completed:true},{key:'read',targetDate:'2026-10-01',completed:false}]);
 await act(async()=>{tree.update(React.createElement(RoutineHarness,{rest:true}));});
