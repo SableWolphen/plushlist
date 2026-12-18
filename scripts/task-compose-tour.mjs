@@ -1,3 +1,4 @@
+import {expandToday,editToday} from "./today-options-fixture.mjs";
 // Exact built app with synthetic owner, local test server, no production network/writes.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -68,17 +69,17 @@ try{
   const seed={};writeAccountDeviceJson(HABIT_COACH_KEY,{meta:{[legacy.task_key]:goal}}, {setItem:(k,v)=>seed[k]=v},USER_ID);
   await p.evaluate(seed=>Object.entries(seed).forEach(([k,v])=>localStorage.setItem(k,v)),seed);
   const list=p.getByRole("region",{name:"Today's checklist"});
-  const expand=list.getByRole("button",{name:/Show all .* tasks here/});if(await expand.count())await expand.click();
-  const edit=btn(list,"Edit Brush my teeth");
+  await expandToday(p);
+  const edit=()=>editToday(p,"Brush my teeth");
   if(width===390)await ctx.setOffline(true);
-  await edit.press("Enter");
+  await edit();
   const dialog=p.getByRole("dialog",{name:"Edit task",exact:true});
   await dialog.waitFor();
   if(width===390){
     assert.equal(await field(dialog,"Task name").inputValue(),"Brush my teeth","the first edit opens offline without fetching a new chunk");
     await btn(dialog,"Cancel").press("Enter");await dialog.waitFor({state:"detached"});
     assert.equal(writes.length,0);
-    await ctx.setOffline(false);await edit.press("Enter");await dialog.waitFor();
+    await ctx.setOffline(false);await edit();await dialog.waitFor();
   }
   assert.equal(await btn(dialog,"Task").getAttribute("aria-pressed"),"true");
   assert.match(await sched(dialog).innerText(),/Repeats on.+ · Reminder 7:15 AM/);
@@ -87,8 +88,8 @@ try{
   await currentName.fill("Unsaved rename");
   await btn(dialog,"Cancel").press("Enter");await dialog.waitFor({state:"detached"});
   assert.equal(writes.length,0);assert.deepEqual(legacy,original);
-  await settle(p,async()=>edit.evaluate(node=>node===document.activeElement));
-  await edit.press("Enter");await dialog.waitFor();
+  await settle(p,async()=>btn(list,"Options").evaluate(node=>node===document.activeElement));
+  await edit();await dialog.waitFor();
   await currentName.fill("Brush with a little timer");
   // A short visual viewport exercises the bounded paper with its action footer
   // (does not pretend to open a physical Android keyboard).
@@ -117,7 +118,7 @@ try{
   assert.equal(stored[ownerKey],studioBefore);
   await p.setViewportSize({width,height:844});
   if(width===1240){
-    await btn(list,"Edit Brush with a little timer").click();await dialog.waitFor();
+    await editToday(p,"Brush with a little timer");await dialog.waitFor();
     await sched(dialog).click();await btn(dialog,"Date range").click();
     const end=new Date(actualDate+"T12:00:00Z");end.setUTCDate(end.getUTCDate()+8);
     const through=end.toISOString().slice(0,10);
@@ -148,10 +149,14 @@ try{
   await btn(capture,"Add task").press("Enter");await capture.getByText(/Added .*Take out trash/).waitFor();
   const repeated=data.tracker_tasks.find(x=>x.task==="Take out trash");
   assert.equal(repeated.detail,"");assert.equal(repeated.schedule_type,"weekly");assert.deepEqual(repeated.schedule_days,["tue"]);assert.equal(repeated.reminder_time,null);
-  await btn(capture,"Habit").press("Enter");await btn(capture,"Cut back").press("Enter");
+  const kinds=capture.getByRole("group",{name:"Task or habit"});
+  assert.equal(await kinds.getByRole("button").count(),3);
+  await kinds.getByRole("button",{name:"Build a habit",exact:true}).press("Enter");
+  assert.equal(await kinds.getByRole("button",{name:"Build a habit",exact:true}).getAttribute("aria-pressed"),"true");
+  await btn(capture,"Cut back").press("Enter");
   assert.equal(await btn(capture,"Cut back").getAttribute("aria-pressed"),"true");
   title=field(capture,"Quickly add a habit");await title.fill("Fewer sodas");
-  await capture.locator("summary").filter({hasText:"Smaller version"}).press("Enter");
+  await capture.locator("summary").filter({hasText:"Tiny version"}).press("Enter");
   await field(capture,"Tiny task version").fill("Swap the next soda");
   await sched(capture).press("Enter");await capture.getByRole("button",{name:/^Pick days/}).press("Enter");
   assert.equal(await capture.getByRole("group",{name:"Repeating days"}).locator('button[aria-pressed="true"]').count(),0);

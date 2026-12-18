@@ -1,4 +1,4 @@
-import { PLUSH_GOLD_BILLING_ENABLED, PLUSH_GOLD_FEATURES, plusBuyingOpen } from '../plush-gold.js';
+import { PLUSH_GOLD_FEATURES, plusBuyingOpen } from '../plush-gold.js';
 import { ThemeScene } from './theme-world.jsx';
 // Loaded only when buying is switched on, so the Settings chunk stays small.
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
@@ -6,7 +6,7 @@ const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(
 const tools=[
   {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
   {id:'insights',icon:'🌷',title:'Deeper Progress insights',text:'See what helps you most, over longer.',steps:['Mood next to your steps','Your best time of day']},
-  {id:'guardian',icon:'💛',title:'Guardian extras',text:'Extras for you and your Guardian. Guardian help stays free.',steps:['You choose what they see']},
+  {id:'guardian',icon:'💛',title:'Guardian extras',text:'A future idea. Guardian support and privacy controls stay free.',steps:['You choose what they see']},
 ];
 
 export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
@@ -16,7 +16,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     <header className="pl-plus-hero">
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
-        <p>Extra themes, deeper insights and Guardian extras.</p>
+        <p>Optional extras for your room and a closer look at your routines.</p>
         <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Free preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
@@ -37,7 +37,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     ) : (
       <>
         <section className="pl-plus-benefits" aria-label="What you get">
-          <h3>What Plus adds</h3><p className="pl-studio-muted">Explore each feature before deciding what fits your day.</p>
+          <h3>Explore Plus</h3><p className="pl-studio-muted">Optional extras. Your daily routine works without a subscription.</p>
           <div className="pl-plus-tool-list">
             {tools.map(item=><button type="button" className="pl-plus-tool-row" key={item.id} onClick={()=>setPreview(item.id)} aria-label={"Try " + item.title.toLowerCase()}><span className="pl-plus-tool-icon" aria-hidden="true">{item.icon}</span><span><strong>{item.title}</strong><small>{item.text}</small></span><span aria-hidden="true">›</span></button>)}
           </div>
@@ -49,10 +49,12 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
         ) : (
           <div className="pl-plus-availability">
             <button type="button" className="pl-plus-purchase" disabled>Purchases aren’t open yet</button>
-            <p role="status">Everything remains unlocked. No payment needed.</p>
+            <p role="status">You can explore Plus without subscribing. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Everyday care: tasks, habits, Next up, planning, reminders, care tools, Guardian support, comeback help, privacy, backups, regular themes and plush rewards.</p></details>
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, and human Guardian support. You keep the items you already own and can export your data without Plus.</p>
+          {!plusBuyingOpen(user)&&<p><strong>Ideas for later:</strong> More room and wardrobe collections, specialty Care and Sleep collections, and deeper Progress insights. What’s available today hasn’t changed.</p>}
+        </details>
       </>
     )}
   </section>;

@@ -54,5 +54,6 @@ assert.match(app, /measurableMatch = task\.match/);
 assert.match(app, /connectWidgetActions/);
 const widget = fs.readFileSync(new URL("../android/app/src/main/java/com/PlushLife/PlushLifeWidgetProvider.java", import.meta.url), "utf8");
 assert.match(widget, /ACTION_TOGGLE_TASK/);
-assert.match(widget, /WidgetActionQueue.enqueue/);
+assert.doesNotMatch(widget, /WidgetActionQueue\.enqueue/);
+assert.match(widget, /plushlife:\/\/shortcut\/today/);
 console.log("Habit background learning checks passed.");

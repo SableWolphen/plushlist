@@ -1,3 +1,4 @@
+import { syncPresentation } from "../sync-presentation.mjs";
 const NestedSettings = React.createContext(false);
 import { CozyComfortContext } from "./cozy-space.jsx";
 import { HomeLayoutEditor } from "./home-layout-editor.jsx";
@@ -118,15 +119,7 @@ function DetailHeader({ title, onBack }) {
 
 const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(module=>({default:module.ProgressWaiting})).catch(()=>({default:()=> <p>Waiting changes are kept. Connect to review.</p>})));
 
-function formatSyncStatus(online, syncStatus, lastSyncedAt) {
-  if (!online || syncStatus === "offline") return "Offline — changes will sync when you're connected";
-  if (syncStatus === "syncing") return "Syncing…";
-  if (syncStatus === "error") return "Sync needs attention";
-  if (!lastSyncedAt) return "Ready to sync";
-  try { return `Synced ${new Date(lastSyncedAt).toLocaleString()}`; } catch (_error) { return "Synced"; }
-}
-
-export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
+export function SettingsPanel({ open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
   const cozy = React.useContext(CozyComfortContext);
@@ -205,6 +198,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
   if (!open) return null;
 
   const categories = [
+    ...(onOpenGuardian?[["guardian", "♡", "Guardian", guardianInviteCount ? "Review incoming Guardian invitations" : "Manage people you trust and what you share", "guardian sharing support invite"]]:[]),
     ["personalize", "🎨", "Personalize", "Themes, text size, accessibility, your name & plush", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
     ["notifications", "🔔", "Notifications & Reminders", "Reminder times, quiet hours, rest & vacation", "notifications reminders quiet push nurturing discreet"],
     ["experience", "✨", "Text & accessibility", "Focus, accessibility, motion, contrast, PlushInsights", "focus accessibility text motion contrast simple insights colorblind consistency"],
@@ -219,7 +213,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
 
   const query = search.trim().toLowerCase();
   const visibleCategories = query ? categories.filter((item) => `${item[2]} ${item[3]} ${item[4]}`.toLowerCase().includes(query)) : categories;
-  const primaryCategoryIds = new Set(["personalize", "notifications", "privacy", "account", "support"]);
+  const primaryCategoryIds = new Set(["guardian", "personalize", "notifications", "privacy", "account", "support"]);
   const primaryCategories = visibleCategories.filter((item) => primaryCategoryIds.has(item[0]));
 
   const home = (
@@ -233,7 +227,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
       </div>
       <div className="pl-design-card pl-settings-card" style={cardStyle}>
         {(query ? visibleCategories : primaryCategories).map(([id, icon, title, description]) => (
-          <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={() => setSection(id)} badge={id === "account" && (!online || syncStatus === "offline") ? "Offline" : null} />
+          <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={id === "guardian" ? onOpenGuardian : () => setSection(id)} badge={id === "guardian" && guardianInviteCount ? String(guardianInviteCount) : id === "account" && (!online || syncStatus === "offline") ? "Offline" : null} />
         ))}
 
         {visibleCategories.length === 0 && <div style={{ padding: 22, textAlign: "center", color: "var(--pl-theme-muted,#8A7895)", fontSize: 12.5 }}>No settings match “{search}”.</div>}
@@ -442,7 +436,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
           <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
           <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
         </div>
-        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Backups include your own tasks, schedules, progress, and reflections. Guardian connections are not included.</div>
+        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Review the records before restoring. Restore can add or update supported account records, like tasks and progress. It can’t restore this device’s habit goals and amounts, routines, room items, or Guardian connections.</div>
       </Card>
       <details className="pl-settings-related"><summary>On-device backup</summary>
       <Card style={{ background: "var(--pl-theme-surface,#F5FBF9)", borderColor: "var(--pl-theme-line,#CFE7DF)" }}>
@@ -496,6 +490,7 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
     </>
   );
 
+  const accountSync = syncPresentation(online, syncStatus, lastSyncedAt);
   const account = (
     <>
       <DetailHeader title="Account" onBack={() => setSection("home")} />
@@ -503,7 +498,13 @@ export function SettingsPanel({ open, onClose, openWhatsChanged, openDailyCheckI
       <Card>
         <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>SIGNED IN AS</div>
         <div style={{ marginTop: 3, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}>{user?.email || "—"}</div>
-        <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 11.5, fontWeight: 750 }}>{formatSyncStatus(online, syncStatus, lastSyncedAt)}</div>
+        <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 11.5, fontWeight: 750 }}>{accountSync.label}
+          {accountSync.previousSync && <div>Last confirmed: {new Date(accountSync.previousSync).toLocaleString()}</div>}
+        </div>
+        <dl style={{ fontSize: 12, lineHeight: 1.4 }}>
+          <dt><strong>In your account</strong></dt><dd style={{ margin: "2px 0 7px" }}>Tasks, schedules, completion history, and private reflections sync when a connection is available.</dd>
+          <dt><strong>On this device only</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routine setups, and your room items and room outfits don’t follow you to another device.</dd>
+        </dl>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
         {progressReview && (progressReview.ops.length || progressReview.legacy || progressReview.unavailable) ? <React.Suspense fallback={<p role="status">Loading waiting changes…</p>}>
           <ProgressWaiting key={user?.id} review={progressReview} onDownload={onDownloadPendingProgress} onClear={onDiscardHeldProgress} buttonStyle={secondaryButton}/>

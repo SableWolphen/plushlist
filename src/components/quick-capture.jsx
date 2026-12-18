@@ -66,7 +66,6 @@ export function QuickCapture({compact=false,habit=false,selectedDate="",today=""
   return <div ref={form} className={`pl-toybox-capture pl-task-editor pl-task-capture-flow ${compact?"pl-quick-capture-compact":"pl-quick-capture"}`}>
     <div className="pl-task-add-scroll">
     <div className="pl-task-edit-head"><strong>Quick Add</strong></div>
-    <TaskTypePicker kind={kind} onChange={changeKind} disabled={busy||timingOpen}/>
     <label className="pl-task-title-field">{kind==="regular"?"Task name":"Habit name"}
       <input ref={name} value={text} disabled={busy||timingOpen} onChange={e=>{
         setText(e.target.value);setReview(false);setManual(null);setError("");setResult("");
@@ -74,6 +73,7 @@ export function QuickCapture({compact=false,habit=false,selectedDate="",today=""
       maxLength={240} placeholder={kind==="regular"?"What needs doing?":"e.g. Walk after lunch"}
       enterKeyHint={needsPreview?"go":"done"} aria-label={kind==="regular"?"Quickly add a task":"Quickly add a habit"}/>
     </label>
+    <TaskTypePicker kind={kind} onChange={changeKind} disabled={busy||timingOpen}/>
     <SmallerVersion tiny={tiny} onTiny={setTiny} disabled={busy||timingOpen}/>
     <TaskTimingFields value={timing} kind={kind} today={today} selectedDate={selectedDate} open={timingOpen} setOpen={setTimingOpen}
       disabled={busy} initialDraft={seed} onApply={applyManual} onCancelReview={()=>{setSeed(null);setSuggestedTitle(null);}}/>

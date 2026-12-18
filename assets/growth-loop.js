@@ -285,7 +285,7 @@
     // Only the first step of the day asks how it felt, and only when the app
     // is not already showing something. Later steps get the small mascot
     // note instead of a second, longer card.
-    if (count !== 1 || feedback?.inline || document.documentElement.dataset.plushlifePopup) return;
+    if (count !== 1 || feedback?.inline || document.documentElement.dataset.plushlifePopup || document.querySelector('[data-toybox-home], dialog[open]')) return;
     const [title, body] = celebrationCopy(count);
     showToast(title, `${body} Did that step feel manageable?`, [
       { label: "Yep", primary: true, action: () => { writeState({ lastFeedback: "manageable", lastFeedbackDate: today }); showToast("Nice.", "I’ll keep aiming for steps that feel doable.", [{ label: "Share this win", action: showShareCard }, { label: "Done", primary: true, action: removeToast }]); } },

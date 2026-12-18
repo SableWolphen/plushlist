@@ -1,3 +1,4 @@
+import {expandToday,todayOptions} from "./today-options-fixture.mjs";
 // Run after web:sync with the same Playwright dependency as screen-tour.mjs.
 // Local fixtures only. Exercise the shipped lazy chunks with no real account.
 import {chromium} from "playwright";
@@ -54,17 +55,17 @@ try {
       await btn("Open My Plush").waitFor();
       assert.equal(await btn("Explore PlushWorld").count(),0);
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
-      await verifyTabBar(tab,dark?5:4);
+      await verifyTabBar(tab,4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
         await tab.locator(".pl-quick-check > summary").click();
         await click("Tiny");
         await heading("Tiny Day complete");
-        assert.equal(await tab.locator(".pl-storybook-check").count(),1);
-        await click(/Show all 5 tasks/);
+        assert.equal(await tab.locator(".pl-storybook-check").count(),0);
+        await expandToday(tab);
         assert.equal(await tab.locator(".pl-storybook-check").count(),5);
-        await click("Show fewer tasks");
+        await expandToday(tab,false);
         await change();
         await click("Soft");
         await tab.getByText("1 of 2",{exact:true}).waitFor();
@@ -77,10 +78,12 @@ try {
         await click("Full");
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
+      await todayOptions(tab);
       await click("2 min timer");
       await click(/Start softly/);
       await tab.waitForTimeout(1600);
       await click("Pause");
+      await todayOptions(tab);
       await click("2 min timer");
       await btn("Open paused timer").waitFor();
       await click("Close timer");
@@ -320,7 +323,7 @@ try {
     assert.equal(await invite.count(),0);
     assert.equal(await note.isVisible(),false);
     await tab.getByRole("button",{name:"Today",exact:true}).first().click();
-    await tab.getByRole("button",{name:"Help me decide"}).first().waitFor();
+    await tab.getByRole("button",{name:"Options",exact:true}).waitFor();
     assert.equal(await note.isVisible(),false);
     assert.equal(await invite.count(),0);
     await tab.getByRole("button",{name:"Progress",exact:true}).first().click();

@@ -346,6 +346,12 @@ async function main() {
     console.error(error);
     problems.push("Task add, edit and reminder safety: " + error.message);
   }
+  try {
+    await import("./low-friction-today-tour.mjs");
+  } catch (error) {
+    console.error(error);
+    problems.push("Focused Today and Guardian entry: " + error.message);
+  }
   for (const tour of TOURS) {
     const data = fixtures(tour.prefs);
     for (const page of PAGES) {
@@ -375,7 +381,7 @@ async function main() {
         }
         await tab.waitForTimeout(2500);
         await verifyTabBar(tab,4);
-        if (page.name === "today" && await tab.getByText("Sync needs attention", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
+        if (page.name === "today" && await tab.getByText("Sync couldn’t finish", {exact:true}).isVisible()) errors.push("daily fixture failed to sync");
         if (page.name === "care") {
           await tab.getByRole("button",{name:"Sleep",exact:true}).click();
           await tab.getByRole("button",{name:/Gentle Rain/}).waitFor({timeout:5000});

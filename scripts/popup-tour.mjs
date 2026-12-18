@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {expandToday} from "./today-options-fixture.mjs";
 // Pop-up tour: checks that PlushLife shows at most one pop-up at a time.
 //
 // Opens the built web app (www/) in a phone-sized Chromium, signed in as a
@@ -257,14 +258,18 @@ async function main() {
     const helpers = {
       tab, watch, look,
       async tick(label, { complete = true } = {}) {
-        const more = tab.locator("button.pl-storybook-more:visible", { hasText: "Show all" });
-        if (await more.count()) await more.first().click().catch(() => {});
         const action = complete ? "Done" : "Undo";
-        const next = complete ? "Undo" : "Done";
-        await tab.locator(`button[aria-label="${action}: ${label}"][aria-pressed="${!complete}"]:visible`).first().click({ timeout: 8000 });
-        // This may be underneath the completion dialog. Assert the real
-        // state flip without dismissing a pop-up or changing overlap checks.
-        await tab.locator(`button[aria-label="${next}: ${label}"][aria-pressed="${complete}"]`).first().waitFor({ state: "attached", timeout: 4500 });
+        const current = tab.getByRole("button",{name:action+": "+label,exact:true});
+        if(!await current.first().isVisible())await expandToday(tab);
+        await current.first().click({ timeout: 8000 });
+        // This may be underneath a completion dialog. Assert the real check
+        // state via the inline receipt or the dated row without closing it.
+        const next=complete
+          ? tab.getByRole("button",{name:"Undo completion: "+label,exact:true})
+            .or(tab.getByRole("button",{name:"Undo: "+label,exact:true}))
+          : tab.getByRole("button",{name:"Done: "+label,exact:true})
+            .or(tab.getByRole("button",{name:"Done in list: "+label,exact:true}));
+        await next.first().waitFor({state:"attached",timeout:4500});
       },
       // Closes whatever pop-up is on top, the way a person would.
       async closeTop(step) {

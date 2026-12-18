@@ -83,7 +83,11 @@ if (fs.existsSync(providerPath)) {
     if (!provider.includes(`${lifecycle}(`)) failures.push(`Widget provider is missing ${lifecycle}.`);
   }
   if (!provider.includes("refreshAll(context)")) failures.push("Widget provider does not refresh all widget instances.");
-  if (!provider.includes("ACTION_TOGGLE_TASK") || !provider.includes("getBroadcast") || !provider.includes("WidgetActionQueue.enqueue")) failures.push("Widget task rows no longer support in-place check/uncheck actions.");
+  if (!provider.includes("ACTION_TOGGLE_TASK") || provider.includes("getBroadcast") || provider.includes("WidgetActionQueue.enqueue")) failures.push("Widget must ignore legacy launcher toggles; no new tap may enqueue a check.");
+  for (const target of ["TASK_ROW_IDS[i]", "TASK_CHECK_IDS[i]", "TASK_LABEL_IDS[i]", "R.id.widget_root", "R.id.widget_refresh"]) {
+    if (!provider.includes(`setOnClickPendingIntent(${target}, pending)`)) failures.push(`Widget ${target} must open Today.`);
+  }
+  if (!provider.includes('Uri.parse("plushlife://shortcut/today")')) failures.push("Widget must open the app’s Today route with no task payload.");
   if (!provider.includes("anyOpenTask")) failures.push("Widget all-done state is no longer guarded by open-task detection.");
 }
 

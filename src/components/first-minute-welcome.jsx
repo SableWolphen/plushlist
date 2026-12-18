@@ -1,3 +1,4 @@
+import { WelcomeSensory } from "./welcome-sensory.jsx";
 import LivingPlush from "./living-plush.jsx";
 import { DialogLayer } from "./dialog-layer.jsx";
 import { FIRST_MINUTE_TASK } from "../first-minute.mjs";
@@ -25,10 +26,12 @@ export async function saveFirstMinuteStarter(client,{owner,date,dayId,title,curr
   return {row:data,review:data.task!==task || data.one_time_date!==date};
 }
 
-export function FirstMinuteWelcome({onFinish, existing, busy, message}) {
+export function FirstMinuteWelcome({onFinish, existing, busy, message, sensoryPreferences}) {
   const [step, setStep] = React.useState("Drink a glass of water");
+  const [sensory, setSensory] = React.useState({});
+  const changeSensory = (key,value)=>setSensory(old=>({...old,[key]:value}));
   const submit = () => {
-    if (!busy && (existing || step.trim())) onFinish({firstMinute:true,tasks:existing ? [] : [step]});
+    if (!busy && (existing || step.trim())) onFinish({firstMinute:true,tasks:existing ? [] : [step],sensory});
   };
   return <DialogLayer aria-labelledby="first-minute-title" className="pl-welcome pl-first-minute">
     <form onSubmit={event=>{event.preventDefault();submit();}}>
@@ -46,9 +49,10 @@ export function FirstMinuteWelcome({onFinish, existing, busy, message}) {
               aria-describedby="first-minute-once" enterKeyHint="done"/>
             <small id="first-minute-once">Today only. You can change the suggestion.</small>
           </label>}
+        <WelcomeSensory preferences={sensoryPreferences} changes={sensory} onChange={changeSensory}/>
         <p className="pl-first-minute-status" role="status">{message}</p>
         <button type="submit" disabled={!existing&&!step.trim()}>{busy ? "Saving…" : existing ? "Go to Today" : "Add to Today"}</button>
-        {!existing && <button type="button" className="pl-welcome-role" onClick={()=>onFinish({firstMinute:true})}>Skip for now</button>}
+        {!existing && <button type="button" className="pl-welcome-role" onClick={()=>onFinish({firstMinute:true,sensory})}>Skip for now</button>}
       </fieldset>
     </form>
   </DialogLayer>;

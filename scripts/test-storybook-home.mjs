@@ -51,10 +51,10 @@ assert.ok(source.includes("weeklyCozyStory"), "Weekly story must use existing sa
 assert.ok(source.includes("hasWeeklyStory"), "Weekly story should stay hidden until someone has caring days");
 assert.ok(page.includes("weeklyHistory={weeklyHistory}"), "Real Home must receive saved activity history");
 assert.ok(app.includes("dailyCheckInHistory={dailyCheckInHistory}"), "Weekly story must only use the signed-in Cozy check-ins");
-assert.ok(source.includes('dayType === "rest" ? 0'), "Rest days must show no pressured task list");
-assert.ok(source.includes('dayType === "tiny" ? 1'), "Tiny days must show just one suggested task");
-assert.ok(source.includes('["soft","recovery"].includes(dayType) ? 2'), "Soft days need at most two suggestions");
-assert.ok(source.includes('Rest counts.'), "Rest day must be reassuring instead of an empty-task prompt");
+assert.ok(source.includes('!quietDay&&available>0&&<details'), "Rest days must show no pressured task list");
+assert.ok(source.includes('dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.'), "Tiny days must show just one suggested task");
+assert.ok(source.includes('total&&["soft","recovery"].includes(dayType)'), "Soft days need at most two suggestions");
+assert.ok(source.includes('Your tasks are safe. You can come back when you are ready.'), "Rest day must be reassuring instead of an empty-task prompt");
 assert.ok(page.includes('dayType={dailyCheckIn?.day_type || "full"}'), "Home must receive real daily capacity from Care");
 const habitSource={task_key:'water',detail:'[[plushlist-habit:build]] Drink a glass after breakfast'};
 const habitGoal={target:3,unit:'cups',value:1};
@@ -92,17 +92,19 @@ assert.match(homeMarkup([], "full"), openCapture, "An empty Today opens the firs
 assert.doesNotMatch(homeMarkup([], "rest"), openCapture, "Rest days stay quiet");
 assert.doesNotMatch(homeMarkup(tasks,"full"), openCapture);
 const compactHome=homeMarkup(tasks,"full");
-assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true"><\/span>/);
-assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span><span class="pl3-row-next-label">Next up<\/span>/);
-assert.match(compactHome, /pl-today-toolbar[^>]*>.*2 min timer.*Quick add/s);
+assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true">Done<\/span>/);
+assert.match(compactHome, /<h2>Next up<\/h2>/);
+assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span>/);
+assert.match(compactHome, /pl-today-options-button[^>]*>Options.*Today’s steps.*pl-today-toolbar[^>]*>.*Quick add/s);
 for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
   assert.ok(full.includes(count+" of "+count+" done"));
-  assert.ok(full.includes("Day complete") && full.includes("Show all 16 tasks"));
-  assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,count);
+  assert.ok(full.includes("Day complete") && full.includes("Options"));
+  assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,0,'Completed short days keep the optional list closed');
+  assert.ok(full.includes('Today’s steps'),'Completed tasks stay reviewable through the disclosure');
   assert.ok(!full.includes("2 min timer"));
-  assert.ok(home({}).includes("2 min timer"),"undo restores a start, with no phantom completion");
+  assert.ok(home({}).includes("Next up"),"undo restores a start, with no phantom completion");
 }
 const expanded = storybookRows(tasks, {'task-0':true,'task-4':true}, tasks.length, 720, true);
 assert.equal(expanded.length,tasks.length,'Expanded Today includes the whole list, without leaving the page');
@@ -110,7 +112,7 @@ assert(expanded.slice(-2).every(row=>row.done),'Completed tasks stay visible at 
 assert.equal(storybookRows([{key:'bonus',label:'Bonus',isBonus:true},{key:'old',label:'Old',sourceTask:{archived_at:'2026-10-13'}}],{},100,720,true).length,0);
 let dailyMarkup;
 try { dailyMarkup = renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},schedulePreview:React.createElement('p',null,'09:00 Test schedule')})); } catch(error) { throw new Error('Today render failed: '+error.message); }
-assert(dailyMarkup.includes('Show all 16 tasks here'),'Today offers inline expansion');
+assert(dailyMarkup.includes('Today options')||dailyMarkup.includes('class="pl-today-options-button"'),'Today offers optional expansion without showing every tool');
 assert(dailyMarkup.includes('Quickly add a task'),'The real task input is present in Today');
 assert(!dailyMarkup.includes('09:00 Test schedule'),'Today never duplicates the planning schedule');
 assert(!dailyMarkup.includes('When should this happen'),'Today capture avoids timing choices');
@@ -121,13 +123,13 @@ const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProp
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
 for(const label of ['Tiny','Soft','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
-assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Skip for now'),'Home offers a different next step');
+assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
 assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
-assert(renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:tasks.slice(0,1)})).includes("Make it easier"), "A single task can be broken down instead of skipped");
+assert(!renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:tasks.slice(0,1)})).includes(">Tiny version</button>"), "No pretend saved Tiny version is offered for an unconfigured task");
 assert(pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('pl3-row-next') > pickMarkup.indexOf('class="pl-storybook-today"'),'Next up sits inside the checklist (redesign option A)');
 assert.equal((pickMarkup.match(/pl3-row-next"/g)||[]).length,1,'Only one step is marked Next up');
-const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,nextStepTask:{key:'task-3',label:'Task 3'},nextStepHint:{key:'task-3',text:'Just open the app'}}));
-assert(smallerMarkup.includes('Just open the app') && smallerMarkup.includes('2 min timer'),'A smaller step replaces the Next up suggestion');
+const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:[{key:'task-3',label:'Task 3',sourceTask:{tiny_label:'Just open the app'}}]}));
+assert(smallerMarkup.includes('>Tiny version</button>')&&!smallerMarkup.includes('Just open the app')&&!smallerMarkup.includes('2 min timer'),'Saved Tiny is offered explicitly while recommendations and timers stay out of the way');
 const restMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,dayType:'rest'}));
 assert(pickMarkup.includes('pl3-row-next') && !restMarkup.includes('pl3-row-next'),'Rest days show no Next up nudge');
 assert(!dailyMarkup.includes('How much do you have today?'),'Without a way to save, the energy picker stays hidden');

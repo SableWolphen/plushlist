@@ -31,7 +31,7 @@ function synthetic(owner,role="little"){
  token.expires_at=Math.floor(Date.now()/1000)+120*86400;
  parts[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(parts[1],"base64url")),sub:owner,email:token.user.email,exp:token.expires_at})).toString("base64url");
  token.access_token=parts.join(".");
- return {owner,role,token, writes:[], reads:[], prev:owner===USER_ID?"Previous intention belongs only to Alice.":"Charlie’s previous intention stays private."};
+ return {owner,role,token, writes:[], reads:[], prev:owner===USER_ID?"Leave five quiet minutes for drawing.":"Take a short walk after lunch."};
 }
 async function device({width=390,clock=MON,timezone="America/Chicago",entry="today",owner=USER_ID,caretaker=false,withPrevious=true,pendingProfile=false}={}){
  const alice=synthetic(USER_ID,caretaker?"caretaker":"little"), charlie=synthetic(B);
@@ -231,7 +231,7 @@ try {
   const legacy=p.locator("#plushlife-weekly-reflection-ready");
   await legacy.waitFor();await enter(legacy,"Not now");
   await enter(p.getByRole("navigation",{name:"Main navigation"}),"Care");
-  await enter(p,"Feel better");
+  await enter(p,"Reset");
   assert.equal(await p.getByText(/Private journal ·/).count(),0);
   await enter(p,"My journal");
   await p.getByText("Private daily journal for Alice",{exact:true}).waitFor();

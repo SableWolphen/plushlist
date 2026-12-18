@@ -9,8 +9,9 @@ const java = file => read(`android/app/src/main/java/com/PlushLife/${file}.java`
 const receiver = read("android/app/src/main/AndroidManifest.xml").match(/<receiver[\s\S]*?android:name="\.PlushLifeWidgetProvider"[\s\S]*?>/)?.[0] || "";
 assert.match(receiver, /android:exported="false"/);
 assert.match(java("MainActivity"), /protected void onNewIntent\(Intent intent\) \{\s*stripTaskActionExtras\(intent\);/);
-assert.match(java("PlushLifeWidgetProvider"), /setData\(Uri\.parse\("plushlife-widget-action:" \+ view \+ "-" \+ row\)\)/);
-assert.match(java("PlushLifeWidgetProvider"), /PendingIntent.getBroadcast\(context, widgetId \* 100 \+ row \+ 1, toggle, PendingIntent.FLAG_IMMUTABLE\)/);
+assert.match(java("PlushLifeWidgetProvider"), /setData\(Uri\.parse\("plushlife:\/\/shortcut\/today"\)\)/);
+assert.match(java("PlushLifeWidgetProvider"), /PendingIntent.getActivity\([\s\S]*?PendingIntent.FLAG_UPDATE_CURRENT \| PendingIntent.FLAG_IMMUTABLE/);
+assert.doesNotMatch(java("PlushLifeWidgetProvider"), /getBroadcast|WidgetActionQueue\.enqueue/);
 assert.doesNotMatch(java("WidgetBridgePlugin"), /consumeWidgetAction|click\(|getIntent\(\)\.getStringExtra/);
 assert.match(read("src/app-source.jsx"), /window\.__plushlifeWidgetDataOwnedByApp = true;/, "old Android cannot DOM-click task controls");
 

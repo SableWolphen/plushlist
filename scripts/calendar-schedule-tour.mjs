@@ -1,3 +1,4 @@
+import {expandToday} from "./today-options-fixture.mjs";
 // Local-only signed-in browser tour: all external requests intercepted.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -68,12 +69,12 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   const peek=p.getByRole("button",{name:/Next on your schedule.*Visit from a friend/});
   await peek.waitFor();await tap(peek);
   const check=p.getByRole("region",{name:"Today's checklist"});
-  await check.getByRole("button",{name:/Show all .* tasks here/}).click();
+  await expandToday(p);
   await p.evaluate(async()=>{await document.fonts.ready;for(let element=document.querySelector(".pl-storybook-banner");element;element=element.parentElement)element.scrollTop=0;});
   const stats=await check.evaluate(section=>{
     const rect=el=>el.getBoundingClientRect(), nav=rect(document.querySelector(".pl-app-bottom-nav"));
     const cutoff=nav.height>0 && nav.top>0 ? nav.top : innerHeight;
-    const rows=Array.from(section.querySelectorAll(".pl-storybook-list > li[data-habit-kind]"));
+    const rows=Array.from(section.querySelectorAll(".pl-today-step-list > li[data-habit-kind]"));
     return {rowCount:rows.length,visible:rows.filter(row=>rect(row).top>=0&&rect(row).bottom<=cutoff).length,
       peekTop:rect(document.querySelector("[data-pl-personal-schedule-peek]")).top, checklistTop:rect(section).top};
   });

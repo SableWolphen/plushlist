@@ -32,8 +32,8 @@ try {
     await tab.goto(base+"?view=today");
     const page=tab.locator(".pl-storybook");await page.waitFor();
     const button=(name, scope=tab)=>scope.getByRole("button",{name,exact:true});
-    if(full)await button("Show a little more on Today",page).press("Enter");
-    await page.getByRole("heading",{name:done?"Today · all done":"Today’s little steps",exact:true}).waitFor();
+    if(full)await page.locator(".pl-today-steps > summary").press("Enter");
+    await page.getByRole("heading",{name:done?"Today · all done":"Next up",exact:true}).waitFor();
     if(done){
       await page.getByRole("heading",{name:"See you tomorrow 💜",exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:/Plan for tomorrow|View tomorrow’s plan/}).count(),1);

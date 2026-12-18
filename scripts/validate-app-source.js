@@ -55,7 +55,7 @@ const requiredRegressionMarkers = [
   'const invitation = supportLinks.find((link) => link.id === linkId);',
   'const isGuardianAccount = !!user && trackerProfile?.account_type === "caretaker";',
   'Change what they can see',
-  'adjacentDestination(dashboard, direction)',
+  'cozyNeighbor(collectionOpen ? "plush" : dashboard, direction)',
   '>My Guardians</button>',
   '>People I support</button>',
   'Nothing is shared until they accept.',
