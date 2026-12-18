@@ -1,5 +1,7 @@
 import { RoomContext } from "./companion-contexts.js";
 import LivingPlush from "./living-plush.jsx";
+import { WardrobePlush } from "./wardrobe-plush.jsx";
+import { WARDROBE_GROUPS, roomWearable } from "../room-wardrobe.mjs";
 import { BADGE_STITCHES } from "../room-model.mjs";
 import { StitchSpend } from "./stitch-spend.jsx";
 import { CharmShelf } from "./keepsakes.jsx";
@@ -76,6 +78,7 @@ export function RewardHub({collection,goal}) {
       <section className="tb-doors" aria-label="Earn or spend Stitches">
         <small className="tb-eyebrow">IN THIS SPACE</small>
         <RewardLink title="Shop with Stitches" art="✧" action={()=>setTab("Shop")}/>
+        <RewardLink title="Outfit progress" hint="See your next earned look" art="✿" action={()=>collection.show("mascot")}/>
         <div className="rh-today">
           {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
         </div>
@@ -87,16 +90,40 @@ export function RewardHub({collection,goal}) {
   </div>;
 }
 
+function OutfitTryOn({item,owned,onClose,children}) {
+  const dialog=React.useRef(null), title=React.useId(), close=React.useRef(null);
+  React.useEffect(()=>{
+    const node=dialog.current;
+    node.showModal();
+    close.current?.focus({preventScroll:true});
+    return ()=>{if(node.open)node.close();};
+  },[]);
+  return <dialog className="rh-wardrobe-try" aria-labelledby={title} aria-modal="true" ref={dialog} onClose={onClose}>
+    <header className="rh-try-header">
+      <div><small>WEARABLES · FREE PREVIEW</small><h2 id={title}>{item[1]}</h2></div>
+      <button ref={close} type="button" onClick={()=>dialog.current?.close()}>Close try-on</button>
+    </header>
+    <div className="rh-try-plush"><WardrobePlush preview={item[0]} happy/></div>
+    <p>{owned?"Yours · No cost to use":"Preview only. No Stitches spent."}</p>
+    {children}
+  </dialog>;
+}
+
 export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
   const room=React.useContext(RoomContext);
   const {saved,balance,failed,commitReward}=room;
   const [notice,setNotice]=React.useState("");
   const [lastBuy,setLastBuy]=React.useState(null);
   const [affordable,setAffordable]=React.useState(false);
+  const [wearFilter,setWearFilter]=React.useState("");
+  const [trying,setTrying]=React.useState(null);
+  const [tryFailed,setTryFailed]=React.useState(false);
+  const trigger=React.useRef(null);
+  const closeTry=()=>{setTrying(null);trigger.current?.focus({preventScroll:true});};
   const ready=!failed && Number.isSafeInteger(balance) && balance>=0;
   const have=id=>saved.owned.includes(id)||ownedLooks.some(([key])=>id===key);
   const catalog=[...pieces,...wearables];
-  const isLook=id=>wearables.some(([key])=>id===key);
+  const isLook=id=>!!roomWearable(id);
   const category=id=>isLook(id)?"wear":id.startsWith("season")?"season":"room";
   const [filter,setFilter]=React.useState(()=>goal?category(goal[0]):"room");
   const reveal=React.useRef(null);
@@ -107,11 +134,27 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
     reveal.current?.scrollIntoView({block:"center"});
   },[request]);
   const items=catalog.filter(([id,,,cost])=>filter==="owned"?have(id):
-    (category(id)===filter && (!affordable || cost<=balance || have(id))));
+    (category(id)===filter && (filter!=="wear"||!wearFilter||roomWearable(id)?.[4]===wearFilter) && (!affordable || cost<=balance || have(id))));
   function toggleGoal(id,cost,name){
     const remove=saved.goal===id;
     if(commitReward(old=>({...old,goal:remove?null:id,goalInfo:remove?null:{cost,name}})))
       setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No stitches spent.");
+  }
+  function spend(id,cost,name){
+    if(!room.buy(id,cost)){
+      if(trying)setTryFailed(true);
+      return false;
+    }
+    setTryFailed(false);
+    setLastBuy(id);
+    setNotice(name+" is yours. "+(balance-cost)+" stitches left.");
+    onBuy();
+    return true;
+  }
+  function purchaseControls([id,name,,cost]){
+    if(have(id))return <button type="button" onClick={()=>{if(trying)closeTry();showOwned(id);}}>Use in My Plush</button>;
+    return ready&&balance>=cost?<StitchSpend key={id} name={name} cost={cost} balance={balance} onSpend={()=>spend(id,cost,name)}/>:
+      <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={()=>toggleGoal(id,cost,name)}>{!ready?"Unavailable":saved.goal===id?"Remove goal":goal?"Switch goal":"Save as goal"}</button>;
   }
   return <div className="rh-home">
     <header className="tb-heading"><small>REWARDS · SHOP</small><h1>Stitch shop</h1><p>Each price is shown before you spend. You can also save for later.</p></header>
@@ -120,14 +163,17 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
       {ready && goal && <>
         <Goal room={room} goal={goal}/>
         <div className="tr-grid">
-          <button type="button" onClick={()=>{setFilter(category(goal[0]));setAffordable(false);revealGoal(v=>v+1);}}>Show goal</button>
+          <button type="button" onClick={()=>{setFilter(category(goal[0]));setWearFilter("");setAffordable(false);revealGoal(v=>v+1);}}>Show goal</button>
           <button type="button" onClick={()=>toggleGoal(goal[0],goal[3],goal[1])}>Clear goal</button>
         </div>
       </>}
       <div className="rh-filters" role="group" aria-label="Shop categories">
         {[["room","Decor & friends"],["wear","Wearables"],["season","Seasonal"],["owned","My items"]].map(([id,label])=>
-          <button type="button" key={id} aria-pressed={id===filter} onClick={()=>setFilter(id)}>{label}</button>)}
+          <button type="button" key={id} aria-pressed={id===filter} onClick={()=>{setFilter(id);if(id==="wear")setWearFilter("");}}>{label}</button>)}
       </div>
+      {filter==="wear"&&<div className="rh-filters rh-wardrobe-filters" role="group" aria-label="Wearable styles">
+        {WARDROBE_GROUPS.map(([id,label])=><button key={id} type="button" aria-pressed={wearFilter===id} onClick={()=>setWearFilter(id)}>{label}</button>)}
+      </div>}
       {filter!=="owned" && ready && <label className="tr-choice"><input type="checkbox" checked={affordable} onChange={e=>setAffordable(e.target.checked)}/>Only show what I can use now</label>}
     </section>
     <div role="status">{notice}</div>
@@ -136,22 +182,27 @@ export function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy}) {
       {items.map(([id,name,icon,cost])=>
         <section key={id} className="tr-card rh-item" aria-label={name}
           ref={id===goal?.[0]?reveal:null} tabIndex={id===goal?.[0]?-1:undefined}>
-          <div className="rh-product"><span aria-hidden="true">{isLook(id)?<LivingPlush preview={id} happy/>:icon}</span>
+          <div className="rh-product"><span aria-hidden="true">{isLook(id)?<WardrobePlush preview={id} happy/>:icon}</span>
             <div><strong>{name}</strong>
-            <small>{have(id)?id===lastBuy?"Yours · "+balance+" stitches left":"Yours · No cost to use":!ready?cost+" stitches":balance<cost?cost+" stitches · "+(cost-balance)+" more needed":(balance-cost)+" left after this"}</small>
+            <small>{have(id)?id===lastBuy?"Yours · "+balance+" stitches left":"Yours · No cost to use":
+              isLook(id)?cost+" Stitches":!ready?cost+" stitches":balance<cost?cost+" stitches · "+(cost-balance)+" more needed":(balance-cost)+" left after this"}</small>
+            {!have(id)&&isLook(id)&&ready&&balance<cost&&<small>{cost-balance} more to go</small>}
             {id==="mint" && !have(id) && <small>Also free at level 10</small>}</div>
           </div>
-          {have(id)?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:
-            ready && balance>=cost?<StitchSpend name={name} cost={cost} balance={balance} onSpend={()=>{
-              if(!room.buy(id,cost))return false;
-              setLastBuy(id);
-              setNotice(name+" is yours. "+(balance-cost)+" stitches left.");
-              onBuy();
-              return true;
-            }}/>:
-            <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={()=>toggleGoal(id,cost,name)}>{!ready?"Unavailable":saved.goal===id?"Remove goal":goal?"Switch goal":"Save as goal"}</button>}
+          {isLook(id)&&filter!=="owned"?<button type="button" aria-label={"Try on free: "+name} onClick={e=>{
+            trigger.current=e.currentTarget;
+            setNotice("");
+            setTryFailed(false);
+            setTrying(wearables.find(look=>look[0]===id));
+          }}>Try on free</button>:purchaseControls([id,name,icon,cost])}
         </section>)}
     </div>
+    {trying&&<OutfitTryOn item={trying} owned={have(trying[0])} onClose={closeTry}>
+      {!have(trying[0])&&<strong>{trying[3]} Stitches{ready&&balance<trying[3]?" · "+(trying[3]-balance)+" more needed":""}</strong>}
+      <p role="status">{notice}</p>
+      {tryFailed&&!ready&&<p role="alert">This attempt did not spend any Stitches. Reopen My Plush to check your balance.</p>}
+      {purchaseControls(trying)}
+    </OutfitTryOn>}
     <button type="button" onClick={()=>room.setTab("Workshop")}>Craft an item</button>
   </div>;
 }

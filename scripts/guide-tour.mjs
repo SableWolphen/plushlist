@@ -79,7 +79,7 @@ try {
       await button("Play sounds").waitFor();
       assert.equal(await p.getByLabel("Choose a story").count(),0);
       await p.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"My Plush",exact:true}).click();
-      await button("Collection").click();
+      await button("Collection & memories").click();
       await button(/My album/).click();
       await p.getByText("Monthly memory book",{exact:true}).click();
       await p.getByText(/Current run/).waitFor();

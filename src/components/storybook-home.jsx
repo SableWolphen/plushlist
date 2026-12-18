@@ -10,7 +10,7 @@ import { themeAtmosphere } from "../theme-atmosphere.js";
 import { HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
 import { HabitGoalCaption, HabitRoutineEntry, HabitAmountEntry, useHabitRoutineFocus } from "./habit-studio.jsx";
 import { startFocusTimer } from "./focus-timer.jsx";
-import { StopQuestion, GuardianNudge } from "./gentle-asks.jsx";
+import { StopQuestion } from "./gentle-asks.jsx";
 import { SeeYouTomorrow } from "./see-you-tomorrow.jsx";
 
 // Today's quick feelings row. Values are the check-in moods, so a tap saves the same check-in.
@@ -86,7 +86,7 @@ function ToyboxGarden() {
 }
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
 const GreetingLine=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.GreetingLine})));
-export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,openDailyCheckIn,openTodayJournal,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, schedulePreview, scheduleNext=null, displayName="", selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, hasGuardian=false, onOpenGuardian}) {
+export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onSofterDay, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback, onOpenGuardian}) {
   const companion=useGuardianState(userId);
   const routineIsNext=useHabitRoutineFocus(period?.date,rows,dayType==="rest");
   const room=React.useContext(RoomContext);
@@ -199,10 +199,6 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
   const dayLabel=period?.date && /^\d{4}-\d{2}-\d{2}$/.test(period.date)
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})
     : "Today";
-  const focus=()=>{
-    try{sessionStorage.setItem("plushlife:focus-open:v1","1");}catch(_error){}
-    window.dispatchEvent(new Event("plushlife:focus-one-step"));
-  };
   const longDate=period?.date && /^\d{4}-\d{2}-\d{2}$/.test(period.date)
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})
     : "Today";
@@ -225,7 +221,7 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
     <header className="pl-storybook-banner">
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={dayType==="rest"}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
-      <button type="button" className="pl-storybook-mascot" aria-label="Open My Plush" style={{cursor:"pointer",padding:0,border:0,pointerEvents:"auto"}} onClick={()=>room?room.open("Room"):onOpenRewards?.()}><React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={dayType==="rest"}/></React.Suspense>{room&&<span className="rh-today-plush-label" aria-hidden="true">My Plush ›</span>}</button>
+      <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true"><React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={dayType==="rest"}/></React.Suspense></div>
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear"/></button>
       {!simpleToday && dayType !== "rest" && total > 0 && <div className="pl3-ring-card" role="status">
         <span className="pl3-ring" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><circle className="pl3-ring-track" cx="24" cy="24" r="20" /><circle className="pl3-ring-fill" cx="24" cy="24" r="20" strokeDasharray={`${(progress/100*125.66).toFixed(1)} 125.66`} transform="rotate(-90 24 24)" /></svg><b>{completed}/{total}</b></span>
@@ -233,10 +229,11 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
       </div>}
       {(online===false || syncStatus==="error" || syncStatus==="syncing") && <span className="pl-companion-sync" role="status">{online===false?"Offline · changes will sync later":syncStatus==="error"?"Sync needs attention":"Saving…"}</span>}
     </header>
-    {!simpleToday && reward}
-    {!simpleToday && <div className="tr-tools"><RoomLink open={onOpenRewards} />
-      {room&&<button type="button" className="tr-help" onClick={()=>room.open("Calm")}>I need help</button>}
-    </div>}
+    {returning && <aside className="pl-home-return-short" style={cardStyle("shortcuts")}>
+      <strong>Welcome back, {displayName || "Cozy"}.</strong>
+      <button type="button" className="pl-home-extra-link" onClick={onSofterDay}>Make today softer →</button>
+    </aside>}
+    {!simpleToday && <div className="tr-tools"><RoomLink open={onOpenRewards} /></div>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
         <h2>{dayType === "rest" ? "Today is for rest" : reached ? (shortDay ? dayNames[dayType]+" Day complete" : "Today · all done") : "Today’s little steps"}</h2>
@@ -302,7 +299,7 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
         }}>＋ Quick add</summary><QuickCapture compact onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} /></details>
       </div>
       <div className="pl-today-list-links">
-        <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>
+        {!reached && <button type="button" className="pl-guide-launch" onClick={()=>setGuiding(true)}><span aria-hidden="true">✦ </span>Help me decide</button>}
         {dayType !== "rest" && (expanded || available>visible.length) && <button type="button" className="pl-storybook-more" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}>{expanded ? "Show fewer tasks" : `Show all ${available} tasks here${habitCount ? ` · ${habitCount} ${habitCount === 1 ? "habit" : "habits"}` : ""}`}</button>}
       </div>
       {dayType !== "rest" && reached && completed > 0 && tomorrowDateString && openTaskManager &&
@@ -314,6 +311,8 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
       <HabitRoutineEntry rest={dayType==="rest"} />
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
+    {/* The earned look stays next to the work that earned it, without moving the checklist. */}
+    {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>
       <summary>Check in · {TODAY_MOODS.find(([id])=>id===mood)?.[1] || "Mood & energy"}{mood || dayChosen || dayPicked ? " · "+(dayNames[dayType] || "Full")+" day" : ""}</summary>
     {typeof onMood === "function" && <section className="pl-mockup-moods" aria-label="How are you feeling today?">
@@ -330,31 +329,18 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
       {dayMessage && <p className="pl3-energy-message" role="status">{dayMessage}</p>}
     </section>}
     </details>
-    {simpleToday && <RoomLink open={onOpenRewards} style={{order:cardStyle("tasks").order+1}}/>}
-    {reward && <div style={{order:actionsOrder+6}}>{reward}</div>}
-    <details className="pl-extra-today" key={"tools:"+userId+period?.date+simpleToday} open={!simpleToday} style={{order:actionsOrder+5}}>
-      <summary>More for today · PlushWorld &amp; tools</summary>
-    {room && <div className="pw-today" style={{order:cardStyle("tasks").order + 1}}>
-      <button type="button" className="pw-door" onClick={()=>room.open("World")}>
-        <span aria-hidden="true">🗺️</span>
-        <span><strong>Explore PlushWorld</strong><small>Find stories, little adventures and quiet places</small></span><b aria-hidden="true">›</b>
+    {(room || typeof onOpenRewards === "function") && <div className="pl-mapfree-destinations" style={{order:cardStyle("tasks").order+1}}>
+      <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
+        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
+        <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
       </button>
-      {room.failed&&<small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
+      {simpleToday && <RoomLink open={onOpenRewards}/>}
     </div>}
-    {room && <div style={{order:cardStyle("tasks").order + 1}}><StopQuestion userId={userId} accountStart={room.accountStart} today={room.today} onSend={onSendFeedback}/><GuardianNudge userId={userId} caringDays={room.stats?.dates?.length || 0} hasGuardian={hasGuardian} onInvite={onOpenGuardian} accountStart={room.accountStart} today={room.today}/></div>}
-    {simpleToday && <button type="button" className="pl3-moment-link" style={{order:cardStyle("tasks").order + 1}} onClick={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard?.("care");}}><DesignIcon name="care"/><strong>Need a moment?</strong><small>Breathe · Comfort</small><span aria-hidden="true">›</span></button>}
-    {!simpleToday && <nav className="pl-mockup-comfort-row" style={{order:cardStyle("tasks").order + 1}} aria-label="Comfort and rewards">
-      <button type="button" className="pl-mockup-comfort" onClick={()=>{window.__plushlifeOpenCozySpace=true;goToDashboard?.("care");}}><DesignIcon name="care"/><strong>Comfort me</strong><small>A moment for you</small></button>
-      {typeof onOpenRewards === "function" && <button type="button" className="pl-mockup-rewards" onClick={()=>room?room.open("Room"):onOpenRewards()}><DesignIcon name="gift"/><strong>My Plush</strong><small>Dress up and decorate</small></button>}
-    </nav>}
-    {/* Usage data (Dec 2026): almost nobody had reminders on, so the gentle reminder offer appears right after the first tick. */}{returnHook && dayType !== "rest" && (!simpleToday || completed > 0) && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} reward={returnHook.reward} tomorrowFirst={tomorrowPreviewRows[0]?.label || ""} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
-    {schedulePreview && <details className="pl-storybook-schedule" style={{order:actionsOrder + 1}}><summary>Today’s schedule{scheduleNext && <span className="pl-storybook-schedule-next"> · Next {window.PlushLifeSchedule?.formatTime12?.(scheduleNext.time) || scheduleNext.time} {scheduleNext.text}</span>}</summary>{schedulePreview}</details>}
-    {!simpleToday && <nav style={cardStyle("shortcuts")} className="pl-storybook-doors" aria-label="Your everyday actions">
-      <button type="button" className="pl-storybook-door pl-door-checkin" onClick={()=>openDailyCheckIn?.()}><span className="pl-storybook-door-emoji" aria-hidden="true">💗</span><strong>Check in</strong></button>
-      <button type="button" className="pl-storybook-door pl-door-journal" onClick={()=>openTodayJournal?.()}><span className="pl-storybook-door-emoji" aria-hidden="true">📝</span><strong>Journal</strong></button>
-      <button type="button" className="pl-storybook-door pl-door-guardian" onClick={()=>goToDashboard?.("guardian")}><span className="pl-storybook-door-emoji" aria-hidden="true">🧸</span><strong>Guardian</strong></button>
-      <button type="button" className="pl-storybook-door pl-door-focus" onClick={focus}><span className="pl-storybook-door-emoji" aria-hidden="true">⏱</span><strong>Focus</strong></button>
-    </nav>}
+    {returnHook && dayType !== "rest" && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
+    <details className="pl-extra-today pl-home-extras" key={"tools:"+userId+period?.date+simpleToday} style={{order:actionsOrder+5}}>
+      <summary>More for today</summary>
+    {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
+    {room && <StopQuestion userId={userId} accountStart={room.accountStart} today={room.today} onSend={onSendFeedback}/>}
     {world === "baby-night" && <button type="button" className="pl-storybook-bedtime" onClick={()=>goToDashboard?.("guardian")}>🌙 Ready for my bedtime routine? <span aria-hidden="true">›</span></button>}
     {weekStoryOnToday && <section className="pl-storybook-week pl3-week-today" style={{order:cardStyle("tasks").order + 3}} aria-label="Your week">
         <h3>📖 Your week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
@@ -364,9 +350,9 @@ export function StorybookHome({firstMinuteSupport,onDismissFirstMinuteSupport,mo
           <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress ›</button>
         </div>
       </section>}
-    {(tomorrowPreviewRows.length > 0 || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:actionsOrder + 2}}>
-      <summary>Coming up <span>Tomorrow and your week</span></summary>
-      {tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
+    {((!reached && tomorrowPreviewRows.length > 0) || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:actionsOrder + 2}}>
+      <summary>{reached ? "Your week" : "Coming up"} <span>{reached ? "See a little progress" : "Tomorrow and your week"}</span></summary>
+      {!reached && tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
         <h3>Tomorrow</h3>
         <ul>{tomorrowPreviewRows.map(row=><li key={row.key}>{row.label}</li>)}</ul>
         <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>

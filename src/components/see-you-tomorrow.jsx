@@ -1,9 +1,8 @@
-import { formatReminderTime, rewardHint, rewardLine } from "../daily-return.mjs";
+import { formatReminderTime } from "../daily-return.mjs";
 
-// Shown on Today once something is ticked off. It closes the day kindly and
-// gives three gentle reasons to come back: the next plush outfit (any days,
-// never a streak), tomorrow's first step, and one optional daily reminder.
-export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null, tomorrowFirst = "", offerReminder = false, suggestedTime = "19:30", onEnableReminder, onDismissReminder }) {
+// A short sign-off, or a reminder offer when relevant. Outfit unlock progress
+// belongs in Rewards, and tomorrow’s plan already has its own link.
+export function SeeYouTomorrow({ style, completed = 0, total = 0, offerReminder = false, suggestedTime = "19:30", onEnableReminder, onDismissReminder }) {
   const [time, setTime] = React.useState(suggestedTime);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState("");
@@ -14,7 +13,8 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
   React.useEffect(() => { setOfferOpen(offerReminder); }, [offerReminder]);
   if (!(completed > 0)) return null;
   const allDone = total > 0 && completed >= total;
-  const pct = reward ? Math.round((reward.have / reward.target) * 100) : 0;
+  const canOffer = offerReminder && offerOpen && typeof onEnableReminder === "function";
+  if (!allDone && !canOffer && !message) return null;
   const enable = async () => {
     if (busy || typeof onEnableReminder !== "function") return;
     setBusy(true); setMessage("");
@@ -28,15 +28,8 @@ export function SeeYouTomorrow({ style, completed = 0, total = 0, reward = null,
   };
   const dismiss = () => { setOfferOpen(false); onDismissReminder?.(); };
   return <section className="pl3-return" style={style} aria-label="See you tomorrow">
-    <p className="pl3-return-label">{allDone ? "THAT'S TODAY DONE" : "NICE START"}</p>
     <h2>{allDone ? "See you tomorrow 💜" : "Every step counts 💜"}</h2>
-    {reward && <div className="pl3-return-reward">
-      <p>{rewardLine(reward)}</p>
-      <div className="pl3-return-bar" role="progressbar" aria-label={`Progress toward ${reward.name}`} aria-valuenow={reward.have} aria-valuemin={0} aria-valuemax={reward.target}><div style={{ width: `${pct}%` }} /></div>
-      <p className="pl3-return-hint">{rewardHint(reward)}</p>
-    </div>}
-    {tomorrowFirst && <p className="pl3-return-tomorrow"><strong>Tomorrow starts with:</strong> {tomorrowFirst}</p>}
-    {offerReminder && offerOpen && typeof onEnableReminder === "function" && <details className="pl3-return-offer">
+    {canOffer && <details className="pl3-return-offer">
       <summary>Set a daily reminder</summary>
       <p>Optional. One reminder a day, outside quiet hours.</p>
       <label className="pl3-return-time">Remind me at <input type="time" value={time} onChange={(event) => { edited.current = true; setTime(event.target.value || suggestedTime); }} aria-label="Daily reminder time" /></label>

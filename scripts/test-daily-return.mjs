@@ -156,11 +156,12 @@ assert.doesNotMatch(discreet[0].body, /Stretch/, "discreet notifications never s
   let tree;
   Renderer.act(() => { tree = Renderer.create(React.createElement(SeeYouTomorrow, { completed: 0, total: 3, reward })); });
   assert.equal(tree.toJSON(), null, "nothing shows before a completion");
+  Renderer.act(() => { tree.update(React.createElement(SeeYouTomorrow, { completed: 1, total: 3 })); });
+  assert.equal(tree.toJSON(), null, "no persistent partial card without a reminder to offer");
   let enabledAt = null;
   Renderer.act(() => { tree.update(React.createElement(SeeYouTomorrow, { completed: 3, total: 3, reward, tomorrowFirst: "Stretch", offerReminder: true, suggestedTime: "19:30", onEnableReminder: async (time) => { enabledAt = time; return true; }, onDismissReminder() {} })); });
   assert.match(text(tree), /See you tomorrow/);
-  assert.match(text(tree), /Star Glasses/);
-  assert.match(text(tree), /Stretch/);
+  assert.doesNotMatch(text(tree), /Star Glasses|Stretch|progressbar/, "Today does not duplicate Rewards or the Plan for tomorrow");
   const reminder = tree.root.findByType("details");
   assert.equal(!!reminder.props.open, false, "Reminders are optional, not a second call to action");
   assert.equal(enabledAt, null);

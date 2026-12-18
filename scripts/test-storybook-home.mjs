@@ -23,8 +23,8 @@ for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
 assert.ok(source.includes("<ThemeScene decorative focus"),"Use the actual repository mascot instead of introducing a rabbit image");
 assert.ok(theme.includes('const mascotWorld = "soft"'),"Mascot identity remains locked");
 assert.ok(source.includes("toggle?.(row.key,period?.date,!row.done,true)")&&source.includes("viewDone[row.key]"),"Checkmarks must use saved task state");
-assert.ok(source.includes("openDailyCheckIn?.()")&&source.includes("openTodayJournal?.()"));
-assert.ok(source.includes('plushlife:focus-one-step'),"Focus button must open actual Focus Mode");
+assert.ok(source.includes('aria-label="How are you feeling today?"')&&page.includes("onClick={openTodayJournal}>Daily Journal"));
+assert.ok(source.includes('startFocusTimer({minutes:2'),"A task’s optional timer remains available");
 assert.ok(source.includes("goToDashboard?.(\"week\")"),"Date button must open real calendar");
 assert.ok(!source.includes('src="data:'),"Never inline simulated task screenshots");
 assert.ok(html.includes('storybook-themes.css'),"The theme stylesheet must actually ship");
@@ -112,7 +112,7 @@ let dailyMarkup;
 try { dailyMarkup = renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},schedulePreview:React.createElement('p',null,'09:00 Test schedule')})); } catch(error) { throw new Error('Today render failed: '+error.message); }
 assert(dailyMarkup.includes('Show all 16 tasks here'),'Today offers inline expansion');
 assert(dailyMarkup.includes('Quickly add a task'),'The real task input is present in Today');
-assert(dailyMarkup.includes('09:00 Test schedule'),'The schedule can be read in Today');
+assert(!dailyMarkup.includes('09:00 Test schedule'),'Today never duplicates the planning schedule');
 assert(!dailyMarkup.includes('When should this happen'),'Today capture avoids timing choices');
 assert(!dailyMarkup.includes('More options ↓'),'Today capture avoids another setup menu');
 // Simplified Today: energy picker, one "Next up" card, then the checklist.

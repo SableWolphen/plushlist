@@ -7,8 +7,6 @@
   const LOOP_KEY = "plushlife:local-product-loop:v1";
   const GROWTH_KEY = "plushlife:growth-loop:v1";
   const HABIT_STATE_KEY = "plushlife:habit-coach:v1";
-  let checkTimer = null;
-  let shownThisSession = false;
 
   function localDateKey(date) {
     const year = date.getFullYear();
@@ -61,14 +59,6 @@
 
   function nurseryModeVisible() {
     return Boolean(document.querySelector('.baby-arrival-ritual,.mamas-corner,[aria-label="Little space arrival"]'));
-  }
-
-  function hasEnoughHistory() {
-    const loop = safeJson(LOOP_KEY, {});
-    const growth = safeJson(GROWTH_KEY, {});
-    const state = safeJson(habitStateKey(), {});
-    const profiles = Object.values(state.meta?.__background_engine?.habitProfiles || {});
-    return Number(loop.visits || 0) >= 3 || Number(loop.completions || 0) >= 3 || Object.keys(growth.choicesByDate || {}).length >= 3 || profiles.some((profile) => Number(profile?.observedDays || 0) >= 3);
   }
 
   function adaptationLine() {
@@ -137,12 +127,7 @@
   }
 
   function storageKey(now) { return `${STORAGE_PREFIX}:${reflectionWeekKey(now)}`; }
-  function alreadySurfaced(now) {
-    try { return window.localStorage.getItem(storageKey(now)) === "shown"; }
-    catch (_error) { return shownThisSession; }
-  }
   function markSurfaced(now) {
-    shownThisSession = true;
     try { window.localStorage.setItem(storageKey(now), "shown"); } catch (_error) {}
   }
 
@@ -201,22 +186,6 @@
     window.requestAnimationFrame(() => modal.querySelector(".plushlife-weekly-reflection-open")?.focus());
   }
 
-  function maybeShow() {
-    if (shownThisSession) return;
-    const now = new Date();
-    if (!inReflectionWindow(now) || alreadySurfaced(now) || !hasEnoughHistory()) return;
-    // On Mondays "A new week begins" goes first. Until it has been handled,
-    // the look-back waits for a later visit (it stays available through Tuesday).
-    if (now.getDay() === 1) {
-      let kickoffDone = false;
-      const key = accountKey(`plushlife:weekly-kickoff-done:${localDateKey(mondayOfWeek(now))}`);
-      try { kickoffDone = key && window.localStorage.getItem(key) === "1"; } catch (_error) {}
-      if (!kickoffDone) return;
-    }
-    if (!findGrowthControl()) return;
-    showWeeklyReflection(now);
-  }
-
   const style = document.createElement("style");
   style.id = "plushlife-weekly-reflection-style";
   style.textContent = `
@@ -239,30 +208,13 @@
   `;
   document.head.appendChild(style);
 
-  // Surface the weekly journal automatically in its reflection window, but
-  // never stack it on top of another PlushLife dialog. Retry quietly until
-  // the current popup is gone.
-  function scheduleMaybeShow(delay = 1400) {
-    if (checkTimer) window.clearTimeout(checkTimer);
-    checkTimer = window.setTimeout(() => {
-      checkTimer = null;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]') || document.documentElement.dataset.plushlifePopup) {
-        scheduleMaybeShow(1800);
-        return;
-      }
-      // If the app already showed one of its own pop-ups this visit (for
-      // example "A new week begins"), save the week for the next visit
-      // instead of showing a second card straight after it.
-      if (window.__plushlifeAutoPopupShownThisVisit) return;
-      maybeShow();
-    }, delay);
+  // The native Monday card owns automatic weekly entry. Keep this older
+  // private summary available by request only, and never stack it on a dialog.
+  function openManualReflection() {
+    if (document.querySelector('[role="dialog"][aria-modal="true"]') ||
+        document.documentElement.dataset.plushlifePopup === "weekly_kickoff") return;
+    showWeeklyReflection(new Date());
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => scheduleMaybeShow(), { once: true });
-  } else {
-    scheduleMaybeShow();
-  }
-  window.addEventListener("plushlife:weekly-reflection-request", () => showWeeklyReflection(new Date()));
-  window.addEventListener("plushlife:weekly-reflection-recheck", () => scheduleMaybeShow(250));
-  window.PlushLifeWeeklyReflection = { open: () => showWeeklyReflection(new Date()), inWindow: inReflectionWindow, weekKey: reflectionWeekKey, lines: reflectionLines, maybeShow: scheduleMaybeShow };
+  window.addEventListener("plushlife:weekly-reflection-request", openManualReflection);
+  window.PlushLifeWeeklyReflection = { open: openManualReflection, inWindow: inReflectionWindow, weekKey: reflectionWeekKey, lines: reflectionLines };
 })();
