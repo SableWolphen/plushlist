@@ -16,6 +16,13 @@ export function GuardianLetter({label="Private until you share"}) {
   </div>;
 }
 
+export function GuardianInvitePrivacy() {
+  return <details className="pl-guardian-invite-privacy">
+    <summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>What can they see?</summary>
+    <p>Nothing from your tracker is shared when they accept. In Permissions, you choose whether to share tasks, progress, your schedule, or a mood summary. Private journal entries stay private. You can pause or remove access anytime.</p>
+  </details>;
+}
+
 export const GUARDIAN_TABS = [["home","People"],["care","Shared"],["overview","Permissions"]];
 export const GUARDIAN_HOME_ROWS = [
   ["tasks","Shared to-dos","Suggest a task or see what you agreed to.","tasks"],
@@ -62,14 +69,15 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
       {!caretaker && <GuardianLetter/>}
       {!loading && !caretaker && !hasPeople && !connected && <section className="pl-design-card pl-guardian-start" aria-label="Invite someone">
-        <h2>Invite a Guardian</h2><p>Choose what each person can see after they accept.</p>
+        <h2>Invite a Guardian</h2>
+        <GuardianInvitePrivacy/>
         <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
       </section>}
       {children}
       {!caretaker && connected && quote && <section className="pl-guardian-welcome"><h2>Latest encouragement</h2><blockquote>{quote}</blockquote></section>}
       {!caretaker && guardianDisplayName && <p className="pl-toyg-connected">Connected: {guardianDisplayName}</p>}
       {!caretaker && connected && <button type="button" className="pl-toyg-route" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>}
-      {!loading && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How sharing works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
+      {!loading && (caretaker || hasPeople || connected) && <details className="pl-design-card pl-guardian-how" aria-label="How Guardian works"><summary style={{minHeight:44,alignContent:"center",fontWeight:800}}>How sharing works</summary><ul>{steps.map(step=><li key={step}>{step}</li>)}</ul></details>}
     </>}
     {area === "care" && (loading ? <p role="status">Checking your connections…</p> :
       connected === false ? <section className="pl-design-card">

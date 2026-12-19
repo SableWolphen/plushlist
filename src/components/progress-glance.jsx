@@ -186,11 +186,11 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
     {isOverview&&period==="month"&&<MonthCalendar lookups={lookups} tasks={tasks} today={today} focusedMonth={visibleMonth} onFocusMonth={setFocusMonth}/>}
     {isOverview && period==="week" && <CareWeek lookups={lookups} onOpenReflection={onOpenReflection}/>}
     {isOverview && period==="year" && <CareYear lookups={lookups} onOpenMonth={month=>{setFocusMonth(month);setPeriod("month");monthButton.current?.focus();}}/>}
-    {isOverview&&afterCalendar}
-    {isOverview&&afterPrimary}
     {isOverview && <div className="pl-glance-period-switch" role="group" aria-label="Progress period">
       {[["week","Week"],["month","Month"],["year","Year"]].map(([id,label])=><button type="button" key={id} ref={id==="month" ? monthButton : undefined} aria-pressed={period===id} onClick={()=>setPeriod(id)}>{label}</button>)}
     </div>}
+    {isOverview&&afterCalendar}
+    {isOverview&&afterPrimary}
     {part !== "history" && (!isOverview || period==="month") && <details className="pl-felt-progress-summary" open={!isOverview||undefined}>
       <summary>More progress at a glance</summary>
       <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>

@@ -1,5 +1,5 @@
 import { RoomContext } from "./companion-contexts.js";
-import { GuardianLetter, GuardianSpaceHeader } from "./guardian-space-header.jsx";
+import { GuardianInvitePrivacy, GuardianLetter, GuardianSpaceHeader } from "./guardian-space-header.jsx";
 import { CozySharing, SharedCozyCard } from "./cozy-space.jsx";
 import { CozyRewardWishlist } from "./cozy-reward-wishlist.jsx";
 const LazyTogetherCorner = React.lazy(() => import("./together-corner.jsx").then((module) => ({ default: module.TogetherCorner })));
@@ -263,6 +263,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           {["overview","invite","reviewInvite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card pl-toyg-card">
             {supportViewMode === "mine" ? guardianArea === "invite" ? <>
               <GuardianLetter label="Only the person you invite"/>
+              <GuardianInvitePrivacy/>
               <form onSubmit={event=>{
                 event.preventDefault();
                 if (!inviteField.current?.reportValidity() || !reviewedAddress) return;
@@ -272,7 +273,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   <input ref={inviteField} type="email" autoComplete="off" autoCapitalize="none" required spellCheck={false}
                     aria-label="Guardian email address" value={inviteEmail || ""} onChange={event=>setInviteEmail(event.target.value)} placeholder="name@example.com"/>
                 </label>
-                <p>They’ll find your invitation when they sign in with this email. Trackers, moods and private journal entries are not shared by this invitation.</p>
+                <p>They’ll find your invitation when they sign in with this email.</p>
                 <button className="pl-toyg-primary" type="submit" disabled={!reviewedAddress}>Review invitation</button>
               </form>
             </> : guardianArea === "reviewInvite" ? <div className="pl-toyg-review" tabIndex={-1} ref={reviewField}>

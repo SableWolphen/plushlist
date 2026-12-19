@@ -224,7 +224,7 @@ function OpenCarePanel(props) {
           </button>)}
       </div>
       {section === "quick" && typeof props.setCheckInPopupOpen === "function" && <button type="button" className="pl-care-daily-check" onClick={()=>props.setCheckInPopupOpen(true)}>
-        <span><strong>How are you feeling?</strong><small>Optional check-in</small></span><span aria-hidden="true">›</span>
+        <span><strong>Log my mood</strong><small>Save a private check-in</small></span><span aria-hidden="true">›</span>
       </button>}
       <UrgentHelp/>
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
@@ -235,8 +235,8 @@ function OpenCarePanel(props) {
       </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
       {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
-        <summary className="pl-care-title">Help with how I’m feeling</summary>
-        <div className="pl-care-copy">Choose a feeling for one small next step.</div>
+        <summary className="pl-care-title">Help me feel better</summary>
+        <div className="pl-care-copy">Choose a feeling for one small thing to try.</div>
 
         <div className="pl-care-feelings">
           {visibleOptions.map((option) => <SituationButton key={option.id} option={option} selected={selectedSituationId === option.id} onClick={() => chooseSituation(option)} />)}

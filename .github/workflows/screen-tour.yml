@@ -58,6 +58,13 @@ jobs:
           node scripts/progress-notebook-tour.mjs www progress-notebook
           node scripts/progress-plus-member-tour.mjs www progress-plus
 
+      - name: Check calendar, Care and Guardian controls
+        run: |
+          node scripts/calendar-schedule-tour.mjs www
+          node scripts/schedule-alert-actions-tour.mjs www
+          node scripts/care-reset-tour.mjs www
+          node scripts/guardian-privacy-tour.mjs www
+
       - name: Play everyday moments and count pop-ups
         if: always()
         run: node scripts/popup-tour.mjs www popup-tour

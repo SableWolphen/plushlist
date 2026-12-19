@@ -1,5 +1,6 @@
 import { cleanQuickTaskDays } from "./quick-task-schedule.mjs";
 
+export const taskEditorKinds = [["regular","Task"],["build","Build a habit"],["reduce","Cut back"]];
 export const taskEditorDays = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"],["sun","Sunday"]];
 const ALL = taskEditorDays.map(([id])=>id);
 const WEEKDAYS = ALL.slice(0,5);

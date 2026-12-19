@@ -1,4 +1,4 @@
-import { actualDate, editorReminderClock, taskEditorDateLabel, taskEditorDays, taskTimingProblem, timingSummary } from "../task-editor-model.mjs";
+import { actualDate, editorReminderClock, taskEditorDateLabel, taskEditorDays, taskEditorKinds, taskTimingProblem, timingSummary } from "../task-editor-model.mjs";
 
 const {useEffect,useRef,useState}=React;
 const DAYS=taskEditorDays.map(([id])=>id);
@@ -30,7 +30,7 @@ function useNotificationStatus(read) {
 export function TaskTypePicker({kind,onChange,disabled}) {
   return <div className="pl-task-type-controls">
     <div className="pl-task-segments" role="group" aria-label="Task or habit">
-      {[["regular","Task"],["build","Build a habit"],["reduce","Cut back"]].map(([value,label])=>
+      {taskEditorKinds.map(([value,label])=>
         <button key={value} type="button" aria-pressed={kind===value} onClick={()=>onChange(value)} disabled={disabled}>{label}</button>)}
     </div>
   </div>;

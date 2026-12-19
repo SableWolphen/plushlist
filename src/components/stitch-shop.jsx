@@ -21,7 +21,7 @@ function ProductArt({id,icon}) {
   return <span aria-hidden="true">{icon}</span>;
 }
 
-export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy,renderRoom,renderPlush,roomLayout}) {
+export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,shopStart,onBuy,renderRoom,renderPlush,roomLayout}) {
   const room=React.useContext(RoomContext);
   const {saved,balance,failed,commitReward,setTab,userId,plusUser,roomSceneClient}=room;
   const [collection,setCollection]=React.useState(()=>SHOP_DETAILS[goal?.[0]]?.plusCollection||"");
@@ -55,11 +55,11 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   const [mode,setMode]=React.useState(()=>goal&&!roomWearable(goal[0])?"room":"wear");
   const [group,setGroup]=React.useState("");
   const [seasonalOnly,setSeasonalOnly]=React.useState(false);
-  const [chosen,setChosen]=React.useState(()=>goal?.[0]||null);
+  const [chosen,setChosen]=React.useState(()=>shopStart||goal?.[0]||null);
   const [position,setPosition]=React.useState("");
   const [showOwnedOnly,setShowOwnedOnly]=React.useState(false);
   const [affordable,setAffordable]=React.useState(false);
-  const [limit,setLimit]=React.useState(4);
+  const [limit,setLimit]=React.useState(shopStart?5:4);
   const [review,setReview]=React.useState(null);
   const [expanded,setExpanded]=React.useState(false);
   const [date,setDate]=React.useState(shopDate);
@@ -84,7 +84,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
     return ()=>{if(node.open)node.close()};
   },[expanded]);
   React.useEffect(()=>{if(review)confirmButton.current?.focus()},[review]);
-  const featured=mode==="wear"?["wardrobe-clip","wardrobe-beanie","wardrobe-scarf","wardrobe-beret"]:["plant","lamp","chair","bear"];
+  const featured=mode==="wear"?["wardrobe-clip","wardrobe-beanie","wardrobe-scarf","wardrobe-beret",...(shopStart?[shopStart]:[])]:["plant","lamp","chair","bear"];
   const pool=collection?[...wearables,...pieces]:(mode==="wear"?wearables:pieces);
   const items=[...pool.filter(x=>featured.includes(x[0])).sort((a,b)=>featured.indexOf(a[0])-featured.indexOf(b[0])),...pool.filter(x=>!featured.includes(x[0]))].filter(([id,,,cost,category])=>{
     const itemCollection=SHOP_DETAILS[id]?.plusCollection;

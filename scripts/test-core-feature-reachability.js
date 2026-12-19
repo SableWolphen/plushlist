@@ -40,7 +40,7 @@ expect(today.includes("<RestDayCard"), "Today retains the rest-day card");
 expect(read("src/components/progress-panel.jsx").includes("<HabitStudio compact"), "Habit Studio stays reachable from Progress");
 expect(todayCore.includes("More for today") && todayCore.includes("Reflect on my week · optional") && todayCore.includes("pl-reference-next"), "Today keeps Next up primary and secondary tools reachable behind one disclosure");
 expect(todayCore.includes('aria-label="Open Calendar"') && todayCore.includes('goToDashboard?.("week")') && todayCore.includes("pl-home-greeting-date"), "Home exposes Calendar and the current date without duplicating the heading");
-expect(calendarMonth.includes("setWeekCardIndex(2)") && calendarMonth.includes("const hasReflection = reflectionDateSet.has(date)") && calendarMonth.includes('aria-label="PlushJournal post saved"'), "month calendar opens past dates in Day Replay and marks saved journal posts");
+expect(calendarDay.includes("props.setWeekCardIndex(2)") && calendarDay.includes("Monthly schedule") && calendarDay.includes("scheduleForDate(date)") && calendarMonth.includes("Saved journals &amp; intentions") && calendarMonth.includes("setReflectionViewerDate(entry.note_date)"), "month calendar opens planned dates and saved journals remain separately reachable");
 expect(calendarDay.includes("PlushJournal from this day") && calendarDay.includes("Check-in from this day") && calendarDay.includes("setReflectionViewerDate(date)") && calendarDay.includes("setCheckInViewerDate(date)"), "Day Replay exposes past journal posts and check-ins independently");
 
 expect(tasks.includes("🗑️ Delete") && tasks.includes("startEditingTask") && tasks.includes("QuickCapture"), "Tasks retains add, edit, and delete");

@@ -10,6 +10,10 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const date = new Date().toISOString().slice(0,10);
 const day = new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",timeZone:"UTC"});
 const id = day.slice(0,3).toLowerCase();
+const nextMonthDate = new Date(`${date.slice(0,7)}-01T12:00:00Z`);
+nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth()+1);
+const nextMonthDay = nextMonthDate.toISOString().slice(0,10);
+const nextMonthDayLabel = nextMonthDate.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
 const otherDay = ["MON","TUE","WED","THU","FRI","SAT","SUN"].find(day => day.toLowerCase() !== id);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
 const out=process.env.SCHEDULE_TOUR_OUTPUT;
@@ -32,7 +36,8 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   data.tracker_schedules=[{user_id:USER_ID,day_id:id,label:day,entries:[
     {time:"08:00",text:"Breakfast"},{time:"18:00",text:"Walk the dogs"},{time:"",text:"An anytime item"}
   ]}];
-  data.schedule_exceptions=[{id:"test-extra",user_id:USER_ID,start_date:date,end_date:date,entries:[{time:"17:00",text:"Visit from a friend"}]}];
+  data.schedule_exceptions=[{id:"test-extra",user_id:USER_ID,start_date:date,end_date:date,entries:[{time:"17:00",text:"Visit from a friend"}]},
+    {id:"future-extra",user_id:USER_ID,start_date:nextMonthDay,end_date:nextMonthDay,entries:[{time:"18:00",text:"Pick up the concert tickets"}]}];
   const originalTasks=JSON.stringify(data.tracker_tasks), originalProgress=JSON.stringify(data.daily_progress);
   await returningSession(ctx);await keepRealtimeLocal(ctx);
   if (android) await ctx.addInitScript(()=>{
@@ -91,9 +96,9 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   const cal=p.getByRole("region",{name:"Schedule",exact:true});
   await cal.waitFor();
   const destinations=p.getByRole("navigation",{name:"Plan views"});
-  assert.deepEqual(await destinations.getByRole("button").allTextContents(),["Day","Habits","Later","Calendar"]);
+  assert.deepEqual(await destinations.getByRole("button").allTextContents(),["Checklist","Habits","Later","Calendar"]);
   assert.equal(await destinations.getByRole("button",{name:"Calendar",exact:true}).getAttribute("aria-pressed"),"true");
-  await destinations.getByRole("button",{name:"Day",exact:true}).press("Enter");
+  await destinations.getByRole("button",{name:"Checklist",exact:true}).press("Enter");
   const dayRail=p.getByRole("group",{name:"Pick a day"});
   await dayRail.waitFor();
   assert.ok(await dayRail.evaluate(rail=>Boolean(document.querySelector('nav[aria-label="Plan views"]').compareDocumentPosition(rail)&Node.DOCUMENT_POSITION_FOLLOWING)));
@@ -101,7 +106,41 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   await cal.waitFor();
   const text=await cal.innerText();assert.match(text,/Breakfast.*Visit from a friend.*Walk the dogs/s);assert.match(text,/Temporary extra/);
   assert.equal(await p.getByRole("tab",{name:/Day/}).getAttribute("aria-selected"),"true");
-  assert.equal(await p.getByLabel("Day to review").inputValue(),date);
+  assert.equal(await p.getByLabel("Schedule date").inputValue(),date);
+  const view = name => p.getByRole("tab",{name,exact:true});
+  const panel = p.getByRole("tabpanel");
+  await view("Month").click();
+  await panel.getByRole("heading",{name:"Monthly schedule"}).waitFor();
+  await screenshot(p,`monthly-${caseId}`);
+  assert.equal(await panel.getByText(/Progress Calendar|Darker days mean more completed/i).count(),0);
+  await panel.getByRole("button",{name:"Previous month",exact:true}).press("Enter");
+  await panel.getByRole("button",{name:"Back to this month",exact:true}).click();
+  await panel.getByRole("button",{name:"Next month",exact:true}).press("Enter");
+  const upcoming = panel.getByRole("button",{name:new RegExp(`^Open ${nextMonthDayLabel}, [1-9]\\d* planned`)});
+  await upcoming.press("Enter");
+  assert.equal(await view("Day").getAttribute("aria-selected"),"true");
+  assert.equal(await panel.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  await cal.locator("li").filter({hasText:"Pick up the concert tickets"}).waitFor();
+  assert.equal(await panel.getByRole("checkbox").count(),0,"Future tasks are read-only");
+  await panel.getByRole("button",{name:"Next day",exact:true}).click();
+  assert.notEqual(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  await panel.getByRole("button",{name:"Previous day",exact:true}).click();
+  assert.equal(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  await panel.getByRole("button",{name:"Today",exact:true}).click();
+  assert.equal(await panel.getByLabel("Schedule date").inputValue(),date);
+  await view("Day").press("ArrowLeft");
+  assert.equal(await view("Week").getAttribute("aria-selected"),"true");
+  await panel.getByRole("heading",{name:"Weekly schedule"}).waitFor();
+  await screenshot(p,`weekly-${caseId}`);
+  await panel.getByRole("button",{name:"Next week",exact:true}).press("Enter");
+  await panel.getByRole("button",{name:"Previous week",exact:true}).press("Enter");
+  await panel.getByRole("button",{name:"Previous week",exact:true}).press("Enter");
+  await panel.getByRole("button",{name:"Back to this week",exact:true}).press("Enter");
+  const todayLabel = new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
+  await panel.getByRole("button",{name:new RegExp(`^Open ${todayLabel}, `)}).press("Enter");
+  await cal.getByText("Walk the dogs",{exact:true}).waitFor();
+  assert.equal(await panel.getByLabel("Schedule date").inputValue(),date);
   if(width===390) {
     const value=await geometry(p,"[data-pl-calendar-day-schedule]");
     if(android) assert.deepEqual(value,parity.calendar);
@@ -181,6 +220,11 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   await p.clock.setFixedTime(new Date(date+"T18:00:00Z"));
   await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
   await p.locator("[data-pl-personal-schedule-peek]").waitFor({state:"hidden"});
+  await p.goto(base+"?view=week");
+  await p.getByText("Saved journals & intentions",{exact:true}).click();
+  await p.getByText(/PLUSHJOURNAL HISTORY/).waitFor();
+  await p.getByRole("button",{name:"See history in Progress",exact:true}).click();
+  await p.getByRole("heading",{name:"My progress",exact:true}).waitFor();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1),false);
   assert.equal(JSON.stringify(data.tracker_tasks),originalTasks);
   assert.equal(JSON.stringify(data.daily_progress),originalProgress);

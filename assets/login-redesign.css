@@ -170,3 +170,19 @@
 @media(max-width:760px) and (max-height:580px) {
   .pl-toybox-auth .pl-auth-stamp { display:none; }
 }
+
+/* Public web welcome: keep the existing Toybox tokens and give the first
+   decision its own screen instead of presenting a returning-user form. */
+.pl-toybox-auth.pl-landing-start { padding-block:clamp(24px,5vh,52px); }
+.pl-landing-start-actions .auth-action { margin-top:0; }
+.pl-landing-start-actions p { margin:5px 0 14px; color:var(--auth-muted); text-align:center; font-size:14px; }
+.pl-landing-start-actions .pl-landing-get-started {
+  width:100%; border:1px solid var(--auth-seam); color:var(--auth-accent); background:var(--auth-paper);
+}
+.pl-landing-returning {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 6px; margin-top:5px; color:var(--auth-muted); font-size:13px;
+}
+#landing-demo-title { scroll-margin-block-start:24px; }
+@media(max-width:760px) {
+  .pl-toybox-auth.pl-landing-start { padding-block:8px; }
+}

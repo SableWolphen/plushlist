@@ -20,7 +20,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 const shift=(key,delta)=>{const d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);};
 async function scenario(mode){
   const storyFixture=mode==="story"||mode==="context";
-  const cardWidth=mode==="normal"||mode==="context"?320:390;
+  const cardWidth=["normal","context","sparse"].includes(mode)?320:390;
   const context=await browser.newContext({viewport:{width:cardWidth,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
   const errors=[],writes=[],analytics=[],monthAnalytics=[],moodReads=[];
   const actor=session();
@@ -294,13 +294,9 @@ async function scenario(mode){
         assert.match(await timed.getByRole("listitem").filter({hasText:"Morning"}).innerText(),/Morning\s+[1-9]/);
       }
       const tools=deepDive.getByRole("group",{name:"Deep Dive tools"});
-      assert.deepEqual(await tools.getByRole("button").allTextContents(),["My story","Mood & habits","Compare"]);
+      assert.deepEqual(await tools.getByRole("button").allTextContents(),["My story","Mood & habits","Trends"]);
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
       if(mode==="member"){
-        await tools.getByRole("button",{name:"My story"}).press("Enter");
-        await deepDive.getByRole("heading",{name:"Compare weeks"}).waitFor();
-        assert.equal(await deepDive.getByRole("heading",{name:"Month to month"}).count(),0);
-        await tools.getByRole("button",{name:"Compare",exact:true}).press("Enter");
         await deepDive.getByText("Care areas",{exact:true}).press("Enter");
         await deepDive.getByText(/Your rhythm by care area/).waitFor();
         await deepDive.getByText("Care areas",{exact:true}).press("Enter");
@@ -310,9 +306,19 @@ async function scenario(mode){
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
       }
       if(output)await deepDive.screenshot({path:output+"/deep-dive-"+mode+".png"});
-      const rangeCompare=deepDive.getByRole("group",{name:"Deep Dive date range"}).getByRole("button",{name:"Compare",exact:true});
-      await rangeCompare.click();
-      assert.equal(await rangeCompare.getAttribute("aria-pressed"),"true");
+      const trendPeriod=deepDive.getByRole("group",{name:"Trend period"});
+      assert.deepEqual(await trendPeriod.getByRole("button").allTextContents(),["Months","Weeks"]);
+      const months=trendPeriod.getByRole("button",{name:"Months",exact:true});
+      const weeks=trendPeriod.getByRole("button",{name:"Weeks",exact:true});
+      assert.equal(await months.getAttribute("aria-pressed"),"true");
+      assert.equal(await deepDive.getByRole("button",{name:"Compare",exact:true}).count(),0);
+      const habitRange=deepDive.getByRole("group",{name:"Habit trend range"});
+      const thisMonth=habitRange.getByRole("button",{name:"This month",exact:true});
+      const fiveMonths=habitRange.getByRole("button",{name:"Last 5 months",exact:true});
+      await fiveMonths.click();
+      assert.equal(await fiveMonths.getAttribute("aria-pressed"),"true");
+      await thisMonth.press("Enter");
+      assert.equal(await thisMonth.getAttribute("aria-pressed"),"true");
       if(deep){
         await act("Open Habit Deep Dive").press("Enter");
         const dive=page.getByRole("region",{name:"Habit Deep Dive"});
@@ -345,7 +351,13 @@ async function scenario(mode){
         await dive.getByRole("button",{name:"Keep everything as it is"}).click();
         assert.equal(await dive.getByRole("textbox",{name:"Note you chose"}).count(),0);
       }else{
-      await act("Open What helped?").press("Enter");
+      if(mode==="sparse"){
+        await weeks.press("Enter");
+        await deepDive.getByRole("heading",{name:"Compare weeks",exact:true}).waitFor();
+        assert.equal(await weeks.getAttribute("aria-pressed"),"true");
+        await deepDive.getByText(/Nothing to compare yet/).waitFor();
+        await act("Back to What helped?").press("Enter");
+      }else await act("Open What helped?").press("Enter");
       if(mode==="sparse"){
         await page.getByRole("heading",{name:"Nothing to compare yet"}).waitFor();
         assert.equal(await act("Review a weekly cue").count(),0);
@@ -369,9 +381,13 @@ async function scenario(mode){
         await act("Look at another range").press("Enter");
         for(const count of [2,4,8])await act(count+" weeks").press("Enter");
         await page.getByText("Not available. Saved checkmarks don’t distinguish versions.",{exact:false}).waitFor();
+        assert.equal(await weeks.getAttribute("aria-pressed"),"true");
+        await months.click();
+        await deepDive.getByRole("heading",{name:"Month to month"}).waitFor();
+        assert.equal(await months.getAttribute("aria-pressed"),"true");
       }
       }
-      assert.deepEqual(analytics.sort(),["daily_progress","rest_days"]);
+      assert.deepEqual(analytics.sort(),["daily_progress","rest_days"],"one bounded read pair for the active trend tool");
     }
     if(output)await p.screenshot({path:output+"/plus-"+mode+".png",fullPage:true});
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);

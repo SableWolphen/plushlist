@@ -41,7 +41,7 @@ act(()=>button(care,'Start breathing').props.onClick());
 assert.deepEqual(started,['breathe']);
 act(()=>button(care,'Sleep').props.onClick());
 assert(text(care).includes('Wind down'),'Sleep tools appear directly');
-assert(!text(care).includes('How are you feeling?'));
+assert(!text(care).includes('Log my mood'));
 assert(!button(care,'Start breathing'));
 assert(button(care,'Urgent help & crisis resources'));
 act(()=>care.root.findAllByType('button').find(n=>n.children.includes('Wind down')).props.onClick());
@@ -58,7 +58,7 @@ const {GuardianPanel}=load('src/components/guardian-panel.jsx',[
   [/import \{ CozySharing, SharedCozyCard \}[^;]+;/,'const CozySharing=()=>React.createElement("p",null,"Shared card"),SharedCozyCard=CozySharing;'],
   [/import \{ CozyRewardWishlist \}[^;]+;/,'const CozyRewardWishlist=()=>null;'],
   [/import \{ ToolPanel \}[^;]+;/,'const ToolPanel=({children})=>React.createElement("div",null,children);'],
-  [/import \{ (?:GuardianLetter, )?GuardianSpaceHeader \}[^;]+;/,headerSource],
+  [/import \{ (?:GuardianInvitePrivacy, )?(?:GuardianLetter, )?GuardianSpaceHeader \}[^;]+;/,headerSource],
   [/const LazyGuardianInbox[^;]+;/,'import { GuardianInbox as LazyGuardianInbox } from "./guardian-one-ask.jsx";'],
   [/const LazyGuardianOneAsk[^;]+;/,'import { GuardianOneAsk as LazyGuardianOneAsk } from "./guardian-one-ask.jsx";'],
   [/const LazyGuardianAgreements[^;]+;/,'const LazyGuardianAgreements=()=>React.createElement("p",null,"Relationship workspace");'],
