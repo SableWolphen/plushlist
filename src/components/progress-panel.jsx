@@ -16,7 +16,7 @@ import { planFromEntitlementRows } from "../subscription-policy.mjs";
 import { ProgressPlusExample } from "./progress-plus-example.jsx";
 
 const LazyExistingProgressPanel = React.lazy(() => import("./progress-panel-existing.jsx").then((module) => ({ default: module.ProgressPanel })));
-const LazyGoldStoryView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldStoryExperience })));
+const LazyPlusStory = React.lazy(() => import("./progress-plus-story.jsx").then((module) => ({ default: module.ProgressPlusStory })));
 const LazyGoldSpacesView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldSpacesExperience })));
 const LazyProgressPlusMember = React.lazy(() => import("./progress-plus-member.jsx").then(module=>({default:module.ProgressPlusMember})));
 const LazyGrowthMoments = React.lazy(() => import("./growth-moments.jsx").then((module) => ({ default: module.GrowthMoments })));
@@ -80,7 +80,7 @@ export function ProgressPanel(props) {
   // Mount these personal tools only inside verified Plus Deep Dive.
   const renderPlusTool=section=>{
     if(!member)return null;
-    if(section==="story")return <LazyGoldStoryView {...props} hideNavigation/>;
+    if(section==="story")return <LazyPlusStory member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} joinedAt={props.user?.created_at} tasks={props.trackerTasks}/>;
     if(section==="areas")return <LazyGoldSpacesView {...props} hideNavigation/>;
     return <LazyExistingProgressPanel {...props} progressView="overview" hideNavigation/>;
   };

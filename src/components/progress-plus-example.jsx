@@ -37,7 +37,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet
           <p>Your journal, checkmarks and basic history don’t require Plus. Neither do your care map or scrapbook.</p>
           <ul className="pl-dive-example-tools" aria-label="What’s inside Plus Deep Dive">
             <li><strong>Habits &amp; trends</strong> · Compare weeks and months.</li>
-            <li><strong>My story</strong> · See what helped and what changed.</li>
+            <li><strong>My story</strong> · Compare weeks and optionally explore mood and energy.</li>
             <li><strong>Care areas</strong> · Look closer at your care patterns.</li>
           </ul>
           <button type="button" onClick={()=>setPane("plans")}>See Plus</button>
