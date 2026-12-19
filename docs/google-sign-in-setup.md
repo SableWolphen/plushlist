@@ -4,7 +4,8 @@ The app UI and Android return-link handling are implemented in the repository. G
 
 ## Redirects used by PlushLife
 
-- Web: `https://sablewolphen.github.io/plushlist/`
+- Primary web: `https://plushlife.plushlife-app.workers.dev/`
+- Legacy web (keep during the transition): `https://sablewolphen.github.io/plushlist/`
 - Android callback: `plushlife://login-callback`
 - Supabase project callback for Google: use the callback URL shown on the Google provider page for project `pvitdhixycegmcovapyh`.
 
@@ -16,7 +17,7 @@ The Android manifest already registers `plushlife://login-callback`, and `login.
 2. Configure Branding and Audience for the app.
 3. Keep the requested scopes limited to the identity scopes Supabase needs: `openid`, email, and profile.
 4. Create a Web OAuth client.
-5. Add `https://sablewolphen.github.io` as an authorized JavaScript origin.
+5. Add `https://plushlife.plushlife-app.workers.dev` as an authorized JavaScript origin. Keep the existing `https://sablewolphen.github.io` origin during the transition.
 6. Add the Supabase Google callback URL shown in Authentication > Providers > Google as an authorized redirect URI.
 7. For the Android-native credential path in the future, also create an Android OAuth client using package `com.PlushLife` and the signing SHA-1 fingerprints for test and production builds. The current shipped flow uses Supabase OAuth plus the registered app callback, so no Google client secret belongs in this repository.
 
@@ -25,7 +26,8 @@ The Android manifest already registers `plushlife://login-callback`, and `login.
 1. Open Authentication > Providers > Google for project `pvitdhixycegmcovapyh`.
 2. Enable Google.
 3. Add the Web client ID and client secret from Google Cloud.
-4. In Authentication > URL Configuration, keep the production site URL and add these redirect URLs:
+4. In Authentication > URL Configuration, verify the production site URL independently of GitHub Pages, and allow these redirect URLs for the transition:
+   - `https://plushlife.plushlife-app.workers.dev/**`
    - `https://sablewolphen.github.io/plushlist/**`
    - `plushlife://login-callback`
 5. Save the provider settings.
