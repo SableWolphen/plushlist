@@ -242,6 +242,7 @@
       ...options,
       times: Array.isArray(options.times) ? [...options.times] : [],
       restDates: Array.isArray(options.restDates) ? [...options.restDates] : [],
+      personalScheduleReminders: Array.isArray(options.personalScheduleReminders) ? options.personalScheduleReminders.map((entry) => ({ ...entry })) : [],
       taskReminders: Array.isArray(options.taskReminders)
         ? options.taskReminders.map((task) => ({ ...task, scheduleDays: Array.isArray(task.scheduleDays) ? [...task.scheduleDays] : [] }))
         : [],

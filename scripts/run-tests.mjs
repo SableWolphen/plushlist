@@ -165,6 +165,7 @@ const TESTS = [
   "test-mockup-look.mjs",
   "test-reminder-snooze-sync.mjs",
   "test-reminder-horizon.mjs",
+  "test-personal-schedule-actions.mjs",
   "test-account-device-storage.mjs",
   "test-widget-task-actions.mjs",
   "test-suggestion-and-progress-replay.mjs",
