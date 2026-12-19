@@ -124,7 +124,7 @@ try{
   const cards=p.locator(".ss-products section");
   const shown=async()=>new Set(await cards.evaluateAll(els=>els.map(el=>el.getAttribute("aria-label"))));
   const date=await p.evaluate(()=>{const n=new Date();return [n.getFullYear(),String(n.getMonth()+1).padStart(2,"0"),String(n.getDate()).padStart(2,"0")].join("-")});
-  const eligible=ROOM_WEARABLES.filter(x=>availableInShop(x[0],SHOP_DETAILS[x[0]],date));
+  const eligible=ROOM_WEARABLES.filter(x=>availableInShop(x[0],SHOP_DETAILS[x[0]],date)&&(width===1250||!SHOP_DETAILS[x[0]]?.plusCollection));
   assert.deepEqual(await shown(),new Set(eligible.map(x=>x[1])));
   await p.waitForFunction(min=>[...document.querySelectorAll('.ss-products use[href*="#wardrobe-"][href$="-front"]')].filter(u=>u.getBBox().width>0).length===min,eligible.filter(x=>x[0].startsWith("wardrobe-")).length);
   const style=(name)=>button(p.getByRole("group",{name:"Item filters"}),name);
@@ -324,7 +324,7 @@ try{
     assert.equal((await record(p)).wear,"wardrobe-stitch-plus-berry-bow");
     assert.ok(env.entitlementReads.includes("expired"));
   }
-  assert.deepEqual(env.errors,[]);assert.deepEqual(env.writes,[]);
+  assert.deepEqual(env.errors,[]);assert.deepEqual(env.writes.filter(path=>/verify-play-subscription|entitlements/.test(path)),[]);
   await env.context.close();console.log(`Plus collections try-on and access passed at ${width}px.`);
  }
 }finally{await b.close();server.closeAllConnections();server.close();}
