@@ -53,6 +53,7 @@ expect(fastStart.includes('startupMode = savedAppearance === "light" || savedApp
 
 expect(googleSetup.includes('plushlife://login-callback'), "Google setup docs must name the Android redirect URI");
 expect(googleSetup.includes('https://sablewolphen.github.io/plushlist/**'), "Google setup docs must name the web redirect allow-list entry");
+expect(googleSetup.includes('https://plushlife.plushlife-app.workers.dev/**'), "Google setup docs must name the primary web redirect allow-list entry");
 expect(/Do not commit the Google client secret/i.test(googleSetup), "Google setup docs must prohibit committing OAuth secrets");
 
 if (failures.length) {

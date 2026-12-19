@@ -5,8 +5,8 @@ Updated 2026-11-03. **Prepared content, not published social posts or an activat
 Help the first 20–30 **consenting** testers discover the existing web app, create a first task, and give honest feedback. The Android app is in **closed testing**; no one should be told it is publicly downloadable without a valid invited-tester path. We have no verified install, conversion, retention, or subscriber baseline yet.
 
 ## Primary destinations
-- Web app: https://sablewolphen.github.io/plushlist/ (verify after deployment; it may ask users to sign in).
-- Explanation and beta feedback page: https://sablewolphen.github.io/plushlist/business.html (verify after deployment).
+- Web app: https://plushlife.plushlife-app.workers.dev/ (verify after deployment; it may ask users to sign in).
+- Explanation and beta feedback page: https://plushlife.plushlife-app.workers.dev/business.html (verify after deployment).
 - Beta interest: use the page's user-initiated email link. This **is not** a connected newsletter or signup backend. Do not claim a successful signup until the owner replies and qualifies them.
 - Android closed-testing opt-in: **not yet confirmed**. Before promoting Android, retrieve the real opt-in/store URL from Play Console and ensure the target person is eligible. Never invent a Play link.
 
@@ -55,19 +55,19 @@ Some days, a huge to-do list makes it harder to get started. We've been building
 
 It has gentle routines, a way to choose a Tiny or Rest day, and optional support from someone you trust. The web beta is free to try right now, and we'd really value feedback on what feels easy or frustrating.
 
-I'm involved in building PlushLife, so this is a product introduction—not an independent recommendation. Details: https://sablewolphen.github.io/plushlist/business.html
+I'm involved in building PlushLife, so this is a product introduction—not an independent recommendation. Details: https://plushlife.plushlife-app.workers.dev/business.html
 
 ### Short video caption (show real demo)
 A day doesn't have to be all-or-nothing. Tiny, Soft, Full, or Rest—pick what fits and start with one little step.
 
-A quick look at how PlushLife handles a gentler daily plan. We're testing and improving the app; let us know where it could be easier. https://sablewolphen.github.io/plushlist/business.html
+A quick look at how PlushLife handles a gentler daily plan. We're testing and improving the app; let us know where it could be easier. https://plushlife.plushlife-app.workers.dev/business.html
 
 ### Guardian introduction (privacy first)
 Support should feel helpful, not like someone is watching over your shoulder.
 
 PlushLife has optional Guardian support, with sharing controls designed to put the Cozy in charge. We're looking for usability feedback on how clear the invitation and permissions experience feels.
 
-PlushLife is our own project, currently in free beta. Start with the web app: https://sablewolphen.github.io/plushlist/business.html
+PlushLife is our own project, currently in free beta. Start with the web app: https://plushlife.plushlife-app.workers.dev/business.html
 
 ## Operating campaign (no paid spend)
 Week 1: Confirm the real landing URL and a synthetic demo account. Invite 5–10 people personally who have **consented** to provide feedback. Ask them to complete first-task onboarding and note failures; avoid public health-targeted ads.
