@@ -52,6 +52,11 @@ async function scenario(mode){
     assert.ok(water);
     water.detail=read.detail="[[plushlist-habit:build]]";
     data.daily_progress=allDays.map((date,i)=>({user_id:USER_ID,progress_date:date,completed_keys:i%2===0?(i%4===0?[read.task_key,water.task_key]:[water.task_key]):[read.task_key]})).filter((_,i)=>i>=28||i%4!==0);
+    for(const [index,date] of allDays.entries())if(index>=28){
+      const row=data.daily_progress.find(entry=>entry.progress_date===date);
+      if(index%2===0)row.completed_keys.push("sample-tidy-kitchen");
+      if(index%4===0)row.completed_keys.push("sample-email");
+    }
     data.daily_progress.push(originalToday);
     data.daily_check_ins=allDays.map((date,i)=>({user_id:USER_ID,check_date:date,mood:i%2===0?"calm":"tired",energy:i%4<2?"low":"steady",capacity:i%4<2?"low":"medium"}));
     data.care_session_logs=allDays.filter((_,i)=>i%3===0).map(date=>({user_id:USER_ID,check_date:date,session_kind:"care",completed_at:date+"T16:00:00Z",outcome:"helped"}));
@@ -144,9 +149,12 @@ async function scenario(mode){
       assert.deepEqual(monthAnalytics.sort(),["daily_progress","rest_days"]);
       if(mode==="story"){
         const tools=deepDive.getByRole("group",{name:"Deep Dive tools"});
-        await tools.getByRole("button",{name:"My story"}).click();
+        await deepDive.getByRole("button",{name:"See your weekly recap"}).click();
         const story=p.getByRole("region",{name:"My Story analytics"});
-        await story.getByRole("heading",{name:"Biggest habit changes"}).waitFor();
+        await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
+        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByRole("heading",{name:"Week by week"}).waitFor();
+        assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
         assert.equal(moodReads.length,0);
         const ranges=story.getByRole("group",{name:"My Story date range"});
         await ranges.getByRole("button",{name:"8 weeks"}).click();
@@ -156,7 +164,10 @@ async function scenario(mode){
         await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
         assert.equal(await ranges.getByRole("button",{name:"12 weeks"}).getAttribute("aria-pressed"),"true");
         await ranges.getByRole("button",{name:"4 weeks"}).click();
-        await story.getByRole("heading",{name:"Biggest habit changes"}).waitFor();
+        await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
+        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByRole("heading",{name:"Week by week"}).waitFor();
+        assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
         if(output){await deepDive.getByRole("heading",{name:"Deep Dive"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
         if(output){
           await story.getByRole("heading",{name:"Habit pairs"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
@@ -169,6 +180,26 @@ async function scenario(mode){
         if(output){
           await story.getByRole("heading",{name:"Mood, energy & capacity"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
           await p.screenshot({path:output+"/PlushLife My Story - Mood distribution.png",animations:"disabled"});
+        }
+        const taskMood=story.locator("section").filter({has:p.getByRole("heading",{name:"Mood & checkmarks",exact:true})});
+        await taskMood.getByText("Calm",{exact:true}).waitFor();
+        await taskMood.getByText("Tired",{exact:true}).waitFor();
+        const moodBar=taskMood.getByRole("button",{name:"Calm",exact:true});
+        await moodBar.click();
+        await taskMood.getByText(/typical checkmarks$/).waitFor();
+        const dates=taskMood.getByLabel("See dates · Calm");
+        await dates.click();
+        assert.equal(await taskMood.locator("time:visible").count(),5);
+        if(output){
+          await taskMood.evaluate(el=>el.scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Tasks and mood dates.png",animations:"disabled"});
+        }
+        await taskMood.getByRole("button",{name:"Show all 14 dates"}).filter({visible:true}).click();
+        assert.equal(await taskMood.locator("time:visible").count(),14);
+        await dates.click();
+        if(output){
+          await taskMood.evaluate(el=>el.scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Tasks by mood.png",animations:"disabled"});
         }
         await story.getByRole("group",{name:"Check-in metric"}).getByRole("button",{name:"Capacity"}).click();
         await story.getByText(/28 \/ 28 days with capacity logged/).waitFor();

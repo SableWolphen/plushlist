@@ -38,6 +38,17 @@ const sameDayGroups=(rows,getGroup,isMarked)=>{
   }));
 };
 const breakdown=(rows,getKey,keys)=>keys.map(key=>({label:label(key),count:rows.filter(row=>getKey(row)===key).length})).filter(item=>item.count);
+function checksByMood(rows){
+  return moods.map(mood=>{
+    const observed=rows.filter(row=>row.mood===mood&&row.record);
+    if(observed.length<3)return null;
+    const dates=observed.map(row=>({date:row.date,checkmarks:row.keys.size})).reverse();
+    const counts=dates.map(row=>row.checkmarks).sort((a,b)=>a-b);
+    const middle=Math.floor(counts.length/2);
+    const typical=counts.length%2?counts[middle]:(counts[middle-1]+counts[middle])/2;
+    return {label:label(mood),days:observed.length,typical,dates};
+  }).filter(Boolean);
+}
 function compareMood(rows,condition){
   const left=rows.filter(row=>row.mood&&condition(row)),right=rows.filter(row=>row.mood&&!condition(row));
   if(left.length<minGroup||right.length<minGroup)return null;
@@ -46,6 +57,22 @@ function compareMood(rows,condition){
     values:breakdown(group,row=>row.mood,moods),
     dates:group.map(row=>({date:row.date,mood:label(row.mood)})).reverse()
   }));
+}
+
+function weeklyRecap(dates,range,habits){
+  const [previous,current]=range.blocks.slice(-2);
+  const rowsFor=period=>[...dates.values()].filter(row=>row.date>=period.start&&row.date<=period.end);
+  const before=rowsFor(previous),now=rowsFor(current);
+  const logged=rows=>rows.filter(row=>row.keys.size||row.record||row.rest).length;
+  const checkDays=now.filter(row=>row.keys.size).length;
+  const restDays=now.filter(row=>row.rest).length;
+  const comparisons=habits.map(habit=>({label:habit.label,
+    previous:before.filter(row=>row.keys.has(habit.key)).length,
+    recent:now.filter(row=>row.keys.has(habit.key)).length}));
+  const steady=comparisons.filter(habit=>habit.recent>=2).sort((a,b)=>b.recent-a.recent||a.label.localeCompare(b.label))[0]||null;
+  const lighter=logged(now)>=4&&logged(before)>=4?comparisons.filter(habit=>habit.previous-habit.recent>=2)
+    .sort((a,b)=>(b.previous-b.recent)-(a.previous-a.recent)||a.label.localeCompare(b.label))[0]||null:null;
+  return {...current,checkDays,restDays,loggedDays:logged(now),steady,lighter};
 }
 
 export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],checkIns=null,sessions=null,habits=[],habit="",alongside="",careType="reset"}={}){
@@ -89,11 +116,12 @@ export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],ch
   const hasPair=habits.some(item=>item.key===alongside)&&habit!==alongside;
   const compareAvailable=periods.every(period=>period.days===weeks*7&&period.active>=minGroup);
   return {
-    periods,best,compareAvailable,
+    periods,best,compareAvailable,recap:weeklyRecap(dates,range,habits),
     pairing:hasHabit&&hasPair?sameDayGroups(pairEligible,row=>row.keys.has(alongside),row=>row.keys.has(habit)):null,
     wellbeing:!trackMood?null:{
       moods:breakdown(rows,row=>row.mood,moods),energy:breakdown(rows,row=>row.energy,Object.keys(energy)),
       capacity:breakdown(rows,row=>row.capacity,Object.keys(capacity)),
+      checksByMood:checksByMood(rows),
       moodDays:rows.filter(row=>row.mood).length,energyDays:rows.filter(row=>row.energy).length,
       capacityDays:rows.filter(row=>row.capacity).length,
       energyComparison:hasHabit?sameDayGroups(pairEligible.filter(row=>row.energy),row=>row.energy==="empty"||row.energy==="low",row=>row.keys.has(habit)):null,

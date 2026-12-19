@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { FIRST_MINUTE_TASK, FIRST_WIN_EVENT } from "../src/first-minute.mjs";
+import { FIRST_MINUTE_TASK, FIRST_MINUTE_ROUTINE, FIRST_WIN_EVENT } from "../src/first-minute.mjs";
 import { answerSupabase, fixtures, keepRealtimeLocal, session, serveWww, STORAGE_KEY, SUPABASE_HOST, USER_ID } from "./screen-tour.mjs";
 
 const USER_B="00000000-0000-4000-8000-000000000002";
@@ -143,6 +143,7 @@ async function device(browser,base,first,{desktop=false,width=390,reducedMotion=
   return {p,context,shell,close:async()=>{await context.close();assert.deepEqual(errors,[]);}};
 }
 const welcome=p=>p.getByRole("dialog",{name:"Start with one small step"});
+const oneStep=w=>w.getByRole("button",{name:"Start with one step instead",exact:true}).click();
 const step=(p,action,label)=>p.getByRole("button",{name:action+": "+label,exact:true});
 const guardian=p=>p.getByRole("complementary",{name:"Optional Guardian support"});
 const plush=p=>p.locator(".pl-storybook-mascot .lp-character");
@@ -163,18 +164,25 @@ export async function firstMinuteTour(browser,base,output){
     try {
       const {p}=d, w=welcome(p), name="Drink some water";
       await w.waitFor();
-      assert.equal(await w.getByRole("textbox").count(),2);
+      assert.equal(await w.getByRole("textbox").count(),0,"starter routine needs no typing");
       const theme=await w.evaluate(el=>({backdrop:getComputedStyle(el).backgroundImage,
         button:getComputedStyle(el.querySelector('button[type=submit]')).backgroundColor,width:el.clientWidth,view:innerWidth}));
       assert.match(theme.backdrop,/radial-gradient/,"the actual setup paints an opaque Toybox background, not the generic dimmed dialog");
       assert.equal(theme.button,"rgb(69, 86, 47)");
       assert.equal(theme.width,theme.view);
-      assert.equal(await w.getByRole("button").count(),4);
+      assert.equal(await w.getByRole("button").count(),3);
       assert.equal(await guardian(p).count(),0);
-      await p.keyboard.press("Shift+Tab");
-      assert.ok(await w.getByRole("button",{name:"Skip for now",exact:true}).evaluate(el=>el===document.activeElement));
+      const skip=w.getByRole("button",{name:"Skip for now",exact:true});
+      const sensorySummary=w.locator("summary").filter({hasText:"Sensory settings"});
+      await skip.focus();
       await p.keyboard.press("Tab");
-      assert.ok(await w.getByRole("button",{name:"Task",exact:true}).evaluate(el=>el===document.activeElement));
+      assert.ok(await sensorySummary.evaluate(el=>el===document.activeElement));
+      await p.keyboard.press("Shift+Tab");
+      assert.ok(await skip.evaluate(el=>el===document.activeElement));
+      await shot(p,"first-minute-starter-routine");
+      await oneStep(w);
+      assert.equal(await w.getByRole("textbox").count(),2);
+      await w.getByRole("button",{name:"Task",exact:true}).focus();
       await p.keyboard.press("Tab");
       assert.ok(await w.getByRole("button",{name:"Habit",exact:true}).evaluate(el=>el===document.activeElement));
       await p.keyboard.press("Tab");
@@ -247,6 +255,7 @@ export async function firstMinuteTour(browser,base,output){
     const a=account(USER_ID),d=await device(browser,base,a);
     try {
       const w=welcome(d.p);
+      await oneStep(w);
       await w.getByRole("button",{name:"Habit",exact:true}).click();
       await w.getByText("Repeats daily. Change it any time in Plan.",{exact:true}).waitFor();
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
@@ -263,6 +272,7 @@ export async function firstMinuteTour(browser,base,output){
     const a=account(USER_ID),d=await device(browser,base,a,{desktop:true,reducedMotion:"reduce"});
     try {
       const {p}=d,w=welcome(p);
+      await oneStep(w);
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.waitFor({state:"hidden"});
       await p.reload();
@@ -320,6 +330,7 @@ export async function firstMinuteTour(browser,base,output){
     const a=account(USER_ID),d=await device(browser,base,a);
     try {
       const w=welcome(d.p);
+      await oneStep(w);
       a.lostTask=true;
       a.denyTaskRead=true;
       await w.getByRole("textbox",{name:"Your first step",exact:true}).fill("A real saved step");
@@ -353,6 +364,44 @@ export async function firstMinuteTour(browser,base,output){
       assert.deepEqual(await wins(d.p),[],"reconnect does not re-play any pose");
       assert.equal(await guardian(d.p).count(),0);
       assert.equal(safeWrites(a).length,0);
+    } finally {await d.close();}
+  }
+  {
+    const a=account(USER_ID),d=await device(browser,base,a,{width:320});
+    try {
+      const {p}=d,w=welcome(p);
+      await w.waitFor();
+      const routine=w.getByRole("list",{name:"Starter routine",exact:true});
+      assert.deepEqual(await routine.locator("strong").allTextContents(),FIRST_MINUTE_ROUTINE.map(item=>item.title));
+      assert.ok(await w.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      assert.equal(a.writes.filter(write=>write.table==="tracker_tasks").length,0);
+      a.lostTask=true;
+      a.failPrefs=true;
+      await w.getByRole("button",{name:"Use this routine",exact:true}).click();
+      await w.getByText(/settings couldn’t be saved yet|settings couldn't be saved yet/i).waitFor();
+      assert.deepEqual(a.data.tracker_tasks.map(row=>row.task_key),FIRST_MINUTE_ROUTINE.map(item=>item.key));
+      assert.deepEqual(a.data.tracker_tasks.map(row=>row.section),["Morning","Care","Evening"]);
+      assert.ok(a.data.tracker_tasks.every(row=>row.day_id==="daily"&&row.schedule_type==="weekly"&&
+        row.one_time_date===null&&!row.reminder_time&&row.detail==="[[plushlist-habit:build]]"));
+      assert.equal(a.writes.filter(write=>write.table==="tracker_tasks").length,1,"one atomic batch");
+      a.failPrefs=false;
+      await p.reload();
+      await w.getByText(/Your starter routine is saved/).waitFor();
+      await w.getByRole("button",{name:"Go to Today",exact:true}).click();
+      await w.waitFor({state:"hidden"});
+      await checklist(p);
+      const first=FIRST_MINUTE_ROUTINE[0];
+      const target=step(p,"Done",first.title);
+      if(!await target.isVisible())await expandToday(p);
+      await target.click();
+      await wait(async()=> (await wins(p)).length===1,"one plush cheer for the first of three steps");
+      await wait(()=>dayKeys(a).includes(FIRST_MINUTE_TASK),"routine checkmark saved");
+      await p.reload();
+      await checklist(p);
+      assert.equal(await welcome(p).count(),0);
+      assert.equal(a.writes.filter(write=>write.table==="tracker_tasks").length,1);
+      assert.equal(a.data.app_preferences[0].notifications_enabled,false);
+      assert.deepEqual(await wins(p),[],"reopening never replays a first cheer");
     } finally {await d.close();}
   }
   {

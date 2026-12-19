@@ -328,23 +328,11 @@ export function WeekPanel({ open, openTodayJournal, weekCardIndex, setWeekCardIn
                       <span style={{ padding: "3px 7px", borderRadius: 999, background: habit.habitType === "build" ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface-2)", color: habit.habitType === "build" ? "var(--pl-theme-ink)" : "var(--pl-theme-ink)", fontSize:12, fontWeight: 800 }}>
                         {habit.habitType === "build" ? "Building" : "Breaking"}
                       </span>
-                      {habit.stats.current > 0 && (
-                        <div title={`Best ever: ${habit.stats.best}`} style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFF3E4)", color: "var(--pl-theme-ink,#B4761D)", fontSize:12, fontWeight: 900 }}>
-                          🔥 {habit.stats.current}-day streak
-                        </div>
-                      )}
                       <div style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#E7F7EF)", color: "var(--pl-theme-ink,#318C79)", fontSize:12, fontWeight: 900 }}>
-                        {habit.stats.total} total
+                        {habit.stats.total} total {habit.stats.total === 1 ? "check-in" : "check-ins"}
                       </div>
                     </div>
                   </div>
-                  {habit.stats.best > 0 && (
-                    <div style={{ marginTop: 4, fontSize:12, color: "var(--pl-theme-muted,#8C6B9E)" }}>
-                      {habit.stats.current === habit.stats.best && habit.stats.current > 0
-                        ? "🏆 This is your longest streak yet!"
-                        : `Best streak: ${habit.stats.best} ${habit.stats.best === 1 ? "day" : "days"}`}
-                    </div>
-                  )}
                   {habit.stats.earnedReward && (
                     <div style={{ marginTop: 5, fontSize:12, color: "var(--pl-theme-muted,#6B7E78)" }}>
                       Earned: {habit.stats.earnedReward.badge} {habit.stats.earnedReward.label} · Every check-in keeps your progress

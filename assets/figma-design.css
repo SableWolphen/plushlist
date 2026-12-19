@@ -615,6 +615,12 @@ button.pl-guide-launch {width:100%;margin:8px 0}
 .pl-first-minute .pl-first-minute-hero h2 {font-size:clamp(26px,7vw,35px);line-height:1.08;margin:5px auto 8px;max-width:11em}
 .pl-first-minute .pl-first-minute-hero p {margin:0 auto;max-width:30ch;font-size:15px;line-height:1.36;color:var(--fm-muted)}
 .pl-first-minute fieldset.pl-first-minute-card {padding:12px;border:1px solid var(--fm-line);border-radius:19px;background:var(--fm-paper)}
+.pl-first-minute-routine {list-style:none;margin:0 0 6px;padding:0;display:grid;gap:5px}
+.pl-first-minute-routine li {display:flex;align-items:center;gap:9px;padding:6px 8px;border:1px solid var(--fm-line);border-radius:12px;background:var(--fm-tint)}
+.pl-first-minute-routine li > span {font-size:17px;flex:none}
+.pl-first-minute-routine li strong,.pl-first-minute-routine li small {display:block;text-align:start;line-height:1.25}
+.pl-first-minute-routine li small,.pl-first-minute-routine-note {color:var(--fm-muted);font-size:12px}
+.pl-first-minute-routine-note {display:block;text-align:start}
 .pl-first-minute label.pl-first-minute-field {padding:10px;border:1px dashed var(--fm-line);border-radius:13px}
 .pl-first-minute label input {min-height:48px}
 .pl-first-minute label small {display:block;font-size:13px;font-weight:600;margin-top:6px;color:var(--fm-muted)}

@@ -21,7 +21,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet
     </div>:<>
       <div className="pl-felt-dive-intro">
         <h3 id={id+"-title"}>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3>
-        <p>Spot the patterns in your habits.</p>
+        <p>Get a weekly recap and spot habit patterns.</p>
       </div>
       <div className="pl-felt-preview-patch">
         <div className="pl-notebook-plus-decor" aria-hidden="true">
@@ -37,7 +37,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet
           <p>Your journal, checkmarks and basic history don’t require Plus. Neither do your care map or scrapbook.</p>
           <ul className="pl-dive-example-tools" aria-label="What’s inside Plus Deep Dive">
             <li><strong>Habits &amp; trends</strong> · Compare weeks and months.</li>
-            <li><strong>My story</strong> · Compare weeks and optionally explore mood and energy.</li>
+            <li><strong>My story</strong> · A weekly recap, one small suggestion, and optional mood insights.</li>
             <li><strong>Care areas</strong> · Look closer at your care patterns.</li>
           </ul>
           <button type="button" onClick={()=>setPane("plans")}>See Plus</button>

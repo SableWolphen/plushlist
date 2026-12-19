@@ -80,7 +80,7 @@ export function ProgressPanel(props) {
   // Mount these personal tools only inside verified Plus Deep Dive.
   const renderPlusTool=section=>{
     if(!member)return null;
-    if(section==="story")return <LazyPlusStory member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} joinedAt={props.user?.created_at} tasks={props.trackerTasks}/>;
+    if(section==="story")return <LazyPlusStory member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} joinedAt={props.user?.created_at} tasks={props.trackerTasks} onIntention={props.weeklyIntentionsLoaded?props.goWriteWeeklyIntention:undefined}/>;
     if(section==="areas")return <LazyGoldSpacesView {...props} hideNavigation/>;
     return <LazyExistingProgressPanel {...props} progressView="overview" hideNavigation/>;
   };
@@ -162,7 +162,7 @@ export function ProgressPanel(props) {
       renderTool={renderPlusTool} canDraft={props.weeklyIntentionsLoaded} currentIntention={props.weeklyIntentionText||""}/></React.Suspense>:<>
     <header className="pl-workspace-heading pl-felt-progress-heading"><h1>My progress</h1><PageScene /></header>
     <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>{const door=reflectionDoor.current;if(door){door.open=true;door.querySelector("summary")?.focus();}}} part="top" afterPrimary={freeDoors} afterCalendar={member?<section className="pl-notebook-plus pl-felt-dive-card" aria-label="Deep Dive">
-      <div><h3>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3><p>Spot the patterns in your habits.</p></div>
+      <div><h3>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3><p>Your weekly recap, habit trends, and care patterns.</p></div>
       <button ref={deepDiveButton} className="pl-felt-dive-action" type="button" onClick={openDive}>Open Deep Dive</button>
     </section>:sampleVisible?<ProgressPlusExample onHistory={openHistory} onSeasonalSet={seasonalAction}/>:null}/>
     <HabitStudio compact plan/>

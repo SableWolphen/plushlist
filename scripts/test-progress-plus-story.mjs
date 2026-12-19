@@ -14,6 +14,23 @@ const input={owner,today,weeks,history,rest,checkIns,sessions,habits,habit:"read
 const s=summarizeStory(input);
 assert.deepEqual(s.periods.map(x=>[x.days,x.active,x.rest,x.noProgress,x.checkIns]),[[28,12,0,16,0],[28,14,1,13,14]]);
 assert.equal(s.compareAvailable,true);
+assert.deepEqual(s.wellbeing.checksByMood.map(grp=>[grp.label,grp.days]),[["Happy",7],["Tired",7]]);
+assert.ok(s.wellbeing.checksByMood.every(grp=>grp.dates.length===7&&grp.typical>=1));
+const blank=history.map(row=>row.progress_date===dates[28]?{...row,completed_keys:[]}:row).filter(row=>row.progress_date!==dates[30]);
+const exceptional=summarizeStory({...input,history:blank}).wellbeing.checksByMood.find(grp=>grp.label==="Tired");
+assert.equal(exceptional.days,6);
+assert.equal(exceptional.dates.find(row=>row.date===dates[28]).checkmarks,0);
+assert.ok(!exceptional.dates.some(row=>row.date===dates[30]));
+assert.deepEqual(summarizeStory({...input,checkIns:checkIns.slice(0,4)}).wellbeing.checksByMood,[]);
+assert.equal(s.recap.end,range.end);
+assert.equal(s.recap.loggedDays,0,"empty last week stays honest instead of borrowing older data");
+const mostRecent=dates.slice(-7);
+const weekBefore=dates.slice(-14,-7);
+const recapHistory=[...weekBefore.slice(0,5).map(date=>({user_id:owner,progress_date:date,completed_keys:["walk"]})),
+ ...mostRecent.slice(0,4).map((date,i)=>({user_id:owner,progress_date:date,completed_keys:i===0?["read","walk"]:["read"]}))];
+const recap=summarizeStory({...input,history:recapHistory,rest:[]}).recap;
+assert.deepEqual([recap.checkDays,recap.steady.label,recap.lighter.label,recap.lighter.previous,recap.lighter.recent],[4,"Reading","Walking",5,1]);
+assert.equal(summarizeStory({...input,history:recapHistory.slice(-1),rest:[]}).recap.lighter,null,"sparse weeks get no negative interpretation");
 assert.equal(s.wellbeing.moodDays,14);
 assert.equal(s.wellbeing.energyDays,14);
 assert.equal(s.wellbeing.capacityDays,14);
