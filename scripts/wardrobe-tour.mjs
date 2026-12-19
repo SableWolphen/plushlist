@@ -81,7 +81,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
   return {context,newPage,errors,writes,entitlementReads,access:value=>{access=value}};
 }
 async function shop(p){await button(p,"Open My Plush").click();await button(nav(p),"Rewards").click();await button(p,"Shop with Stitches").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
-async function dress(p){await button(nav(p),"My Plush").click();await button(p,"Open Outfits").click();await closet(p).waitFor();}
+async function dress(p){await button(nav(p),"My Plush").click();await button(p,"Dress up").click();await closet(p).waitFor();}
 async function tap(e){const r=await e.boundingBox();assert.ok(r&&r.width>=44&&r.height>=44,`Target size: ${JSON.stringify(r)}`);}
 async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));}
 async function showAll(p){const more=button(p,"Show more items");while(await more.isVisible())await more.click();}
@@ -106,18 +106,37 @@ try{
     const label=el.querySelector("strong").getBoundingClientRect();
     return art.bottom<=box.bottom+1&&box.bottom<label.top&&art.width>0;
   }),"owned artwork paints without overlapping its name");
-  assert.ok(await quickLook.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),"owned outfit preview is above the navigation");
-  for(const regex of [/^Room décor/ , /^Stitch Shop/, /^Memories/]){
-    const action=region(storyPage,"In this space").getByRole("button",{name:regex});await action.waitFor();
+  assert.ok(await quickLook.evaluate(el=>!el.closest("details")),"owned outfit previews remain directly reachable");
+  const playroom=region(storyPage,"Playroom");
+  for(const name of ["Dress up","Decorate","Lighting"]){
+    const action=button(playroom,name);await tap(action);
+    assert.ok(await action.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),"primary room tools fit above navigation");
+  }
+  for(const name of ["Stitch Shop","Memories"]){
+    const action=button(region(storyPage,"In this space"),name);await action.waitFor();
     assert.ok(await action.evaluate(el=>!el.closest("details")),"main destination is not hidden in a disclosure");
   }
   const beforeTry=await record(storyPage);
+  await button(playroom,"Say hi to Plush").press("Enter");
+  await playroom.getByText("Plush says hi!",{exact:true}).waitFor();
+  assert.equal(await playroom.locator(".lp-character").getAttribute("data-still"),"yes","greeting respects reduced motion");
+  assert.deepEqual(await record(storyPage),beforeTry,"greeting spends or saves nothing");
+  const benefit=storyPage.getByRole("heading",{name:"What Plus adds",exact:true});
+  assert.ok(await benefit.evaluate(el=>el.nextElementSibling?.textContent.includes("Deep Dive")&&el.nextElementSibling?.nextElementSibling?.textContent==="Explore Plus"),"benefits appear before plans action");
+  await button(storyPage,"Explore Plus").click();
+  await dialog(storyPage,"About PlushLife Plus").waitFor();
+  await button(storyPage,"Close Plus plans").click();
+  assert.deepEqual(await record(storyPage),beforeTry,"viewing Plus does not start a transaction");
   await quickLook.click();
   await closet(storyPage).getByText("Preview only · nothing saved or spent",{exact:true}).waitFor();
   assert.deepEqual(await record(storyPage),beforeTry,"landing try-on never changes ownership, currency or wear without Save outfit");
   await button(storyPage,"‹ My Plush").click();
   if(output)await storyPage.screenshot({path:output+"/room-discovery-"+width+".png",animations:"disabled"});
-  await storyPage.getByRole("button",{name:/^Room décor/}).click();
+  await button(region(storyPage,"In this space"),"Stitch Shop").click();
+  await storyPage.getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
+  await button(storyPage,"‹ My Plush").click();
+  await playroom.waitFor();
+  await button(playroom,"Decorate").click();
   const editor=region(storyPage,"Manual room decoration");
   const pick=editor.getByLabel("Owned decoration");
   const note=storyPage.getByRole("note",{name:"Item story"});
@@ -132,7 +151,7 @@ try{
   assert.ok(await firstOwned.evaluate(el=>el.getBoundingClientRect().bottom<innerHeight-54),"first owned outfit stays above the navigation");
   if(output)await storyPage.screenshot({path:output+"/closet-"+width+".png",animations:"disabled"});
   await button(storyPage,"‹ My Plush").click();
-  await button(storyPage,"Open Outfits").waitFor();
+  await button(storyPage,"Dress up").waitFor();
   await region(storyPage,"In this space").getByRole("button",{name:/^Memories/}).click();
   const memoriesShelf=region(storyPage,"Memories shelf");
   const savedMoments=region(memoriesShelf,"Saved little moments");
@@ -236,7 +255,7 @@ try{
       assert.equal(await svg(closet(p),"wardrobe-clip").count(),1);
       await p.reload();await p.locator(".pl-storybook-mascot .lp-character").waitFor();
       assert.equal(await p.locator('.pl-storybook-mascot use[href*="#wardrobe-"]').count(),0,"room styling cannot leak onto Today");
-      await button(p,"Open My Plush").click();await button(p,"Open Outfits").click();
+      await button(p,"Open My Plush").click();await button(p,"Dress up").click();
       assert.equal(await button(closet(p),"Buttercup Clip").getAttribute("aria-pressed"),"true");
       await button(closet(p),"No room outfit").click();
       assert.equal((await record(p)).wear,"wardrobe-clip");
@@ -266,7 +285,7 @@ try{
   await p.evaluate(id=>sessionStorage.setItem("wardrobe-fixture-owner",id),B);
   await p.reload();await button(p,"Open My Plush").waitFor();
   assert.equal(await expensive.count(),0);
-  await button(p,"Open My Plush").click();await button(p,"Open Outfits").click();
+  await button(p,"Open My Plush").click();await button(p,"Dress up").click();
   assert.equal(await button(closet(p),"Mint pajamas").getAttribute("aria-pressed"),"true");
   assert.equal(await button(closet(p),"Star pin").count(),0);
   assert.deepEqual((await record(p,B)).owned,unrelated.owned);assert.equal((await record(p,B)).wear,unrelated.wear);
@@ -349,9 +368,34 @@ try{
     await p.locator(".ss-stage").getByTitle(rug,{exact:true}).waitFor({state:"attached"});
     await fit(p);
   }
+  // Expanded catalog uses the same fitted mascot in the normal size and
+  // enlarged preview, and previews never debit or equip unowned items.
+  for(const [set, label, sprite] of [
+    ["Clover Club","Daisy Hair Clip","plus-daisy-clip"],
+    ["Moon Milk","Moon Pin","plus-moon-pin"],
+    ["Strawberry Picnic","Picnic Bandana","plus-picnic-bandana"],
+    ["Honey Nook","Waffle Snood","plus-waffle-snood"],
+  ]){
+    await button(p,set).click();await showAll(p);
+    await trigger(p,label).click();
+    const fitLayer='use[href="./assets/plush-wardrobe-stitch-v1.svg#wardrobe-stitch-'+sprite+'-front"]';
+    await p.locator(".ss-stage "+fitLayer).waitFor({state:"attached"});
+    const bounds=await p.locator(".ss-stage "+fitLayer).evaluate(el=>{const box=el.getBBox();return {x:box.x,y:box.y,w:box.width,h:box.height}});
+    assert.ok(bounds.w>0&&bounds.h>0,sprite+" has visible vector art");
+    assert.ok(bounds.x>=16&&bounds.x+bounds.w<=99&&bounds.y>=0&&bounds.y+bounds.h<=100,sprite+" stays on the original Plush artwork");
+    if(sprite.includes("snood")||sprite.includes("bandana"))assert.ok(bounds.y>=74,sprite+" does not cover the smile");
+    if(sprite.includes("clip")||sprite.includes("pin"))assert.ok(bounds.x>60&&bounds.y+bounds.h<40,sprite+" is anchored on the ear");
+    if(width===390){
+      await button(p,"Expand preview").click();
+      await dialog(p).locator(fitLayer).waitFor({state:"attached"});
+      await button(dialog(p),"Close preview").click();
+    }
+    await fit(p);
+  }
   assert.equal(await p.getByRole("button",{name:/Buy for|Spend .* stitches/}).count(),0);
   assert.deepEqual(await record(p),before);
   if(width===390){
+    await button(p,"Strawberry Picnic").click();
     await button(p,"About Plus").click();
     const plans=dialog(p,"About PlushLife Plus");
     await plans.waitFor();assert.ok(await plans.getByText(/handled in the Android app/).isVisible());

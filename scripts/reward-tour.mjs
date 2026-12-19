@@ -193,7 +193,7 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await btn("Unwrap charm").count(),0);
         await shot("toybox-collection");
         await myPlush();
-        await click(/^Room décor/);
+        await click(/^Decorate$/);
         await room.getByRole("heading",{name:"Decorate my room"}).waitFor();
         assert.equal(await tab.locator('.tr-bedroom image[href$="/galaxy.svg"]').count(),1);
         await noLegacy();
@@ -228,7 +228,7 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await btn(/Memory Quilt/).count(),0);
         await myPlush();
         assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
-        await click("Open Outfits");
+        await click("Dress up");
         await tab.getByRole("region",{name:"Room outfits"}).getByRole("button",{name:"Berry pajamas"}).click();
         assert.notEqual((await saved()).wear,"pjs","trying on an owned item has no persistence");
         await click("Save outfit");
@@ -240,7 +240,7 @@ export async function rewardTour(browser,base,out) {
         await room.getByRole("heading",{name:"Memories"}).waitFor();
         await noLegacy();
         await myPlush();
-        await click("Open Outfits");
+        await click("Dress up");
         const blanket=tab.getByRole("combobox",{name:"Bedtime blanket"});
         assert.equal(await blanket.inputValue(),"99");
         await blanket.selectOption("0");
@@ -288,7 +288,7 @@ export async function rewardTour(browser,base,out) {
         assert.equal(result.storyVoice,prior.storyVoice);
         assert.equal(result.favorite,prior.favorite);
         await myPlush();
-        await click("Open Outfits");
+        await click("Dress up");
         assert.equal(await tab.getByRole("combobox",{name:"Bedtime blanket"}).inputValue(),"0");
         await myPlush();
         await room.getByRole("button",{name:/^Memories/}).click();

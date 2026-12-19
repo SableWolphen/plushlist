@@ -83,12 +83,22 @@ const plusRoom=[
  ["decor-plus-moon-lamp","Crescent Light",70,"crescent-lamp","#f8e1a8","#614576","moon-milk"],
  ["decor-plus-berry-rug","Gingham Picnic Rug",45,"gingham-rug","#e08091","#8e3f52","strawberry-picnic"],
  ["decor-plus-berry-lamp","Berry Basket Lamp",65,"berry-lamp","#ffbcbc","#8e3f52","strawberry-picnic"],
+ ["decor-plus-fern-cushion","Fern Cushion",30,"cushion","#b6c78a","#58733e","clover-club"],
+ ["decor-plus-starry-lamp","Starry Lamp",45,"star-lamp","#e8c0ef","#775591","moon-milk"],
+ ["decor-plus-berry-basket","Berry Basket",40,"basket","#e59b77","#814639","strawberry-picnic"],
+ ["decor-plus-honey-reading-lamp","Honey Reading Lamp",45,"lamp","#f4c16e","#885136","honey-nook"],
 ];
 const plusLooks=[
  ["plus-honey-duffle","Honey Duffle",75,"costumes","coat","#efb549","#815026","honey-nook"],
  ["plus-clover-beret","Clover Beret",45,"hats","cap","#79ad73","#476342","clover-club"],
  ["plus-moon-snood","Moon Snood",55,"cozy","scarf","#9d80c9","#614576","moon-milk"],
  ["plus-berry-bow","Berry Bow",30,"clips","bow","#e08091","#8e3f52","strawberry-picnic"],
+ ["plus-clover-cap","Clover Cap",35,"hats","cap","#7eb168","#476342","clover-club"],
+ ["plus-daisy-clip","Daisy Hair Clip",25,"clips","flower","#f7e6ac","#7f602e","clover-club"],
+ ["plus-moon-pin","Moon Pin",25,"clips","moon","#e5d4fa","#614576","moon-milk"],
+ ["plus-picnic-bandana","Picnic Bandana",35,"cozy","kerchief","#f0a7b4","#8e3f52","strawberry-picnic"],
+ ["plus-honeybee-clip","Honeybee Clip",25,"clips","bee","#edb348","#815026","honey-nook"],
+ ["plus-waffle-snood","Waffle Snood",40,"cozy","scarf","#dfad76","#815026","honey-nook"],
 ];
 export const SHOP_DETAILS=Object.freeze(Object.fromEntries([
  ...shells.map(([id,, ,surface,design,fill,trim,season])=>[id,{surface,design,fill,trim,season}]),

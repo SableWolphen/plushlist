@@ -37,3 +37,19 @@ for(const rows of [MORE_ROOM_ITEMS,MORE_WEARABLE_ITEMS]){
   }
 }
 console.log(all.length+" catalog items validate authored artwork, pricing and season metadata.");
+// All four expanded collections keep existing stock and add a first-day
+// option to Clover Club, Moon Milk and Honey Nook without changing purchase policy.
+for(const [id,cost,group] of [
+ ["wardrobe-stitch-plus-clover-cap",35,"clover-club"],["wardrobe-stitch-plus-daisy-clip",25,"clover-club"],
+ ["decor-plus-fern-cushion",30,"clover-club"],["wardrobe-stitch-plus-moon-pin",25,"moon-milk"],
+ ["decor-plus-starry-lamp",45,"moon-milk"],["wardrobe-stitch-plus-picnic-bandana",35,"strawberry-picnic"],
+ ["decor-plus-berry-basket",40,"strawberry-picnic"],["wardrobe-stitch-plus-honeybee-clip",25,"honey-nook"],
+ ["wardrobe-stitch-plus-waffle-snood",40,"honey-nook"],["decor-plus-honey-reading-lamp",45,"honey-nook"],
+]){
+ const metadata=SHOP_DETAILS[id];
+ assert.equal(metadata.plusCollection,group,id);
+ assert.equal(metadata.plusCost,cost,id);
+ assert.equal(metadata.season,undefined,"These collections are evergreen, unlike seasonal stock");
+ assert.equal(all.find(row=>row[0]===id)[3],cost);
+ assert.ok(cost<=twoDayCredits,id+" can be earned with two first steps");
+}

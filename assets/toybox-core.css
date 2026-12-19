@@ -372,11 +372,11 @@
 
 
 /* One focused step: the full list and assistive tools remain in Options. */
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] {
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li:is([data-focused-step=true],[data-crossed-step=true]) {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto;gap:4px 6px!important;align-items:center!important;
 }
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] :is(.pl-storybook-task-copy,.pl-toybox-complete-action) {min-width:0}
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-storybook-task-copy {grid-column:1/-1;grid-row:1}
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li:is([data-focused-step=true],[data-crossed-step=true]) .pl-storybook-task-copy {grid-column:1/-1;grid-row:1}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-toybox-complete-action {grid-column:1;grid-row:2}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true]:not(:has(.pl-tiny-version)) .pl-toybox-complete-action {grid-column:1/-1}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-storybook-check {
@@ -419,7 +419,7 @@
   min-width:44px;min-height:44px!important;height:auto;padding:4px 8px;color:var(--pl-theme-ink);background:var(--pl-theme-surface-2);
   border:1px solid var(--pl-theme-line);border-radius:10px;font:800 12px Nunito,system-ui,sans-serif;white-space:normal;
 }
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-hero > li[data-focused-step=true] {
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-hero > li:is([data-focused-step=true],[data-crossed-step=true]) {
   padding:6px 8px 7px!important;border:1px var(--toybox-hero-edge,solid) var(--toybox-hero-thread,var(--pl-theme-line))!important;border-radius:13px!important;
   background:var(--toybox-hero-paper,var(--pl-theme-surface-2))!important;
 }
@@ -439,6 +439,14 @@
 }
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] {
   border:1px solid var(--pl-theme-line)!important;border-radius:10px!important;background:var(--pl-theme-surface-2)!important;
+}
+/* Hold the checked step in the same place briefly; no motion is required. */
+#main-content [data-toybox-home] .pl-today-crossed .pl-today-crossed-check {
+  grid-column:1/-1;grid-row:2;display:grid;place-items:center;min-height:44px;border-radius:11px;
+  color:var(--pl-theme-on-accent,#fff);background:var(--toybox-done,var(--pl-theme-accent));font-weight:900;
+}
+#main-content [data-toybox-home] .pl-today-crossed .pl-storybook-task-title {
+  text-decoration-line:line-through;text-decoration-thickness:2px;text-decoration-color:currentColor;
 }
 #main-content [data-toybox-home] .pl-today-receipt {
   display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;margin:3px 0;
