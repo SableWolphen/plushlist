@@ -37,6 +37,8 @@ export function AgreementWorkspace({client,user,link,area:requestedArea}) {
   const [workspaceError,setWorkspaceError] = React.useState("");
   const [eventBody,setEventBody] = React.useState("");
   const [reviewScores,setReviewScores] = React.useState({});
+  const [reviewNotes,setReviewNotes] = React.useState({});
+  const [reviewOutcomes,setReviewOutcomes] = React.useState({});
   const [scheduleTask,setScheduleTask] = React.useState(null);
   const [scheduleDue,setScheduleDue] = React.useState("");
   const [scheduleRepeat,setScheduleRepeat] = React.useState("");
@@ -162,9 +164,15 @@ export function AgreementWorkspace({client,user,link,area:requestedArea}) {
           {workspace && <><label>Record event <textarea aria-label="Behavior event" maxLength={1000} value={eventBody} onChange={e=>setEventBody(e.target.value)}/></label>
           <button type="button" disabled={busy || !eventBody.trim()} onClick={()=>runWorkspace("behavior",{p_agreement_id:current.id,p_action:"log",p_body:eventBody.trim()},()=>setEventBody(""))}>Log event</button>
           {workspace.events.map(e=><article key={e.id}><p style={{overflowWrap:"anywhere"}}>{e.body}</p>
-            {workspace.reviews.filter(r=>r.event_id===e.id).map(r=><p key={r.id}>Score: {r.score} · {r.reason || "No note"} · {new Date(r.created_at).toLocaleString()}</p>)}
+            {workspace.reviews.filter(r=>r.event_id===e.id).map(r=><p key={r.id}>Score: {r.score}{r.outcome==="reward" ? " · Agreed reward: "+current.rewards : r.outcome==="correction" ? " · Agreed next step: "+current.consequences : ""} · {r.reason || "No note"} · {new Date(r.created_at).toLocaleString()}</p>)}
             {current.mode==="accountability" && user.id===current.guardian_user_id && <div><label>Score (-10 to 10) <input type="number" min="-10" max="10" aria-label={"Score event "+e.id} value={reviewScores[e.id]??0} onChange={v=>setReviewScores({...reviewScores,[e.id]:v.target.value})}/></label>
-              <button type="button" disabled={busy} onClick={()=>runWorkspace("behavior",{p_agreement_id:current.id,p_action:"score",p_event_id:e.id,p_score:Number(reviewScores[e.id]??0)})}>Record score</button></div>}
+              <label>Note (optional) <input aria-label={"Score note "+e.id} maxLength={1000} value={reviewNotes[e.id]??""} onChange={v=>setReviewNotes({...reviewNotes,[e.id]:v.target.value})}/></label>
+              {(current.rewards?.trim() || current.consequences?.trim()) && <label>From your agreement <select aria-label={"Agreed outcome "+e.id} value={reviewOutcomes[e.id]??"none"} onChange={v=>setReviewOutcomes({...reviewOutcomes,[e.id]:v.target.value})}>
+                <option value="none">Nothing extra</option>
+                {current.rewards?.trim() && <option value="reward">Reward: {current.rewards}</option>}
+                {current.consequences?.trim() && <option value="correction">Next step: {current.consequences}</option>}
+              </select></label>}
+              <button type="button" disabled={busy} onClick={()=>runWorkspace("behavior",{p_agreement_id:current.id,p_action:"score",p_event_id:e.id,p_score:Number(reviewScores[e.id]??0),p_reason:(reviewNotes[e.id]??"").trim(),p_outcome:reviewOutcomes[e.id]??"none"})}>Record score</button></div>}
           </article>)}</>}
         </section>}
         {area==="reference" && <section aria-label="Reference">{!requestedArea && <h3>Shared notebooks</h3>}<p>You can both edit these notes. If you both save at once, the second save asks you to try again.</p>
