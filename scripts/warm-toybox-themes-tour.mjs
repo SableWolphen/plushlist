@@ -11,6 +11,7 @@ const require=createRequire(import.meta.url);
 const { APPEARANCE_THEMES }=require('../assets/plush-content.js');
 const modes=['none',...APPEARANCE_THEMES.map(theme=>theme.id),'dino','baby'];
 const requested=process.env.PLUSH_THEME_PREVIEW;
+const patchNames=['sun','lavender','heart','clover','peach','moon','berry','cloud','leaf','shell','maple','snowflake','star','lemon','footprint','bow'];
 const selection=requested?modes.filter(theme=>requested.split(',').includes(theme)):modes;
 const server=await serveWww();
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -62,6 +63,22 @@ try {
           assert.equal(await sky.evaluate(e=>getComputedStyle(e).borderTopWidth),'0px',label+' has no frame around its scene');
         }
         assert.equal(await hero.evaluate(e=>getComputedStyle(e).borderTopStyle),'dashed',label+' stitches Next up');
+        const patch=banner.locator('.pl-felt-theme-patch');
+        assert.equal(await patch.getAttribute('data-patch'),patchNames[modes.indexOf(theme)],label+' has its own applique');
+        assert.equal(await patch.getAttribute('aria-hidden'),'true');
+        assert.equal(await patch.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+        const pb=await patch.boundingBox(),settings=await banner.getByRole('button',{name:'Open settings'}).boundingBox();
+        assert.ok(pb&&pb.width>20&&pb.x+pb.width<=settings.x+6,label+' patch stays behind the mascot, without covering the Settings hit target');
+        const pocket=await p.getByRole('region',{name:"Today's checklist"}).evaluate(e=>{const x=getComputedStyle(e);return [x.outlineStyle,x.outlineWidth,x.backgroundImage]});
+        assert.deepEqual(pocket.slice(0,2),['dashed','2px'],label+' uses a stitched pocket');
+        assert.doesNotMatch(pocket[2],/radial-gradient/,label+' omits the all-over dots');
+        const raised=await done.evaluate(e=>getComputedStyle(e).boxShadow);
+        assert.match(raised,/inset.*inset/,label+' has a tactile primary button');
+        const box=await done.boundingBox();
+        assert.ok(box&&box.height>=44&&box.width>=44,label+' keeps a full tap target');
+        const badge=p.getByRole('navigation',{name:'Main navigation',exact:true}).locator('button[aria-current="page"]');
+        assert.match(await badge.evaluate(e=>getComputedStyle(e).boxShadow),/inset/,label+' raises the selected badge');
+
         const c=await done.evaluate(e=>{ const s=getComputedStyle(e);return [s.color,s.backgroundColor] });
         assert.ok(contrast(...c)>=4.5,label+' readable primary action '+c.join(' on '));
         assert.deepEqual(await p.getByRole('navigation',{name:'Main navigation',exact:true}).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
