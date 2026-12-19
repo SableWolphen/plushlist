@@ -128,6 +128,10 @@ async function scenario(mode){
       assert.equal(await act("Open What helped?").count(),0);
       assert.equal(await act("Open Habit Deep Dive").count(),0);
       await act("Preview Deep Dive").press("Enter");
+      await sample.getByText("Reading showed up more in the morning.",{exact:false}).waitFor();
+      assert.equal(await sample.getByText("Notice your rhythm",{exact:true}).count(),0);
+      assert.ok((await sample.locator(".pl-felt-dive-expanded").innerText()).trim().split(/\s+/).length <= 25,"sample stays compact");
+      if(output&&mode==="normal") await sample.screenshot({path:output+"/PlushLife - Short Plus preview.png",animations:"disabled"});
       await act("See Plus").press("Enter");
       await page.getByRole("heading",{name:"Compare Free & Plus"}).waitFor();
       assert.equal(await page.getByRole("button",{name:/Buy|Subscribe/}).count(),0);
@@ -152,7 +156,7 @@ async function scenario(mode){
         await deepDive.getByRole("button",{name:"See your weekly recap"}).click();
         const story=p.getByRole("region",{name:"My Story analytics"});
         await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
-        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByText("Try next",{exact:true}).waitFor();
         await story.getByRole("heading",{name:"Week by week"}).waitFor();
         assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
         assert.equal(moodReads.length,0);
@@ -165,7 +169,7 @@ async function scenario(mode){
         assert.equal(await ranges.getByRole("button",{name:"12 weeks"}).getAttribute("aria-pressed"),"true");
         await ranges.getByRole("button",{name:"4 weeks"}).click();
         await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
-        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByText("Try next",{exact:true}).waitFor();
         await story.getByRole("heading",{name:"Week by week"}).waitFor();
         assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
         if(output){await deepDive.getByRole("heading",{name:"Deep Dive"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
@@ -232,7 +236,7 @@ async function scenario(mode){
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
       if(mode==="member"){
         await tools.getByRole("button",{name:"My story"}).press("Enter");
-        await deepDive.getByRole("heading",{name:"What changed?"}).waitFor();
+        await deepDive.getByRole("heading",{name:"Compare weeks"}).waitFor();
         assert.equal(await deepDive.getByRole("heading",{name:"Month to month"}).count(),0);
         await tools.getByRole("button",{name:"Care areas"}).press("Enter");
         await deepDive.getByText(/Your rhythm by care area/).waitFor();
