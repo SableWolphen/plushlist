@@ -416,8 +416,11 @@ async function main() {
           await room.getByRole("button", {name:"I took a moment"}).click({timeout:5000});
           await doors.getByRole("button", {name:"My Plush",exact:true}).click({timeout:5000});
           if (!await room.getByTitle("Fern").isVisible()) errors.push("decoration not placed");
-          await room.getByRole("button", {name:"Give your plush a hug"}).click({timeout:5000});
-          await tab.waitForTimeout(500);
+          const playroom=room.getByRole("region",{name:"Playroom",exact:true});
+          const greeting=playroom.getByRole("status");
+          await greeting.filter({hasText:/^Tap Plush to say hi$/}).waitFor({timeout:5000});
+          await playroom.getByRole("button",{name:"Say hi to Plush",exact:true}).click({timeout:5000});
+          await greeting.filter({hasText:/^Plush says hi!$/}).waitFor({timeout:5000});
         }
         const crashed = await tab.getByText("Something went a little sideways").count();
         if (crashed) errors.push("crash screen shown");
