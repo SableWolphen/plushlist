@@ -70,9 +70,6 @@ final class PrivateExportDeviceCheck {
         boolean hasDocumentStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
         require("Minimum Android export verification must run on API 30",
             !atMinimumAndroid || Build.VERSION.SDK_INT == 30);
-        boolean stockFallback = atMinimumAndroid && !hasMessageChannel;
-        android.util.Log.i("PlushLifeTestExport", "API " + Build.VERSION.SDK_INT + " WebView " + runtime
-            + " test=" + (stockFallback ? "stock-fallback" : "actual-save"));
         if (!atMinimumAndroid) {
             require("Installed WebView does not have the real private export message channel [" + runtime + "]", hasMessageChannel);
             require("Installed WebView cannot install the test-only fixture before the app starts [" + runtime + "]", hasDocumentStart);
@@ -135,9 +132,18 @@ final class PrivateExportDeviceCheck {
             waitJs("window.__plushAndroidSafFixture && window.__plushAndroidSafFixture.keeper===" + JSONObject.quote(TEST_OWNER),
                 "Fixture account only; never use an existing private account");
             waitJs("document.readyState==='complete'", "Packaged page loaded");
-            if (stockFallback) {
+            // Decide the expected path the same way the app does (androidExportBridge): the
+            // in-app Save As needs both the native message channel and crypto.randomUUID.
+            // The stock API 30 WebView (83) has the channel but not randomUUID, so the app
+            // correctly offers browser guidance there instead of an in-app picker.
+            boolean pageHasUuid = "true".equals(eval("typeof crypto!=='undefined' && typeof crypto.randomUUID==='function'"));
+            boolean stockFallback = atMinimumAndroid && (!hasMessageChannel || !pageHasUuid);
+            android.util.Log.i("PlushLifeTestExport", "API " + Build.VERSION.SDK_INT + " WebView " + runtime
+                + " test=" + (stockFallback ? "stock-fallback" : "actual-save"));
+            if (!atMinimumAndroid) require("Installed WebView lacks crypto.randomUUID needed for in-app Save As [" + runtime + "]", pageHasUuid);
+            if (stockFallback && !hasMessageChannel) {
                 require("No synthetic writer on stock WebView", "true".equals(eval("!window.PlushPrivateExportWriter")));
-            } else {
+            } else if (!stockFallback) {
                 waitJs("!!window.PlushPrivateExportWriter", "Native channel in packaged main frame");
             }
             dismissOptionalNotice();
