@@ -66,7 +66,7 @@ try{
     await routines.getByRole("button",{name:"Show fewer",exact:true}).press("Enter");
     assert.equal(await routines.getByRole("article").count(),2);
     assert.equal(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible(),false);
-    assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Activity history","Weekly reflection","Progress tools"]);
+    assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Activity history","Weekly reflection"]);
     assert.equal(await notebook.locator(".pl-notebook-door[open]").count(),0);
     if(output){
       await notebook.getByText("More progress at a glance",{exact:true}).click();
@@ -82,9 +82,15 @@ try{
     await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
     await notebook.locator(".pl-notebook-history > summary").press("Enter");
     await notebook.getByRole("region",{name:"Weekly progress"}).waitFor();
-    await notebook.getByText("Month calendar & care history",{exact:true}).waitFor();
+    const monthHistory=notebook.getByText("Month calendar & care history",{exact:true});
+    await monthHistory.press("Enter");
+    await notebook.getByText("Your care, last few months",{exact:true}).waitFor();
+    await monthHistory.press("Enter");
     await notebook.locator(".pl-care-history-details > summary").press("Enter");
-    await notebook.getByRole("region",{name:"Your private history"}).waitFor();
+    const careHistory=notebook.getByRole("region",{name:"Your private history"});
+    await careHistory.waitFor();
+    await careHistory.getByRole("tab",{name:/^Check-ins/}).waitFor();
+    await careHistory.getByRole("tab",{name:/^Journals/}).press("Enter");
     await notebook.locator(".pl-care-history-details > summary").press("Enter");
     await notebook.locator(".pl-extra-progress > summary").press("Enter");
     await notebook.getByRole("heading",{name:"My achievements"}).waitFor();
@@ -98,18 +104,13 @@ try{
     await sample.getByText(/Basic history don’t require Plus/i).waitFor();
     assert.ok(!requests.some(([verb,path])=>path.includes("verify-play-subscription")||path.endsWith("/entitlements")),"public free preview neither checks payment nor enables gating");
     await sample.getByRole("button",{name:"Hide example",exact:true}).press("Enter");
-    await notebook.locator(".pl-notebook-tools > summary").press("Enter");
-    const progressTools=notebook.getByRole("group",{name:"Progress sections"});
-    await progressTools.getByRole("button",{name:"My story",exact:true}).press("Enter");
-    assert.equal(await progressTools.getByRole("button",{name:"My story",exact:true}).getAttribute("aria-pressed"),"true");
-    await progressTools.getByRole("button",{name:"Care areas",exact:true}).press("Enter");
-    assert.equal(await progressTools.getByRole("button",{name:"Care areas",exact:true}).getAttribute("aria-pressed"),"true");
-    await progressTools.getByRole("button",{name:"Habits & trends",exact:true}).press("Enter");
-    assert.equal(await progressTools.getByRole("button",{name:"Habits & trends",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await notebook.getByRole("group",{name:"Deep Dive tools"}).count(),0,"personal tabs are not mounted for free viewers");
+    await notebook.getByRole("button",{name:/^Habit goals/}).press("Enter");
+    await notebook.getByRole("heading",{name:"Habit goals"}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     assert.ok(!requests.some(([verb,path])=> !["GET","OPTIONS","HEAD"].includes(verb) && /caregiver_links|daily_reflections|daily_progress/.test(path)),"browsing progress does not write, share, or change records");
     assert.deepEqual(errors,[]);
     await context.close();
-    console.log(width+"px: notebook doors, keyboard, actual journal/history/tools, and non-purchasable Plus example passed.");
+    console.log(width+"px: notebook doors, keyboard, actual free journal/history/goals, and non-purchasable Plus example passed.");
   }
 }finally{await browser.close();server.close();}

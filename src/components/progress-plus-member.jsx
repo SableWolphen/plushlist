@@ -1,3 +1,4 @@
+import { WorkspaceNavigation } from "./workspace-navigation.jsx";
 import { ProgressHabitDive } from "./progress-habit-dive.jsx";
 import {habitWeekDates} from "../habit-studio-week.mjs";
 import {loadMemberRecords,loadProgressMonths,monthDeepDive,PATTERN_WEEK_COUNTS,summarizeMemberPatterns} from "../progress-member-model.mjs";
@@ -7,7 +8,8 @@ const displayMonth=value=>new Intl.DateTimeFormat(undefined,{month:"short",timeZ
 const dates=({start,end})=>displayDate(start)+" – "+displayDate(end);
 const numberOfDays=(n,word)=>n+" "+word+(n===1?" day":" days");
 
-export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistory,onBack,onSeasonalSet,onDraft,canDraft,currentIntention=""}) {
+export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistory,onBack,onSeasonalSet,onDraft,canDraft,currentIntention="",renderTool}) {
+  const [tool,setTool]=React.useState("habits");
   const [pane,setPane]=React.useState("start");
   const [count,setCount]=React.useState(2);
   const [loaded,setLoaded]=React.useState(null);
@@ -51,7 +53,12 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
     <button type="button" className="pl-felt-back" onClick={onBack}>‹ Progress</button>
     <header className="pl-felt-dive-heading"><h1 ref={title} tabIndex={-1}>Deep Dive</h1><span className="pl-felt-plus-patch">Plus</span></header>
-    {pane==="start"?<>
+    <WorkspaceNavigation label="Deep Dive tools" items={[["habits","Habits & trends"],["story","My story"],["areas","Care areas"]]} value={tool}
+      onChange={section=>{if(section===tool)return;setTool(section);setPane("start");setCount(2);}}/>
+    {tool!=="habits"?<>
+      <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
+      <button type="button" onClick={onOpenHistory}>See my free history</button>
+    </>:pane==="start"?<>
       <div role="group" aria-label="Deep Dive date range" className="pl-felt-dive-range">
         <button type="button" aria-pressed={range==="month"} onClick={()=>show("month")}>This month</button>
         <button type="button" aria-pressed={range==="compare"} onClick={()=>show("compare")}>Compare</button>
@@ -88,6 +95,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
         </ul>:monthly?<p>No timed habits with saved checkmarks in this range yet.</p>:null}
       </article>
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
+      <MoreHabitPatterns renderTool={renderTool}/>
       <button type="button" onClick={onOpenHistory}>See my free history</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
     </>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
@@ -145,4 +153,14 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       <button type="button" onClick={()=>{setPane("start");setCount(2);setLoaded(null);}}>Back to My Progress</button>
     </>}
   </section>;
+}
+
+
+// Keep the earlier rhythm tools available without duplicating the new overview by default.
+function MoreHabitPatterns({renderTool}) {
+  const [opened,setOpened]=React.useState(false);
+  return <details className="pl-felt-dive-section" onToggle={event=>{if(event.currentTarget.open)setOpened(true);}}>
+    <summary>More habit patterns</summary>
+    {opened&&<React.Suspense fallback={<p role="status">Opening habit patterns…</p>}>{renderTool?.("habits")}</React.Suspense>}
+  </details>;
 }
