@@ -4,7 +4,7 @@ const { useState } = React;
 
 // The interactive demo, extracted as a local helper so it renders immediately
 // below the hero instead of several sections down.
-function LandingDemo({ colors, headingRef }) {
+function LandingDemo({ colors, headingRef, onStart }) {
   const demoTasks = [
     ["💧", "Drink some water"],
     ["🦷", "Brush my teeth"],
@@ -16,7 +16,10 @@ function LandingDemo({ colors, headingRef }) {
   const demoPercent = Math.round((demoCompleted / demoTasks.length) * 100);
   const demoCelebrating = demoCompleted === demoTasks.length;
   const toggleDemoTask = (index) => setDemoDone((current) => current.map((done, taskIndex) => taskIndex === index ? !done : done));
-  const resetDemo = () => setDemoDone(demoTasks.map(() => false));
+  const resetDemo = () => {
+    setDemoDone(demoTasks.map(() => false));
+    headingRef.current?.focus();
+  };
   return (
     <section id="landing-demo" className="landing-detail-section" aria-labelledby="landing-demo-title" style={{ padding: "10px 20px 44px", display: "grid", justifyItems: "center" }}>
       <div style={{ textAlign: "center", marginBottom: 14 }}>
@@ -25,16 +28,10 @@ function LandingDemo({ colors, headingRef }) {
       </div>
       <div style={{ width: "min(100%, 390px)", background: "#FFFFFFEE", borderRadius: 32, padding: 14, boxSizing: "border-box", boxShadow: "0 22px 55px -22px rgba(90,50,110,.3)", border: `1px solid ${colors.line}` }}>
         <div style={{ position: "relative", overflow: "hidden", background: "var(--pl-theme-surface)", borderRadius: 22, padding: "18px 16px", minHeight: 340 }}>
-          {demoCelebrating && (
-            <div role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", padding: 12, background: "rgba(255,250,253,.93)", textAlign: "center", borderRadius: 14, marginBottom: 12 }}>
-              <div>
-                <div aria-hidden="true" style={{ fontSize: 34 }}>🧸✨</div>
-                <div style={{ marginTop: 4, fontFamily: "'Baloo 2',sans-serif", fontSize: 25, fontWeight: 800, color: colors.orchid }}>You finished the demo!</div>
-                <div style={{ marginTop: 4, color: colors.soft, fontSize: 13, lineHeight: 1.45 }}>All four sample steps are checked off.</div>
-                <button type="button" onClick={resetDemo} style={{ marginTop: 13, padding: "10px 17px", borderRadius: 999, border: 0, background: colors.orchid, color: "white", fontWeight: 900, cursor: "pointer" }}>Try it again</button>
-              </div>
-            </div>
-          )}
+          <div className="landing-demo-plush" data-awake={demoCompleted > 0}>
+            <img src="./assets/plushlife-mascot.svg" width="54" height="54" alt="" />
+            <span role="status">{demoCompleted > 0 ? "Plush is cheering you on!" : "Try a step to wake up Plush."}</span>
+          </div>
           <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 10 }}>
             <div>
               <div style={{ fontSize: 9, letterSpacing: ".18em", color: colors.soft, fontWeight: 800 }}>DEMO DAILY LIST</div>
@@ -57,8 +54,19 @@ function LandingDemo({ colors, headingRef }) {
           })}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10 }}>
             <div style={{ color: colors.soft, fontSize: 11.5, fontWeight: 700 }}>{demoCompleted}/{demoTasks.length} gentle steps complete</div>
-            {demoCompleted > 0 && <button type="button" onClick={resetDemo} style={{ padding: "6px 10px", borderRadius: 999, border: `1px solid ${colors.line}`, background: "white", color: colors.soft, fontWeight: 800, cursor: "pointer" }}>Reset</button>}
+            {demoCompleted > 0 && !demoCelebrating && <button type="button" onClick={resetDemo} style={{ padding: "6px 10px", borderRadius: 999, border: `1px solid ${colors.line}`, background: "white", color: colors.soft, fontWeight: 800, cursor: "pointer" }}>Reset</button>}
           </div>
+          {demoCelebrating && (
+            <div className="landing-demo-finish">
+              <strong role="status">You finished the demo!</strong>
+              <button type="button" className="landing-demo-next" onClick={onStart}>Make my first routine</button>
+              <small>Start with a free account. Demo tasks won’t carry over.</small>
+              <div className="landing-demo-links">
+                <button type="button" onClick={resetDemo}>Try it again</button>
+                <a href="https://play.google.com/store/apps/details?id=com.PlushLife">Get it on Google Play</a>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -160,6 +168,18 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
         .landing-device-stage { overflow:hidden;border:1px solid #EED8ED;border-radius:32px;background:#FBF6FA;box-shadow:0 30px 70px -38px rgba(77,47,94,.42) }
         .landing-device-image { display:block;width:100%;height:auto;aspect-ratio:1.425/1;object-fit:cover }
         .landing-device-stage > div { display:none }
+        .landing-demo-plush {display:flex;align-items:center;gap:8px;min-height:58px;margin-bottom:10px;padding:4px 8px;border:1px dashed #DFC5DE;border-radius:14px;background:#FFF8EF;color:#543D59;font-size:13px;font-weight:800}
+        .landing-demo-plush img {display:block;flex:none;opacity:.74}
+        .landing-demo-plush[data-awake="true"] {background:#FFF0CE;border-color:#DBA85E}
+        .landing-demo-plush[data-awake="true"] img {opacity:1;animation:checkPop .44s ease-out}
+        .landing-demo-finish {display:grid;justify-items:center;gap:6px;padding:12px;margin-top:10px;text-align:center;border:1px solid #DFC5DE;border-radius:14px;background:#FFF8EF;color:#543D59}
+        .landing-demo-finish strong {font-family:'Baloo 2',sans-serif;font-size:22px;line-height:1.2}
+        .landing-demo-finish small {line-height:1.35}
+        .landing-demo-next {width:100%;min-height:44px;padding:8px 12px;border:1px solid #663A72;border-radius:14px;background:#784687;color:white;font:inherit;font-weight:900;cursor:pointer}
+        .landing-demo-links {display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+        .landing-demo-links > * {display:inline-flex;align-items:center;min-height:44px;padding:4px 3px;background:transparent;border:0;color:#633974;font:inherit;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer}
+        .landing-demo-finish :is(button,a):focus-visible {outline:2px solid #663A72;outline-offset:2px}
+        @media(prefers-reduced-motion:reduce){.landing-demo-plush img {animation:none!important}}
         .landing-demo-task { min-height:44px }
         .landing-demo-task:hover { border-color:#D9A6E3 !important; transform:translateY(-1px) }
         .landing-demo-task:focus-visible { outline:3px solid #E7B8F0;outline-offset:2px }
@@ -246,7 +266,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
         <a href="./legal.html#privacy">Privacy</a><a href="./legal.html#terms">Terms</a><a href="./support.html">Get help</a>
       </nav>
 
-      <LandingDemo colors={colors} headingRef={demoHeading} />
+      <LandingDemo colors={colors} headingRef={demoHeading} onStart={() => openAccount(true)} />
 
       <div aria-label="PlushLife benefits" className="landing-benefit-strip">
         <div className="landing-benefit-pill"><span aria-hidden="true">🌤️</span> Adapts to your energy</div>
@@ -324,7 +344,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       <section id="landing-features" className="landing-detail-section" style={{ padding: "20px 28px 80px", maxWidth: 1080, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
           <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
-          <p style={{ color: colors.soft, fontSize: 16 }}>Everyday planning, basic progress, and care are free. Plus adds optional extras.</p>
+          <p style={{ color: colors.soft, fontSize: 16 }}>Tasks, habits, everyday care, and basic progress are free. Optional PlushLife Plus adds Progress Deep Dive, extra outfits, and room décor.</p>
         </div>
         <div className="plush-feature-grid">
           {[
