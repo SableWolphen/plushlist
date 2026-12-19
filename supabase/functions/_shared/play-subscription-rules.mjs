@@ -15,6 +15,23 @@ export const PLUS_PRODUCT_ID = "plushlife_plus";
 export const PLUS_BASE_PLANS = Object.freeze({ monthly: "plus-monthly", yearly: "plus-yearly" });
 export const PLUS_PLAN_ID = "plushplus";
 
+const USER_ID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+// Only authenticated account IDs on the server list can exercise checkout testing.
+export function testerMayVerify(userId, configuredIds) {
+  if (typeof userId !== "string" || !USER_ID_PATTERN.test(userId)) return false;
+  return String(configuredIds || "").split(",").map(id => id.trim().toLowerCase())
+    .some(id => USER_ID_PATTERN.test(id) && id === userId.toLowerCase());
+}
+
+// SubscriptionsV2 supplies an empty TestPurchase object only for Play tests.
+// Client fields and truthy strings never make a real purchase eligible.
+export function isGooglePlayTestPurchase(purchase) {
+  const marker = purchase?.testPurchase;
+  return marker != null && typeof marker === "object" && !Array.isArray(marker);
+}
+
+
 // Play subscription states -> entitlements.status values allowed by the
 // table's check constraint (active, expired, cancelled, in_grace_period,
 // on_hold, revoked).

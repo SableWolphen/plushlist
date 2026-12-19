@@ -5,6 +5,8 @@ import {
   PLUS_PLAN_ID,
   evaluatePlaySubscription,
   isPlausiblePurchaseToken,
+  isGooglePlayTestPurchase,
+  testerMayVerify,
 } from "../_shared/play-subscription-rules.mjs";
 
 // Confirms a PlushLife Plus purchase with Google before anything is unlocked.
@@ -18,11 +20,12 @@ import {
 // purchase that is never acknowledged is refunded by Google after 3 days, so
 // a failure here never leaves someone charged for nothing.
 //
-// Off by default: unless PLUS_BILLING_ENABLED is "true" in this function's
-// secrets, every call answers "not open yet" and nothing is read or written.
+// Off by default. Tester mode permits only approved authenticated UUIDs and
+// Google-confirmed test purchases; it cannot activate public checkout.
 //
 // Secrets this function needs (set in Supabase, never in the repo):
-//   PLUS_BILLING_ENABLED              "true" to switch on
+//   PLUS_BILLING_ENABLED              "true" to enable public verification
+//   PLUS_BILLING_TESTER_USER_IDS       comma-separated approved UUIDs for tests
 //   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON  key file of a Google Cloud service
 //                                     account given "View financial data"
 //                                     and "Manage orders and subscriptions"
@@ -31,6 +34,7 @@ import {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const BILLING_ENABLED = Deno.env.get("PLUS_BILLING_ENABLED") === "true";
+const TESTER_USER_IDS = Deno.env.get("PLUS_BILLING_TESTER_USER_IDS") || "";
 const SERVICE_ACCOUNT_JSON = Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON") || "";
 
 if (!SUPABASE_URL || !SERVICE_ROLE_KEY) throw new Error("Supabase service credentials are missing.");
@@ -120,7 +124,7 @@ async function acknowledge(purchaseToken: string) {
   return response.ok;
 }
 
-async function verifyToken(userId: string, accountHash: string, purchaseToken: string) {
+async function verifyToken(userId: string, accountHash: string, purchaseToken: string, testerOnly: boolean) {
   // One purchase belongs to one PlushLife account.
   const { data: other, error: otherError } = await admin
     .from("entitlements")
@@ -133,6 +137,8 @@ async function verifyToken(userId: string, accountHash: string, purchaseToken: s
   if (other && other.length) return { ok: false, reason: "owned_by_another_account" };
 
   const purchase = await fetchPlaySubscription(purchaseToken);
+  if (testerOnly && !isGooglePlayTestPurchase(purchase)) return { ok: false, reason: "play_test_purchase_required" };
+
   const result = evaluatePlaySubscription(purchase, { expectedAccountHash: accountHash });
   if (!result.ok) return result;
 
@@ -171,7 +177,7 @@ async function verifyToken(userId: string, accountHash: string, purchaseToken: s
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!BILLING_ENABLED || !SERVICE_ACCOUNT_JSON) return json({ ok: false, reason: "not_open" }, 503);
+  if ((!BILLING_ENABLED && !TESTER_USER_IDS.trim()) || !SERVICE_ACCOUNT_JSON) return json({ ok: false, reason: "not_open" }, 503);
 
   const authorization = request.headers.get("authorization") || "";
   const jwt = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -179,6 +185,8 @@ Deno.serve(async (request) => {
   const { data: userData, error: userError } = await admin.auth.getUser(jwt);
   const caller = userData?.user;
   if (userError || !caller) return json({ error: "Session is not valid." }, 401);
+  const testerOnly = !BILLING_ENABLED;
+  if (testerOnly && !testerMayVerify(caller.id, TESTER_USER_IDS)) return json({ ok: false, reason: "not_open" }, 403);
 
   let body: { action?: unknown; purchaseToken?: unknown } = {};
   try { body = await request.json(); } catch (_e) { return json({ error: "Invalid request." }, 400); }
@@ -205,7 +213,7 @@ Deno.serve(async (request) => {
     }
 
     const results = [];
-    for (const token of tokens) results.push(await verifyToken(caller.id, accountHash, token));
+    for (const token of tokens) results.push(await verifyToken(caller.id, accountHash, token, testerOnly));
     const active = results.find((item) => item.ok && (item as { grantsAccess?: boolean }).grantsAccess);
     return json({
       ok: true,
