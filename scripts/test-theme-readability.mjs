@@ -43,3 +43,18 @@ const [defaultDark, defaultLight] = [colours(defaultLooks[1]), colours(defaultLo
 readable(defaultLight, defaultLight.onAccent || "#FFFFFF", "default light");
 readable(defaultDark, defaultDark.onAccent || "#FFFFFF", "default dark");
 console.log("Every world is readable in light and dark, including button text.");
+
+// A backdrop may be decorative, but all 16 must ship as distinct, small,
+// same-origin assets. Higher contrast must be able to select plain surfaces.
+const {createHash}=await import("node:crypto");
+const {readdirSync}=await import("node:fs");
+const artFolder=new URL("../assets/felt-backgrounds/",import.meta.url);
+const files=readdirSync(artFolder).filter(name=>name.endsWith(".webp"));
+assert.equal(files.length,16);
+const arts=files.map(name=>readFileSync(new URL(name,artFolder)));
+assert.equal(new Set(arts.map(data=>createHash("sha256").update(data).digest("hex"))).size,16);
+assert.ok(arts.every(data=>data.length<=32*1024&&data.toString("ascii",8,12)==="WEBP"));
+assert.ok(arts.reduce((sum,art)=>sum+art.length,0)<375*1024);
+const atmosphere=readFileSync(new URL("../assets/world-backgrounds.css",import.meta.url),"utf8");
+for(const file of files)assert.ok(atmosphere.includes("./felt-backgrounds/"+file));
+assert.ok(atmosphere.includes("prefers-contrast:more")&&atmosphere.includes("forced-colors:active"));
