@@ -50,7 +50,7 @@ try {
   await query("insert into caregiver_links values($1,$2,'guardian@test.invalid',true,now()),($3,$2,'other@test.invalid',true,now()),($4,$2,'stranger@test.invalid',true,null)",[link,owner,secondLink,pendingLink]);
   const migration = fs.readdirSync("supabase/migrations").find(file=>file.endsWith("_guardian_agreements.sql"));
   await db.exec(fs.readFileSync(`supabase/migrations/${migration}`,"utf8"));
-  for (const name of ["20261107190000_guardian_mood_edit.sql","20261107191000_guardian_behavior_notebooks.sql","20261107192000_guardian_task_recurrence.sql","20261219000000_guardian_behavior_agreed_outcomes.sql"]) await db.exec(fs.readFileSync(`supabase/migrations/${name}`,"utf8"));
+  for (const name of ["20261107190000_guardian_mood_edit.sql","20261107191000_guardian_behavior_notebooks.sql","20261107192000_guardian_task_recurrence.sql","20261219000134_guardian_behavior_agreed_outcomes.sql"]) await db.exec(fs.readFileSync(`supabase/migrations/${name}`,"utf8"));
   await as(null);
   await denied("select * from public.guardian_agreements");
   await assert.rejects(propose());
