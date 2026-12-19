@@ -56,9 +56,9 @@ function PlanRange({ props, month, shownMonth, setShownMonth, onOpenDate }) {
     <h2 style={{margin:0,fontSize:16}}>{month?"Monthly schedule":"Weekly schedule"}</h2>
     <div style={{marginTop:3,fontSize:12}}>A dot marks a planned task or schedule entry. Pick a date to see what’s planned.</div>
     <div className="pl-calendar-date-controls" style={{display:"flex",justifyContent:"space-between",gap:6,alignItems:"center",marginTop:8}}>
-      <button type="button" aria-label={`Previous ${periodName}`} onClick={()=>move(-1)}>‹</button>
+      <button type="button" className="pl-calendar-arrow" aria-label={`Previous ${periodName}`} onClick={()=>move(-1)}>‹</button>
       <strong aria-live="polite" style={{textAlign:"center",fontSize:13}}>{month ? dateLabel(first,{month:"long",year:"numeric"}) : isCurrent ? "This week" : `${shortDate(first)} – ${shortDate(dates.at(-1))}`}</strong>
-      <button type="button" aria-label={`Next ${periodName}`} onClick={()=>move(1)}>›</button>
+      <button type="button" className="pl-calendar-arrow" aria-label={`Next ${periodName}`} onClick={()=>move(1)}>›</button>
     </div>
     <PlanDates month={month} dates={dates} blanks={month?(new Date(first+"T12:00:00Z").getUTCDay()+6)%7:0} props={props} onOpenDate={onOpenDate}/>
     {!isCurrent && <button type="button" className="pl-calendar-reset" onClick={()=>month?setShownMonth(props.period.date.slice(0,7)):props.setCalendarWeekOffset(0)}>Back to this {periodName}</button>}
@@ -76,7 +76,7 @@ function DayPurpose(props) {
   return <>
     <section style={{...card,padding:"12px 13px"}}>
       <div style={{fontSize:12,letterSpacing:".13em",fontWeight:900,color:"var(--pl-theme-ink)"}}>Schedule for this day</div><div style={{marginTop:3,fontSize:12,color:"var(--pl-theme-ink)"}}>See the timed schedule and the tasks planned for this date.</div>
-      <div style={{display:"flex",alignItems:"center",gap:6,marginTop:9,flexWrap:"wrap"}} className="pl-calendar-date-controls"><button type="button" aria-label="Previous day" onClick={()=>{const d=offsetDate(date,-1);props.onChangeDate(d);}}>←</button><input type="date" aria-label="Schedule date" value={date} onChange={(e)=>{const d=e.target.value||props.period.date;props.onChangeDate(d);}}/><button type="button" aria-label="Next day" onClick={()=>{const d=offsetDate(date,1);props.onChangeDate(d);}}>→</button>{date!==props.period.date&&<button type="button" onClick={()=>{props.onChangeDate(props.period.date);}}>Today</button>}</div>
+      <div style={{display:"flex",alignItems:"center",gap:6,marginTop:9,flexWrap:"wrap"}} className="pl-calendar-date-controls"><button type="button" className="pl-calendar-arrow" aria-label="Previous day" onClick={()=>{const d=offsetDate(date,-1);props.onChangeDate(d);}}>‹</button><input type="date" aria-label="Schedule date" value={date} onChange={(e)=>{const d=e.target.value||props.period.date;props.onChangeDate(d);}}/><button type="button" className="pl-calendar-arrow" aria-label="Next day" onClick={()=>{const d=offsetDate(date,1);props.onChangeDate(d);}}>›</button>{date!==props.period.date&&<button type="button" onClick={()=>{props.onChangeDate(props.period.date);}}>Today</button>}</div>
       <div style={{marginTop:8,fontSize:13,fontWeight:900,color:"var(--pl-theme-ink)"}}>{new Date(`${date}T12:00:00`).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
       <PersonalScheduleDay entries={props.personalSchedule} weekday={props.scheduleWeekday} onEdit={props.onEditPersonalSchedule}/>
     </section>
@@ -123,6 +123,16 @@ export function PurposeCalendarViews(props) {
     props.setWeekCardIndex(2);
   };
   return <>
+    <style>{`
+      #main-content#main-content .pl-calendar-date-controls>.pl-calendar-arrow{
+        width:44px;height:44px;min-height:44px;flex:none;padding:0;display:grid;place-items:center;
+        border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface-2);
+        color:var(--pl-theme-ink);font:900 20px/1 Nunito,system-ui,sans-serif;cursor:pointer
+      }
+      #main-content#main-content .pl-calendar-date-controls>.pl-calendar-arrow:focus-visible{
+        outline:2px solid var(--pl-theme-accent);outline-offset:2px
+      }
+    `}</style>
     <Tabs weekCardIndex={props.weekCardIndex} setWeekCardIndex={props.setWeekCardIndex} id={id}/>
     <div ref={panel} tabIndex={-1} id={id+"-panel"} role="tabpanel" aria-labelledby={id+"-"+props.weekCardIndex} style={{touchAction:"pan-y"}} onTouchStart={event=>{
       event.stopPropagation();

@@ -69,13 +69,13 @@ function OpenCarePanel(props) {
   }
 
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
-  const [libraryOpen, setLibraryOpen] = React.useState(false);
+  const exerciseHeading = React.useRef(null);
   const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
   React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
   // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
   // so open the drawer too (CozySpace itself reads and clears the flag).
   const [cozyOpen, setCozyOpen] = React.useState(() => window.__plushlifeOpenCozySpace === true);
-  React.useEffect(() => { setSelectedSituationId(null); setLibraryOpen(false); }, [userId]);
+  React.useEffect(() => { setSelectedSituationId(null); }, [userId]);
   const [pathFeedbackVersion, setPathFeedbackVersion] = React.useState(0);
   const [pathFeedbackGiven, setPathFeedbackGiven] = React.useState({});
   React.useEffect(() => { setPathFeedbackGiven({}); }, [userId]);
@@ -162,6 +162,9 @@ function OpenCarePanel(props) {
         .pl-reset-feelings>summary::after{content:"⌄";flex:none}
         .pl-reset-feelings[open]>summary::after{transform:rotate(180deg)}
         .pl-reset-feelings>summary:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:3px}
+        .pl-reset-exercises{display:grid;gap:8px;margin-top:14px}
+        .pl-reset-exercises>h3{margin:0;font-size:15px;color:var(--pl-theme-ink)}
+        .pl-reset-exercises .pw-care{margin:0}
         .pl-reset-links{display:flex;flex-wrap:wrap;gap:6px}
         .pl-reset-links>*{flex:1 1 auto}
         .pl-care-shell{display:grid;gap:6px;margin-bottom:8px;padding:2px 0 12px}
@@ -218,7 +221,7 @@ function OpenCarePanel(props) {
       `}</style>
 
       <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-reset-switch">
-        {[["quick","Reset","Breathing, grounding or a quiet pause."], ["sleep","Sleep","A gentle wind-down at your pace."]].map(([id,label,description]) =>
+        {[["quick","Reset","Feel steadier right now."], ["sleep","Sleep","A gentle wind-down at your pace."]].map(([id,label,description]) =>
           <button key={id} type="button" aria-pressed={section === id} aria-label={label} aria-describedby={"pl-care-choice-"+id} onClick={()=>selectSection(id)}>
             <strong>{label}</strong><small id={"pl-care-choice-"+id}>{description}</small>
           </button>)}
@@ -230,12 +233,12 @@ function OpenCarePanel(props) {
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
-        <p>A quiet moment to reset</p>
+        <p>A gentle breathing break</p>
         <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
       </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
       {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
-        <summary className="pl-care-title">Help me feel better</summary>
+        <summary className="pl-care-title">More ways to reset</summary>
         <div className="pl-care-copy">Choose a feeling for one small thing to try.</div>
 
         <div className="pl-care-feelings">
@@ -255,15 +258,20 @@ function OpenCarePanel(props) {
             <div className="pl-care-copy">{selectedSituation.next}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
               <button type="button" className="pl-care-primary" onClick={() => startCare(selectedSituation.tool)}>Start now</button>
-              <button type="button" className="pl-care-soft-btn" onClick={() => { setLibraryOpen(true); sectionNav.current?.closest(".pl-care-shell")?.querySelector(".pl-care-library-door summary")?.focus(); }}>More calming tools</button>
+              <button type="button" className="pl-care-soft-btn" onClick={() => exerciseHeading.current?.focus()}>Browse all exercises</button>
             </div>
           </div>
         )}
+        <div className="pl-reset-exercises plushcare-library">
+          <h3 ref={exerciseHeading} tabIndex={-1}>Calming exercises</h3>
+          {library}
+          <div className="pl-reset-links"><CalmLink/></div>
+          <CareDoor/>
+        </div>
       </details>}
-      {section === "quick" && <div className="pl-reset-links" aria-label="More ways to reset">
+      {section === "quick" && <div className="pl-reset-links" aria-label="Journal and focus">
         {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
         <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>
-        <CalmLink/>
       </div>}
       {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
@@ -276,7 +284,7 @@ function OpenCarePanel(props) {
       )}
 
 
-      {section !== "history" && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
+      {section !== "history" && section !== "quick" && <section aria-label="PlushCare main spaces" className="pl-care-spaces">
 
 
         {goldMemoryUnlocked && props.careSection === "paths" && activePath && (
@@ -304,12 +312,9 @@ function OpenCarePanel(props) {
           </div>
         )}
 
-        <div className="plushcare-library">
-          {section === "quick" ? <details className="pl-care-library-door pl-design-card" open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}><summary>More calming tools</summary>{library}</details> : library}
-        </div>
+        <div className="plushcare-library">{library}</div>
         {section === "sleep" && <PlusDepth key={userId} user={props.user} client={props.supabase} kind="mix" onPlay={props.stopSingleSoundscape}/>}
       </section>}
-      {section === "quick" && <CareDoor/>}
       <nav className="pl-care-links" aria-label="More care">
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "paths"} onClick={()=>selectSection("paths")}>Daily paths</button>
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "history"} onClick={()=>selectSection("history")}>Care history</button>
