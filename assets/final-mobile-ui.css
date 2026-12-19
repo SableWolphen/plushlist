@@ -1696,6 +1696,7 @@ body>[role="dialog"]>div{
   --pl-safe-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
   --pl-safe-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
   --pl-nav-space:calc(80px + var(--pl-safe-bottom));
+  --pl-mobile-viewport:100vh;
 }
 @supports(padding:max(0px,0px)){
   :root{
@@ -1705,6 +1706,10 @@ body>[role="dialog"]>div{
     --pl-safe-right:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px));
   }
 }
+/* A var() defers validation of the entire calc. If dvh is set on old
+   WebViews unguarded, it overrides the vh fallback but computes to auto,
+   producing a fixed content-height page with no scrollable viewport. */
+@supports(height:100dvh){:root{--pl-mobile-viewport:100dvh}}
 @media(max-width:759px){
   html:has(#main-content),body:has(#main-content){overflow:hidden}
   #main-content#main-content[data-pl-world]{
@@ -1714,11 +1719,9 @@ body>[role="dialog"]>div{
     bottom:auto!important;
     left:0!important;
     inset:0 0 auto!important;
-    height:calc(100vh - var(--pl-nav-space))!important;
-    height:calc(100dvh - var(--pl-nav-space))!important;
+    height:calc(var(--pl-mobile-viewport) - var(--pl-nav-space))!important;
     min-height:0!important;
-    max-height:calc(100vh - var(--pl-nav-space))!important;
-    max-height:calc(100dvh - var(--pl-nav-space))!important;
+    max-height:calc(var(--pl-mobile-viewport) - var(--pl-nav-space))!important;
     overflow-x:hidden!important;
     overflow-y:auto!important;
     overscroll-behavior-y:contain;

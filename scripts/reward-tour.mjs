@@ -200,7 +200,9 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
         await click("Dress up");
         await tab.getByRole("region",{name:"Room outfits"}).getByRole("button",{name:"Berry pajamas"}).click();
-        await tab.getByText("Berry pajamas selected.",{exact:true}).waitFor();
+        assert.notEqual((await saved()).wear,"pjs","trying on an owned item has no persistence");
+        await click("Save outfit");
+        await tab.getByText("Outfit saved. No Stitches spent.",{exact:true}).waitFor();
         assert.equal((await saved()).wear,"pjs");
         assert.equal((await saved()).spent,80);
         await myPlush();

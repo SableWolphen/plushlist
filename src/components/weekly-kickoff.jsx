@@ -144,12 +144,12 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
         {step === "invite" && <>
           <p>A new week begins. What would you like to make time for?</p>
           {notice && <p role="status">{notice}</p>}
-          {canLookBack && <button type="button" className="pl-week-choice" aria-label="Look back" aria-describedby="pl-week-previous-hint" onClick={lookBack}>
-            <strong>Look back</strong><small id="pl-week-previous-hint">{rating.saved ? "Reflection saved" : "See last week’s intention"}</small>
-          </button>}
           <button type="button" className="pl-week-choice" aria-label="Set an intention" aria-describedby="pl-week-current-hint" onClick={()=>{setError("");setStep("write");}}>
             <strong>Set an intention</strong><small id="pl-week-current-hint">{current ? "Intention saved · read or edit" : "One little thing for this week"}</small>
           </button>
+          {canLookBack && <button type="button" className="pl-week-choice" aria-label="Look back" aria-describedby="pl-week-previous-hint" onClick={lookBack}>
+            <strong>Look back</strong><small id="pl-week-previous-hint">{rating.saved ? "Reflection saved" : "See last week’s intention"}</small>
+          </button>}
           <button type="button" onClick={close}>Not now</button>
         </>}
         {looking && <>

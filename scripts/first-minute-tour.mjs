@@ -163,20 +163,25 @@ export async function firstMinuteTour(browser,base,output){
     try {
       const {p}=d, w=welcome(p), name="Drink some water";
       await w.waitFor();
-      assert.equal(await w.getByRole("textbox").count(),1);
+      assert.equal(await w.getByRole("textbox").count(),2);
       const theme=await w.evaluate(el=>({backdrop:getComputedStyle(el).backgroundImage,
         button:getComputedStyle(el.querySelector('button[type=submit]')).backgroundColor,width:el.clientWidth,view:innerWidth}));
       assert.match(theme.backdrop,/radial-gradient/,"the actual setup paints an opaque Toybox background, not the generic dimmed dialog");
-      assert.equal(theme.button,"rgb(112, 70, 117)");
+      assert.equal(theme.button,"rgb(69, 86, 47)");
       assert.equal(theme.width,theme.view);
-      assert.equal(await w.getByRole("button").count(),2);
+      assert.equal(await w.getByRole("button").count(),4);
       assert.equal(await guardian(p).count(),0);
       await p.keyboard.press("Shift+Tab");
       assert.ok(await w.getByRole("button",{name:"Skip for now",exact:true}).evaluate(el=>el===document.activeElement));
       await p.keyboard.press("Tab");
+      assert.ok(await w.getByRole("button",{name:"Task",exact:true}).evaluate(el=>el===document.activeElement));
+      await p.keyboard.press("Tab");
+      assert.ok(await w.getByRole("button",{name:"Habit",exact:true}).evaluate(el=>el===document.activeElement));
+      await p.keyboard.press("Tab");
       assert.ok(await w.getByRole("textbox",{name:"Your first step"}).evaluate(el=>el===document.activeElement));
       await shot(p,"first-minute-setup");
-      await w.getByRole("textbox").fill(name);
+      await w.getByRole("textbox",{name:"Your first step",exact:true}).fill(name);
+      await w.getByRole("textbox",{name:"Tiny version (optional)",exact:true}).fill("Take one sip");
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.waitFor({state:"hidden"});
       await checklist(p);
@@ -184,6 +189,7 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(a.data.tracker_tasks[0].task_key,FIRST_MINUTE_TASK);
       assert.equal(a.data.tracker_tasks[0].schedule_type,"once");
       assert.equal(a.data.tracker_tasks[0].one_time_date,a.day);
+      assert.equal(a.data.tracker_tasks[0].tiny_label,"Take one sip");
       assert.deepEqual(dayKeys(a),[]);
       assert.equal(await guardian(p).count(),0);
       await step(p,"Done",name).click();
@@ -235,6 +241,22 @@ export async function firstMinuteTour(browser,base,output){
       assert.deepEqual(await wins(p),[]);
       assert.ok(dayKeys(b).includes("tour-water"),"the returning account retains its saved progress");
       assert.equal(safeWrites(a).length+safeWrites(b).length,0);
+    } finally {await d.close();}
+  }
+  {
+    const a=account(USER_ID),d=await device(browser,base,a);
+    try {
+      const w=welcome(d.p);
+      await w.getByRole("button",{name:"Habit",exact:true}).click();
+      await w.getByText("Repeats daily. Change it any time in Plan.",{exact:true}).waitFor();
+      await w.getByRole("button",{name:"Add to Today",exact:true}).click();
+      await w.waitFor({state:"hidden"});
+      await checklist(d.p);
+      assert.equal(a.data.tracker_tasks[0].detail,"[[plushlist-habit:build]]");
+      assert.equal(a.data.tracker_tasks[0].day_id,"daily");
+      assert.equal(a.data.tracker_tasks[0].schedule_type,"weekly");
+      assert.equal(a.data.tracker_tasks[0].one_time_date,null);
+      assert.ok(!a.data.tracker_tasks[0].reminder_time,"no reminder unless a user separately adds one");
     } finally {await d.close();}
   }
   {
@@ -300,7 +322,7 @@ export async function firstMinuteTour(browser,base,output){
       const w=welcome(d.p);
       a.lostTask=true;
       a.denyTaskRead=true;
-      await w.getByRole("textbox").fill("A real saved step");
+      await w.getByRole("textbox",{name:"Your first step",exact:true}).fill("A real saved step");
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.getByText(/couldn’t check if your step saved/i).waitFor();
       assert.equal(a.data.tracker_tasks.length,1);
@@ -309,7 +331,7 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(a.data.app_preferences[0].onboarding_complete,false);
       a.denyTaskRead=false;
       a.failPrefs=true;
-      await w.getByRole("textbox").fill("This retry cannot replace the saved step");
+      await w.getByRole("textbox",{name:"Your first step",exact:true}).fill("This retry cannot replace the saved step");
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.getByText(/your first step was already saved/i).waitFor();
       await w.getByRole("button",{name:"Go to Today",exact:true}).click();

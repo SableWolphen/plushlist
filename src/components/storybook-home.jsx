@@ -76,15 +76,16 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
 // the default light scene; a chosen world and night mode keep their own art.
 function ToyboxGarden() {
   return <svg viewBox="0 0 640 210" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-    <rect width="640" height="210" rx="16" fill="#d9efda" />
-    <circle cx="505" cy="41" r="37" fill="#ffde88" />
-    <path d="M0 135q130-54 270 4 110 43 213-9 82-43 157-1v81H0z" fill="#acd4ac"/>
-    <path d="M0 165q134-34 265 11 157 47 258-6 68-23 117-12v52H0z" fill="#81b894"/>
-    <path d="M382 59q11-17 28-11 10-19 29-11 7 3 10 10 15-3 21 12zm157 38q9-15 18-10 6-12 19-8 5 1 8 7 11-2 17 11z" fill="#fff9e4"/>
-    <path d="M442 196v-28m32 27 6-30m112 28-2-30" stroke="#447c65" strokeWidth="4" strokeLinecap="round"/>
-    <circle cx="442" cy="169" r="7" fill="#fff1bf"/><circle cx="480" cy="165" r="6" fill="#f4c3cd"/><circle cx="590" cy="163" r="7" fill="#fff1bf"/>
-    <path d="M557 45q2 10 12 12-10 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fffbe6"/>
-    <path d="M12 10h616v188H12z" fill="none" stroke="#fff9e6" strokeWidth="2" strokeDasharray="5 5"/>
+    {/* Deliberately no mascot here: the equipped companion renders above this scene. */}
+    <defs><linearGradient id="pl-toybox-sunrise"><stop stopColor="#f4bea7"/><stop offset="1" stopColor="#ffe6aa"/></linearGradient></defs>
+    <rect width="640" height="210" rx="16" fill="url(#pl-toybox-sunrise)" />
+    <path d="M430 159v-53a71 71 0 0 1 142 0v53Z" fill="#fff0cd" stroke="#af784f" strokeWidth="5"/>
+    <path d="M433 145q29-22 64-4t72-7v23H433Z" fill="#bdcc91"/>
+    <circle cx="535" cy="92" r="17" fill="#f6c75e"/>
+    <path d="M501 37v122m-69-53h138" fill="none" stroke="#b98052" strokeWidth="4"/>
+    <path d="M410 164h185v11H410z" fill="#ad754d"/>
+    <path d="M603 59q3 10 12 12-9 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fff5d9"/>
+    <rect x="10" y="9" width="620" height="192" rx="12" fill="none" stroke="#ab6f55" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="5 5"/>
   </svg>;
 }
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
@@ -114,7 +115,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onSofterDay, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -175,6 +176,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   // Ignore a second tap that lands within a moment of the first, so one
   // double-tap can't finish two tasks or finish and undo the same one.
   const [recent,setRecent]=React.useState(null);
+  const [restartSwaps,setRestartSwaps]=React.useState([]);
   const [shownReceipt,setShownReceipt]=React.useState(null);
   const completionFocusRef = React.useRef(null);
   const heroRef = React.useRef(null);
@@ -202,6 +204,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     return()=>clearTimeout(timeout);
   },[recent,showingHandoff]);
   React.useEffect(()=>{
+    if(undoRow&&recent?.restart) onDismissRestart?.();
     if(undoRow&&focusUndo.current) {
       focusUndo.current=false;
       completionFocusRef.current?.querySelector("button")?.focus({preventScroll:true});
@@ -213,7 +216,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     if (!row?.key || quietDay || (now-lastTapRef.current.at < 450 && (event?.detail > 0 || row.key===lastTapRef.current.key&&!row.done))) return;
     focusUndo.current=event?.detail===0&&!row.done;
     lastTapRef.current={key:row.key,at:now};
-    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date,advance:row.key===next?.key});
+    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date,advance:row.key===next?.key,restart:row.key===restartNext?.key});
     toggle?.(row.key,period?.date,!row.done,true);
   };
   // Skip rotates suggestions only. The plan, completion history and reminders stay intact.
@@ -242,7 +245,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const [dayPickerOpen, setDayPickerOpen] = React.useState(false);
   const [dayPicked, setDayPicked] = React.useState(false);
   React.useEffect(() => { setDayPicked(false); }, [userId, period?.date]);
-  React.useEffect(() => { setSkipped([]); setDayMessage(""); setDayPickerOpen(false); setOptions(false); setOptionTaskKey(""); setTinyKey(""); setSuggestionKey(""); }, [userId, period?.date, dayType]);
+  React.useEffect(() => { setSkipped([]); setRestartSwaps([]); setDayMessage(""); setDayPickerOpen(false); setOptions(false); setOptionTaskKey(""); setTinyKey(""); setSuggestionKey(""); }, [userId, period?.date, dayType]);
   const cardStyle=id=>({order:(companion.home.order.indexOf(id)+1)*10,display:companion.home.hidden.includes(id)?"none":undefined});
   const context=React.useContext(ThemeWorldContext);
   const nursery=world === "baby" || world === "baby-night";
@@ -261,7 +264,14 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const byKey=new Map(pending.map(row=>[row.key,row]));
   const skippedKeys=new Set(skipped);
   const queue=[...suggested.filter(row=>!skippedKeys.has(row.key)),...skipped.map(key=>byKey.get(key)).filter(Boolean)];
-  const next=quietDay||routineIsNext||(shortDay&&reached)?null:queue[0];
+  const restartBase=returning && !quietDay && !routineIsNext && !reached && !weeklyKickoffShowing
+    ? pending.filter(({sourceTask})=>!sourceTask?.paused_since || sourceTask.paused_since>period?.date || (sourceTask.paused_until && sourceTask.paused_until<period?.date))
+    : [];
+  const restartPriority=[...restartBase.filter(row=>String(row.sourceTask?.tiny_label||"").trim()),...restartBase.filter(row=>!String(row.sourceTask?.tiny_label||"").trim())];
+  const restartByKey=new Map(restartPriority.map(row=>[row.key,row]));
+  const restartQueue=[...restartPriority.filter(row=>!restartSwaps.includes(row.key)),...restartSwaps.map(key=>restartByKey.get(key)).filter(Boolean)];
+  const restartNext=restartQueue[0];
+  const next=quietDay||routineIsNext||(shortDay&&reached)?null:restartNext || queue[0];
   const skipNext=()=>{if(next)setSkipped([...skipped.filter(key=>byKey.has(key)&&key!==next.key),next.key]);};
   const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
   const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
@@ -274,7 +284,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})
     : "Today";
   const tinyText=String(next?.sourceTask?.tiny_label || "").trim();
-  const tinyOn=!!tinyText&&tinyKey===next?.key;
+  const tinyOn=!!tinyText&&(restartNext ? tinyKey!==next?.key : tinyKey===next?.key);
   const smallerText=next && next.key===suggestionKey && nextStepHint?.key===next.key ? nextStepHint.text : "";
   const optionTask=ordered.find(row=>row.key===optionTaskKey)||next||ordered[0];
   const receiptAmount=!room?.failed&&Number.isSafeInteger(room?.receipt?.total)&&room.receipt.total>0?room.receipt.total:0;
@@ -304,26 +314,15 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
-    {(room || typeof onOpenRewards === "function") && <div className="pl-mapfree-destinations pl-home-header-destinations">
-      <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
-        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
-        <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
-      </button>
-      <RoomLink open={onOpenRewards}/>
-    </div>}
-    {returning && !quietDay && <aside className="pl-home-return-short" style={cardStyle("shortcuts")}>
-      <strong>Welcome back, {displayName || "Cozy"}.</strong>
-      <button type="button" className="pl-home-extra-link" onClick={onSofterDay}>Make today softer →</button>
-    </aside>}
     {weeklyNote != null && editWeeklyNote && !quietDay && !weeklyKickoffShowing &&
-      <button type="button" className="garden-intention" onClick={()=>editWeeklyNote()}>
+      <button type="button" className="garden-intention" style={{order:cardStyle("tasks").order-1}} onClick={()=>editWeeklyNote()}>
         <strong>This week</strong>
         <span>{weeklyNote || "Write my intention"}</span>
         {weeklyNote && <b>Edit</b>}
       </button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
-        <h2>{quietDay?"Today is for rest":showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":"Next up"}</h2>
+        <h2>{quietDay?"Today is for rest":showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
         <div className="pl3-list-tools">
           {!quietDay&&total>0&&<span className="pl3-count" aria-label={`${completed} of ${total} done`}>{completed} of {total}</span>}
           <button type="button" className="pl-today-options-button" ref={optionsFocusRef} aria-haspopup="dialog" onClick={()=>{setOptionTaskKey("");setOptions(true);}}>Options</button>
@@ -332,6 +331,11 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {!quietDay && total > 0 && <progress className="garden-done" aria-label="Today's completed steps" max={total} value={completed}/>}
       {quietDay?<p className="pl3-list-note">{restingHere?"Rest view is on for today, on this device. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
       {restingHere&&<button className="pl-today-resume" type="button" onClick={event=>{setLocalRest(false);if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Resume today</button>}
+      {!showingHandoff && restartNext && <div className="pl3-list-note pl-gentle-restart-copy">
+        <span>Welcome back. One small step is enough.</span>
+        {restartQueue.length>1 && <button type="button" className="pl-home-extra-link" onClick={()=>setRestartSwaps(keys=>[...keys.filter(key=>restartByKey.has(key)&&key!==restartNext.key),restartNext.key])}>Swap</button>}
+        <button type="button" className="pl-home-extra-link" onClick={event=>{onDismissRestart?.();if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Dismiss</button>
+      </div>}
       {showingHandoff?null:next?<ul className="pl-storybook-list pl-today-hero" ref={heroRef} aria-label="Next up">
         <li key={next.key} data-habit-kind={next.habitType} className="pl3-row-next" data-focused-step="true">
           <span className="pl-toybox-complete-action">
@@ -345,7 +349,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             {next.habitType!=="regular"&&<HabitGoalCaption taskKey={next.key} fallbackGoal={next.goal}/>}
             {smallerText&&<span className="pl3-next-smaller"><strong>Suggested tiny step:</strong> {smallerText}</span>}
           </span>
-          {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(tinyOn?"":next.key)}>Tiny version</button>}
+          {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(restartNext?(tinyOn?next.key:""):(tinyOn?"":next.key))}>Tiny version</button>}
         </li>
       </ul>:!quietDay&&!total?<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>:null}
       {undoRow&&<div className="pl-finish-line pl-today-receipt" ref={completionFocusRef}>
@@ -424,6 +428,13 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <HabitRoutineEntry rest={quietDay} />
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
+    {(room || typeof onOpenRewards === "function") && <div style={{order:cardStyle("tasks").order+2}} className="pl-mapfree-destinations pl-home-header-destinations">
+      <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
+        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
+        <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
+      </button>
+      <RoomLink open={onOpenRewards}/>
+    </div>}
     {/* The earned look stays next to the work that earned it, without moving the checklist. */}
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>

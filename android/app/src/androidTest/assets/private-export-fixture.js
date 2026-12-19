@@ -102,15 +102,16 @@
       if(url.searchParams.get("user_id")!=="eq."+account)return json({message:"Fixture rejected owner scope"},{},403);
       const start=Number(url.searchParams.get("offset")||0),limit=Number(url.searchParams.get("limit"));
       const keys=url.searchParams.get("select").split(",");
-      const out=rows.slice(start,start+limit).map(row=>Object.fromEntries(keys.map(key=>[key,row[key]??null])));
+      const out=rows.slice(start,start+limit).map(row=>Object.fromEntries(keys.map(key=>[key,row[key] == null ? null : row[key]])));
       return json(out,{"content-range":out.length?start+"-"+(start+out.length-1)+"/"+rows.length:"*/0"},206);
     }
     return (headers.get("accept") || "").includes("vnd.pgrst.object") ? (rows[0]?json(rows[0]):json({message:"No rows"},{},406)) : json(rows);
   };
   // Keep fixture realtime away from the network even without an auth session.
-  window.WebSocket = class {
-    readyState=3; binaryType="blob";
+  class OfflineFixtureSocket {
+    constructor() { this.readyState = 3; this.binaryType = "blob"; }
     addEventListener() {} removeEventListener() {} close() {} send() {}
-    static CONNECTING=0; static OPEN=1; static CLOSING=2; static CLOSED=3;
-  };
+  }
+  Object.assign(OfflineFixtureSocket, {CONNECTING:0, OPEN:1, CLOSING:2, CLOSED:3});
+  window.WebSocket = OfflineFixtureSocket;
 })();

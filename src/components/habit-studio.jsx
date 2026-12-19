@@ -13,7 +13,7 @@ export function HabitRoutineEntry(props) {
 export function useHabitRoutineFocus(date,rows,rest) {
   const studio=React.useContext(HabitStudioContext), run=studio?.state.routineRun;
   return studio?.editableDay&&!rest&&!!run&&run.date===date&&!run.paused&&
-    run.keys.some(key=>!Object.hasOwn(run.visits,key)&&rows.some(row=>row?.key===key));
+    run.keys.some(key=>!Object.prototype.hasOwnProperty.call(run.visits,key)&&rows.some(row=>row?.key===key));
 }
 export function HabitAmountEntry({taskKey}) {
   const studio=React.useContext(HabitStudioContext);

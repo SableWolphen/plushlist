@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { build } from "esbuild";
 import {
   buildHistory, monthGrid, glanceRings, routineCards, careSquares, dayStory,
-  routineIcon, routineHue, moodTone, shiftMonth, monthLabel, ROUTINE_HUES,
+  routineIcon, routineHue, moodTone, shiftMonth, monthLabel, periodCare, ROUTINE_HUES,
 } from "../src/progress-glance-model.mjs";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -64,6 +64,9 @@ const year = rings.find((ring) => ring.id === "year");
 assert.equal(year.possible, 11, "days before joining are not counted");
 assert.equal(year.count, 4, "November 30 was before joining");
 assert.deepEqual(glanceRings(buildHistory({ today: "" })), []);
+assert.deepEqual(periodCare(lookups,"2026-12-01","2026-12-31"),{ count:4, possible:11 }, "check-in + check-off deduplicate, rest and future do not count");
+assert.equal(periodCare(lookups,"2026-12-12","2026-12-31").count,0);
+assert.equal(periodCare(lookups,"2026-11-01","2026-11-30").count,1);
 
 // Routine cards
 const tasks = [
@@ -115,7 +118,7 @@ assert.equal(flat.find((item) => item.date === "2026-12-04").level, 0);
 assert.match(dayStory(lookups, tasks, "2026-12-07").summary, /You did 2 little things/);
 assert.deepEqual(dayStory(lookups, tasks, "2026-12-07").doneNames.sort(), ["Drink water", "Morning walk"]);
 assert.match(dayStory(lookups, tasks, "2026-12-09").summary, /checked in/);
-assert.match(dayStory(lookups, tasks, "2026-12-10").summary, /Rest counts too/);
+assert.match(dayStory(lookups, tasks, "2026-12-10").summary, /rest day was recorded/);
 assert.match(dayStory(lookups, tasks, "2026-12-04").summary, /That's okay/);
 assert.match(dayStory(lookups, tasks, "2026-12-20").summary, /hasn't happened yet/);
 assert.equal(dayStory(lookups, tasks, "nope"), null);
@@ -127,10 +130,11 @@ for (const source of [component, model]) {
   assert.doesNotMatch(source, /🔥|streak|missed|don't break|lose your/i, "the glance never pressures or shames");
 }
 
-// Wiring: lazy-loaded in My history, data passed in, stylesheet shipped
+// Wiring: free totals/routines first, detailed calendar in My history.
 const panel = read("src/components/progress-panel.jsx");
-assert.match(panel, /React\.lazy\(\(\) => import\("\.\/progress-glance\.jsx"\)/, "the glance is a lazy chunk so the first load stays light");
-assert.match(panel, /pl-notebook-history[\s\S]*?<LazyProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
+assert.match(panel, /import \{ ProgressGlance \} from "\.\/progress-glance\.jsx"/, "the first Progress content is bundled for offline navigation");
+assert.ok(panel.indexOf('part="top"') > 0 && panel.indexOf('part="top"') < panel.indexOf('className="pl-notebook-door pl-notebook-reflect"'));
+assert.match(panel, /pl-notebook-history[\s\S]*?<ProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
 const app = read("src/app-source.jsx");
 assert.match(app, /<ProgressPanel [^\n]*restDates=\{restDates\} trackerTasks=\{trackerTasks\} habitRewards=\{HABIT_REWARDS\}/);
 assert.match(app, /moodTone\(value\)\?\.color/, "check-in mood choices use their own soft colors");
@@ -173,11 +177,19 @@ assert.match(css, /prefers-reduced-motion/);
   Renderer.act(() => tree.root.findByProps({ children: "Add a routine" }).props.onClick());
   assert.equal(added, 1);
 
-  const many = Array.from({ length: 6 }, (_, index) => ({ task_key: `t${index}`, task: `Routine ${index}` }));
+  const many = Array.from({ length: 30 }, (_, index) => ({ task_key: `t${index}`, task: `Routine ${index}` }));
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history: [], checkIns: [], tasks: many, rewards })); });
-  assert.equal(tree.root.findAll((node) => node.type === "article").length, 4, "four routines at first keeps the page short");
-  Renderer.act(() => tree.root.findByProps({ children: "Show all 6" }).props.onClick());
-  assert.equal(tree.root.findAll((node) => node.type === "article").length, 6);
+  assert.equal(tree.root.findAll((node) => node.type === "article").length, 2, "two routines at first keeps the page short");
+  Renderer.act(() => tree.root.findByProps({ children: "Show all 30" }).props.onClick());
+  assert.equal(tree.root.findAll((node) => node.type === "article").length, 30);
+  Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history, checkIns, tasks, rewards, part: "top" })); });
+  assert.match(text(tree), /Progress period|Mood and care calendar/);
+  assert.doesNotMatch(text(tree), /Your care, last few months/);
+  const rings = tree.root.findByProps({"aria-label":"Days of care"}).findAllByType("strong");
+  assert.deepEqual(rings.map(node=>node.parent.props.className.split(" ").at(-1)),["is-month","is-week","is-year"]);
+  Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history, checkIns, tasks, rewards, part: "history" })); });
+  assert.doesNotMatch(text(tree), /Your routines|Days of care/);
+  assert.match(text(tree), /Mood and care calendar/);
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today: "", tasks: many })); });
   assert.equal(tree.toJSON(), null, "nothing shows without a date");
 }

@@ -95,7 +95,7 @@ export function GreetingLine({rest}){
   if(!room)return null;
   const {saved,stats,today}=room;
   const name=profile?.pet_name||"Your plush";
-  const past=stats.dates.filter(d=>d<today).at(-1);
+  const past=stats.dates.filter(d=>d<today).slice(-1)[0];
   const prior=saved.days[past];
   const repeat=past&&Date.parse(today)-Date.parse(past)===86400000;
   const hour=new Date().getHours();

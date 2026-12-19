@@ -20,8 +20,8 @@ act(()=>tree=create(React.createElement(SettingsPanel,props)));
 const text=()=>JSON.stringify(tree.toJSON());
 // Choose a home row by its title span without depending on decorative copy.
 const homeRow=title=>tree.root.findAllByType('button').find(n=>n.findAllByType('span').some(s=>s.children.join('')===title));
-assert.equal(tree.root.findAllByType('button').length,5,'Settings starts with five choices');
-act(()=>homeRow('Personalize').props.onClick());
+assert.equal(tree.root.findAllByType('button').length,6,'Settings starts with six clear choices when Guardian is unavailable');
+act(()=>homeRow('Appearance & comfort').props.onClick());
 assert(text().includes('Larger text'),'Accessibility lives with appearance');
 assert(text().includes('Widget controls'));
 const openCategory=title=>{
@@ -54,13 +54,13 @@ openCategory('Privacy & Data');
 assert(text().includes('Suggestion privacy'));
 openCategory('Help & Feedback');
 assert(text().includes('Your feedback'));
-openCategory('Account');
+openCategory('Account & sync');
 assert(!text().includes('Your feedback'));
 act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Delete account').props.onClick());
 assert(tree.root.findAllByProps({id:'delete-account-confirmation'}).length);
 act(()=>tree.update(React.createElement(SettingsPanel,{...props,user:{id:'other',email:'other@example.invalid'}})));
 assert(!tree.root.findAllByProps({id:'delete-account-confirmation'}).length,'Account switching clears destructive confirmation');
-assert.equal(tree.root.findAllByType('button').length,5);
+assert.equal(tree.root.findAllByType('button').length,6);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],

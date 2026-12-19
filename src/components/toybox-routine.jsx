@@ -58,7 +58,7 @@ export function ToyboxRoutine({builder=false,rest=false,goToday}) {
   const resting=rest||studio?.restDates?.has?.(studio.date)||studio?.restDates?.includes?.(studio.date);
   const {current,available,keys,next}=routineForToday(studio?.state,studio?.date,studio?.rows);
   const step=next&&studio?.rows.find(row=>row?.key===next);
-  const nextLabel=keys.slice(keys.indexOf(next)+1).filter(key=>!Object.hasOwn(current?.visits||{},key)).map(key=>studio?.rows.find(row=>row?.key===key)?.label).find(Boolean);
+  const nextLabel=keys.slice(keys.indexOf(next)+1).filter(key=>!Object.prototype.hasOwnProperty.call(current?.visits||{},key)).map(key=>studio?.rows.find(row=>row?.key===key)?.label).find(Boolean);
   const finished=!!current&&!next;
   const label=step?.sourceTask?.tiny_label||step?.sourceTask?.soft_label||'';
   React.useEffect(()=>{

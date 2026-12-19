@@ -32,7 +32,7 @@ const {CarePanel} = load('src/components/care-panel.jsx',[
 let care, started=[],selectedPaths=[];
 function Harness(){const [careSection,setCareSection]=React.useState('quick');return React.createElement(CarePanel,{open:true,user:{id:'cozy'},careSection,setCareSection,HELP_ME_NOW_OPTIONS:[],careSessionHistory:[],pathProgress:[],period:{weekStart:'2026-10-19'},openCareSession:id=>started.push(id),setSleepToolOpen:id=>started.push(id),setSelectedCarePath:id=>selectedPaths.push(id)});}
 const text = tree => JSON.stringify(tree.toJSON());
-const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.children.filter(c=>typeof c==='string').join('')===label);
+const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.props['aria-label']===label || n.children.filter(c=>typeof c==='string').join('')===label);
 act(()=>{care=create(React.createElement(Harness));});
 assert.equal(care.root.findAllByProps({'aria-label':'Care sections'}).length,1);
 assert.equal(care.root.findAllByProps({'aria-label':'Care library'}).length,0,'No nested section switcher');
@@ -59,12 +59,14 @@ const {GuardianPanel}=load('src/components/guardian-panel.jsx',[
   [/import \{ CozyRewardWishlist \}[^;]+;/,'const CozyRewardWishlist=()=>null;'],
   [/import \{ ToolPanel \}[^;]+;/,'const ToolPanel=({children})=>React.createElement("div",null,children);'],
   [/import \{ (?:GuardianLetter, )?GuardianSpaceHeader \}[^;]+;/,headerSource],
+  [/const LazyGuardianInbox[^;]+;/,'import { GuardianInbox as LazyGuardianInbox } from "./guardian-one-ask.jsx";'],
+  [/const LazyGuardianOneAsk[^;]+;/,'import { GuardianOneAsk as LazyGuardianOneAsk } from "./guardian-one-ask.jsx";'],
   [/const LazyGuardianAgreements[^;]+;/,'const LazyGuardianAgreements=()=>React.createElement("p",null,"Relationship workspace");'],
   [/import \{ openPlushGuardian, useGuardianState \}[^;]+;/,'const openPlushGuardian=()=>{},useGuardianState=()=>({prefs:{automaticReminders:true}});'],
 ],scope);
-let sent=0,permissionChanges=0,rewardsUsed=[];
+let sent=0,permissionChanges=0,rewardsUsed=[],requestArguments=[];
 const link={id:'link',owner_user_id:'cozy',caregiver_email:'guardian@example.invalid',active:true,accepted_at:'date',can_view_progress:true};
-const props={open:true,user:{id:'cozy'},guardianLinksReady:true,supportViewMode:'mine',supportOwnerId:'cozy',ownedSupportLinks:[link],period:{date:'2026-10-20'},supportPercent:100,supportWeeklyPercent:100,supportRequestType:'company',supportRequestText:'',supportRewards:[{id:'ready',title:'Ready gift',target_percent:75},{id:'pending',title:'Approval gift',target_percent:75,approval_required:true}],supportNotes:[],supportMessage:'',restDatesSet:new Set(),supportRequestGuardian:'',suggestionSectionsById:{},sendGuardianSupportRequest:()=>sent++,updateCaretakerPermission:()=>permissionChanges++,updateRewardStatus:(reward)=>rewardsUsed.push(reward.id),setSupportRequestGuardian(){},setSupportRequestType(){},setSupportRequestText(){}};
+const props={open:true,user:{id:'cozy'},guardianLinksReady:true,supportViewMode:'mine',supportOwnerId:'cozy',ownedSupportLinks:[link],period:{date:'2026-10-20'},supportPercent:100,supportWeeklyPercent:100,supportRequestType:'company',supportRequestText:'',supportRewards:[{id:'ready',title:'Ready gift',target_percent:75},{id:'pending',title:'Approval gift',target_percent:75,approval_required:true}],supportNotes:[],supportMessage:'',restDatesSet:new Set(),supportRequestGuardian:'',suggestionSectionsById:{},sendGuardianSupportRequest:args=>{sent++;requestArguments.push(args);return true;},updateCaretakerPermission:()=>permissionChanges++,updateRewardStatus:(reward)=>rewardsUsed.push(reward.id),setSupportRequestGuardian(){},setSupportRequestType(){},setSupportRequestText(){}};
 for(const name of ['pendingSupportInvites','supportPeople','invitedSupportLinks','supportRelationships','guardianSupportRequests','supportAchievements','supportDailyEssentialKeys','supportScheduledTodayKeys','taskSuggestions','GUARDIAN_ROLE_PRESETS'])props[name]=[];
 let guardian;
 act(()=>{guardian=create(React.createElement(GuardianPanel,props));});
@@ -112,6 +114,21 @@ assert(button(guardian,'Send support request'),'Support composer is one intentio
 assert.equal(guardian.root.findAllByProps({className:'pl-human-guardian-rewards'}).length,0,'Help page does not repeat the rewards list');
 await act(async()=>button(guardian,'Send support request').props.onClick());
 assert.equal(sent,1,'Only explicit submission sends a request');
+act(()=>button(guardian,'Check in with me tonight').props.onClick());
+act(()=>button(guardian,'Review ask').props.onClick());
+assert(text(guardian).includes('Could you check in with me tonight?'),'Review shows the exact message');
+assert(text(guardian).includes('guardian@example.invalid'),'Review shows the destination');
+assert.equal(sent,1,'Preview does not send');
+await act(async()=>button(guardian,'Send this ask').props.onClick());
+assert.equal(sent,2);
+assert.deepEqual(JSON.parse(JSON.stringify(requestArguments[1])),{linkId:'link',email:'guardian@example.invalid',preset:'tonight'});
+act(()=>button(guardian,'Help me pick a first step').props.onClick());
+act(()=>button(guardian,'Review ask').props.onClick());
+assert(text(guardian).includes('Could you help me pick one small first step?'));
+act(()=>guardian.update(React.createElement(GuardianPanel,{...props,ownedSupportLinks:[{...link,active:false},{...link,id:'link2',caregiver_email:'other@example.invalid'}]})));
+assert(!button(guardian,'Send this ask'),'Pausing selected connection invalidates preview even with another active Guardian');
+assert(button(guardian,'Review ask').props.disabled,'No silent fallback to another person');
+assert.equal(sent,2);
 act(()=>guardian.update(React.createElement(GuardianPanel,{...props,user:{id:'other'},ownedSupportLinks:[],supportRewards:[]})));
 assert(!text(guardian).includes('guardian@example.invalid'),'Account switch drops previous relationship');
 assert(!button(guardian,'Send support request'),'No request sent to a previous account’s Guardian');
@@ -121,11 +138,16 @@ act(()=>button(guardian,'People').props.onClick());
 const review=guardian.root.findAllByType('button').find(b=>b.children.includes('Review invitations ('));
 act(()=>review.props.onClick());
 assert(text(guardian).includes('asked you to be their Guardian'),'A waiting invitation remains accessible via People');
-const caretaker={...props,user:{id:'guardian'},supportViewMode:'caretaker',isSupportAdult:true,canViewSupportProgress:true,canSendSupportNotes:true,canAddSupportRewards:true,activeSupportLink:{can_suggest_tasks:true},supportProgress:[],supportProgressView:'daily',selectedSupportName:'Cozy',displayedSupportPercent:25,displayedSupportCompleted:1,displayedSupportPossible:4,supportDailyEssentialCompleted:1,supportScheduledTodayCompleted:0,supportTodayDayLabel:'Tuesday'};
+const caretaker={...props,user:{id:'guardian',email:'guardian@example.invalid'},supportViewMode:'caretaker',isSupportAdult:true,canViewSupportProgress:true,canSendSupportNotes:true,canAddSupportRewards:true,activeSupportLink:{...link,can_suggest_tasks:true},guardianSupportRequests:[{id:'inbox',owner_user_id:'cozy',caregiver_email:'guardian@example.invalid',status:'open',request_type:'company',message:'Could you check in with me tonight?'},{id:'other-inbox',owner_user_id:'cozy',caregiver_email:'other@example.invalid',status:'open',request_type:'company',message:'hidden from this recipient'}],supportProgress:[],supportProgressView:'daily',selectedSupportName:'Cozy',displayedSupportPercent:25,displayedSupportCompleted:1,displayedSupportPossible:4,supportDailyEssentialCompleted:1,supportScheduledTodayCompleted:0,supportTodayDayLabel:'Tuesday'};
 act(()=>guardian.update(React.createElement(GuardianPanel,caretaker)));
 act(()=>button(guardian,'See updates and send a note').props.onClick());
 assert(text(guardian).includes('" done"'),'Caregiver can intentionally open shared progress');
 assert(button(guardian,'Send note 💛'),'One help composer opens by default');
+assert(text(guardian).includes('Could you check in with me tonight?'),'Addressed Guardian sees the exact request');
+assert(!text(guardian).includes('hidden from this recipient'),'Another recipient’s cached request is hidden');
+act(()=>guardian.update(React.createElement(GuardianPanel,{...caretaker,activeSupportLink:{...caretaker.activeSupportLink,active:false}})));
+assert(!text(guardian).includes('Could you check in with me tonight?'),'Paused recipient can no longer see previously cached requests');
+act(()=>guardian.update(React.createElement(GuardianPanel,caretaker)));
 const action = label => guardian.root.findByProps({'aria-label':'Support actions'}).findAllByType('button').find(n=>n.findAllByType('span').at(-1).children.join('')===label);
 act(()=>action('To-do idea').props.onClick());
 assert(guardian.root.findAllByProps({'aria-label':'Task suggestion'}).length===1);

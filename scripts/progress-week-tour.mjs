@@ -50,6 +50,7 @@ export async function progressWeekTour(browser,base,out) {
       await page.goto(base+'?view=today');
       await (desktop?page.locator(".pl-desktop-navigation").getByRole("button",{name:"Progress",exact:true}):
         page.locator('.pl-app-bottom-nav [data-tab="progress"]')).click();
+      await page.locator(".pl-notebook-history > summary").press("Enter");
       await week.getByRole("heading",{name:"This week",exact:true}).waitFor();
       assert.equal(await week.count(),1);
       if(empty){
@@ -82,6 +83,7 @@ export async function progressWeekTour(browser,base,out) {
         await context.setOffline(false);
         await week.getByText(/Offline · showing records/).waitFor({state:"detached"});
         await page.goto(base+"?view=progress");
+        await page.locator(".pl-notebook-history > summary").press("Enter");
         await week.getByRole("heading",{name:"This week",exact:true}).waitFor();
       }
       assert.ok(await page.evaluate(()=>document.scrollingElement.scrollWidth<=document.documentElement.clientWidth+1));

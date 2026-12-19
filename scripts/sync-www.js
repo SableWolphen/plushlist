@@ -11,6 +11,17 @@ const ROOT = path.join(__dirname, "..");
 const WWW = path.join(ROOT, "www");
 const VENDOR = path.join(WWW, "vendor");
 const APP_SOURCE_ENTRY = path.join(ROOT, "src", "app-source.jsx");
+// Android 10's stock WebView is Chrome 74. All executable bytes must be
+// parseable there, including the unbundled helpers and account SDK.
+const WEBVIEW_TARGET = ["chrome74"];
+function lowerClassicScript(source, sourcefile) {
+  return esbuild.transformSync(source, {
+    target: WEBVIEW_TARGET,
+    sourcefile,
+    loader: "js",
+    charset: "utf8",
+  }).code;
+}
 
 const SITE_FILES = [
   "index.html",
@@ -236,6 +247,7 @@ async function compileAppSource() {
     outdir: path.join(WWW, "assets"),
     entryNames: "app.bundle",
     chunkNames: "chunks/[name]-[hash]",
+    target: WEBVIEW_TARGET,
     format: "esm",
     splitting: true,
     plugins: [lazyPanelPlugin()],
@@ -243,7 +255,7 @@ async function compileAppSource() {
     jsx: "transform",
     minifyWhitespace: true,
     minifySyntax: true,
-    minifyIdentifiers: false,
+    minifyIdentifiers: true,
     treeShaking: true,
     legalComments: "none",
     charset: "utf8",
@@ -267,10 +279,16 @@ async function compileAppSource() {
 // npm-vendored bytes, so after rewriting the URL to ./vendor we must also
 // rewrite the integrity attribute. A stale hash makes the browser block the
 // SDK, leaving window.supabase undefined and every login button dead.
-function supabaseVendorIntegrity() {
-  const bytes = fs.readFileSync(
-    path.join(ROOT, "node_modules", "@supabase", "supabase-js", "dist", "umd", "supabase.js")
-  );
+let compatibleSupabase;
+function compatibleSupabaseBytes() {
+  if (!compatibleSupabase) {
+    const source = path.join(ROOT, "node_modules", "@supabase", "supabase-js", "dist", "umd", "supabase.js");
+    compatibleSupabase = Buffer.from(lowerClassicScript(fs.readFileSync(source, "utf8"), "supabase.js"));
+  }
+  return compatibleSupabase;
+}
+
+function supabaseVendorIntegrity(bytes = compatibleSupabaseBytes()) {
   return "sha384-" + crypto.createHash("sha384").update(bytes).digest("base64");
 }
 
@@ -336,7 +354,13 @@ function prepareHtml(file, source, buildSha) {
     }
   }
 
-  return content;
+  // Only classic inline JS (not HTML comments, JSON-LD, or external scripts).
+  return content.replace(/<!--[\s\S]*?-->|<script>([\s\S]*?)<\/script>/gi, (match, source) => {
+    if (source === undefined) return match;
+    const leadingComment = source.match(/^\s*(?:\/\/[^\n]*\n)*/)[0];
+    return "<script>" + leadingComment + lowerClassicScript(source.slice(leadingComment.length), file)
+      .replace(/<\/script/gi, "<\\/script") + "</script>";
+  });
 }
 
 // Styling cleanup (Dec 2026): index.html links many stylesheets that load one
@@ -391,7 +415,19 @@ async function main() {
 
   let copiedDirectories = 0;
   for (const directory of SITE_DIRECTORIES) {
-    if (copyDirectory(path.join(ROOT, directory), path.join(WWW, directory))) copiedDirectories += 1;
+    const source = path.join(ROOT, directory);
+    const destination = path.join(WWW, directory);
+    if (copyDirectory(source, destination)) {
+      copiedDirectories += 1;
+      // Do not touch the already-compatible React vendor bundles or app assets
+      // emitted by esbuild after this static copy.
+      for (const relative of fs.readdirSync(destination, { recursive: true })) {
+        const file = path.join(destination, relative);
+        if (relative.endsWith(".js") && fs.statSync(file).isFile()) {
+          fs.writeFileSync(file, lowerClassicScript(fs.readFileSync(file, "utf8"), relative));
+        }
+      }
+    }
   }
 
   const bundleStats = await compileAppSource();
@@ -416,14 +452,16 @@ async function main() {
       missingVendorFiles = true;
       continue;
     }
-    fs.copyFileSync(from, path.join(VENDOR, dest));
+    const target = path.join(VENDOR, dest);
+    if (dest === "supabase.min.js") fs.writeFileSync(target, compatibleSupabaseBytes());
+    else fs.copyFileSync(from, target);
   }
 
   if (missingVendorFiles) process.exitCode = 1;
 
   // Fail loudly if any shipped HTML pins a Supabase SRI hash that doesn't
   // match the vendored bytes — a mismatch silently kills every login button.
-  const expectedIntegrity = supabaseVendorIntegrity();
+  const expectedIntegrity = supabaseVendorIntegrity(fs.readFileSync(path.join(VENDOR, "supabase.min.js")));
   for (const htmlFile of SITE_FILES.filter((file) => /\.html$/.test(file))) {
     const htmlPath = path.join(WWW, htmlFile);
     if (!fs.existsSync(htmlPath)) continue;
