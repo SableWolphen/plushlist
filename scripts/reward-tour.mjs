@@ -99,8 +99,8 @@ export async function rewardTour(browser,base,out) {
         await tab.locator("button.tr-link").filter({hasText:"+30 from today"}).waitFor();
         await shot("earned");
         await hub();
-        await tab.locator(".rh-breakdown > summary").click();
-        const breakdown=await tab.locator(".rh-breakdown").innerText();
+        await tab.locator(".rh-breakdown:not(.garden-history) > summary").click();
+        const breakdown=await tab.locator(".rh-breakdown:not(.garden-history)").innerText();
         assert.match(breakdown,/First activity\s*\+20/);
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
@@ -133,15 +133,15 @@ export async function rewardTour(browser,base,out) {
         await popup.getByRole("button",{name:/Happy/}).click();
         if(await popup.isVisible())await popup.getByRole("button",{name:"Close",exact:true}).click();
         await hub();
-        await tab.locator(".rh-breakdown > summary").filter({hasText:"+25 from today"}).click();
-        const first=await tab.locator(".rh-breakdown").innerText();
+        await tab.locator(".rh-breakdown:not(.garden-history) > summary").filter({hasText:"+25 from today"}).click();
+        const first=await tab.locator(".rh-breakdown:not(.garden-history)").innerText();
         assert.match(first,/First activity\s*\+20/);
         assert.match(first,/Check-in\s*\+5/);
         assert.equal(await btn("Check in · +5 stitches").count(),0);
         const after=await saved();
         await tab.reload();
         await hub();
-        await tab.locator(".rh-breakdown > summary").filter({hasText:"+25 from today"}).waitFor();
+        await tab.locator(".rh-breakdown:not(.garden-history) > summary").filter({hasText:"+25 from today"}).waitFor();
         assert.deepEqual((await saved()).days,after.days);
         await shot("checkin");
       } else if(mode==="partial"){
