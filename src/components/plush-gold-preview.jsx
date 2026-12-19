@@ -4,8 +4,8 @@ import { ThemeScene } from './theme-world.jsx';
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
+  {id:'insights',icon:'🌷',title:'Your weekly recap',text:'What went well, what had less room, and one small thing to try.',steps:['Find it in Progress → Deep Dive → My Story','Optional mood and energy comparisons']},
   {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
-  {id:'insights',icon:'🌷',title:'Deeper Progress insights',text:'See what helps you most, over longer.',steps:['Mood next to your steps','Your best time of day']},
   {id:'guardian',icon:'💛',title:'Guardian extras',text:'A future idea. Guardian support and privacy controls stay free.',steps:['You choose what they see']},
 ];
 
@@ -16,7 +16,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     <header className="pl-plus-hero">
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
-        <p>Optional extras for your room and a closer look at your routines.</p>
+        <p>A personal weekly recap and a closer look at your routines.</p>
         <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Free preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
@@ -52,8 +52,8 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">You can explore Plus without subscribing. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, and human Guardian support. You keep the items you already own and can export your data without Plus.</p>
-          {!plusBuyingOpen(user)&&<p><strong>Ideas for later:</strong> More room and wardrobe collections, specialty Care and Sleep collections, and deeper Progress insights. What’s available today hasn’t changed.</p>}
+        <details className="pl-plus-free"><summary>What stays free?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, human Guardian support, and your saved Progress history. You keep the items you already own and can export your data without Plus.</p>
+          {!plusBuyingOpen(user)&&<p><strong>Ideas for later:</strong> More room and wardrobe collections, specialty Care and Sleep collections.</p>}
         </details>
       </>
     )}

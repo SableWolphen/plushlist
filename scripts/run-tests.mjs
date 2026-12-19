@@ -43,6 +43,7 @@ const TESTS = [
   "test-progress-week.mjs",
   "test-progress-member-patterns.mjs",
   "test-progress-habit-dive.mjs",
+  "test-progress-plus-story.mjs",
   "test-plus-depth.mjs",
   "test-service-worker-first-visit.mjs",
   "test-calendar-account-guards.mjs",

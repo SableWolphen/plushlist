@@ -21,13 +21,14 @@ const shift=(key,delta)=>{const d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getU
 async function scenario(mode){
   const cardWidth=mode==="normal"?320:390;
   const context=await browser.newContext({viewport:{width:cardWidth,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
-  const errors=[],writes=[],analytics=[],monthAnalytics=[];
+  const errors=[],writes=[],analytics=[],monthAnalytics=[],moodReads=[];
   const actor=session();
-  const data=fixtures({dark_mode:mode==="sparse"});
+  const data=fixtures({dark_mode:mode==="sparse",...(mode==="story"?{appearance_theme:"garden"}:{})});
   const originalToday=data.daily_progress.at(-1);
   const today=originalToday.progress_date;
   const week=habitWeekDates(today)[0];
   if(mode!=="normal")actor.user.email=syntheticEmail;
+  if(mode==="story")actor.user.created_at=shift(today,-180)+"T12:00:00Z";
   const parts=actor.access_token.split(".");
   parts[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(parts[1],"base64url")),email:actor.user.email})).toString("base64url");
   actor.access_token=parts.join(".");
@@ -43,7 +44,24 @@ async function scenario(mode){
   const saved="Keep evenings easy.";
   data.weekly_intentions=[{user_id:USER_ID,week_start:week,body:saved}];
   data.rest_days=range.blocks.map(block=>({user_id:USER_ID,rest_date:shift(block.start,6)}));
-  const hasMember=mode==="member"||mode==="sparse"||deep;
+  const hasMember=mode==="member"||mode==="sparse"||mode==="story"||deep;
+  if(mode==="story"){
+    const windows=completedWeekRange(today,8);
+    const allDays=windows.blocks.flatMap(block=>Array.from({length:7},(_,i)=>shift(block.start,i)));
+    const water=data.tracker_tasks.find(task=>task.task_key==="tour-water");
+    assert.ok(water);
+    water.detail=read.detail="[[plushlist-habit:build]]";
+    data.daily_progress=allDays.map((date,i)=>({user_id:USER_ID,progress_date:date,completed_keys:i%2===0?(i%4===0?[read.task_key,water.task_key]:[water.task_key]):[read.task_key]})).filter((_,i)=>i>=28||i%4!==0);
+    for(const [index,date] of allDays.entries())if(index>=28){
+      const row=data.daily_progress.find(entry=>entry.progress_date===date);
+      if(index%2===0)row.completed_keys.push("sample-tidy-kitchen");
+      if(index%4===0)row.completed_keys.push("sample-email");
+    }
+    data.daily_progress.push(originalToday);
+    data.daily_check_ins=allDays.map((date,i)=>({user_id:USER_ID,check_date:date,mood:i%2===0?"calm":"tired",energy:i%4<2?"low":"steady",capacity:i%4<2?"low":"medium"}));
+    data.care_session_logs=allDays.filter((_,i)=>i%3===0).map(date=>({user_id:USER_ID,check_date:date,session_kind:"care",completed_at:date+"T16:00:00Z",outcome:"helped"}));
+    data.rest_days=allDays.filter((_,i)=>i<28&&i%8===0).map(date=>({user_id:USER_ID,rest_date:date}));
+  }
   data.entitlements=hasMember?[{provider:"google_play",product_id:"plushlife_plus:plus-monthly",status:"active",
     expires_at:"2099-01-01T00:00:00Z",last_verified_at:new Date().toISOString()}]:[];
   await context.addInitScript(({actor,key,week})=>{
@@ -68,14 +86,24 @@ async function scenario(mode){
     }
     if(!["GET","HEAD","OPTIONS"].includes(request.method()))writes.push(url.pathname);
     const table=url.pathname.split("/").at(-1);
-    if(request.method()==="GET"&&["daily_progress","rest_days"].includes(table)&&url.searchParams.has("limit")&&Number(url.searchParams.get("limit"))>100&&Number(url.searchParams.get("limit"))<160){
+    const selected=url.searchParams.get("select");
+    if(request.method()==="GET"&&["user_id,check_date,mood,energy,capacity","user_id,check_date,session_kind,completed_at,outcome"].includes(selected)){
+      assert.equal(url.searchParams.get("user_id"),"eq."+USER_ID);
+      assert.ok(url.searchParams.getAll("check_date").every(value=>/^(gte|lte)\./.test(value)));
+      assert.ok(!/note|journal/.test(selected));
+      moodReads.push(table);
+      const dateBounds=url.searchParams.getAll("check_date");
+      const lo=dateBounds.find(value=>value.startsWith("gte.")).slice(4),hi=dateBounds.find(value=>value.startsWith("lte.")).slice(4);
+      return route.fulfill({json:(data[table]||[]).filter(row=>row.check_date>=lo&&row.check_date<=hi),headers:{"access-control-allow-origin":"*"}});
+    }
+    if(request.method()==="GET"&&["daily_progress","rest_days"].includes(table)&&url.searchParams.has("limit")&&Number(url.searchParams.get("limit"))>100&&Number(url.searchParams.get("limit"))<160&&url.searchParams.getAll(table==="rest_days"?"rest_date":"progress_date").includes("lte."+today)){
       const field=table==="rest_days"?"rest_date":"progress_date", limits=url.searchParams.getAll(field);
       const lower=limits.find(v=>v.startsWith("gte."))?.slice(4),upper=limits.find(v=>v.startsWith("lte."))?.slice(4);
       assert.ok(lower&&upper===today&&url.searchParams.get("user_id")==="eq."+USER_ID);
       monthAnalytics.push(table);
       return route.fulfill({json:data[table].filter(row=>row[field]>=lower&&row[field]<=upper),headers:{"access-control-allow-origin":"*"}});
     }
-    if(request.method()==="GET"&&["57","169"].includes(url.searchParams.get("limit"))){
+    if(request.method()==="GET"&&["57","113","169"].includes(url.searchParams.get("limit"))){
       const own=url.searchParams.get("user_id")==="eq."+USER_ID;
       const field=table==="rest_days"?"rest_date":"progress_date";
       const limits=url.searchParams.getAll(field);
@@ -108,6 +136,7 @@ async function scenario(mode){
       assert.equal(monthAnalytics.length,0,"free users see a sample, not personal analytics");
       assert.equal(await page.getByRole("group",{name:"Deep Dive tools"}).count(),0);
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
+      assert.equal(moodReads.length,0,"free users do not read any Story check-in fields");
     }else{
       await act("Open Deep Dive").waitFor();
       assert.equal(analytics.length,0,"member opt-in comes before extra private reads");
@@ -118,6 +147,80 @@ async function scenario(mode){
       await deepDive.getByRole("list",{name:"Days with a saved checkmark by month"}).waitFor();
       await deepDive.getByText("Based on your habits’ current reminder times, not when you checked them off.").waitFor();
       assert.deepEqual(monthAnalytics.sort(),["daily_progress","rest_days"]);
+      if(mode==="story"){
+        const tools=deepDive.getByRole("group",{name:"Deep Dive tools"});
+        await deepDive.getByRole("button",{name:"See your weekly recap"}).click();
+        const story=p.getByRole("region",{name:"My Story analytics"});
+        await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
+        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByRole("heading",{name:"Week by week"}).waitFor();
+        assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
+        assert.equal(moodReads.length,0);
+        const ranges=story.getByRole("group",{name:"My Story date range"});
+        await ranges.getByRole("button",{name:"8 weeks"}).click();
+        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        assert.equal(await ranges.getByRole("button",{name:"8 weeks"}).getAttribute("aria-pressed"),"true");
+        await ranges.getByRole("button",{name:"12 weeks"}).click();
+        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        assert.equal(await ranges.getByRole("button",{name:"12 weeks"}).getAttribute("aria-pressed"),"true");
+        await ranges.getByRole("button",{name:"4 weeks"}).click();
+        await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
+        await story.getByText("One small thing to try",{exact:true}).waitFor();
+        await story.getByRole("heading",{name:"Week by week"}).waitFor();
+        assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
+        if(output){await deepDive.getByRole("heading",{name:"Deep Dive"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
+        if(output){
+          await story.getByRole("heading",{name:"Habit pairs"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Habit pairs and check-in choice.png",animations:"disabled"});
+        }
+        await story.getByRole("button",{name:"Use my check-ins this visit"}).click();
+        const energy=story.locator("section").filter({has:p.getByRole("heading",{name:"Habits by energy",exact:true})});
+        await energy.getByText("Low energy",{exact:true}).waitFor();
+        assert.deepEqual(moodReads.sort(),["care_session_logs","daily_check_ins"]);
+        if(output){
+          await story.getByRole("heading",{name:"Mood, energy & capacity"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Mood distribution.png",animations:"disabled"});
+        }
+        const taskMood=story.locator("section").filter({has:p.getByRole("heading",{name:"Mood & checkmarks",exact:true})});
+        await taskMood.getByText("Calm",{exact:true}).waitFor();
+        await taskMood.getByText("Tired",{exact:true}).waitFor();
+        const moodBar=taskMood.getByRole("button",{name:"Calm",exact:true});
+        await moodBar.click();
+        await taskMood.getByText(/typical checkmarks$/).waitFor();
+        const dates=taskMood.getByLabel("See dates · Calm");
+        await dates.click();
+        assert.equal(await taskMood.locator("time:visible").count(),5);
+        if(output){
+          await taskMood.evaluate(el=>el.scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Tasks and mood dates.png",animations:"disabled"});
+        }
+        await taskMood.getByRole("button",{name:"Show all 14 dates"}).filter({visible:true}).click();
+        assert.equal(await taskMood.locator("time:visible").count(),14);
+        await dates.click();
+        if(output){
+          await taskMood.evaluate(el=>el.scrollIntoView({block:"start"}));
+          await p.screenshot({path:output+"/PlushLife My Story - Tasks by mood.png",animations:"disabled"});
+        }
+        await story.getByRole("group",{name:"Check-in metric"}).getByRole("button",{name:"Capacity"}).click();
+        await story.getByText(/28 \/ 28 days with capacity logged/).waitFor();
+        await story.getByRole("heading",{name:"Care and mood side by side"}).waitFor();
+        const comparison=story.locator("section").filter({has:p.getByRole("heading",{name:"Care and mood side by side",exact:true})});
+        await comparison.getByText(/^Logged ·/).waitFor();
+        await energy.getByLabel("See dates · Low energy",{exact:true}).click();
+        assert.ok(await energy.locator("time").count()>0);
+        if(output){await energy.getByLabel("See dates · Low energy",{exact:true}).click();await energy.evaluate(el=>el.scrollIntoView({block:"center"}));await p.screenshot({path:output+"/PlushLife My Story - Energy and mood.png",animations:"disabled"});await comparison.evaluate(el=>el.scrollIntoView({block:"start"}));await p.screenshot({path:output+"/PlushLife My Story - Care and mood.png",animations:"disabled"});}
+        await story.getByText("How counts work",{exact:false}).click();
+        await story.getByText(/No entry does not mean you skipped/).waitFor();
+        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
+        await story.getByRole("button",{name:"Turn off check-in analysis"}).click();
+        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        assert.equal(await energy.count(),0);
+        assert.equal(moodReads.length,2,"turning off analysis makes no new check-in requests");
+        assert.deepEqual(errors,[]);
+        assert.ok(!writes.some(path=>path.endsWith("/daily_check_ins")||path.endsWith("/care_session_logs")||path.endsWith("/daily_progress")),writes.join(", "));
+        console.log("story: tabs, both compare windows, explicit check-in opt-in, transparent date drilldown, care and privacy verified.");
+        return;
+      }
       if(mode==="member"){
         const trends=deepDive.locator("article").filter({has:p.getByRole("heading",{name:"Habit trends"})});
         const timed=deepDive.locator("article").filter({has:p.getByRole("heading",{name:"Time of day"})});
@@ -129,7 +232,7 @@ async function scenario(mode){
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
       if(mode==="member"){
         await tools.getByRole("button",{name:"My story"}).press("Enter");
-        await deepDive.getByText(/THIS WEEK IN ONE GLANCE/).waitFor();
+        await deepDive.getByRole("heading",{name:"What changed?"}).waitFor();
         assert.equal(await deepDive.getByRole("heading",{name:"Month to month"}).count(),0);
         await tools.getByRole("button",{name:"Care areas"}).press("Enter");
         await deepDive.getByText(/Your rhythm by care area/).waitFor();
@@ -211,5 +314,5 @@ async function scenario(mode){
   }finally{await context.close();}
 }
 try{
-  for(const mode of ["normal","unsubscribed","member","sparse","dive-full","dive-limited"])await scenario(mode);
+  for(const mode of ["normal","unsubscribed","member","sparse","dive-full","dive-limited","story"])await scenario(mode);
 }finally{await browser.close();orig.close();}

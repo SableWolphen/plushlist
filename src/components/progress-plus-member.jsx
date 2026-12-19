@@ -59,6 +59,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
       <button type="button" onClick={onOpenHistory}>See my free history</button>
     </>:pane==="start"?<>
+      <button type="button" onClick={()=>setTool("story")}>See your weekly recap</button>
       <div role="group" aria-label="Deep Dive date range" className="pl-felt-dive-range">
         <button type="button" aria-pressed={range==="month"} onClick={()=>show("month")}>This month</button>
         <button type="button" aria-pressed={range==="compare"} onClick={()=>show("compare")}>Compare</button>

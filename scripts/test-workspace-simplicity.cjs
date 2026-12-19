@@ -66,7 +66,6 @@ const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],
  [/import \{ hasGoldFeature, isFoundingMember, plusBuyingOpen \}[^;]+;/,'const hasGoldFeature=()=>true,isFoundingMember=()=>false,plusBuyingOpen=()=>false;'],
  [/const LazyExistingProgressPanel[^;]+;/,'const LazyExistingProgressPanel=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Summary only":"Duplicate navigation");'],
- [/const LazyGoldStoryView[^;]+;/,'const LazyGoldStoryView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Story only":"Duplicate navigation");'],
  [/const LazyGoldSpacesView[^;]+;/,'const LazyGoldSpacesView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Areas only":"Duplicate navigation");'],
  [/const LazyGrowthMoments[^;]+;/,'const LazyGrowthMoments=()=>null;'],
 ]);

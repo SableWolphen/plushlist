@@ -27,7 +27,7 @@ import { FocusTimer, startFocusTimer } from "./components/focus-timer.jsx";
 import { privateSave, deviceStorage } from "./private-save.js";
 import { DialogLayer } from "./components/dialog-layer.jsx";
 import { GentleOnboarding } from "./components/gentle-onboarding.jsx";
-import { FIRST_MINUTE_TASK, FIRST_WIN_EVENT, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "./first-minute.mjs";
+import { FIRST_WIN_EVENT, armFirstWin, firstMinuteCandidate, firstWinHandledInline, isFirstMinuteTask, takeFirstWin } from "./first-minute.mjs";
 const FirstMinuteWelcome = React.lazy(() => import("./components/first-minute-welcome.jsx").then(m => ({default:m.FirstMinuteWelcome})));
 import { CozyGuideSuggestions } from "./components/cozy-daily.jsx";
 import { normalizeCozyProfile, cozyReminderCopy } from "./cozy-profile.js";
@@ -4523,7 +4523,7 @@ function GlowUpTracker() {
     setSettingsMessage(data.comfort_item_name ? "Comfort item saved 💛" : "Comfort item cleared.");
   };
 
-  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false, starterKind, starterTiny, sensory } = {}) => {
+  const completeOnboarding = async ({ tasks = [], daily = false, firstMinute = false, starterKind, starterTiny, starterRoutine, sensory } = {}) => {
     if (!user || currentAccountIdRef.current !== user.id || onboardingSaving.current) return;
     if (firstMinute && !firstMinuteWelcome) return;
     const displayName = displayNameDraft.trim().replace(/\s+/g, " ").slice(0, 40);
@@ -4540,17 +4540,17 @@ function GlowUpTracker() {
     if (firstMinute && !trackerTasks.some(row=>row.user_id===user.id)) {
       const {saveFirstMinuteStarter}=await import("./components/first-minute-welcome.jsx");
       const current=()=>currentAccountIdRef.current===user.id;
-      const {row,review,message}=await saveFirstMinuteStarter(supabase,{
-        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],kind:starterKind,tinyLabel:starterTiny,current,
+      const {rows,review,message}=await saveFirstMinuteStarter(supabase,{
+        owner:user.id,date:period.date,dayId:dayIdForDate(period.date),title:tasks[0],kind:starterKind,tinyLabel:starterTiny,routine:starterRoutine,current,
       });
       if (!current()) return;
       if (message) {setOnboardingMessage(message);return;}
-      if (row) {
+      if (rows?.length) {
         try {window.localStorage.removeItem(warmStartCacheKey(user.id,period.date));} catch {}
-        setTrackerTasks(items=>[...items.filter(item=>item.user_id===user.id && item.task_key!==FIRST_MINUTE_TASK),row]);
+        setTrackerTasks(items=>[...items.filter(item=>item.user_id===user.id && !isFirstMinuteTask(item)),...rows]);
       }
       if (review) {
-        setOnboardingMessage("Your first step was already saved. Check it before continuing.");
+        setOnboardingMessage("Your first step was already saved. Check your starter before continuing.");
         return;
       }
     }
@@ -7697,7 +7697,7 @@ function GlowUpTracker() {
         busy={editTaskSaving} message={taskMessage} onClose={closeTaskEditor} onSave={saveEditedTask}/>}
       {firstMinuteWelcome && <React.Suspense fallback={null}>
         <FirstMinuteWelcome key={user.id} sensoryPreferences={preferences}
-          existing={trackerTasks.find(task=>task.user_id===user.id && task.task_key===FIRST_MINUTE_TASK)}
+          existing={trackerTasks.filter(task=>task.user_id===user.id && isFirstMinuteTask(task))}
           onFinish={completeOnboarding} busy={onboardingBusy} message={onboardingMessage}/>
       </React.Suspense>}
       {welcomeReady && !firstMinuteWelcome && <GentleOnboarding key={user.id} sensoryPreferences={preferences} plushName={cozyComfort.profile?.pet_name} onSavePlushName={cozyComfort.status==="ready" ? async pet_name=>{

@@ -13,7 +13,7 @@
 import { HabitTypeIcon } from "./shared.jsx";
 import { HabitGrowthTools } from "./habit-intelligence.jsx";
 
-function HabitGardenCard({ habitTasks, habitGardenGrowthPct, habitGardenTotalCheckIns, habitGardenOpen, setHabitGardenOpen, preferences }) {
+function HabitGardenCard({ habitTasks, habitGardenGrowthPct, habitGardenTotalCheckIns, habitGardenOpen, setHabitGardenOpen }) {
   if (!habitTasks?.length) return null;
   return <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
     <div style={{ fontSize: 11, letterSpacing: "0.14em", fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>🌱 HABIT GARDEN & REWARDS</div>
@@ -31,7 +31,7 @@ function HabitGardenCard({ habitTasks, habitGardenGrowthPct, habitGardenTotalChe
       return <div key={habit.task_key} style={{ padding: "10px 11px", borderRadius: 12, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <div style={{ fontSize: 13.5, fontWeight: 900, color: "var(--pl-theme-ink,#4F405C)" }}>{habit.habitType === "build" ? "🌱" : "🍂"} {habit.task}</div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span style={{ padding: "3px 7px", borderRadius: 999, background: habit.habitType === "build" ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface-2)", color: habit.habitType === "build" ? "var(--pl-theme-ink)" : "var(--pl-theme-ink)", fontSize: 9.5, fontWeight: 800 }}>{habit.habitType === "build" ? "Building" : "Breaking"}</span>{habit.stats.current > 0 && (preferences?.gentle_streaks ? <span style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#E7F7EF)", color: "var(--pl-theme-ink,#318C79)", fontSize: 10.5, fontWeight: 900 }}>💚 {habit.stats.current} caring {habit.stats.current === 1 ? "day" : "days"}</span> : <span style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#FFF3E4)", color: "var(--pl-theme-ink,#B4761D)", fontSize: 10.5, fontWeight: 900 }}>🔥 {habit.stats.current}-day streak</span>)}<span style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#E7F7EF)", color: "var(--pl-theme-ink,#318C79)", fontSize: 10.5, fontWeight: 900 }}>{habit.stats.total} total</span></div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span style={{ padding: "3px 7px", borderRadius: 999, background: habit.habitType === "build" ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface-2)", color: habit.habitType === "build" ? "var(--pl-theme-ink)" : "var(--pl-theme-ink)", fontSize: 9.5, fontWeight: 800 }}>{habit.habitType === "build" ? "Building" : "Breaking"}</span><span style={{ padding: "4px 7px", borderRadius: 999, background: "var(--pl-theme-surface-2,#E7F7EF)", color: "var(--pl-theme-ink,#318C79)", fontSize: 10.5, fontWeight: 900 }}>{habit.stats.total} total {habit.stats.total === 1 ? "check-in" : "check-ins"}</span></div>
         </div>
         {habit.stats.earnedReward && <div style={{ marginTop: 5, fontSize: 11.5, color: "var(--pl-theme-muted,#6B7E78)" }}>Earned: {habit.stats.earnedReward.badge} {habit.stats.earnedReward.label}</div>}
         {habit.stats.nextReward && <><div style={{ marginTop: 6, fontSize: 11.5, color: "var(--pl-theme-muted,#6B7E78)" }}>Next: {habit.stats.nextReward.badge} {habit.stats.nextReward.label} — {remaining === 0 ? "almost there!" : `${remaining} more ${remaining === 1 ? "check-in" : "check-ins"}`}</div><div style={{ height: 6, background: "var(--pl-theme-surface-2,#E2F3EA)", borderRadius: 4, marginTop: 5, overflow: "hidden" }}><div style={{ height: "100%", width: `${progressPct}%`, background: habit.habitType === "build" ? "var(--pl-theme-accent)" : "var(--pl-theme-accent)", borderRadius: 4 }} /></div></>}
@@ -256,7 +256,7 @@ export function ProgressPanel({ open, user, progressView, setProgressView, weekl
             </div>
           )}
         </div>
-        <HabitGardenCard habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} preferences={preferences} />
+        <HabitGardenCard habitTasks={habitTasks} habitGardenGrowthPct={habitGardenGrowthPct} habitGardenTotalCheckIns={habitGardenTotalCheckIns} habitGardenOpen={habitGardenOpen} setHabitGardenOpen={setHabitGardenOpen} />
         <HabitGrowthTools rows={habitTasks} period={period} openTaskManager={openTaskManager} />
         </>}
         {progressView === "story" && (

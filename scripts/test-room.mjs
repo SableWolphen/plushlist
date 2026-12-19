@@ -3,6 +3,15 @@ import {earn,roomItemStory,score} from '../src/room-model.mjs';
 const day='2026-12-12';
 const history=[{progress_date:day,completed_keys:['a','a']},{progress_date:'2026-12-13',completed_keys:['later']}];
 const first=earn({},day,history,[],[],new Set(['a']),false);
+// Taking Rest, leaving days blank, and returning can never lower spendable Stitches.
+const wallet=(ledger,date)=>score(ledger,date,2).earned-15;
+const noEntry=earn(first,'2026-12-15',[],[],[],new Set(),false);
+assert.equal(wallet(noEntry,'2026-12-15'),wallet(first,day));
+const restLogged=earn(noEntry,'2026-12-15',[],[{check_date:'2026-12-15',day_type:'rest'}],[],new Set(),false);
+assert.ok(wallet(restLogged,'2026-12-15')>=wallet(noEntry,'2026-12-15'));
+const restarted=earn(restLogged,'2026-12-16',[],[],[],new Set(['return-step']),false);
+assert.ok(wallet(restarted,'2026-12-16')>=wallet(restLogged,'2026-12-15'));
+assert.equal(restarted[day].steps,1);
 assert.equal(score(first,day).earned,30);
 assert.equal(score(first,day,2).earned,60,'each badge adds 15 stitches');
 assert.equal(score(first,day,-3).earned,30,'no negative badge counts');

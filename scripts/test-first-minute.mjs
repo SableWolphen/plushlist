@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { FIRST_MINUTE_TASK, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "../src/first-minute.mjs";
+import { FIRST_MINUTE_TASK, FIRST_MINUTE_ROUTINE, armFirstWin, firstMinuteCandidate, firstWinHandledInline, takeFirstWin } from "../src/first-minute.mjs";
 
 import {onboardingSensoryPatch} from "../src/onboarding-sensory.mjs";
 
@@ -21,6 +21,10 @@ assert.equal(firstMinuteCandidate(user,blank,[own],false,now),true);
 assert.equal(firstMinuteCandidate(user,blank,[{...own,archived_at:date}],false,now),false);
 assert.equal(firstMinuteCandidate(user,blank,[own,{...own,task_key:"another-task"}],false,now),false);
 assert.equal(firstMinuteCandidate(user,blank,[own],true,now),false);
+const routine=FIRST_MINUTE_ROUTINE.map(entry=>({user_id:user.id,task_key:entry.key}));
+assert.equal(firstMinuteCandidate(user,blank,routine,false,now),true,"recover a saved routine after settings fail");
+assert.equal(firstMinuteCandidate(user,blank,[...routine,{...own,task_key:"an-old-task"}],false,now),false);
+assert.equal(firstMinuteCandidate(user,blank,routine.map(row=>({...row,archived_at:date})),false,now),false);
 const store=new Map(), storage={getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
 armFirstWin(storage,user.id,date);
 assert.equal(takeFirstWin(storage,other,date,true),false);
