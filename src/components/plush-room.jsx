@@ -12,8 +12,8 @@ const CharmShelf=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.Ch
 import { DressedPlush, Textile, quiltNames, textile } from "./textiles.jsx";
 import { skyNotes, seasonFor } from "../world-friend.mjs";
 const World=React.lazy(()=>import("./plushworld.jsx"));
-import {CozyComfortContext} from "./cozy-space.jsx";
-import {WeeklyKeepsake} from "./weekly-keepsake.jsx";
+import {CozyComfortContext,CozySpace} from "./cozy-space.jsx";
+const PlushMemoriesShelf=React.lazy(()=>import("./plush-memories-shelf.jsx").then(m=>({default:m.PlushMemoriesShelf})));
 import {ThemeWorldContext} from "./theme-world.jsx";
 import {Bedroom,wallNames} from "./room-art.jsx";
 import {decorateRoom} from "../room-packs.mjs";
@@ -71,7 +71,7 @@ function ItemStory({item,saved,milestone}){
   </div>:null;
 }
 
-export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward,roomSceneClient}){
+export default function PlushRoom({saved,stats,balance,update,collection,failed,today,quiet,tab,setTab,open,go,canChime,onJournal,onCheck,calm,userId,accountStart,commitReward,roomSceneClient,plusUser}){
   const outfit=React.useContext(ThemeWorldContext)?.outfit?.id;
   React.useEffect(()=>{
     // A direct visit from the Plus example is a read-only fitting, not a
@@ -96,7 +96,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     collection.show(id);
   };
   const origin=collectionOrigin?.owner===userId?collectionOrigin:null;
-  const collectionBack=({Room:"My Plush",Rewards:"Rewards",Shop:"Stitch Shop"})[origin?.tab]||"Collection";
+  const collectionBack=({Room:"My Plush",Rewards:"Rewards",Shop:"Stitch Shop",Keepsakes:"Memories"})[origin?.tab]||"Memories";
   function returnFromCollection(){
     if(origin?.tab==="Shop"){openShop(origin.item);return;}
     setTab(["Room","Rewards","Keepsakes"].includes(origin?.tab)?origin.tab:"Keepsakes");
@@ -154,6 +154,8 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const layout=preview.layout[slot]||{};
   const owned=pieces.filter(([id])=>saved.owned.includes(id)).concat(extras.filter(item=>stats.level>=item[3]));
   const ownedLooks=wearables.filter(([id])=>ownsRoomWearable(saved,stats.level,id));
+  const featuredLooks=[...ownedLooks].sort(([left],[right])=>
+    Number(right===saved.wear||right===saved.wearExtra)-Number(left===saved.wear||left===saved.wearExtra)).slice(0,3);
   const wardrobe=ownedLooks.find(([id])=>saved.wear===id&&id.startsWith("wardrobe-"));
   const extra=ownedLooks.find(([id])=>saved.wearExtra===id&&wardrobePart(id,roomWearable)&&
     wardrobePart(saved.wear,roomWearable)===(wardrobePart(id,roomWearable)==="body"?"head":"body"));
@@ -337,6 +339,15 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     .tb-wardrobe-filter select{min-height:44px}
     .tb-item-groups{display:flex;flex-wrap:wrap;gap:6px}.tb-item-groups button{padding:6px 10px;font-size:.88rem}.tb-dress-preview[data-wardrobe-view="preview"]{outline:2px dashed var(--pl-theme-accent,#66794d);outline-offset:-3px}
     .tb-item-story{display:grid;gap:2px;padding:7px 10px;border-inline-start:2px solid currentColor;border-radius:6px;font-size:.875rem;line-height:1.35;overflow-wrap:anywhere}
+    .tb-owned-shelf{display:grid;gap:8px}
+    .tb-owned-shelf h2,.tb-owned-shelf p{margin:0}
+    .tb-owned-looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,78px),1fr));gap:6px}
+    #main-content .threadroom .tb-owned-looks button{display:grid;align-content:start;justify-items:center;gap:4px;min-width:0;padding:5px;font-size:.78rem;line-height:1.2;overflow-wrap:anywhere}
+    .tb-owned-art{display:grid;place-items:center;width:100%;max-width:105px;height:56px;border-radius:8px;background:var(--tb-tint);pointer-events:none;overflow:hidden}
+    .tb-owned-art .pw-friend{display:block;width:54px;height:54px;position:relative}
+    .tb-owned-art .lp-character{display:block;width:54px;height:54px;max-width:100%;max-height:100%}
+    .tb-plush-destinations{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tb-plush-destinations > :last-child{grid-column:1 / -1}
     .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .tr-card{padding:12px;border-radius:18px;border:1px solid var(--pl-theme-line,#dab6c1);display:grid;gap:7px;align-content:start;overflow-wrap:anywhere}
     .threadroom progress{width:100%;accent-color:#a34f75}
@@ -351,22 +362,22 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       <header className="tb-heading">
         <small>{decorating?"MY PLUSH · ROOM":tab==="Play"?"MY PLUSH · TOGETHER":"YOUR COMPANION"}</small>
         <h1>{decorating?"Decorate my room":tab==="Play"?"A moment together":"My Plush"}</h1>
-        <p>{decorating?"Choose an owned item and try it in your room. Only Save layout changes your room.":tab==="Play"?"Take a quiet minute or explore together.":"Your tiny friend, in a room of your own."}</p>
+        <p>{decorating?"Choose an owned item and try it in your room. Only Save layout changes your room.":tab==="Play"?"Take a quiet minute or explore together.":"Dress up, decorate, or revisit a memory."}</p>
       </header>
       {decorating&&<button className="rh-back" type="button" onClick={()=>setTab("Room")}>‹ My Plush</button>}
       <div className="tb-stage">
         <div className="tb-stage-main">
           {sceneArt(preview,stage&&sceneController.scene?{atmosphere:sceneController.scene,applied:true}:null)}
-          {!decorating&&<button className="tr-buy tb-hug" type="button" onClick={()=>setEffect("hug")}>Give a hug</button>}
-          {!decorating&&<p className="tb-room-note" aria-live="polite">{effect==="hug"?"Hug received ♡":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</p>}
+          {tab==="Play"&&<button className="tr-buy tb-hug" type="button" onClick={()=>setEffect("hug")}>Give a hug</button>}
+          {(tab==="Play"||effect)&&!decorating&&<p className="tb-room-note" aria-live="polite">{effect==="hug"?"Hug received ♡":effect==="dance"?((saved.friendNames?.[friend]||friends.find(f=>f[0]===friend)?.[1]||"Let’s")+" dance together!"):intro}</p>}
         </div>
-        {stage&&<section className="tb-doors" aria-label="In this space">
-          <small className="tb-eyebrow">IN THIS SPACE</small>
-          <RewardLink title="Dress up" art="✿" action={()=>showCollection("mascot")}/>
-          <RewardLink title="Decorate" art="⌂" action={requestDecorate}/>
-          <RewardLink title="Browse Stitch Shop" art="✧" action={()=>openShop()}/>
-          <RewardLink title="Room scenes" hint="Change the view through your window" art="☀" action={()=>setTab("Room scenes")}/>
-          <RewardLink title="Collection &amp; memories" art="♡" action={()=>setTab("Keepsakes")}/>
+        {stage&&<section className="rh-group tb-owned-shelf" aria-label="Your outfits">
+          <h2>Your outfits</h2>
+          {featuredLooks.length?<div className="tb-owned-looks">{featuredLooks.map(([id,name])=><button key={id} type="button" aria-label={(saved.wear===id||extra?.[0]===id?"Open outfit: ":"Try on ")+name} disabled={failed} onClick={()=>showOwned(id)}>
+            <span className="tb-owned-art" aria-hidden="true"><WardrobePlush preview={id} still/></span>
+            <strong>{name}</strong>{(saved.wear===id||extra?.[0]===id)&&<small>Wearing</small>}
+          </button>)}</div>:<p>Outfits you earn or buy will appear here.</p>}
+          <RewardLink title="Open Outfits" art="✿" action={()=>showCollection("mascot")}/>
         </section>}
         {decorating&&<section className="tb-doors tb-layout" aria-label="Manual room decoration">
           <div className="tb-item-groups" role="group" aria-label="Owned room item categories">
@@ -394,7 +405,17 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
           </details>
         </section>}
       </div>
-      {stage&&<button className="tb-secondary" type="button" onClick={()=>setTab("Play")}>Spend time together</button>}
+      {stage&&<>
+        <section className="tb-plush-destinations" aria-label="In this space">
+          <RewardLink title="Stitch Shop" hint="Browse and try on" art="✧" action={()=>openShop()}/>
+          <RewardLink title="Room décor" hint="Edit your room" art="⌂" action={requestDecorate}/>
+          <RewardLink title="Memories" hint="Badges, adventures, and saved moments" art="♡" action={()=>setTab("Keepsakes")}/>
+        </section>
+        <section className="tb-doors" aria-label="More from My Plush">
+          <RewardLink title="Room scenes" hint="Change the view through your window" art="☀" action={()=>setTab("Room scenes")}/>
+          <RewardLink title="Spend time together" art="♡" action={()=>setTab("Play")}/>
+        </section>
+      </>}
       {tab==="Play"&&<><button className="rh-back" type="button" onClick={()=>setTab("Room")}>‹ My Plush</button>
         <div className="rh-plush-actions" role="group" aria-label="Spend time together">
           <button type="button" onClick={()=>setEffect("dance")}>Dance</button><button type="button" aria-pressed={tucked} onClick={()=>setTucked(!tucked)}>{tucked?"Wake up":"Tuck in"}</button>
@@ -408,7 +429,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     {tab==="Rewards" && <RewardHub {...{collection:{...collection,show:showCollection},goal,openShop}}/>}
     {tab==="Collection" && <>
       <button className="rh-back" type="button" onClick={returnFromCollection}>‹ {collectionBack}</button>
-      <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>{collection.tab==="mascot"?"Dress my plush":collection.tab==="badges"?"Badges":"Memories"}</h1></header>
+      <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>{collection.tab==="mascot"?"Outfits":collection.tab==="badges"?"Badges":"Kindness jar"}</h1></header>
       {collection.tab==="mascot" && <section className="rh-group rh-room-looks" aria-label="Room outfits">
         <div className="tb-wardrobe-top"><span className="tb-dress-preview" data-wardrobe-view={wardrobeView?"preview":"saved"}><DressedPlush saved={saved} bedtime={!wardrobeView&&tucked&&!wardrobe} hideAccessory={wardrobeView?hideFor([roomWearable(wardrobeView.wear),roomWearable(wardrobeView.wearExtra)]):hideAccessory}><WardrobePlush outfitDraft={wardrobeView} tucked={!wardrobeView&&tucked&&!wardrobe} still={!!wardrobeView}/></DressedPlush></span>
         <div>
@@ -441,24 +462,22 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         <div role="status">{notice}</div>
       </section>}
     </>}
-    {tab==="Keepsakes" && <div className="rh-home">
-      <header className="tb-heading"><small>MY PLUSH · OWNED</small><h1>Your collection</h1><p>Outfits, badges, friends and memories you have already earned.</p></header>
-      <div className="tb-collection">
-        <RewardLink title="Outfits" hint="Ready to wear" art="✿" action={()=>showCollection("mascot")}/>
-        <RewardLink title="Room items" hint="Decorations you own" art="⌂" action={requestDecorate}/>
-        <RewardLink title="Badges" hint="Your milestones" art="✦" action={()=>showCollection("badges")}/>
-        <RewardLink title="Friends" hint="Your companions" art="♡" action={()=>setTab("Play")}/>
-        <RewardLink title="Memories" hint="Your saved moments" art="☾" action={()=>showCollection("wins")}/>
-      </div>
-      <section className="tb-doors" aria-label="More from your collection">
-        <RewardLink title="My album" hint="Stories, stickers and notes you’ve kept" action={()=>setTab("Journey")}/>
-        <RewardLink title="Past adventures" hint="Revisit your places and saved activities" action={()=>setTab("World")}/>
-        <RewardLink title="Back to My Plush" action={()=>setTab("Room")}/>
+    {tab==="Keepsakes" && <section className="rh-home" aria-label="Memories shelf">
+      <button className="rh-back" type="button" onClick={()=>setTab("Room")}>‹ My Plush</button>
+      <header className="tb-heading"><small>MY PLUSH · MEMORIES</small><h1>Memories</h1><p>One shelf for the things you’ve earned and saved.</p></header>
+      <section className="tb-collection" aria-label="More memories">
+        <RewardLink title="All badges" hint="See earned badges and milestones" art="✦" action={()=>showCollection("badges")}/>
+        <RewardLink title="Kindness jar" hint="Revisit your little wins" art="♡" action={()=>showCollection("wins")}/>
       </section>
-      <React.Suspense fallback={null}><CharmShelf/></React.Suspense>
-    </div>}
-    {tab==="Journey" && <><button type="button" className="rh-back" onClick={()=>setTab("Keepsakes")}>‹ Collection</button><h1>My album</h1></>}
-    {tab==="World" && <button type="button" className="rh-back" onClick={()=>setTab("Keepsakes")}>‹ Collection</button>}
+      <React.Suspense fallback={<p role="status">Opening Memories…</p>}>
+        <PlushMemoriesShelf user={plusUser} littleWinsTotal={collection.littleWinsTotal} earnedBadges={collection.earnedBadges}>
+          <CozySpace mode="memories" rows={collection.memorySteps} viewDone={collection.memoryDone}/>
+        </PlushMemoriesShelf>
+        <CharmShelf/>
+      </React.Suspense>
+    </section>}
+    {tab==="Journey" && <><button type="button" className="rh-back" onClick={()=>setTab("Keepsakes")}>‹ Memories</button><h1>My album</h1></>}
+    {tab==="World" && <button type="button" className="rh-back" onClick={()=>setTab("Keepsakes")}>‹ Memories</button>}
     {["Calm","Dream","Camp"].includes(tab) && <button type="button" className="rh-back" onClick={()=>setTab("Room")}>‹ My Plush</button>}
     {world&&<React.Suspense fallback={<p role="status">Opening past adventures…</p>}><World key={tab} petName={petName}/></React.Suspense>}
     {tab==="Calm"&&<React.Suspense fallback={<p>Opening comfort tools…</p>}><Calm saved={saved} update={update} quiet={quiet} go={go} calm={calm}/></React.Suspense>}
@@ -533,7 +552,6 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         {stats.month>=7?<span>{chapters[month][2]}</span>:<small>Next page on active day {stats.month<2?2:stats.month<4?4:7} this month.</small>}
       </article>
       <React.Suspense fallback={<p>Opening your scrapbook…</p>}><Book {...{saved,stats,update,today}}/></React.Suspense>
-      <WeeklyKeepsake memories={profile?.memories || []} petName={petName}/>
       <strong>My monthly postcards</strong>
       {[...new Set(stats.dates.map(d=>d.slice(0,7)))].reverse().map(key=>{
         const i=Number(key.slice(5))-1;

@@ -20,6 +20,12 @@ export function HabitAmountEntry({taskKey}) {
   return studio?.editableDay&&studio.state.goals[taskKey]
     ? <SafePanelRegion label="Log amount"><React.Suspense fallback={null}><Amount key={studio.date} taskKey={taskKey}/></React.Suspense></SafePanelRegion> : null;
 }
+const EditorGoal=React.lazy(()=>import('./habit-studio-core.jsx').then(module=>({default:module.HabitEditorGoal})));
+export function HabitEditGoal({taskKey,allowNew=true}) {
+  const studio=React.useContext(HabitStudioContext);
+  if(!allowNew&&!studio?.state.goals[taskKey])return null;
+  return <SafePanelRegion label="Goal or cue"><React.Suspense fallback={<small role="status">Opening goal or cue…</small>}><EditorGoal taskKey={taskKey}/></React.Suspense></SafePanelRegion>;
+}
 const Core=React.lazy(()=>import('./habit-studio-core.jsx').then(module=>({default:module.HabitStudioCore})));
 export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],restDates=[],date,editableDay=true,onToggle,children}) {
   const key=`plushlife:habit-studio:${userId}:v1`;
@@ -99,12 +105,12 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
   const value={state,message,update,saveGoal,logGoal,logLighter,undoEntry,beginExperiment,tasks:active,rows,done,history:currentHistory,restDates,date,editableDay,scheduled,onToggle,isCurrent,requestRoutineView,consumeRoutineView};
   return <HabitStudioContext.Provider value={value}>{children}</HabitStudioContext.Provider>;
 }
-export function HabitStudio({initialTab='plan',compact=false,plan=false}) {
+export function HabitStudio({initialTab='plan',compact=false,plan=false,toolsOnly=false,onEditHabit}) {
   const [open,setOpen]=React.useState(!compact);
-  if(compact&&!open)return <button type="button" className="pl-studio-door" onClick={()=>setOpen(true)}><span>{plan?'Habit goals':'🌱 My Habit Studio'}</span><small>{plan?'Amounts and days per week':'Small goals, weekly reviews & routines'}</small><span aria-hidden="true">›</span></button>;
-  return <SafePanelRegion label="Habit goals"><React.Suspense fallback={<div role="status" className="pl-studio-loading">Opening your little routines…</div>}><Core initialTab={initialTab} plan={plan}/></React.Suspense></SafePanelRegion>;
+  if(compact&&!open)return <button type="button" className="pl-studio-door" onClick={()=>setOpen(true)}><span>{toolsOnly?'Habit tools':plan?'Habit goals':'🌱 My Habit Studio'}</span><small>{toolsOnly?'Weekly notes and small experiments':plan?'Amounts and days per week':'Small goals, weekly reviews & routines'}</small><span aria-hidden="true">›</span></button>;
+  return <SafePanelRegion label="Habit goals"><React.Suspense fallback={<div role="status" className="pl-studio-loading">Opening your little routines…</div>}><Core initialTab={toolsOnly?"week":initialTab} plan={plan} toolsOnly={toolsOnly} onEditHabit={onEditHabit}/></React.Suspense></SafePanelRegion>;
 }
-export function HabitGoalCaption({taskKey,fallbackGoal}) {
+export function HabitGoalCaption({taskKey,fallbackGoal,compact=false}) {
   const studio=React.useContext(HabitStudioContext);const goal=studio?.state.goals[taskKey];
   if(!goal){
     if(!fallbackGoal || fallbackGoal.target == null || !Number.isFinite(Number(fallbackGoal.target)))return null;
@@ -112,5 +118,6 @@ export function HabitGoalCaption({taskKey,fallbackGoal}) {
   }
   const anchor=studio.tasks.find(task=>task.task_key===goal.afterTask)?.task;
   const log=studio.editableDay !== false ? studio.state.logs[studio.date]?.[taskKey] : null;
+  if(compact)return <small className="pl-goal-caption">{goal.direction==='at_most'?'Limit':'Goal'}: {goal.minimum} {goal.unit}{goal.cue?` · ${goal.cue}`:anchor?` · After ${anchor}`:''}</small>;
   return <small className="pl-goal-caption">{goal.direction==='at_most'?'Limit':'Goal'}: {goal.minimum} {goal.unit}{log?.amount != null && Number.isFinite(Number(log.amount)) ? ` · Logged: ${log.amount} ${log.unit}` : log?.lighter?' · Lighter saved':''}{goal.cue?` · ${goal.cue}`:anchor?` · After ${anchor}`:''}{goal.replacement?' · Try '+goal.replacement:''}{goal.weeklyTarget?` · ${goal.weeklyTarget} days ${goal.weeklyMode==='calendar'?'a week':'in 7 days'}`:''}</small>;
 }

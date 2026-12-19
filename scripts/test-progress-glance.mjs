@@ -133,7 +133,7 @@ for (const source of [component, model]) {
 // Wiring: free totals/routines first, detailed calendar in My history.
 const panel = read("src/components/progress-panel.jsx");
 assert.match(panel, /import \{ ProgressGlance \} from "\.\/progress-glance\.jsx"/, "the first Progress content is bundled for offline navigation");
-assert.match(panel, /part="top" afterCalendar=\{freeLinks\} afterPrimary=/);
+assert.match(panel, /part="top" showSummary=\{false\} afterCalendar=\{progressLinks\}/);
 assert.match(panel, /destinationKey==="activity"[\s\S]*?<ProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
 const app = read("src/app-source.jsx");
 assert.match(app, /<ProgressPanel [^\n]*restDates=\{restDates\} trackerTasks=\{trackerTasks\} habitRewards=\{HABIT_REWARDS\}/);

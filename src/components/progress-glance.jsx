@@ -166,7 +166,7 @@ function CareYear({ lookups, onOpenMonth }) {
   </section>;
 }
 
-export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine, onOpenReflection, afterCalendar, afterPrimary, part = "all" }) {
+export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine, onOpenReflection, afterCalendar, afterPrimary, showSummary = true, part = "all" }) {
   const [showAll, setShowAll] = React.useState(false);
   const [period, setPeriod] = React.useState("month");
   const [focusMonth, setFocusMonth] = React.useState("");
@@ -191,7 +191,7 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
     </div>}
     {isOverview&&afterCalendar}
     {isOverview&&afterPrimary}
-    {part !== "history" && (!isOverview || period==="month") && <div className="pl-felt-progress-summary">
+    {showSummary && part !== "history" && (!isOverview || period==="month") && <div className="pl-felt-progress-summary">
       <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
         {isOverview && <h3 className="pl-glance-month-heading">{monthLabel(visibleMonth)}</h3>}
         {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)

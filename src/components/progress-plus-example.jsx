@@ -1,12 +1,12 @@
 // Every visual and sentence is fictional. No private input or payment action.
 const blocks=[4,7,3,5,6,2,4];
-export function ProgressPlusExample({accessGranted=false,onHistory,onOpenPlans}) {
+export function ProgressPlusExample({accessGranted=false,onHistory,onOpenPlans,showTitle=true}) {
   const [open,show]=React.useState(false);
   const id=React.useId();
   if(accessGranted)return null;
-  return <section className="pl-notebook-plus pl-felt-dive-card" aria-labelledby={id+"-title"}>
+  return <section className="pl-notebook-plus pl-felt-dive-card" aria-labelledby={showTitle?id+"-title":undefined} aria-label={showTitle?undefined:"Deep Dive example"}>
     <div className="pl-felt-dive-intro">
-      <h3 id={id+"-title"}>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3>
+      {showTitle&&<h3 id={id+"-title"}>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3>}
       <p>Get a weekly recap and spot habit patterns.</p>
     </div>
     <div className="pl-felt-preview-patch">
@@ -24,7 +24,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onOpenPlans})
           <li>My story</li>
           <li>Care areas</li>
         </ul>
-        {onHistory&&<button type="button" onClick={onHistory}>See my free history</button>}
+        {onHistory&&<button type="button" onClick={onHistory}>See my activity history</button>}
     </div>
   </section>;
 }

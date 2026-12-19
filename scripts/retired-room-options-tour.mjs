@@ -39,12 +39,12 @@ try {
     const room=page.getByRole("region",{name:"My Plush and Rewards"});
     await room.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
     await noPickers();
-    await room.getByRole("button",{name:"Decorate",exact:true}).click();
+    await room.getByRole("button",{name:/^Room décor/}).click();
     await room.getByRole("heading",{name:"Decorate my room",exact:true}).waitFor();
     await room.locator('.tr-bedroom image[href$="/galaxy.svg"]').waitFor({state:"attached"});
     await noPickers();
     await room.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"My Plush",exact:true}).click();
-    await room.getByRole("button",{name:"Dress up",exact:true}).click();
+    await room.getByRole("button",{name:"Open Outfits",exact:true}).click();
     assert.equal(await room.getByRole("combobox",{name:"Bedtime blanket"}).inputValue(),"99");
     await noPickers();
     await page.goto(base+"?view=care");

@@ -3168,7 +3168,7 @@ function GlowUpTracker() {
     if (SUPPORTER_FEATURES_ENABLED && !isSupporterAccount) {
       const existingCount = trackerTasks.filter((item) => item.day_id === "daily" || item.day_id === newTaskDay).length;
       if (existingCount + lines.length > FREE_TASK_LIMIT_PER_DAY) {
-        setImportMessage(`🌟 Free accounts can have up to ${FREE_TASK_LIMIT_PER_DAY} tasks for this day — that's not enough room for all ${lines.length} pasted lines. Become a Supporter for unlimited tasks, or paste fewer.`);
+        setImportMessage(`This day can hold ${FREE_TASK_LIMIT_PER_DAY} tasks. Paste fewer than ${lines.length} lines or pick another day.`);
         return;
       }
     }
@@ -3225,7 +3225,7 @@ function GlowUpTracker() {
     if (SUPPORTER_FEATURES_ENABLED && !isSupporterAccount) {
       const dailyCount = trackerTasks.filter((item) => item.day_id === "daily" && !item.archived_at).length;
       if (dailyCount + tasksToAdd.length > FREE_TASK_LIMIT_PER_DAY) {
-        setStarterPackMessage(`This pack needs ${tasksToAdd.length} open spots on your every-day list. Free accounts can have up to ${FREE_TASK_LIMIT_PER_DAY}.`);
+        setStarterPackMessage(`This pack needs ${tasksToAdd.length} open spots on your every-day list. Your every-day list can hold up to ${FREE_TASK_LIMIT_PER_DAY} tasks.`);
         return;
       }
     }
@@ -3291,7 +3291,7 @@ function GlowUpTracker() {
     if (SUPPORTER_FEATURES_ENABLED && !isSupporterAccount) {
       const combinedDayTaskCount = trackerTasks.filter((item) => item.day_id === "daily" || item.day_id === newTaskDay).length;
       if (combinedDayTaskCount >= FREE_TASK_LIMIT_PER_DAY) {
-        setTaskMessage(`🌟 Free accounts can have up to ${FREE_TASK_LIMIT_PER_DAY} tasks for this day. Become a Supporter for unlimited tasks.`);
+        setTaskMessage(`This day can hold up to ${FREE_TASK_LIMIT_PER_DAY} tasks.`);
         return;
       }
     }
@@ -3444,7 +3444,7 @@ function GlowUpTracker() {
     if (SUPPORTER_FEATURES_ENABLED && !isSupporterAccount) {
       const combinedDayTaskCount = trackerTasks.filter((item) => item.day_id === "daily" || item.day_id === targetDayId).length;
       if (combinedDayTaskCount >= FREE_TASK_LIMIT_PER_DAY) {
-        setQuickAddMessage(`🌟 Free accounts can have up to ${FREE_TASK_LIMIT_PER_DAY} tasks for this day.`);
+        setQuickAddMessage(`This day can hold up to ${FREE_TASK_LIMIT_PER_DAY} tasks.`);
         return false;
       }
     }
@@ -7692,7 +7692,7 @@ function GlowUpTracker() {
           </div>
         </div>
       )}
-      {editingTaskKey && editTaskDraft && <TaskEditSheet key={user.id+":"+editingTaskKey} draft={editTaskDraft}
+      {editingTaskKey && editTaskDraft && <TaskEditSheet key={user.id+":"+editingTaskKey} taskKey={editingTaskKey} draft={editTaskDraft}
         update={patch=>setEditTaskDraft(row=>row?(typeof patch==="function"?patch(row):{...row,...patch}):row)}
         today={period.date} tomorrow={offsetDate(period.date,1)} selectedDate={selectedProgressDate}
         days={DAYS} sections={editTaskSectionOptions} sectionsForDay={taskSectionsForDay}
@@ -8007,7 +8007,7 @@ function GlowUpTracker() {
 
         <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} babyMode={babyMode} goToFeedback={goToFeedback} />
 
-        <RewardsPanel inline={collectionOpen} open={collectionOpen} guardianGifts={guardianLinksReady && hasOwnGuardian && !isGuardianAccount} theme={activeWorld} onClose={() => setCollectionOpen(false)} FeatureTip={FeatureTip} selectedOutfit={selectedOutfit} mascotMood={mascotMood} activityDaysTotal={activityDaysTotal} preferences={preferences} mascotGrowth={mascotGrowth} careDaysTotal={careDaysTotal} unlockedOutfits={unlockedOutfits} earnedBadgeIdSet={earnedBadgeIdSet} BADGE_DEFS={BADGE_DEFS} unlockedIdSet={unlockedIdSet} mascotRequirementProgress={mascotRequirementProgress} saveMascotCollection={saveMascotCollection} mascotCollection={mascotCollection} savedBestStreak={savedBestStreak} collectionTab={collectionTab} setCollectionTab={setCollectionTab} winsJarEntries={winsJarEntries} saveMessage={mascotSaveMessage} />
+        <RewardsPanel inline={collectionOpen} open={collectionOpen} guardianGifts={guardianLinksReady && hasOwnGuardian && !isGuardianAccount} theme={activeWorld} onClose={() => setCollectionOpen(false)} FeatureTip={FeatureTip} selectedOutfit={selectedOutfit} mascotMood={mascotMood} activityDaysTotal={activityDaysTotal} preferences={preferences} mascotGrowth={mascotGrowth} careDaysTotal={careDaysTotal} unlockedOutfits={unlockedOutfits} earnedBadgeIdSet={earnedBadgeIdSet} BADGE_DEFS={BADGE_DEFS} unlockedIdSet={unlockedIdSet} mascotRequirementProgress={mascotRequirementProgress} saveMascotCollection={saveMascotCollection} mascotCollection={mascotCollection} savedBestStreak={savedBestStreak} collectionTab={collectionTab} setCollectionTab={setCollectionTab} winsJarEntries={winsJarEntries} memorySteps={rows} memoryDone={viewDone} littleWinsTotal={[...habitHistoryByDate.values()].reduce((sum,keys)=>sum+keys.size,0)} saveMessage={mascotSaveMessage} />
 
 
         <AdminPanel open={isAdminUser && adminOpen} onClose={() => setAdminOpen(false)} loadAdminData={loadAdminData} adminMessage={adminMessage} adminStats={adminStats} adminOnline={adminOnline} adminFunnel={adminFunnel} SUPPORTER_FEATURES_ENABLED={SUPPORTER_FEATURES_ENABLED} supporterEmailDraft={supporterEmailDraft} setSupporterEmailDraft={setSupporterEmailDraft} setSupporterStatus={setSupporterStatus} supporterGrantMessage={supporterGrantMessage} reviewAccountRole={reviewAccountRole} setReviewAccountRole={setReviewAccountRole} reviewAccountEmail={reviewAccountEmail} setReviewAccountEmail={setReviewAccountEmail} reviewAccountPassword={reviewAccountPassword} setReviewAccountPassword={setReviewAccountPassword} createOrUpdateReviewAccount={createOrUpdateReviewAccount} reviewAccountMessage={reviewAccountMessage} adminFeedback={adminFeedback} resolveFeedback={resolveFeedback} adminErrors={adminErrors} clearAllErrors={clearAllErrors} devPreviewPlan={devPreviewPlan} setDevPreviewPlan={setDevPreviewPlan} />
@@ -8015,7 +8015,6 @@ function GlowUpTracker() {
         <JournalReflectionViewer reflectionViewerDate={reflectionViewerDate} onClose={() => setReflectionViewerDate(null)} reflectionViewerPrompt={reflectionViewerPrompt} reflectionViewerLoading={reflectionViewerLoading} reflectionViewerNote={reflectionViewerNote} />
 
         {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => { if (view === "calendar") { if (dashboard !== "week") openCalendarDay(selectedProgressDate || period.date, { showDay: false }); } else openTaskManager(dashboard === "tasks" || view === "today" ? (selectedProgressDate || period.date) : period.date, view); }} onEditSchedule={() => openWeeklySchedule(dashboard === "week" && weekCardIndex === 2 ? dayViewDate : null)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
-        {!collectionOpen && dashboard === "tasks" && <div className="pl-plan-search"><PlusDepth key={user.id} user={user} client={supabase} kind="packs"/></div>}
         {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && (<div className="pl-plan-search">
         <EverydayActions showQuickAdd={false} userId={user.id} client={supabase}
           tasks={trackerTasks} schedules={personalSchedules}
@@ -8026,7 +8025,7 @@ function GlowUpTracker() {
           onOpenProgress={() => goToDashboard("progress")}
           onOpenGuardian={() => goToDashboard("guardian")} />
         </div>)}
-        <TasksPanel onStartRoutine={()=>goToDashboard("today")} initialView={taskManagerView} viewRequest={taskManagerRequest} open={!collectionOpen && (manageTasks || dashboard === "tasks")} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} moveTrackerTask={moveTrackerTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => openWeeklySchedule()} />
+        <TasksPanel plusTemplates={<PlusDepth key={user.id} user={user} client={supabase} kind="packs"/>} onStartRoutine={()=>goToDashboard("today")} initialView={taskManagerView} viewRequest={taskManagerRequest} open={!collectionOpen && (manageTasks || dashboard === "tasks")} inline={dashboard === "tasks"} rows={rows} viewDone={viewDone} toggle={toggle} onClose={() => { setManageTasks(false); if (dashboard === "tasks") goToDashboard("today"); }} newTaskDay={newTaskDay} setNewTaskDay={setNewTaskDay} taskSectionsForDay={taskSectionsForDay} setNewTaskSection={setNewTaskSection} setNewTaskCustomSection={setNewTaskCustomSection} starterPackId={starterPackId} setStarterPackId={setStarterPackId} trackerTasks={trackerTasks} setStarterPackMessage={setStarterPackMessage} addStarterPack={addStarterPack} starterPackMessage={starterPackMessage} importOpen={importOpen} setImportOpen={setImportOpen} newTaskSection={newTaskSection} importText={importText} setImportText={setImportText} importTasksFromText={importTasksFromText} importMessage={importMessage} selectedProgressDate={selectedProgressDate} taskSearchQuery={taskSearchQuery} setTaskSearchQuery={setTaskSearchQuery} isTaskPausedOnDate={isTaskPausedOnDate} period={period} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToSection={moveTaskToSection} startEditingTask={startEditingTask} resumeTrackerTask={resumeTrackerTask} pauseTrackerTask={pauseTrackerTask} archiveTrackerTask={archiveTrackerTask} setPendingTaskDelete={setPendingTaskDelete} showArchivedTasks={showArchivedTasks} setShowArchivedTasks={setShowArchivedTasks} restoreArchivedTask={restoreArchivedTask} moveTrackerTask={moveTrackerTask} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onOpenSchedule={() => openWeeklySchedule()} />
 
         <ScheduleEditorPanel client={supabase} user={user} open={manageSchedule} onClose={() => leaveScheduleDay()} scheduleEditingDayId={scheduleEditingDayId} setScheduleEditDayId={leaveScheduleDay} personalSchedules={personalSchedules} scheduleDraft={scheduleDraft} updateScheduleEntry={updateScheduleEntry} removeScheduleEntry={removeScheduleEntry} addScheduleEntry={addScheduleEntry} savePersonalSchedule={savePersonalSchedule} copyScheduleToAllDays={copyScheduleToAllDays} clearPersonalSchedule={clearPersonalSchedule} copyToDayIds={copyToDayIds} toggleCopyToDay={toggleCopyToDay} copyScheduleToSelectedDays={copyScheduleToSelectedDays} scheduleMessage={scheduleMessage} scheduleExceptionDraft={scheduleExceptionDraft} setScheduleExceptionDraft={setScheduleExceptionDraft} updateScheduleExceptionEntry={updateScheduleExceptionEntry} removeScheduleExceptionEntry={removeScheduleExceptionEntry} addScheduleExceptionEntry={addScheduleExceptionEntry} saveScheduleException={saveScheduleException} scheduleExceptionMessage={scheduleExceptionMessage} scheduleExceptions={scheduleExceptions} deleteScheduleException={deleteScheduleException} onOpenTasks={async () => { if (await leaveScheduleDay()) openTaskManager(period.date, "today"); }} />
 

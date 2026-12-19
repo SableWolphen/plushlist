@@ -133,7 +133,10 @@ async function scenario(mode){
     await page.getByRole("heading",{name:"My progress"}).waitFor();
     const act=name=>page.getByRole("button",{name,exact:true});
     if(!hasMember){
-      const sample=page.getByRole("region",{name:"Deep Dive"});
+      const entry=act("Preview Deep Dive, Plus");
+      assert.equal(await entry.evaluate(button=>Boolean(button.compareDocumentPosition(document.querySelector(".pl-glance-month-primary"))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+      await entry.press("Enter");
+      const sample=page.getByRole("region",{name:"Deep Dive example"});
       await sample.getByText(/sample data/i).waitFor();
       const plusShortcut=act("Explore Plus");
       await plusShortcut.click();
@@ -151,20 +154,22 @@ async function scenario(mode){
       assert.ok((await sample.locator(".pl-felt-dive-expanded").innerText()).trim().split(/\s+/).length <= 25,"sample stays compact");
       if(output&&mode==="normal") await sample.screenshot({path:output+"/PlushLife - Short Plus preview.png",animations:"disabled"});
       assert.equal(await sample.getByRole("button",{name:/Explore Plus|See Plus|About PlushLife Plus/}).count(),1,"the example shares one Plus entry");
-      await act("See my free history").press("Enter");
+      await act("See my activity history").press("Enter");
       const historyTitle=page.getByRole("heading",{name:"Activity history",level:1,exact:true});
       await historyTitle.waitFor();
       await historyTitle.evaluate(heading=>new Promise((resolve,reject)=>requestAnimationFrame(()=>heading===document.activeElement?resolve():reject(new Error("Activity history heading must take focus")))));
+      await act("Back to Progress").press("Enter");
+      await entry.evaluate(button=>new Promise((resolve,reject)=>requestAnimationFrame(()=>button===document.activeElement?resolve():reject(new Error("Back should restore the Deep Dive entry")))));
       assert.equal(analytics.length,0);
       assert.equal(monthAnalytics.length,0,"free users see a sample, not personal analytics");
       assert.equal(await page.getByRole("group",{name:"Deep Dive tools"}).count(),0);
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
       assert.equal(moodReads.length,0,"free users do not read any Story check-in fields");
     }else{
-      await act("Open Deep Dive").waitFor();
+      await act("Open Deep Dive, Plus").waitFor();
       assert.equal(analytics.length,0,"member opt-in comes before extra private reads");
-      assert.equal(await act("Preview Deep Dive").count(),0);
-      await act("Open Deep Dive").click();
+      assert.equal(await act("Preview Deep Dive, Plus").count(),0);
+      await act("Open Deep Dive, Plus").click();
       const deepDive=page.getByRole("region",{name:"PlushLife Plus insights"});
       await deepDive.getByRole("heading",{name:"Month to month"}).waitFor();
       await deepDive.getByRole("list",{name:"Days with a saved checkmark by month"}).waitFor();
@@ -362,7 +367,7 @@ async function scenario(mode){
       if(mode==="sparse"){
         await page.getByRole("heading",{name:"Nothing to compare yet"}).waitFor();
         assert.equal(await act("Review a weekly cue").count(),0);
-        await act("See my free history").press("Enter");
+        await act("See my activity history").press("Enter");
         const historyTitle=page.getByRole("heading",{name:"Activity history",level:1,exact:true});
         await historyTitle.waitFor();
         await historyTitle.evaluate(heading=>new Promise((resolve,reject)=>requestAnimationFrame(()=>heading===document.activeElement?resolve():reject(new Error("Activity history heading must take focus")))));

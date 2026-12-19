@@ -61,7 +61,7 @@ const requiredRegressionMarkers = [
   'Nothing is shared until they accept.',
   // The starter-pack section heading moved to src/components/tasks-panel.jsx
   // during the module split; its monolith-era wording no longer exists.
-  '✨ GENTLE STARTER PACKS',
+  '>Templates</h2>',
   'const addStarterPack = async () => {',
   'Nothing you already had was changed.',
   'Add another one anyway?',
@@ -97,7 +97,7 @@ const requiredRegressionMarkers = [
   'BEDTIME WIND-DOWN',
   'Today’s little-win sticker: Super Cozy Helper',
   'const WINS_JAR_NOTES = [',
-  'Your kindness jar',
+  'title="Kindness jar"',
   'yearlight-crown',
   'case "reflection_count": return reflectionDates.length;',
   'Still to unlock',

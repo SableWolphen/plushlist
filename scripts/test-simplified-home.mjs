@@ -16,7 +16,7 @@ buildSync({ entryPoints: ["src/components/today-panel-core.jsx", "src/components
 assert(home.includes('aria-label="Today\'s checklist"'), "The actual Home checklist remains primary");
 assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-extra-today pl-home-extras"'), "Show tasks before extras");
 assert(home.includes('aria-label="How are you feeling today?"'), "Direct check-in stays on Today");
-assert.equal((today.match(/onClick=\{openTodayJournal\}/g)||[]).length,1,"One Daily Journal route");
+assert.equal((home.match(/Journal and weekly reflection in Progress/g)||[]).length,1,"Journal and reflection have one Today link");
 assert(!home.includes("<GuardianNudge") && !home.includes("pl-first-minute-support") && home.includes('guardianInviteCount>0'), "Only real incoming invitations may appear on Today");
 assert(!home.includes("pl-storybook-schedule") && app.includes("<PlanNavigation view="), "Schedule lives under Plan");
 assert(home.includes('className="pl-storybook-capture"') && home.includes('<QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd}'), "Home must create dated tasks inline");
@@ -24,7 +24,7 @@ assert(home.includes('toggle?.(row.key,period?.date,!row.done,true)'), "Checklis
 assert(home.includes("habitTypeForRow(row)"), "Habit identity must remain visible");
 assert(!home.includes('className="pl-storybook-support"'), "Home should not duplicate Guardian settings");
 assert(home.includes('onReviewGuardianInvitations'), "Home preserves real invitation review without a promo");
-assert(home.includes("pl-storybook-lookahead") && home.includes("weekStory.line"), "Existing weekly recap and tomorrow plan remain available");
+assert(home.includes("View tomorrow\'s tasks") && home.includes("Journal and weekly reflection in Progress"), "Tomorrow plan and weekly reflection remain available without extra cards");
 assert.equal((home.match(/className="pl-extra-today pl-home-extras"/g)||[]).length,1,"Only one all-tools hub should remain");
 assert.equal((today.match(/className="pl-storybook-planning"/g)||[]).length,0,"More for today no longer repeats the planning cards");
 assert(app.includes('<PlanNavigation view='), "Tasks and Calendar share Plan navigation");
@@ -51,9 +51,9 @@ assert(styles.includes("var(--pl-theme-surface)"),"New UI must inherit the selec
 assert(styles.includes("@media(max-width:345px)"),"Small phones need a dedicated layout");
 
 assert(care.includes("Add a Guardian") && care.includes("Your Guardian"), "Care needs a way to your trusted person");
-assert(care.includes('onSupport={props.onOpenSupport}'), "Cozy Space retains access to the primary Guardian destination");
+assert(care.includes('onSupport:props.onOpenSupport'), "Comforts retain access to the primary Guardian destination");
 assert(!care.includes('className="pl-companion-care-entry"'), "Care should not repeat a separate Guardian promotional card");
-assert(care.indexOf('className="pl-care-card"') < care.indexOf('>🧸 My Cozy Space</summary>'), "Care's actual help flow must precede advanced customization");
+assert(care.indexOf(">Start breathing</button>") < care.indexOf(">My comforts</button>"), "Care puts primary help before secondary personalization");
 assert(care.includes('<CareHistory {...props} />'), "Care history must remain private and reachable");
 assert(care.includes('<ExistingCarePanel {...props}'), "Calm, paths and sleep stay available");
 assert(progress.includes('label: "Overview"') && progress.includes('label: "My Story"') && progress.includes('label: "Care Areas"'), "Progress views should have plain-English labels");

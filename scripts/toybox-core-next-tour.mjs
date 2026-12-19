@@ -65,7 +65,11 @@ try {
       await page.getByRole("region",{name:"Your task list",exact:true}).waitFor();
       // Plus is optional, but its entry must not throw a lazy-chunk error
       // before saved tasks and Quick Add can be used without connectivity.
+      await page.getByRole("button",{name:"Templates",exact:true}).click();
+      await page.getByRole("heading",{name:"Templates",exact:true}).waitFor();
       await page.locator("details > summary").filter({hasText:/^Routine packs\s*· Plus$/}).waitFor();
+      await page.getByRole("combobox",{name:"Choose a starter pack",exact:true}).waitFor();
+      await page.getByRole("button",{name:/Back to Plan/}).click();
       assert.equal(await page.getByRole("button",{name:"Reload PlushLife",exact:true}).count(),0);
     }catch(error){
       console.error("Cold offline Plan fixture diagnostic",width,errors,await page.locator("body").innerText().then(t=>t.slice(0,300)).catch(()=>""));
@@ -75,16 +79,21 @@ try {
     await page.getByRole("textbox",{name:/Quickly add a task/}).waitFor();
     await context.setOffline(false);
     await page.getByRole("button",{name:"Habits",exact:true}).click();
-    await page.getByRole("button",{name:/Habit goals/}).click();
-    const goalCard=page.locator(".pl-studio-card").filter({has:page.getByRole("heading",{name:"Short walk outside",exact:true})});
-    await goalCard.getByText("Shape my goal & anchor",{exact:true}).click();
+    const edit=page.getByRole("button",{name:"Edit Short walk outside",exact:true});
+    assert.equal(await edit.count(),1,"A habit has one Edit control");
+    await edit.click();
+    const goalCard=page.getByRole("dialog",{name:"Edit habit",exact:true});
+    await goalCard.getByText("Goal or cue",{exact:true}).click();
     const target=goalCard.getByLabel("Weekly target");
     assert.equal(await target.inputValue(),"legacy","Upgrade does not silently change a rolling goal");
     await target.selectOption("3");
-    await goalCard.getByRole("button",{name:"Save my little plan",exact:true}).click();
-    await goalCard.getByText(/of 3 days this week.*Monday–Sunday/).waitFor();
+    await goalCard.getByRole("button",{name:"Save goal or cue",exact:true}).click();
+    await goalCard.getByText("Saved on this device only.",{exact:true}).waitFor();
     const upgradedGoal=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).goals["tour-walk"],storeKey);
     assert.deepEqual([upgradedGoal.weeklyMode,upgradedGoal.weeklySince,upgradedGoal.weeklyTarget],["calendar",today,3]);
+    await goalCard.getByRole("button",{name:"Cancel",exact:true}).click();
+    await goalCard.waitFor({state:"hidden"});
+    await page.getByRole("button",{name:"Templates",exact:true}).click();
     const builder=page.locator(".pl-next-routine");
     await builder.getByText("My routine",{exact:true}).click();
     const add=async key=>{

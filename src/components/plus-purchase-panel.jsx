@@ -98,7 +98,7 @@ export function PlusPurchasePanel({ user, supabaseClient }) {
         {plans.map((item) => (
           <button type="button" key={item.basePlanId} className="pl-plus-purchase" disabled={Boolean(busy)} onClick={() => buy(item.basePlanId)}>
             {busy === item.basePlanId ? 'Opening Google Play…' : `${PLAN_NAMES[item.basePlanId] || 'Plus'} · ${item.price} a ${periodWord(item.period)}`}
-            {item.freeTrialPeriod ? ` · free for the first ${periodWord(item.freeTrialPeriod)}` : ''}
+            {item.freeTrialPeriod ? ` · no charge for the first ${periodWord(item.freeTrialPeriod)}` : ''}
           </button>
         ))}
         <p className="pl-studio-muted" style={{ fontSize: 12, margin: '6px 0 0' }}>

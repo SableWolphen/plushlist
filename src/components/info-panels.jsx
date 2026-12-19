@@ -61,11 +61,11 @@ export function SafetyPanel({ open, onClose }) {
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>988 Suicide & Crisis Lifeline</div>
-                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="tel:988" aria-label="Call 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Call</a> or <a href="sms:988" aria-label="Text 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>text 988</a> — free, confidential, available 24/7.</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="tel:988" aria-label="Call 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Call</a> or <a href="sms:988" aria-label="Text 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>text 988</a> — confidential support at no charge, 24/7.</div>
               </div>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>Crisis Text Line</div>
-                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="sms:741741?&body=HOME" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Text HOME to 741741</a> — free, confidential, available 24/7.</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="sms:741741?&body=HOME" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Text HOME to 741741</a> — confidential support at no charge, 24/7.</div>
               </div>
             </div>
           </div>
@@ -73,13 +73,13 @@ export function SafetyPanel({ open, onClose }) {
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>OUTSIDE THE UNITED STATES</div>
             <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: "var(--pl-theme-muted,#5F718B)" }}>
-              findahelpline.com lists free, confidential crisis lines by country.
+              findahelpline.com lists confidential crisis lines by country, including no-cost options.
             </div>
           </div>
 
           <div style={{ padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
             <div style={{ fontSize: 12.5, lineHeight: 1.55, color: "var(--pl-theme-muted,#5F718B)" }}>
-              This page is always free and never requires a subscription to view. If PlushLife has said anything that worried you about how you're doing, it's never a diagnosis — please reach out to a real person or professional.
+              Urgent help never requires a subscription. If PlushLife has said anything that worried you about how you're doing, it's never a diagnosis — please reach out to a real person or professional.
             </div>
           </div>
           </ToolPanel>
@@ -115,7 +115,7 @@ export function HelpPanel({ open, onClose, babyMode, goToFeedback }) {
                 ["What are Full, Soft, Tiny, and Recovery Days?", "They are four ways to size today around your real capacity. Full shows your usual versions, Soft uses gentler versions and hides bonuses, Tiny keeps the smallest essentials, and Recovery helps you restart without a backlog."],
                 ["How do mood and energy patterns work?", "Your check-ins stay private and appear in your PlushGrowth calendar. With pattern suggestions on, PlushLife may notice a repeated day-of-week pattern and offer a small routine change. It never diagnoses you, assumes a cause, or changes anything without your approval."],
                 ["What is Care for?", "Choose Calm down to breathe, Feel better to name a feeling or write in your journal, or Sleep for wind-down tools and calming sounds."],
-                ["Is PlushCare free?", "Yes. PlushCare, PlushPaths, PlushSleep, mood and energy tracking, adaptive habits, accessibility tools, and Guardian support are all free right now. Any future Plus feature should be labeled before you open or invest time in it."],
+                ["Does everyday care require Plus?", "No. Use everyday Care, Sleep, mood tracking, accessibility tools, and Guardian support without a membership. Optional Plus tools are labeled."],
                 ["What is PlushFocus?", "Instead of your full checklist, PlushFocus shows just your next task, one at a time — good for when a long list feels like too many decisions."],
                 ["Who can see my private reflections?", "Only you, always. They're never shown to a Guardian, never included in any shared summary, and stored separately from anything else."],
                 ["Can I get my data, or delete my account?", "Yes to both, anytime — Settings → Privacy & Data has a full export, and Settings → Account has the Delete account button. Deletion is permanent and requires confirmation."],

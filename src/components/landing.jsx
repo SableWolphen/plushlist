@@ -1,7 +1,7 @@
 // The signed-out marketing/landing page — module split phase 6 (see
 // docs/module-split-plan.md).
 const { useState } = React;
-const publicSignupLabel = "Create a free account";
+const publicSignupLabel = "Create account";
 const landingMainId = "landing-main-content";
 
 // The interactive demo, extracted as a local helper so it renders immediately
@@ -62,7 +62,7 @@ function LandingDemo({ colors, headingRef, onStart }) {
             <div className="landing-demo-finish">
               <strong role="status">You finished the demo!</strong>
               <button type="button" className="landing-demo-next" onClick={onStart}>{publicSignupLabel}</button>
-              <small>Start with a free account. Demo tasks won’t carry over.</small>
+              <small>Demo tasks won’t carry over to your account.</small>
               <div className="landing-demo-links">
                 <button type="button" onClick={resetDemo}>Try it again</button>
                 <a href="https://play.google.com/store/apps/details?id=com.PlushLife">Get it on Google Play</a>
@@ -226,7 +226,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           </div>
           <div className="pl-auth-kicker">PlushLife account</div>
           <h1 id="landing-auth-title" ref={authHeading} tabIndex={-1}>{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
-          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Start free with Google or an email code." : "Sign in to your own cozy corner."}</p>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Create an account with Google or an email code." : "Sign in to your own cozy corner."}</p>
         </div>
         <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>
@@ -295,7 +295,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       <section id="landing-features" className="landing-detail-section" style={{ padding: "20px 28px 80px", maxWidth: 1080, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
           <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
-          <p style={{ color: colors.soft, fontSize: 16 }}>Tasks, habits, everyday care, and basic progress are free. Optional PlushLife Plus adds Progress Deep Dive, extra outfits, and room décor.</p>
+          <p style={{ color: colors.soft, fontSize: 16 }}>Tasks, habits, everyday care, and basic progress don’t require a membership. PlushLife Plus adds Deep Dive, extra outfits, and room décor.</p>
         </div>
         <div className="plush-feature-grid">
           {[

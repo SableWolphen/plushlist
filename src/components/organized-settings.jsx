@@ -205,7 +205,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     ["rest", "🌴", "Rest & Vacation", "Pause tasks and reminders without losing progress", "rest vacation illness pause"],
     ["privacy", "🔐", "Privacy & Data", "Backup, restore, suggestion privacy & data controls", "privacy data backup restore export delete reflections check-ins"],
     ["support", "💬", "Help & Feedback", "Send feedback or report something that feels off", "feedback help support bug"],
-    ["gold", "✨", "PlushLife Plus Preview", "Optional extras; everyday tools and history stay free", "gold premium plus preview subscription intelligence"],
+    ["gold", "✨", "PlushLife Plus Preview", "Deep Dive, extra outfits, and room décor", "gold premium plus preview subscription intelligence"],
     ["account", "🔑", "Account & sync", "Email, sync, membership & sign out", "account email sync sign out delete account"],
   ];
 

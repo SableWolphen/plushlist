@@ -23,7 +23,7 @@ for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
 assert.ok(source.includes("<ThemeScene decorative focus"),"Use the actual repository mascot instead of introducing a rabbit image");
 assert.ok(theme.includes('const mascotWorld = "soft"'),"Mascot identity remains locked");
 assert.ok(source.includes("toggle?.(row.key,period?.date,!row.done,true)")&&source.includes("viewDone[row.key]"),"Checkmarks must use saved task state");
-assert.ok(source.includes('aria-label="How are you feeling today?"')&&page.includes("onClick={openTodayJournal}>Daily Journal"));
+assert.ok(source.includes('aria-label="How are you feeling today?"')&&source.includes("Journal and weekly reflection in Progress"));
 assert.ok(source.includes('startFocusTimer({minutes:2'),"A task’s optional timer remains available");
 assert.ok(source.includes("goToDashboard?.(\"week\")"),"Date button must open real calendar");
 assert.ok(!source.includes('src="data:'),"Never inline simulated task screenshots");
@@ -47,9 +47,8 @@ const prioritized = [
 assert.deepEqual(storybookRows(prioritized,{},3,12*60).map(row=>row.key),["essential","urgent","small"],"Home highlights essentials, nearby reminders and smaller wins");
 assert.ok(homeTaskPriority(prioritized[3]) > homeTaskPriority(prioritized[0]));
 assert.ok(source.includes("pl-storybook-world-win"), "Completed days celebrate in the chosen theme");
-assert.ok(source.includes("weeklyCozyStory"), "Weekly story must use existing saved activity instead of a new tracker");
-assert.ok(source.includes("hasWeeklyStory"), "Weekly story should stay hidden until someone has caring days");
-assert.ok(page.includes("weeklyHistory={weeklyHistory}"), "Real Home must receive saved activity history");
+assert.ok(!source.includes("weeklyCozyStory"), "Today doesn’t duplicate the activity recap");
+assert.ok(source.includes("Journal and weekly reflection in Progress"), "Today links to the existing weekly reflection");
 assert.ok(app.includes("dailyCheckInHistory={dailyCheckInHistory}"), "Weekly story must only use the signed-in Cozy check-ins");
 assert.ok(source.includes('!quietDay&&available>0&&<details'), "Rest days must show no pressured task list");
 assert.ok(source.includes('dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.'), "Tiny days must show just one suggested task");

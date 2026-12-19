@@ -88,24 +88,24 @@ try{
     const snapshot=async()=>p.evaluate(k=>{const a=JSON.parse(localStorage.getItem(k));return [a.owned,a.wear,a.spent,a.slot,a.layout,a.roomPacks,a.sky,a.claimedQuests,a.buddy,a.days]},roomState);
     const before=await snapshot();
     assert.deepEqual(before[0],["plant","stars"]);
-    await press(get(p,"Dress up"));
-    await h("Dress my plush").waitFor();
+    await press(get(p,"Open Outfits"));
+    await h("Outfits").waitFor();
     await room.getByRole("button",{name:"Star pin",exact:true}).waitFor();
     await press(rnav.getByRole("button",{name:"My Plush",exact:true}));
-    await press(get(p,"Decorate"));
+    await press(room.getByRole("button",{name:/^Room décor/}));
     await h("Decorate my room").waitFor();
     assert.equal(await p.getByLabel("Owned decoration").inputValue(),"plant");
     assert.equal(await get(p,"Save layout").isDisabled(),true);
     await photo(p,width+"-decorate");
     await press(rnav.getByRole("button",{name:"My Plush",exact:true}));
-    await press(get(p,"Collection & memories"));
-    await h("Your collection").waitFor();
     await press(room.getByRole("button",{name:/^Memories/}));
     await h("Memories").waitFor();
-    await press(get(p,"‹ Collection"));
-    await press(room.getByRole("button",{name:/^My album/}));
+    await press(room.getByRole("button",{name:/^Kindness jar/}));
+    await h("Kindness jar").waitFor();
+    await press(get(p,"‹ Memories"));
+    await press(room.getByRole("button",{name:/Scrapbook/}));
     await h("My album").waitFor();
-    await press(get(p,"‹ Collection"));
+    await press(get(p,"‹ Memories"));
     const list=p.getByRole("navigation",{name:"Past adventure destinations"});
     await press(room.getByRole("button",{name:/^Past adventures/}));
     await h("Past adventures").waitFor();await list.waitFor();
@@ -122,21 +122,18 @@ try{
       await press(get(p,"‹ Past adventures"));
       await list.waitFor();
     }
-    await press(get(p,"‹ Collection"));
-    await h("Your collection").waitFor();
+    await press(get(p,"‹ Memories"));
+    await h("Memories").waitFor();
     if(width===390){
-      // Old Progress entry still uses the World tab ID; it lands on the list.
       await press(nav.getByRole("button",{name:"Progress",exact:true}));
-      await press(get(p,"Memories & scrapbook"));
-      await press(get(p,"Past adventures"));
-      await h("Past adventures").waitFor();await list.waitFor();
-      assert.equal(await p.locator(".pw-map,.pw-path").count(),0);
+      assert.equal(await get(p,"Memories & scrapbook").count(),0,"Progress has no competing Memories shelf");
     }
     assert.deepEqual(await snapshot(),before,"moving through routes does not spend Stitches or change owned/layout/legacy records");
     await press(nav.getByRole("button",{name:"Care",exact:true}));
     await h("A little care").waitFor();
     const sections=p.getByRole("group",{name:"Care sections"});
     await press(sections.getByRole("button",{name:"Reset",exact:true}));
+    await press(get(p,"Calming exercises"));
     await press(get(p,"Focus timer"));
     await p.getByRole("dialog",{name:"Gentle timer"}).waitFor();
     await press(get(p,"Close timer"));
@@ -145,6 +142,7 @@ try{
     await p.getByText(/Soundscapes/i).first().waitFor();
     await press(sections.getByRole("button",{name:"Reset",exact:true}));
     assert.equal(await p.getByText(/Private journal ·/).count(),0);
+    await press(nav.getByRole("button",{name:"Progress",exact:true}));
     await press(get(p,"My journal"));
     await p.getByText(cleanNotes,{exact:true}).waitFor();
     await p.getByText(/Private journal · Thursday/).waitFor();

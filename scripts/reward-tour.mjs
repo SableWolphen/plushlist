@@ -82,9 +82,9 @@ export async function rewardTour(browser,base,out) {
         await hub();
         await btn("Check in · +25 stitches").waitFor();
         await myPlush();
-        await room.getByRole("button",{name:"Collection & memories",exact:true}).click();
+        await room.getByRole("button",{name:/^Memories/}).click();
         await noLegacy();
-        assert.equal(await btn("Unwrap free charm").count(),0);
+        assert.equal(await btn("Unwrap charm").count(),0);
         await rewards();
         await rewardOnly();
         // Main shopping action is immediately after the balance, before the
@@ -110,7 +110,7 @@ export async function rewardTour(browser,base,out) {
         await click("Close preview");
         await click("‹ Rewards");
         assert.deepEqual(await saved(),beforePreview);
-        await click("Unwrap free charm");
+        await click("Unwrap charm");
         await tab.getByText(/Today’s charm is already yours/).waitFor();
         assert.equal((await saved()).charms.length,1);
         assert.equal((await saved()).spent??0,0);
@@ -177,8 +177,8 @@ export async function rewardTour(browser,base,out) {
       } else if(mode==="partial"){
         await tab.getByRole("button",{name:"Open My Plush",exact:true}).click();
         await tab.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
-        await room.getByRole("button",{name:"Collection & memories",exact:true}).click();
-        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await room.getByRole("button",{name:/^Memories/}).click();
+        await room.getByRole("heading",{name:"Memories"}).waitFor();
         await noLegacy();
         assert.deepEqual((await saved()).days,partial.days);
         await shot("partial");
@@ -187,13 +187,13 @@ export async function rewardTour(browser,base,out) {
         await room.getByRole("heading",{name:"My Plush",exact:true}).waitFor();
         await noLegacy();
         await shot("toybox-room");
-        await room.getByRole("button",{name:"Collection & memories",exact:true}).click();
-        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await room.getByRole("button",{name:/^Memories/}).click();
+        await room.getByRole("heading",{name:"Memories"}).waitFor();
         await noLegacy();
-        assert.equal(await btn("Unwrap free charm").count(),0);
+        assert.equal(await btn("Unwrap charm").count(),0);
         await shot("toybox-collection");
         await myPlush();
-        await click("Decorate");
+        await click(/^Room décor/);
         await room.getByRole("heading",{name:"Decorate my room"}).waitFor();
         assert.equal(await tab.locator('.tr-bedroom image[href$="/galaxy.svg"]').count(),1);
         await noLegacy();
@@ -228,7 +228,7 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await btn(/Memory Quilt/).count(),0);
         await myPlush();
         assert.equal(await tab.getByText("Bedtime story",{exact:true}).count(),0);
-        await click("Dress up");
+        await click("Open Outfits");
         await tab.getByRole("region",{name:"Room outfits"}).getByRole("button",{name:"Berry pajamas"}).click();
         assert.notEqual((await saved()).wear,"pjs","trying on an owned item has no persistence");
         await click("Save outfit");
@@ -236,11 +236,11 @@ export async function rewardTour(browser,base,out) {
         assert.equal((await saved()).wear,"pjs");
         assert.equal((await saved()).spent,80);
         await myPlush();
-        await room.getByRole("button",{name:"Collection & memories",exact:true}).click();
-        await room.getByRole("heading",{name:"Your collection"}).waitFor();
+        await room.getByRole("button",{name:/^Memories/}).click();
+        await room.getByRole("heading",{name:"Memories"}).waitFor();
         await noLegacy();
         await myPlush();
-        await click("Dress up");
+        await click("Open Outfits");
         const blanket=tab.getByRole("combobox",{name:"Bedtime blanket"});
         assert.equal(await blanket.inputValue(),"99");
         await blanket.selectOption("0");
@@ -288,12 +288,12 @@ export async function rewardTour(browser,base,out) {
         assert.equal(result.storyVoice,prior.storyVoice);
         assert.equal(result.favorite,prior.favorite);
         await myPlush();
-        await click("Dress up");
+        await click("Open Outfits");
         assert.equal(await tab.getByRole("combobox",{name:"Bedtime blanket"}).inputValue(),"0");
         await myPlush();
-        await room.getByRole("button",{name:"Collection & memories",exact:true}).click();
-        await click(/^Badges/);
-        await tab.getByRole("tab",{name:"Badges",selected:true}).waitFor();
+        await room.getByRole("button",{name:/^Memories/}).click();
+        await click(/^All badges/);
+        await tab.getByRole("heading",{name:"Badges",exact:true}).waitFor();
         await shot("collection");
         await rewards();
         await click(/Guardian gifts/);
@@ -308,8 +308,9 @@ export async function rewardTour(browser,base,out) {
         assert.equal(guardianWrites[0].active,false);
         assert.equal((await saved()).spent,105);
         await tab.locator('.pl-app-bottom-nav').getByRole("button",{name:/Progress/}).click();
-        await click("My Plush & Rewards");
-        await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
+        assert.equal(await btn("My Plush & Rewards").count(),0,"Progress has no duplicate Rewards destination");
+        await tab.locator('.pl-app-bottom-nav').getByRole("button",{name:/Today/}).click();
+        await hub();
         assert.equal(await tab.getByRole("heading",{name:"My progress",exact:true}).count(),0);
       }
       assert.deepEqual(errors,[]);

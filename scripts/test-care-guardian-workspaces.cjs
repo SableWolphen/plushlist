@@ -19,7 +19,7 @@ const content = {
   PLUSH_PATHS:[{id:'path',title:'Small steps',days:[{}]}],
   SLEEP_TOOLS:[{id:'sleep',title:'Wind down'}], SOUNDSCAPES:[], GENTLE_AFFIRMATIONS:['Rest'], DAYS:[],
 };
-const scope = {window:{PlushLifeContent:content,PlushLifeSchedule:{pathOfTheWeekId:()=> 'path',dayIdForDate:()=> 'tue',formatTime12:x=>x},PlushLifeHelpers:{formatRelativeTime:()=> 'recently'}}};
+const scope = {window:{addEventListener:()=>{},removeEventListener:()=>{},PlushLifeContent:content,PlushLifeSchedule:{pathOfTheWeekId:()=> 'path',dayIdForDate:()=> 'tue',formatTime12:x=>x},PlushLifeHelpers:{formatRelativeTime:()=> 'recently'}}};
 const {CarePanel} = load('src/components/care-panel.jsx',[
   [/import \{ CozySpace \}[^;]+;/, 'const CozySpace=()=>null;'],
   [/import \{ CareHistory \}[^;]+;/, 'const CareHistory=()=>React.createElement("p",null,"Saved history");'],
@@ -30,7 +30,7 @@ const {CarePanel} = load('src/components/care-panel.jsx',[
 ],scope);
 (async()=>{
 let care, started=[],selectedPaths=[];
-function Harness(){const [careSection,setCareSection]=React.useState('quick');return React.createElement(CarePanel,{open:true,user:{id:'cozy'},careSection,setCareSection,HELP_ME_NOW_OPTIONS:[],careSessionHistory:[],pathProgress:[],period:{weekStart:'2026-10-19'},openCareSession:id=>started.push(id),setSleepToolOpen:id=>started.push(id),setSelectedCarePath:id=>selectedPaths.push(id)});}
+function Harness({initialSection='quick'}={}){const [careSection,setCareSection]=React.useState(initialSection);return React.createElement(CarePanel,{open:true,user:{id:'cozy'},careSection,setCareSection,HELP_ME_NOW_OPTIONS:[],careSessionHistory:[],pathProgress:[],period:{weekStart:'2026-10-19'},openCareSession:id=>started.push(id),setSleepToolOpen:id=>started.push(id),setSelectedCarePath:id=>selectedPaths.push(id)});}
 const text = tree => JSON.stringify(tree.toJSON());
 const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.props['aria-label']===label || n.children.filter(c=>typeof c==='string').join('')===label);
 act(()=>{care=create(React.createElement(Harness));});
@@ -48,7 +48,9 @@ act(()=>care.root.findAllByType('button').find(n=>n.children.includes('Wind down
 assert.equal(started.at(-1),'sleep');
 act(()=>button(care,'Daily paths').props.onClick());
 assert(text(care).includes('Small steps'));
-act(()=>button(care,'Care history').props.onClick());
+assert(!button(care,'Care history'),'History is linked once, from Progress');
+act(()=>care.unmount());
+act(()=>{care=create(React.createElement(Harness,{initialSection:'history'}));});
 assert(text(care).includes('Saved history'));
 assert(!text(care).includes('Small steps'),'History replaces tool browsing');
 act(()=>care.unmount());

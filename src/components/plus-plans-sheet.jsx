@@ -38,10 +38,10 @@ export function PlusPlansSheet({user,supabaseClient,onClose}) {
         <button ref={close} type="button" className="pl-task-edit-close" aria-label="Close Plus plans" onClick={onClose}>×</button>
       </header>
       <div className="pl-task-edit-scroll">
-        <p>Get deeper Progress insights and exclusive Stitch Shop collections. Your calendar, history, and journals stay free.</p>
+        <p>Get deeper Progress insights and exclusive Stitch Shop collections. You don’t need Plus for your calendar, history, or journals.</p>
         {available?<React.Suspense fallback={<p role="status">Loading plans…</p>}>
           <LazyPlusPurchasePanel key={user.id} user={user} supabaseClient={supabaseClient}/>
-        </React.Suspense>:<p>{androidStoreAvailable()?"Purchases aren’t open for this account. You can still explore the free preview.":"You can preview Plus here. Plans and purchase restoration are handled in the Android app when available."}</p>}
+        </React.Suspense>:<p>{androidStoreAvailable()?"Purchases aren’t open for this account. You can still explore the preview.":"You can preview Plus here. Plans and purchase restoration are handled in the Android app when available."}</p>}
       </div>
     </div>
   </dialog>;
