@@ -49,6 +49,17 @@ Prices are set only in Play Console; the app shows whatever Play returns.
 6. **Data safety form:** App content > Data safety. Add "Purchase history"
    (collected, not shared, used for app functionality).
 
+## No-charge pilot before public checkout
+
+Leave both app-wide buying switches and the server's public billing switch off.
+The existing tester-only screen can be used once the verifier is deployed and
+configured with a least-privilege Play API service account plus the explicit
+tester's PlushLife account UUID in `PLUS_BILLING_TESTER_USER_IDS`. Never put the
+credential or the actual tester UUID in Git. The server denies other users,
+and accepts only a test purchase marked by the Play API; the Android tester
+must still confirm the Play sheet says “Test card, always approves” before
+submitting. No production payment method should be used.
+
 ## Before turning buying on
 
 - Pass each person's plan and account creation time into `hasGoldFeature`

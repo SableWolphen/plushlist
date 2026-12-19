@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { evaluatePlaySubscription, isPlausiblePurchaseToken, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
+import { evaluatePlaySubscription, isPlausiblePurchaseToken, testerMayVerify, isGooglePlayTestPurchase, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
 import { planFromEntitlementRows } from "../src/subscription-policy.mjs";
 import { PLUSH_GOLD_FEATURES, PLUS_FOUNDING_MEMBER_CUTOFF, goldFeatureTier, hasGoldFeature, isFoundingMember } from "../src/plush-gold.js";
 
@@ -99,4 +100,19 @@ assert.equal(isFoundingMember("2026-12-01T00:00:00Z", null), false);
 assert.equal(isFoundingMember(null, "2027-01-15T00:00:00Z"), false);
 assert.equal(isFoundingMember("not a date", "2027-01-15T00:00:00Z"), false);
 
+const testerId = "36a4054e-3882-4c9b-bad9-6b82b736c19d";
+const otherId = "86cb15f3-cb97-4a03-8bee-b147775afe27";
+assert.equal(testerMayVerify(testerId, `invalid, ${testerId.toUpperCase()} `), true);
+for (const configured of [undefined, "", "*", otherId, `${testerId}x`]) {
+  assert.equal(testerMayVerify(testerId, configured), false);
+}
+assert.equal(testerMayVerify("owner@example.com", "owner@example.com"), false);
+assert.equal(isGooglePlayTestPurchase({...base, testPurchase:{}}), true);
+for (const value of [undefined, null, false, true, "true", []]) {
+  assert.equal(isGooglePlayTestPurchase({...base, testPurchase:value}), false);
+}
+const verifier = fs.readFileSync(new URL("../supabase/functions/verify-play-subscription/index.ts", import.meta.url), "utf8");
+assert.ok(verifier.indexOf("!testerMayVerify(caller.id") < verifier.indexOf("request.json()"), "tester auth is checked before parsing a caller purchase");
+assert.ok(verifier.indexOf("!isGooglePlayTestPurchase(purchase)") < verifier.indexOf('  const write ='), "test marker is checked before entitlement writes");
+assert.ok(verifier.includes("verifyToken(caller.id, accountHash, token, testerOnly)"));
 console.log("play subscription rules tests passed");
