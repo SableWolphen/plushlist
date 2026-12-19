@@ -187,3 +187,62 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary :is(.is-mood,.is-done){background:#e1ebd0;border-color:#8b9b6d}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary .is-picked{box-shadow:inset 0 0 0 2px #647548}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] .pl-glance-month-primary .pl-glance-dot{background:#657648}
+
+/* Felt notebook: geometry stays the same in every world; material uses the selected palette. */
+#main-content#main-content .pl-progress-notebook{--felt-sheet:var(--pl-theme-surface);--felt-tint:var(--pl-theme-surface-2);--felt-ink:var(--pl-theme-ink);--felt-edge:var(--pl-theme-line);--felt-thread:var(--pl-theme-muted)}
+#main-content#main-content .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Georgia,serif;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary{padding:0;margin:0}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 10px;color:var(--felt-ink);font-weight:800}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>summary::before{content:"+";margin-right:8px}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary[open]>summary::before{content:"−"}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary[open]>section{margin:6px 0}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary{padding:14px 12px 9px;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-calendar-head{gap:6px;margin-bottom:8px}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-calendar-head h3{margin:0;flex:1;text-align:center;padding:9px 3px;border-radius:15px;background:var(--pl-theme-accent);color:var(--pl-theme-on-accent);outline:1px dashed currentColor;outline-offset:-4px;font-size:clamp(1rem,4.8vw,1.4rem)}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-calendar-head button{width:44px;height:44px;min-height:44px;flex:none;background:var(--felt-tint);border:1px solid var(--felt-edge)}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-day:not(.is-blank){display:flex;justify-content:center;gap:2px;min-height:36px;border:1px solid var(--felt-edge);background:var(--felt-tint);color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-felt-day-mark{font-size:.8em;font-weight:900;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-legend b{font-size:1em;line-height:1;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-felt-calendar-note{margin:.4rem 0 .2rem;text-align:center;font-size:1.05rem;font-weight:700}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-card{display:grid;grid-template-columns:minmax(78px,.7fr) minmax(0,1fr);gap:5px 10px;padding:12px 14px;border:1px solid var(--felt-edge);border-radius:21px;color:var(--felt-ink);background:var(--felt-tint)}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-card :is(.pl-felt-dive-intro,.pl-felt-dive-expanded,[aria-labelledby$="-title"]){grid-column:1/-1}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-card>div:first-child:not(.pl-felt-preview-patch){grid-column:1/-1}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-card h3{font-size:1.35rem;line-height:1.2}
+#main-content#main-content .pl-progress-notebook .pl-felt-plus-patch{display:inline-block;vertical-align:middle;border-radius:999px;padding:.28em .62em;background:var(--pl-theme-accent);color:var(--pl-theme-on-accent);font:900 .65rem/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+#main-content#main-content .pl-progress-notebook .pl-felt-preview-patch{display:grid;justify-content:center;gap:4px;padding:6px;background:var(--felt-sheet);border:1px solid var(--felt-edge);border-radius:12px;text-align:center}
+#main-content#main-content .pl-progress-notebook .pl-felt-preview-patch small{letter-spacing:0;font-weight:700;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-action{background:var(--pl-theme-accent);color:var(--pl-theme-on-accent);border-radius:13px;min-height:44px;margin:0;padding:8px}
+.pl-felt-dive-card>.pl-felt-dive-action:last-child{grid-column:1/-1}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-page{border:0;padding:0;background:transparent}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-heading{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin:4px 0 10px}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-heading h1{font-size:clamp(1.9rem,7vw,2.65rem);margin:0}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:var(--felt-tint);padding:3px;border-radius:15px}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-range button{margin:0}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-range button[aria-pressed="true"]{background:var(--pl-theme-accent);color:var(--pl-theme-on-accent);outline:0}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-section{padding:12px;margin:10px 0;border:1px solid var(--felt-edge);background:var(--felt-sheet);border-radius:19px}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-section h2{font-size:1.28rem;margin:0 0 8px}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-section small{font-size:.78rem;letter-spacing:0;font-weight:700}
+.pl-felt-month-bars,.pl-felt-habit-bars{padding:0;margin:8px 0;list-style:none}
+.pl-felt-month-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:end;text-align:center}
+.pl-felt-month-bars li{display:grid;justify-items:center;gap:3px}
+.pl-felt-month-bars i,.pl-felt-habit-bars i{display:block;background:var(--pl-theme-accent);border-radius:7px}
+.pl-felt-month-bars i{width:83%;min-height:2px}
+.pl-felt-month-bars li[data-current=true] i{outline:1px dashed var(--pl-theme-on-accent);outline-offset:-3px}
+.pl-felt-habit-bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0 0 9px;overflow-wrap:anywhere}
+.pl-felt-habit-bars i{grid-column:1/-1;height:7px}
+@media (forced-colors:none){
+  #main-content#main-content .pl-progress-notebook :is(.pl-felt-dive-card,.pl-felt-dive-section,.pl-felt-preview-patch){outline:1px dashed var(--felt-thread);outline-offset:-4px;box-shadow:0 3px 0 var(--felt-edge),inset 0 0 0 3px var(--felt-tint)}
+}
+@media (max-width:360px){
+  #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-days{gap:2px}
+  #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-day:not(.is-blank){gap:1px}
+}
+#main-content#main-content#main-content.pl-calm-shell .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Georgia,serif!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-card{background:#f8d6ba}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-heading{padding:0 2px}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-section{min-width:0}
+#main-content#main-content .pl-progress-notebook .pl-felt-dive-section .pl-felt-match-note{display:block;font-weight:750}
+/* The warm default pairs cream notebook paper with leaf-green chart patches. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-section{background:#fff6e5}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook :is(.pl-felt-month-bars i,.pl-felt-habit-bars i,.pl-felt-preview-patch i){background:#627541}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-action{background:#52623a;color:white}

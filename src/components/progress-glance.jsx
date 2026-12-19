@@ -47,10 +47,13 @@ function MonthCalendar({ lookups, tasks, today, focusedMonth, onFocusMonth }) {
   const chosen = picked || (isOverview && month === thisMonth ? today : "");
   const story = picked ? dayStory(lookups, tasks, picked) : null;
   const canGoForward = month < thisMonth;
+  const careCount=periodCare(lookups,month+"-01",shiftDate(shiftMonth(month,1)+"-01",-1)).count;
+  const mark=cell=>cell.kind==="ahead"?"":lookups.tinyDates.has(cell.date)?"tiny":cell.done?"done":cell.kind==="rest"?"rest":cell.mood?"check":"";
+  const marks={tiny:"●",done:"✓",rest:"☾",check:"◇"};
   return <section className={"pl-glance-card pl-glance-calendar"+(isOverview?" pl-glance-month-primary":"")} aria-label="Mood and care calendar">
     <header className="pl-glance-calendar-head">
       <button type="button" onClick={() => { setMonth(shiftMonth(month, -1)); setPicked(""); }} aria-label="Previous month">‹</button>
-      <h3>{isOverview ? grid.label.split(" ")[0]+" calendar" : grid.label}</h3>
+      <h3>{grid.label}</h3>
       <button type="button" onClick={() => { setMonth(shiftMonth(month, 1)); setPicked(""); }} disabled={!canGoForward} aria-label="Next month">›</button>
     </header>
     <div className="pl-glance-weekdays" aria-hidden="true">{grid.weekdays.map((letter, index) => <span key={index}>{letter}</span>)}</div>
@@ -59,18 +62,20 @@ function MonthCalendar({ lookups, tasks, today, focusedMonth, onFocusMonth }) {
         : <button
             key={cell.key}
             type="button"
+            data-felt-mark={isOverview?mark(cell):undefined}
             className={`pl-glance-day is-${cell.kind}${cell.isToday ? " is-today" : ""}${chosen === cell.date ? " is-picked" : ""}`}
             style={cell.mood ? { "--pl-glance-mood": MOOD_TONES[cell.mood].color } : undefined}
             disabled={cell.kind === "ahead"}
             aria-pressed={chosen === cell.date}
-            aria-label={`${cell.date}${cell.mood ? `, felt ${MOOD_TONES[cell.mood].label.toLowerCase()}` : ""}${cell.done ? `, ${cell.done} done` : ""}${cell.kind === "rest" ? ", rest day" : cell.kind === "empty" ? ", no entry" : cell.kind === "ahead" ? ", future day" : ""}`}
+            aria-label={`${cell.date}${cell.mood ? `, felt ${MOOD_TONES[cell.mood].label.toLowerCase()}` : ""}${cell.done ? `, ${cell.done} done` : ""}${isOverview&&mark(cell)==="tiny"?", tiny day":""}${cell.kind === "rest" ? ", rest day" : cell.kind === "empty" ? ", no entry" : cell.kind === "ahead" ? ", future day" : ""}`}
             onClick={() => setPicked(picked === cell.date ? "" : cell.date)}
           >
             {cell.mood && !isOverview ? <span className="pl-glance-face" aria-hidden="true">{MOOD_TONES[cell.mood].face}</span> : <span className="pl-glance-num">{cell.day}</span>}
-            {(isOverview ? cell.kind === "mood" || cell.kind === "done" : cell.mood && cell.done > 0) && <i className="pl-glance-dot" aria-hidden="true" />}
+            {isOverview?mark(cell)&&<span className="pl-felt-day-mark" aria-hidden="true">{marks[mark(cell)]}</span>:cell.mood&&cell.done>0&&<i className="pl-glance-dot" aria-hidden="true" />}
           </button>)}
     </div>
-    <p className="pl-glance-legend">{isOverview ? <><span><i className="is-done" />Care day</span><span><i className="is-empty" />No entry</span><span><i className="is-rest" />Rest</span><span><i className="is-selected" />Selected</span></> : <><span><i className="is-done" />Did something</span><span><i className="is-mood" />Checked in</span><span><i className="is-rest" />Rest</span></>}</p>
+    <p className="pl-glance-legend">{isOverview ? <><span><b aria-hidden="true">✓</b>Done</span><span><b aria-hidden="true">●</b>Tiny day</span><span><b aria-hidden="true">☾</b>Rest</span><span><b aria-hidden="true">◇</b>Check-in</span></> : <><span><i className="is-done" />Did something</span><span><i className="is-mood" />Checked in</span><span><i className="is-rest" />Rest</span></>}</p>
+    {isOverview&&<p className="pl-felt-calendar-note">{careCount?`You showed up ${careCount} ${plural(careCount,"day")}`:"Little steps add up"}</p>}
     {story && <div className="pl-glance-story" role="status">
       <strong>{story.tone ? `${story.tone.face} ` : ""}{story.label}</strong>
       <p>{story.summary}{story.tone ? ` You felt ${story.tone.label.toLowerCase()}.` : ""}</p>
@@ -161,7 +166,7 @@ function CareYear({ lookups, onOpenMonth }) {
   </section>;
 }
 
-export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine, onOpenReflection, part = "all" }) {
+export function ProgressGlance({ today = "", history = [], checkIns = [], restDates = [], tasks = [], rewards = [], joinedAt = "", onAddRoutine, onOpenReflection, afterCalendar, afterPrimary, part = "all" }) {
   const [showAll, setShowAll] = React.useState(false);
   const [period, setPeriod] = React.useState("month");
   const [focusMonth, setFocusMonth] = React.useState("");
@@ -178,25 +183,29 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
   const totalRoutines = part === "history" ? 0 : new Set((tasks || []).filter((task) => task?.task_key && !task.archived_at && !task.is_bonus).map((task) => task.task_key)).size;
   const cards = part === "history" ? [] : routineCards(lookups, tasks, rewards, showAll ? totalRoutines : 2, isOverview ? visibleMonth : "");
   return <div className={"pl-glance pl-glance-part-"+part} aria-label={part==="history"?"Calendar and care":"At a glance"}>
+    {isOverview&&period==="month"&&<MonthCalendar lookups={lookups} tasks={tasks} today={today} focusedMonth={visibleMonth} onFocusMonth={setFocusMonth}/>}
+    {isOverview && period==="week" && <CareWeek lookups={lookups} onOpenReflection={onOpenReflection}/>}
+    {isOverview && period==="year" && <CareYear lookups={lookups} onOpenMonth={month=>{setFocusMonth(month);setPeriod("month");monthButton.current?.focus();}}/>}
+    {isOverview&&afterCalendar}
+    {isOverview&&afterPrimary}
     {isOverview && <div className="pl-glance-period-switch" role="group" aria-label="Progress period">
       {[["week","Week"],["month","Month"],["year","Year"]].map(([id,label])=><button type="button" key={id} ref={id==="month" ? monthButton : undefined} aria-pressed={period===id} onClick={()=>setPeriod(id)}>{label}</button>)}
     </div>}
-    {isOverview && period==="week" && <CareWeek lookups={lookups} onOpenReflection={onOpenReflection}/>}
-    {isOverview && period==="year" && <CareYear lookups={lookups} onOpenMonth={month=>{setFocusMonth(month);setPeriod("month");monthButton.current?.focus();}}/>}
-    {part !== "history" && (!isOverview || period==="month") && <>
+    {part !== "history" && (!isOverview || period==="month") && <details className="pl-felt-progress-summary" open={!isOverview||undefined}>
+      <summary>More progress at a glance</summary>
       <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
         {isOverview && <h3 className="pl-glance-month-heading">{monthLabel(visibleMonth)}</h3>}
         {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
           : <p className="pl-glance-rings-empty" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 800 }}>Your first day of care will show up here.</p>}
         <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>A finished task or a mood check-in counts as a day of care.</p>
       </section>
-      {isOverview && <MonthCalendar lookups={lookups} tasks={tasks} today={today} focusedMonth={visibleMonth} onFocusMonth={setFocusMonth}/>}
+
       <section className="pl-glance-routines" aria-label="Your routines">
         <header className="pl-glance-section-head"><h3>Your routines</h3>{totalRoutines > 2 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${totalRoutines}`}</button>}</header>
         {cards.length ? <div className="pl-glance-routine-list">{cards.map((card) => <RoutineCard key={card.key} card={card} monthName={isOverview && selectedOlderMonth ? monthLabel(visibleMonth).split(" ")[0] : ""}/>)}</div>
           : <div className="pl-glance-card pl-glance-empty"><p>Add a little routine and it will show up here with its own color and badges.</p>{onAddRoutine && <button type="button" onClick={onAddRoutine}>Add a routine</button>}</div>}
       </section>
-    </>}
+    </details>}
     {part !== "top" && <details className="pl-glance-more">
       <summary>Month calendar & care history</summary>
       <MonthCalendar lookups={lookups} tasks={tasks} today={today} />

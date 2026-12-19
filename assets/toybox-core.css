@@ -380,7 +380,7 @@
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-toybox-complete-action {grid-column:1;grid-row:2}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true]:not(:has(.pl-tiny-version)) .pl-toybox-complete-action {grid-column:1/-1}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-storybook-check {
-  width:100%!important;color:#fff!important;background:var(--toybox-done,#375b45)!important;border:1px solid var(--toybox-done,#375b45)!important;
+  width:100%!important;color:var(--pl-theme-on-accent,#fff)!important;background:var(--toybox-done,#375b45)!important;border:1px solid var(--toybox-done,#375b45)!important;
 }
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-storybook-check > span {
   width:auto;height:auto;padding:0 8px;color:inherit;border:0;font-size:14px;
@@ -510,9 +510,76 @@
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn[data-tab]>span:not(.pl-design-icon) {
   font-size:clamp(.6875rem,3vw,.8125rem)!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.2!important
 }
+
+/* Warm Toybox is the visual language, not a color choice. The current world
+   supplies the colors and scenery; the original peach palette overrides below. */
+@media (forced-colors:none) {
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
+    --wt-paper:var(--pl-theme-surface);--wt-tint:var(--pl-theme-surface-2);
+    --wt-ink:var(--pl-theme-ink);--wt-edge:var(--pl-theme-line);--wt-stitch:var(--pl-theme-muted);
+    --toybox-done:var(--pl-theme-accent);--toybox-hero-edge:dashed;--toybox-hero-thread:var(--wt-stitch);
+    --toybox-hero-paper:var(--wt-paper);--toybox-list-paper:var(--wt-tint);--toybox-list-edge:var(--wt-edge);
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-banner {
+    --toybox-hero-height:78px;--toybox-mascot-size:65px;--toybox-mascot-art:62px;--toybox-title-size:clamp(19px,5vw,24px);
+    position:relative;background:var(--wt-tint)!important;border:1px solid var(--wt-edge)!important;
+    outline:1px dashed var(--wt-stitch);outline-offset:-3px;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-garden] .pl-storybook-banner {outline:none}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) .pl-storybook-banner::before {display:none}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) .pl-storybook-sky {
+    position:absolute;inset:0 32px 0 auto;width:clamp(114px,43%,220px);height:auto;
+    z-index:-1;display:block!important;opacity:1!important;overflow:hidden;pointer-events:none;
+    border:0;border-radius:0;box-shadow:none;
+    -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 28%,#000 86%,transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0%,#000 28%,#000 86%,transparent 100%);
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) .pl-storybook-sky img {display:block;width:100%;height:100%;object-fit:cover;object-position:right center!important}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-greeting :is(h1,.pl-storybook-date-link,.pl-mockup-subtitle) {color:var(--wt-ink)!important}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-greeting h1,.pl-workspace-heading h1,.pl-glance-month-primary h3) {font-family:Georgia,serif!important}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-workspace-heading,.rh-home .tb-heading,.ss-top.tb-heading,.threadroom .tb-heading) {
+    background:linear-gradient(115deg,var(--wt-tint),var(--wt-paper))!important;
+    padding:1rem 1rem 1.55rem!important;border-radius:24px!important;color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-today,.pl-care-card,.pl-toy-week,.pl-guardian-person-row,.rh-link,.pl-theme-pending,.pl-plan-navigation) {
+    border:1px solid var(--wt-edge)!important;border-radius:22px!important;
+    background-color:var(--wt-paper)!important;box-shadow:0 3px 0 var(--wt-edge)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.garden-intention,.pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"],.rh-wallet) {
+    background:var(--wt-tint)!important;color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-toyg-primary,.pl3-week button[aria-current="date"],.pl-toybox-capture-primary,.pl-workspace-tabs button[aria-pressed="true"]) {
+    background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent)!important;border-radius:15px!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is([data-toybox-home] .pl-today-hero>li[data-focused-step=true],.pl-glance-month-primary) {
+    background:var(--wt-paper)!important;border:1px dashed var(--wt-stitch)!important;box-shadow:0 3px 0 var(--wt-edge);
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) button.pl-tiny-version, #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) .pl3-row-next-label {
+    background:var(--wt-tint)!important;color:var(--wt-ink)!important;border-color:var(--wt-stitch)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) button.pl-tiny-version[aria-pressed=true] {
+    background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home]:not([data-toybox-garden]) .pl-today-step-list > li[data-list-next=true] {
+    background:var(--wt-tint)!important;border-color:var(--wt-stitch)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-glance-month-primary .pl-glance-day:not(.is-blank):not(.is-ahead) {border-radius:9px}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-glance-month-primary .pl-glance-day.is-picked {box-shadow:inset 0 0 0 2px var(--pl-theme-accent)}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-glance-period-switch button[aria-pressed=true] {background:var(--wt-tint);border-color:var(--wt-stitch)}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.garden-insights,.pl-reset-feelings) {
+    background:var(--wt-tint)!important;color:var(--wt-ink);border-color:var(--wt-edge);
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-mockup-breathe {background:linear-gradient(var(--wt-tint),var(--wt-paper))!important;color:var(--wt-ink)}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-welcome-title,.pl-week-sky) {background:linear-gradient(115deg,var(--wt-tint),var(--wt-paper));border-radius:20px}
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] [data-pl-personal-schedule-peek] {
+    min-height:44px;background:var(--wt-tint)!important;border-color:var(--wt-edge)!important;color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.threadroom .tb-heading,.ss-top.tb-heading) {border:1px solid var(--wt-edge);border-radius:16px!important}
+}
+
 @media (forced-colors:none) {
   #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] {
-    --garden-ink:#573a30; --garden-leaf:#813e36; --garden-foam:#f8dba9;
+    --wt-ink:#573a30;--garden-ink:#573a30; --garden-leaf:#813e36; --garden-foam:#f8dba9;
     --garden-paper:#fff6e5; --garden-thread:#cfa585; --toybox-stitch:#b87d5e;
     --toybox-done:var(--garden-leaf);--toybox-hero-edge:dashed;--toybox-hero-thread:var(--toybox-stitch);
     --toybox-hero-paper:var(--garden-paper);--toybox-list-paper:#fbedce;--toybox-list-edge:#bb885a;
@@ -566,5 +633,100 @@
   }
   #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] :is(.threadroom .tb-heading,.ss-top.tb-heading) {
     border:1px solid var(--garden-thread);border-radius:16px!important;
+  }
+}
+
+/* Felt Playset preview. Decoration only: the original controls and tab order stay put. */
+@media (forced-colors:none) {
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-storybook-banner {
+    box-shadow:0 3px 0 var(--wt-edge),inset 0 1px 0 #fff4!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-mascot {filter:drop-shadow(0 3px 1px #21132844)}
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-today,.pl-glance-month-primary) {
+    box-shadow:0 4px 0 var(--wt-edge), inset 0 0 0 3px var(--wt-tint)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-today,.pl-glance-month-primary,.pl-storybook-banner) {
+    background-image:radial-gradient(circle at 1px 1px,#2415220b 1px,transparent 1.35px)!important;
+    background-size:5px 5px!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-storybook-check {
+    box-shadow:0 4px 0 var(--wt-stitch),inset 0 2px 0 #fff5!important;
+    border-radius:13px!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-storybook-check:active {box-shadow:0 1px 0 var(--wt-stitch), inset 0 1px 0 #fff4!important}
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-storybook-check > span {display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-storybook-check > span::before {
+    content:"";display:inline-block;width:.38rem;height:.64rem;
+    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-.14rem;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .garden-intention {
+    border:1px dashed var(--wt-stitch)!important;box-shadow:0 2px 0 var(--wt-edge)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] {
+    outline:1px dashed var(--wt-stitch);outline-offset:-4px;
+  }
+}
+
+/* Felt Playset materials belong to the app shell, not a single hero or
+   theme. Use theme tokens on surfaces only; illustrations, safety notices,
+   focus rings and interactive controls keep their own semantics. */
+@media (forced-colors:none) {
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
+    --felt-weave:repeating-linear-gradient(115deg,transparent 0 3px,#2415220a 4px,transparent 5px 7px);
+    --felt-loft:0 3px 0 var(--wt-edge),inset 0 0 0 3px var(--wt-tint);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] {
+    --felt-weave:repeating-linear-gradient(115deg,transparent 0 3px,#fff8ef10 4px,transparent 5px 7px);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-workspace-heading,.rh-home .tb-heading,.ss-top.tb-heading,.threadroom .tb-heading) {
+    border:1px solid var(--wt-edge)!important;
+    outline:1px dashed var(--wt-stitch);
+    outline-offset:-5px;
+    background:var(--felt-weave),linear-gradient(110deg,var(--wt-tint),var(--wt-paper))!important;
+    color:var(--wt-ink)!important;
+    box-shadow:var(--felt-loft)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-workspace-heading,.threadroom .tb-heading) :is(h1,h2) {
+    color:var(--wt-ink)!important;font-family:Georgia,serif!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-plan-navigation,.pl-toy-week,.pl-care-card,.pl-care-memory,
+    .pl-guardian-start,.pl-guardian-how,.pl-guardian-access,.pl-guardian-support-card,.pl-guardian-people,
+    .pl-settings-card,.rh-wallet,.rh-link,.ss-stage,.ss-action,.threadroom .tr-link,
+    .pl-notebook-door,.pl-storybook-capture>.pl-toybox-capture
+  ) {
+    border:1px solid var(--wt-edge)!important;border-radius:20px!important;
+    background:var(--felt-weave),var(--wt-paper)!important;color:var(--wt-ink)!important;
+    outline:1px dashed var(--wt-stitch);outline-offset:-4px;
+    box-shadow:var(--felt-loft)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product {
+    border-color:var(--wt-edge)!important;border-radius:14px!important;
+    background:var(--felt-weave),var(--wt-paper)!important;color:var(--wt-ink)!important;
+    box-shadow:0 2px 0 var(--wt-edge);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product[aria-pressed="true"] {
+    background:var(--felt-weave),var(--wt-tint)!important;outline:2px solid var(--pl-theme-accent);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product small {
+    color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav.pl-app-bottom-nav {
+    background:var(--felt-weave),var(--wt-paper)!important;border-color:var(--wt-edge)!important;
+    box-shadow:0 -2px 0 var(--wt-edge)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn {
+    color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-workspace-tabs button[aria-pressed="true"],.ss-switch button[aria-pressed="true"],.ss-chips button[aria-pressed="true"]
+  ) {
+    background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent)!important;
+    box-shadow:inset 0 0 0 1px var(--pl-theme-accent),inset 0 0 0 2px var(--pl-theme-on-accent);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-guardian-access,.rh-link,.threadroom .tr-link,.pl-notebook-door>summary,.ss-products .ss-product,.ss-switch button,.ss-chips button
+  ):focus-visible {
+    outline:2px solid var(--pl-theme-accent);outline-offset:2px;
   }
 }

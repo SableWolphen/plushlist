@@ -34,3 +34,28 @@ assert.deepEqual(calls.filter(x=>x[0]==="limit"),[["limit",57],["limit",57]]);
 const bad={from(){const endpoint={select(){return endpoint;},eq(){return endpoint;},gte(){return endpoint;},lte(){return endpoint;},order(){return endpoint;},limit(){return Promise.resolve({data:[{...history[0],user_id:intruder}]});}};return endpoint;}};
 await assert.rejects(loadMemberRecords(bad,{authorized:true,owner,today}),/verify/);
 console.log("Progress Plus: complete civil weeks, owner-only bounded reads, suppress sparse/tied/retired records, exclude rest and no entry.");
+
+const {recentProgressMonths,monthDeepDive,loadProgressMonths}=await import("../src/progress-member-model.mjs");
+assert.deepEqual(recentProgressMonths("2026-02-05"),["2025-10","2025-11","2025-12","2026-01","2026-02"]);
+assert.deepEqual(recentProgressMonths("2026-02-30"),[]);
+const monthlyInput={owner:"a",today:"2026-02-05",habitType:row=>row.detail,
+  history:[
+    {user_id:"a",progress_date:"2026-01-03",completed_keys:["morning"]},
+    {user_id:"a",progress_date:"2026-02-02",completed_keys:["morning","morning","evening"]},
+    {user_id:"a",progress_date:"2026-02-02",completed_keys:["morning"]},
+    {user_id:"a",progress_date:"2026-02-03",completed_keys:["morning"]},
+    {user_id:"a",progress_date:"2026-02-09",completed_keys:["morning"]},
+    {user_id:"b",progress_date:"2026-02-04",completed_keys:["morning"]}
+  ],
+  rest:[{user_id:"a",rest_date:"2026-02-03"}],
+  tasks:[
+    {user_id:"a",task_key:"morning",task:"Read",detail:"build",reminder_time:"07:00"},
+    {user_id:"a",task_key:"evening",task:"Stretch",detail:"build",reminder_time:"20:15:00"},
+    {user_id:"b",task_key:"morning",task:"Private",detail:"build",reminder_time:"12:00"}
+  ]};
+const ownMonths=monthDeepDive(monthlyInput);
+assert.deepEqual(ownMonths.months.map(x=>x.days),[0,0,0,1,1]);
+assert.deepEqual(ownMonths.habits.map(x=>[x.label,x.days]),[["Read",1],["Stretch",1]]);
+assert.deepEqual(ownMonths.times.map(x=>x.count),[1,0,1]);
+assert.deepEqual(monthDeepDive({...monthlyInput,compare:true}).times.map(x=>x.count),[2,0,1]);
+assert.equal(await loadProgressMonths({from(){throw Error("unauthorized read");}},{owner:"a",today:"2026-02-05",authorized:false}),null);

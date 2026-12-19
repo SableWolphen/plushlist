@@ -29,6 +29,7 @@ try{
     await notebook.getByRole("heading",{name:"My progress"}).waitFor();
     const care=notebook.getByRole("region",{name:"Days of care",exact:true});
     const routines=notebook.getByRole("region",{name:"Your routines",exact:true});
+    await notebook.getByText("More progress at a glance",{exact:true}).click();
     await care.waitFor();
     assert.deepEqual(await care.locator(".pl-glance-ring > span").allTextContents(),["This month","This week","This year"]);
     assert.ok(await care.locator(".is-month svg").evaluate(el=>el.getBoundingClientRect().width > el.closest("section").querySelector(".is-year svg").getBoundingClientRect().width));
@@ -50,13 +51,14 @@ try{
     assert.equal(await year.locator(".pl-glance-period-year button").count(),12);
     await year.locator(".pl-glance-period-year button").first().press("Enter");
     assert.equal(await monthButton.getAttribute("aria-pressed"),"true");
-    await calendar.getByRole("heading",{name:"January calendar"}).waitFor();
+    await calendar.getByRole("heading",{name:/^January \d{4}$/}).waitFor();
     assert.equal(await monthButton.evaluate(button=>button===document.activeElement),true);
     await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
     await period.waitFor();
 
+    if(!await routines.isVisible())await notebook.getByText("More progress at a glance",{exact:true}).click();
     assert.equal(await routines.getByRole("article").count(),2);
-    assert.equal(await routines.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".pl-notebook-reflect")) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
+    assert.equal(await routines.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".pl-notebook-reflect")) & Node.DOCUMENT_POSITION_PRECEDING)),true);
     const more=routines.getByRole("button",{name:"Show all 9",exact:true});
     assert.equal(await more.getAttribute("aria-expanded"),"false");
     await more.press("Enter");
@@ -64,9 +66,13 @@ try{
     await routines.getByRole("button",{name:"Show fewer",exact:true}).press("Enter");
     assert.equal(await routines.getByRole("article").count(),2);
     assert.equal(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible(),false);
-    assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Journal & reflections","My history","Progress tools"]);
+    assert.deepEqual(await notebook.locator(".pl-notebook-door > summary strong").allTextContents(),["Activity history","Weekly reflection","Progress tools"]);
     assert.equal(await notebook.locator(".pl-notebook-door[open]").count(),0);
-    if(output)await page.screenshot({path:output+"/notebook-"+width+".png"});
+    if(output){
+      await notebook.getByText("More progress at a glance",{exact:true}).click();
+      await notebook.getByRole("heading",{name:"My progress"}).scrollIntoViewIfNeeded();
+      await page.screenshot({path:output+"/notebook-"+width+".png"});
+    }
     const reflect=notebook.locator(".pl-notebook-reflect > summary");
     await reflect.press("Enter");
     const journal=notebook.getByRole("button",{name:/^My journal/}).first();
@@ -83,10 +89,11 @@ try{
     await notebook.locator(".pl-extra-progress > summary").press("Enter");
     await notebook.getByRole("heading",{name:"My achievements"}).waitFor();
     await notebook.locator(".pl-notebook-history > summary").press("Enter");
-    const sample=notebook.getByRole("region",{name:"Deeper patterns"});
-    assert.ok(await sample.locator(".pl-notebook-plus-decor").evaluate(el=>getComputedStyle(el).filter.includes("blur")));
-    assert.ok(await sample.getByText(/made-up data/i).isVisible());
-    const example=sample.getByRole("button",{name:"See a Plus example",exact:true});
+    const sample=notebook.getByRole("region",{name:"Deep Dive"});
+    assert.equal(await sample.count(),1);
+    assert.equal(await notebook.locator(".pl-glance-month-primary + .pl-felt-dive-card").count(),1);
+    assert.ok(await sample.getByText(/sample data/i).isVisible());
+    const example=sample.getByRole("button",{name:"Preview Deep Dive",exact:true});
     await example.press("Enter");
     await sample.getByText(/Basic history don’t require Plus/i).waitFor();
     assert.ok(!requests.some(([verb,path])=>path.includes("verify-play-subscription")||path.endsWith("/entitlements")),"public free preview neither checks payment nor enables gating");
