@@ -119,7 +119,7 @@ function DetailHeader({ title, onBack }) {
 
 const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(module=>({default:module.ProgressWaiting})).catch(()=>({default:()=> <p>Waiting changes are kept. Connect to review.</p>})));
 
-export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
+export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openProgressTools, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
   const cozy = React.useContext(CozyComfortContext);
@@ -515,6 +515,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
   const gold = (
     <>
       <DetailHeader title="PlushLife Plus Preview" onBack={() => setSection("home")} />
+      {openProgressTools&&<button type="button" style={secondaryButton} onClick={openProgressTools}>Find Deep Dive in Progress</button>}
       <PlushGoldPreview user={user} supabaseClient={supabaseClient} />
     </>
   );

@@ -1,3 +1,4 @@
+import { FeltThemePatch } from "./felt-theme-patch.jsx";
 import { readTodayView, todayViewKey, todayRestKey } from "../today-view.mjs";
 import { syncPresentation } from "../sync-presentation.mjs";
 import { NextPersonalSchedule } from "./personal-schedule-display.jsx";
@@ -79,11 +80,10 @@ function ToyboxGarden() {
     {/* Deliberately no mascot here: the equipped companion renders above this scene. */}
     <defs><linearGradient id="pl-toybox-sunrise"><stop stopColor="#f4bea7"/><stop offset="1" stopColor="#ffe6aa"/></linearGradient></defs>
     <rect width="640" height="210" rx="16" fill="url(#pl-toybox-sunrise)" />
-    <path d="M430 159v-53a71 71 0 0 1 142 0v53Z" fill="#fff0cd" stroke="#af784f" strokeWidth="5"/>
-    <path d="M433 145q29-22 64-4t72-7v23H433Z" fill="#bdcc91"/>
-    <circle cx="535" cy="92" r="17" fill="#f6c75e"/>
-    <path d="M501 37v122m-69-53h138" fill="none" stroke="#b98052" strokeWidth="4"/>
-    <path d="M410 164h185v11H410z" fill="#ad754d"/>
+    <circle cx="508" cy="86" r="41" fill="#f9cd70" opacity=".95"/>
+    <path d="M320 210q54-32 132-48t188-39v87Z" fill="#e5b47f" opacity=".54"/>
+    <path d="M388 210q67-52 122-32t130-32v64Z" fill="#c4cc92"/>
+    <path d="M480 210q64-36 104-19t56-9v28Z" fill="#adb77e" opacity=".7"/>
     <path d="M603 59q3 10 12 12-9 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fff5d9"/>
     <rect x="10" y="9" width="620" height="192" rx="12" fill="none" stroke="#ab6f55" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="5 5"/>
   </svg>;
@@ -129,6 +129,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const quietDay=savedRest||restingHere;
   const routineIsNext=useHabitRoutineFocus(period?.date,rows,quietDay);
   const [listChoice,setListChoice]=React.useState(null);
+  const [captureChoice,setCaptureChoice]=React.useState(null);
+  const captureRef=React.useRef(null);
+  const focusCapture=React.useRef(false);
+  const captureScope=`${userId}:${period?.date}`;
+  const activeCaptureChoice=captureChoice?.scope===captureScope?captureChoice.open:null;
+  const chooseCapture=open=>setCaptureChoice({scope:captureScope,open});
   const activeListChoice=listChoice?.owner===userId&&listChoice?.date===period?.date?listChoice.open:null;
   const expanded=!quietDay&&(activeListChoice??(currentView.mode==="list"));
   const setExpanded=open=>setListChoice({owner:userId,date:period?.date,open});
@@ -303,10 +309,17 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
   const accountSync = syncPresentation(online, syncStatus);
+  const captureOpen=activeCaptureChoice??(!quietDay && available===0);
+  React.useEffect(()=>{
+    if(!focusCapture.current||!captureOpen)return;
+    focusCapture.current=false;
+    captureRef.current?.querySelector("input")?.focus();
+  },[captureOpen,captureScope]);
   return <div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world} data-toybox-home="true" data-toybox-garden={toyboxGarden || undefined}>
 
     <header className="pl-storybook-banner">
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
+      <FeltThemePatch world={world}/>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
       <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true"><React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={quietDay}/></React.Suspense></div>
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear"/></button>
@@ -382,17 +395,20 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
       <div className="pl-today-toolbar">
-        <details className="pl-storybook-capture" open={!quietDay && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
-          const details=event.currentTarget.parentElement;
-          if(!details.open){
+        <details ref={captureRef} className="pl-storybook-capture" open={captureOpen} key={captureScope}>
+          <summary onClick={event=>{
+            // Only one owner of the disclosure state: background list refreshes
+            // must not close an editor the user just opened (or reopen one they closed).
             event.preventDefault();
-            details.open=true;
-            details.querySelector("input")?.focus();
-          }
-        }}>＋ Quick add</summary><QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
-          const capture=document.querySelector(".pl-storybook-capture");
-          if(capture){capture.open=false;capture.querySelector("summary")?.focus();}
-        }} /></details>
+            focusCapture.current=!captureOpen;
+            chooseCapture(!captureOpen);
+          }}>＋ Quick add</summary>
+          <QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
+            focusCapture.current=false;
+            chooseCapture(false);
+            captureRef.current?.querySelector("summary")?.focus({preventScroll:true});
+          }}/>
+        </details>
       </div>
       {options&&<TodayOptions close={()=>setOptions(false)}>
         {next&&<>

@@ -100,12 +100,15 @@ export function buildHistory({ history = [], checkIns = [], restDates = [], toda
     else doneByDate.delete(today);
   }
   const moodByDate = new Map();
+  const tinyDates = new Set();
   for (const entry of Array.isArray(checkIns) ? checkIns : []) {
     const date = entry?.check_date;
-    if (DATE_RE.test(String(date || "")) && moodTone(entry.mood)) moodByDate.set(date, String(entry.mood).toLowerCase());
+    if (!DATE_RE.test(String(date || ""))) continue;
+    if (moodTone(entry.mood)) moodByDate.set(date, String(entry.mood).toLowerCase());
+    if (entry.day_type === "tiny") tinyDates.add(date);
   }
   const rest = new Set((restDates || []).filter((date) => DATE_RE.test(String(date || ""))));
-  return { doneByDate, moodByDate, rest, today };
+  return { doneByDate, moodByDate, rest, tinyDates, today };
 }
 
 // A day "counts" when something was done or the person checked in.
