@@ -159,27 +159,29 @@ async function scenario(mode){
         await story.getByRole("heading",{name:"Biggest habit changes"}).waitFor();
         if(output){await deepDive.getByRole("heading",{name:"Deep Dive"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
         if(output){
-          await story.getByRole("heading",{name:"What happens together?"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
+          await story.getByRole("heading",{name:"Habit pairs"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
           await p.screenshot({path:output+"/PlushLife My Story - Habit pairs and check-in choice.png",animations:"disabled"});
         }
         await story.getByRole("button",{name:"Use my check-ins this visit"}).click();
         const energy=story.locator("section").filter({has:p.getByRole("heading",{name:"Habits by energy",exact:true})});
-        await energy.getByText("Empty or low energy",{exact:true}).waitFor();
+        await energy.getByText("Low energy",{exact:true}).waitFor();
         assert.deepEqual(moodReads.sort(),["care_session_logs","daily_check_ins"]);
         if(output){
           await story.getByRole("heading",{name:"Mood, energy & capacity"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
           await p.screenshot({path:output+"/PlushLife My Story - Mood distribution.png",animations:"disabled"});
         }
         await story.getByRole("group",{name:"Check-in metric"}).getByRole("button",{name:"Capacity"}).click();
-        await story.getByText(/28 of 28 recent days included capacity/).waitFor();
+        await story.getByText(/28 \/ 28 days with capacity logged/).waitFor();
         await story.getByRole("heading",{name:"Care and mood side by side"}).waitFor();
         const comparison=story.locator("section").filter({has:p.getByRole("heading",{name:"Care and mood side by side",exact:true})});
-        await comparison.getByText(/^With this record ·/).waitFor();
-        await energy.getByText("See dates · Empty or low energy",{exact:true}).click();
+        await comparison.getByText(/^Logged ·/).waitFor();
+        await energy.getByLabel("See dates · Low energy",{exact:true}).click();
         assert.ok(await energy.locator("time").count()>0);
-        if(output){await energy.getByText("See dates · Empty or low energy",{exact:true}).click();await energy.evaluate(el=>el.scrollIntoView({block:"center"}));await p.screenshot({path:output+"/PlushLife My Story - Energy and mood.png",animations:"disabled"});await comparison.evaluate(el=>el.scrollIntoView({block:"start"}));await p.screenshot({path:output+"/PlushLife My Story - Care and mood.png",animations:"disabled"});}
+        if(output){await energy.getByLabel("See dates · Low energy",{exact:true}).click();await energy.evaluate(el=>el.scrollIntoView({block:"center"}));await p.screenshot({path:output+"/PlushLife My Story - Energy and mood.png",animations:"disabled"});await comparison.evaluate(el=>el.scrollIntoView({block:"start"}));await p.screenshot({path:output+"/PlushLife My Story - Care and mood.png",animations:"disabled"});}
+        await story.getByText("How counts work",{exact:false}).click();
+        await story.getByText(/No entry does not mean you skipped/).waitFor();
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
-        await story.getByRole("button",{name:"Turn off mood & energy analysis"}).click();
+        await story.getByRole("button",{name:"Turn off check-in analysis"}).click();
         await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
         assert.equal(await energy.count(),0);
         assert.equal(moodReads.length,2,"turning off analysis makes no new check-in requests");
