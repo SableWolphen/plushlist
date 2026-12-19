@@ -86,14 +86,15 @@ async function touchTarget(node){
 try{
   {
     const {ctx,p,errors,writes}=await open(390);
-    await p.goto(base+"?view=progress",{waitUntil:"networkidle"});
+    await reach(p);
     const before=await roomRecord(p);
     const beforeWrites=writes.slice();
-    await button(p,"Preview Deep Dive").click();
-    await button(p,"See Plus").click();
-    await button(p,"See the seasonal set").click();
+    await button(hub(p),"Seasonal").click();
+    const preview=button(hub(p),chooser);
+    assert.ok(await preview.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),"seasonal collection is visible without a drawer");
+    await preview.click();
     await stable(hub(p).getByRole("heading",{name:"Rainy Day collection",exact:true}));
-    assert.equal(await roomRecord(p),before,"Progress must open a preview, not apply either item");
+    assert.equal(await roomRecord(p),before,"the visible seasonal path opens a preview without applying either item");
     assert.deepEqual(writes,beforeWrites);
     assert.deepEqual(errors,[]);
     await ctx.close();
@@ -176,7 +177,6 @@ try{
     assert.equal(await hub(p).getByRole("button",{name:"Preview Petal Rain",exact:true}).count(),width===390?0:1);
     assert.equal(await hub(p).getByRole("button",{name:"Preview Raindrop wallpaper",exact:true}).count(),0);
     if(width===390){
-      await hub(p).getByText("More shop options",{exact:true}).click();
       await button(hub(p),"My items").click();
       await button(hub(p),"Preview Petal Rain").waitFor();
       assert.match(await hub(p).getByRole("region",{name:"Petal Rain",exact:true}).innerText(),/Owned/);

@@ -124,8 +124,8 @@ async function scenario(kind, run) {
 try {
   await scenario("desktop",async({page,panel,state})=>{
     await panel.getByLabel(/Include habit goals/).check();
-    await panel.getByText(/Restore can import supported account records from JSON, but not habit goals and amounts/).waitFor();
-    await panel.getByText(/Neither download is encrypted/).waitFor();
+    await panel.getByText(/Habit goals and amounts are for your records only/).waitFor();
+    await panel.getByText(/neither format is encrypted/).waitFor();
     await panel.getByRole("button",{name:"Prepare private JSON"}).click();
     const save=panel.getByRole("button",{name:"Save JSON file"});
     await save.waitFor();

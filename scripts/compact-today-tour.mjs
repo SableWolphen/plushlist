@@ -142,7 +142,16 @@ try {
       await p.keyboard.press("Escape");
       if(await p.getByRole("dialog",{name:"Gentle timer",exact:true}).count())await p.reload();
       await todayOptions(p);await checklist(p).getByRole("button",{name:"Help me decide",exact:true}).click();
-      await p.getByRole("dialog",{name:/Help me decide/i}).waitFor();
+      const guide=p.getByRole("dialog",{name:"Help me decide",exact:true});
+      await guide.waitFor();
+      const focusCards=guide.locator("article");
+      assert.ok(await focusCards.count()>0);
+      for(const card of await focusCards.all()){
+        const task=(await card.locator("strong").innerText()).trim();
+        const focus=card.getByRole("button",{name:/^Focus for /});
+        assert.match(await focus.getAttribute("aria-label"),/^Focus for \d+ minutes?: /);
+        assert.ok((await focus.getAttribute("aria-label")).endsWith(": "+task));
+      }
     }
     assert.deepEqual(errors,[]);await ctx.close();
   }

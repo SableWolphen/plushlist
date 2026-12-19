@@ -192,10 +192,7 @@
 #main-content#main-content .pl-progress-notebook{--felt-sheet:var(--pl-theme-surface);--felt-tint:var(--pl-theme-surface-2);--felt-ink:var(--pl-theme-ink);--felt-edge:var(--pl-theme-line);--felt-thread:var(--pl-theme-muted)}
 #main-content#main-content .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Georgia,serif;color:var(--felt-ink)}
 #main-content#main-content .pl-progress-notebook .pl-felt-progress-summary{padding:0;margin:0}
-#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 10px;color:var(--felt-ink);font-weight:800}
-#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>summary::before{content:"+";margin-right:8px}
-#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary[open]>summary::before{content:"−"}
-#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary[open]>section{margin:6px 0}
+#main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>section{margin:6px 0}
 #main-content#main-content .pl-progress-notebook .pl-glance-month-primary{padding:14px 12px 9px;color:var(--felt-ink)}
 #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-calendar-head{gap:6px;margin-bottom:8px}
 #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-calendar-head h3{margin:0;flex:1;text-align:center;padding:9px 3px;border-radius:15px;background:var(--pl-theme-accent);color:var(--pl-theme-on-accent);outline:1px dashed currentColor;outline-offset:-4px;font-size:clamp(1rem,4.8vw,1.4rem)}

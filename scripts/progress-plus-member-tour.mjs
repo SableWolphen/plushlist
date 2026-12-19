@@ -135,7 +135,7 @@ async function scenario(mode){
     if(!hasMember){
       const sample=page.getByRole("region",{name:"Deep Dive"});
       await sample.getByText(/sample data/i).waitFor();
-      const plusShortcut=act("About PlushLife Plus");
+      const plusShortcut=act("Explore Plus");
       await plusShortcut.click();
       const plusSheet=page.getByRole("dialog",{name:"About PlushLife Plus"});
       await plusSheet.getByText(/handled in the Android app/).waitFor();
@@ -150,10 +150,11 @@ async function scenario(mode){
       assert.equal(await sample.getByText("Notice your rhythm",{exact:true}).count(),0);
       assert.ok((await sample.locator(".pl-felt-dive-expanded").innerText()).trim().split(/\s+/).length <= 25,"sample stays compact");
       if(output&&mode==="normal") await sample.screenshot({path:output+"/PlushLife - Short Plus preview.png",animations:"disabled"});
-      await act("See Plus").press("Enter");
-      await page.getByRole("heading",{name:"Compare Free & Plus"}).waitFor();
-      assert.equal(await page.getByRole("button",{name:/Buy|Subscribe/}).count(),0);
-      await act("Keep using Free").press("Enter");
+      assert.equal(await sample.getByRole("button",{name:/Explore Plus|See Plus|About PlushLife Plus/}).count(),1,"the example shares one Plus entry");
+      await act("See my free history").press("Enter");
+      const historyTitle=page.getByRole("heading",{name:"Activity history",level:1,exact:true});
+      await historyTitle.waitFor();
+      await historyTitle.evaluate(heading=>new Promise((resolve,reject)=>requestAnimationFrame(()=>heading===document.activeElement?resolve():reject(new Error("Activity history heading must take focus")))));
       assert.equal(analytics.length,0);
       assert.equal(monthAnalytics.length,0,"free users see a sample, not personal analytics");
       assert.equal(await page.getByRole("group",{name:"Deep Dive tools"}).count(),0);
@@ -362,7 +363,9 @@ async function scenario(mode){
         await page.getByRole("heading",{name:"Nothing to compare yet"}).waitFor();
         assert.equal(await act("Review a weekly cue").count(),0);
         await act("See my free history").press("Enter");
-        assert.equal(await page.locator(".pl-notebook-history").evaluate(el=>el.open),true);
+        const historyTitle=page.getByRole("heading",{name:"Activity history",level:1,exact:true});
+        await historyTitle.waitFor();
+        await historyTitle.evaluate(heading=>new Promise((resolve,reject)=>requestAnimationFrame(()=>heading===document.activeElement?resolve():reject(new Error("Activity history heading must take focus")))));
       }else{
         await page.getByRole("heading",{name:read.task+" showed up often",exact:true}).waitFor();
         await act("Review a weekly cue").press("Enter");

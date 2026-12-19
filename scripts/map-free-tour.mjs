@@ -127,9 +127,7 @@ try{
     if(width===390){
       // Old Progress entry still uses the World tab ID; it lands on the list.
       await press(nav.getByRole("button",{name:"Progress",exact:true}));
-      await press(p.locator(".pl-notebook-history > summary"));
-      await press(p.locator(".pl-extra-progress > summary"));
-      await press(p.locator(".pw-review > summary"));
+      await press(get(p,"Memories & scrapbook"));
       await press(get(p,"Past adventures"));
       await h("Past adventures").waitFor();await list.waitFor();
       assert.equal(await p.locator(".pw-map,.pw-path").count(),0);

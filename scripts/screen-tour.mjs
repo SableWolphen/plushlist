@@ -398,8 +398,8 @@ async function main() {
           await room.getByRole("button", {name:"Preview Fern", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy for 25 Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
-          await room.getByRole("button",{name:"Use in My Plush",exact:true}).click({timeout:5000});
-          await room.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf", {timeout:5000});
+          await room.getByRole("button",{name:"Preview placement in My Plush",exact:true}).click({timeout:5000});
+          await room.getByRole("combobox",{name:"Preview placement"}).selectOption("Left shelf", {timeout:5000});
           await room.getByRole("button",{name:"Save layout",exact:true}).click();
           await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});
           await room.getByRole("button",{name:"Spend time together",exact:true}).click();

@@ -220,9 +220,8 @@ try {
       assert.deepEqual(saved.layout,before.layout);
       assert.equal(saved.spent,before.spent);
       await tab.goto(base+"?view=progress");
-      await tab.locator(".pl-notebook-history > summary").click();
-      await tab.locator(".pl-extra-progress > summary").click();
-      await tab.getByText(/My world ·/).first().click();
+      await click("Memories & scrapbook");
+      await tab.getByRole("heading",{name:/My world ·/}).waitFor();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
       await click("Past adventures");
       await click("Together Park");

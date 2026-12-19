@@ -164,6 +164,8 @@ try{
   assert.equal(await kinds.getByRole("button",{name:"Build a habit",exact:true}).getAttribute("aria-pressed"),"true");
   await btn(capture,"Cut back").press("Enter");
   assert.equal(await btn(capture,"Cut back").getAttribute("aria-pressed"),"true");
+  await capture.getByText("For example: drink less soda.",{exact:true}).waitFor();
+  if(out&&width===320)await p.screenshot({path:out+"/cut-back-320.png",animations:"disabled"});
   title=field(capture,"Quickly add a habit");await title.fill("Fewer sodas");
   await capture.locator("summary").filter({hasText:"Tiny version"}).press("Enter");
   await field(capture,"Tiny task version").fill("Swap the next soda");

@@ -43,8 +43,10 @@ expect(today.includes("min-height:128px!important") && today.includes("pl-home-c
 expect(today.includes('border: "1px solid var(--pl-theme-line)"') && today.includes('background: C.card'), "Home cards use theme surfaces instead of light-only card chrome");
 expect(widgetSettings.includes("var(--pl-theme-surface-2)") && widgetSettings.includes("var(--pl-theme-bg)") && widgetSettings.includes("var(--pl-theme-accent-2)"), "widget preview follows the active app theme");
 
+expect(widgetSettings.includes("tap the widget to open Today") && !widgetSettings.includes("mark or unmark"), "widget preview promises opening Today, not on-widget completion");
+
 if (failures.length) {
   console.error("Product experience checks failed:\n- " + failures.join("\n- "));
   process.exit(1);
 }
-console.log(`Product experience checks passed (${27} checks).`);
+console.log(`Product experience checks passed (${28} checks).`);

@@ -44,8 +44,8 @@ try{
   await b("Urgent help & crisis resources").waitFor();
   await b("A quiet minute").waitFor({state:"hidden"});
   if(output)await page.screenshot({path:output+"/care-main-"+width+".png"});
-  await feelings.press("Enter");
-  await page.getByRole("heading",{name:"Calming exercises",exact:true}).waitFor();
+  await b("Calming exercises").press("Enter");
+  await page.locator("h3:focus").filter({hasText:"Calming exercises"}).waitFor();
   await b("A quiet minute").waitFor();
   await b("Guided programs").waitFor();
   if(output)await page.screenshot({path:output+"/care-more-"+width+".png"});
@@ -62,7 +62,7 @@ try{
   await page.getByRole("dialog",{name:"Gentle timer"}).waitFor();
   await b("Close timer").press("Enter");
   await b("Sleep").press("Enter");
-  assert.equal(await b("Sleep").getAttribute("aria-pressed"),"true");
+  await b("Sleep").and(page.locator("[aria-pressed=true]")).waitFor();
   assert.equal(await b("Start breathing").count(),0);
   assert.equal(await b("My journal").count(),0);
   await b("Urgent help & crisis resources").waitFor();
@@ -79,9 +79,7 @@ try{
   await b("Sleep sounds").waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   await page.goto(base+"?view=progress");
-  await page.locator(".pl-notebook-history > summary").press("Enter");
-  const history=page.locator(".pl-care-history-details > summary");
-  await history.press("Enter");
+  await page.locator(".pl-progress-notebook").getByRole("button",{name:"Care history",exact:true}).press("Enter");
   const records=page.getByRole("region",{name:"Your private history"});
   await records.waitFor();
   await records.getByRole("tab",{name:/Check-ins/}).waitFor();

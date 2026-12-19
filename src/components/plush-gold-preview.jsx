@@ -6,7 +6,7 @@ const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(
 const tools=[
   {id:'insights',icon:'🌷',title:'Your weekly recap',text:'What went well, what had less room, and one small thing to try.',steps:['Find it in Progress → Deep Dive → My Story','Optional mood and energy comparisons']},
   {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
-  {id:'guardian',icon:'💛',title:'Guardian extras',text:'A future idea. Guardian support and privacy controls stay free.',steps:['You choose what they see']},
+  {id:'collections',icon:'🧸',title:'Extra outfits & room décor',text:'More ways to dress your plush and decorate its room.',steps:['Find Plus collections in the Stitch Shop','Try items on your plush or in its room before spending Stitches']},
 ];
 
 export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
@@ -53,7 +53,6 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
           </div>
         )}
         <details className="pl-plus-free"><summary>What stays free?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, human Guardian support, and your saved Progress history. You keep the items you already own and can export your data without Plus.</p>
-          {!plusBuyingOpen(user)&&<p><strong>Ideas for later:</strong> More room and wardrobe collections, specialty Care and Sleep collections.</p>}
         </details>
       </>
     )}

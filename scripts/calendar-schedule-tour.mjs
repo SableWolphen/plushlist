@@ -101,9 +101,17 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   await destinations.getByRole("button",{name:"Checklist",exact:true}).press("Enter");
   const dayRail=p.getByRole("group",{name:"Pick a day"});
   await dayRail.waitFor();
+  const weeklyEdit=p.getByRole("button",{name:"Edit weekly schedule",exact:true});
+  assert.equal(await weeklyEdit.count(),0,"Checklist does not show the weekly editor");
+  await p.getByRole("button",{name:"Quick add a task",exact:true}).waitFor();
   assert.ok(await dayRail.evaluate(rail=>Boolean(document.querySelector('nav[aria-label="Plan views"]').compareDocumentPosition(rail)&Node.DOCUMENT_POSITION_FOLLOWING)));
   await destinations.getByRole("button",{name:"Calendar",exact:true}).press("Enter");
   await cal.waitFor();
+  await weeklyEdit.waitFor();
+  if(out && width===390 && !android){
+    await weeklyEdit.scrollIntoViewIfNeeded();
+    await screenshot(p,"weekly-editor-entry-390");
+  }
   const text=await cal.innerText();assert.match(text,/Breakfast.*Visit from a friend.*Walk the dogs/s);assert.match(text,/Temporary extra/);
   assert.equal(await p.getByRole("tab",{name:/Day/}).getAttribute("aria-selected"),"true");
   assert.equal(await p.getByLabel("Schedule date").inputValue(),date);
@@ -207,13 +215,14 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
     await dialog.getByRole("button",{name:"Review 1 day",exact:true}).click();
     const copy=p.getByRole("dialog",{name:"Copy schedule to selected days?"});
     await copy.getByText(new RegExp(otherDay)).waitFor();
+    await screenshot(p,"copy-confirm-390");
     assert.equal(writes.length,1);
-    await copy.getByRole("button",{name:"Copy to selected days",exact:true}).click();
+    await copy.getByRole("button",{name:"Copy to 1 other day",exact:true}).click();
     await dialog.getByText(/Saved! Copied to/i).waitFor();
     assert.deepEqual(JSON.parse(writes[1].data).map(row=>row.day_id),[id,otherDay.toLowerCase()]);
     await dialog.getByRole("button",{name:"Copy to all 7 days",exact:true}).click();
     const all=p.getByRole("dialog",{name:"Use this schedule for all 7 days?"});
-    await all.getByText(/replace the schedules for the other six days/).waitFor();
+    await all.getByText(/replaces the schedules for 6 other days/).waitFor();
     await all.getByRole("button",{name:"Never mind",exact:true}).click();
     assert.equal(writes.length,2);
     await dialog.getByText("Temporary extras",{exact:true}).click();

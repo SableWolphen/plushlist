@@ -33,6 +33,7 @@ export function TaskTypePicker({kind,onChange,disabled}) {
       {taskEditorKinds.map(([value,label])=>
         <button key={value} type="button" aria-pressed={kind===value} onClick={()=>onChange(value)} disabled={disabled}>{label}</button>)}
     </div>
+    {kind === "reduce" && <small>For example: drink less soda.</small>}
   </div>;
 }
 export function SmallerVersion({tiny="",soft="",onTiny,onSoft,disabled}) {

@@ -1,5 +1,4 @@
 import { syncPresentation } from "../sync-presentation.mjs";
-const NestedSettings = React.createContext(false);
 import { CozyComfortContext } from "./cozy-space.jsx";
 import { HomeLayoutEditor } from "./home-layout-editor.jsx";
 import { ToolPanel } from "./shared.jsx";
@@ -51,21 +50,11 @@ const secondaryButton = {
 };
 
 function SectionTitle({ icon, title, description }) {
-  const nested = React.useContext(NestedSettings);
-  // Each Settings page opens with the same heading card as Care, Progress and My Plush; folded sub-pages keep a small title.
-  if (!nested) return (
+  return (
     <header className="pl-workspace-heading pl-settings-heading">
       <h1><span aria-hidden="true">{icon}</span> {title}</h1>
       {description && <p>{description}</p>}
     </header>
-  );
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 18, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>
-        <span aria-hidden="true">{icon}</span><span>{title}</span>
-      </div>
-      {description && <div style={{ marginTop: 5, color: "var(--pl-theme-muted,#8A7895)", fontSize: 12.5, lineHeight: 1.5 }}>{description}</div>}
-    </div>
   );
 }
 
@@ -106,12 +95,10 @@ function ToggleRow({ checked, onChange, title, description }) {
   );
 }
 
-function DetailHeader({ title, onBack }) {
-  const nested = React.useContext(NestedSettings);
-  if (nested) return null;
+function DetailHeader({ title, onBack, parent }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-      <button type="button" onClick={onBack} aria-label="Back to settings" style={{ ...secondaryButton, padding: "7px 10px", minWidth: 44 }}>‹ All settings</button>
+      <button type="button" onClick={onBack} aria-label={parent ? "Back to " + parent : "Back to settings"} style={{ ...secondaryButton, padding: "7px 10px", minWidth: 44 }}>‹ {parent || "All settings"}</button>
       <div style={{ fontSize: 16, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{title}</div>
     </div>
   );
@@ -122,6 +109,8 @@ const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(modul
 export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openProgressTools, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
+  const settingsTop = React.useRef(null);
+  React.useEffect(() => { if (section !== "home") settingsTop.current?.focus(); }, [section]);
   const cozy = React.useContext(CozyComfortContext);
   const [preferredNameDraft, setPreferredNameDraft] = React.useState("");
   const [plushNameDraft, setPlushNameDraft] = React.useState("");
@@ -156,6 +145,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     window.addEventListener("plushlife:comeback-reminder-optout-changed", resync);
     return () => window.removeEventListener("plushlife:comeback-reminder-optout-changed", resync);
   }, []);
+  const [reviewOtherSessionsFor, setReviewOtherSessionsFor] = React.useState(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = React.useState("");
   const [deletingAccount, setDeletingAccount] = React.useState(false);
@@ -197,13 +187,19 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
 
   React.useEffect(() => { setSection("home"); setSearch(""); setDeleteDialogOpen(false); setDeleteConfirmation(""); }, [user?.id]);
 
+  React.useEffect(() => { setReviewOtherSessionsFor(null); }, [open, section, user?.id]);
+
   if (!open) return null;
 
   const categories = [
     ...(onOpenGuardian?[["guardian", "♡", "Guardian", guardianInviteCount ? "Review incoming Guardian invitations" : "Manage people you trust and what you share", "guardian sharing support invite"]]:[]),
-    ["personalize", "🎨", "Appearance & comfort", "Themes, text size, motion and contrast", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
+    ["personalize", "🎨", "Appearance & comfort", "Names, themes and Today layout", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
+    ["themes", "🎨", "Theme", "Preview a look before applying it", "color background dark light"],
+    ["names", "🧸", "Names & comfort item", "What Plush calls you, your tracker name, and your Plush", "preferred name profile comfort"],
+    ["today-layout", "☀️", "Customize Today", "Choose how your daily list appears", "layout list checks"],
+    ["quiet", "🌙", "Quiet hours & wording", "Choose quiet times and lock-screen text", "reminders privacy discreet quiet"],
     ["notifications", "🔔", "Notifications & Reminders", "Reminder times, quiet hours, rest & vacation", "notifications reminders quiet push nurturing discreet"],
-    ["experience", "✨", "Text & accessibility", "Focus, accessibility, motion, contrast, PlushInsights", "focus accessibility text motion contrast simple insights colorblind consistency"],
+    ["experience", "✨", "Text & accessibility", "Text size, contrast and reduced motion", "focus accessibility text motion contrast simple insights colorblind consistency"],
     ["recommendations", "🧠", "Recommendations", "Suggestion boundaries and learned-pattern corrections", "recommendations learning profile boundaries forget correction"],
     ["devices", "📱", "Phone widget", "Home-screen widget and phone controls", "widget phone devices"],
     ["rest", "🌴", "Rest & Vacation", "Pause tasks and reminders without losing progress", "rest vacation illness pause"],
@@ -215,8 +211,13 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
 
   const query = search.trim().toLowerCase();
   const visibleCategories = query ? categories.filter((item) => `${item[2]} ${item[3]} ${item[4]}`.toLowerCase().includes(query)) : categories;
-  const primaryCategoryIds = ["personalize", "notifications", "account", "privacy", "gold", "guardian", "support"];
+  const primaryCategoryIds = ["personalize", "experience", "notifications", "account", "privacy", "gold", "guardian", "support"];
   const primaryCategories = primaryCategoryIds.map(id=>visibleCategories.find(item=>item[0]===id)).filter(Boolean);
+
+  const settingsRoutes = (label, ids) => <div role="group" aria-label={label} className="pl-design-card pl-settings-card" style={{...cardStyle,marginBottom:12}}>
+    {ids.map(id=>categories.find(option=>option[0]===id)).filter(Boolean).map(([id,icon,title,description])=>
+      <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={()=>setSection(id)} />)}
+  </div>;
 
   const home = (
     <>
@@ -242,14 +243,15 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     <>
       <DetailHeader title="Appearance & comfort" onBack={() => setSection("home")} />
       <SectionTitle icon="👤" title="Make PlushLife yours" description="Your name, comfort wording, and visual style live here." />
-      <details className="pl-settings-related"><summary>Names & comfort item</summary>
+      {settingsRoutes("Appearance options", ["themes","names","today-layout","experience","devices"])}
+    </>
+  );
+  const names = (
+    <>
+      <DetailHeader title="Names & comfort item" parent="Appearance" onBack={()=>setSection("personalize")}/>
       <Card>
-        <div style={{marginBottom:12,padding:11,borderRadius:13,background:"var(--pl-theme-surface-2,#F7F1FB)",fontSize:12,lineHeight:1.45,color:"var(--pl-theme-muted,#8A7895)"}}>
-          <strong style={{color:"var(--pl-theme-ink,#5B4B6B)"}}>Personal names</strong><br/>
-          Your preferred name is what your Plush uses in greetings. Your account/display name is used elsewhere in PlushLife.
-        </div>
         <label style={{ display: "grid", gap: 6, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
-          PREFERRED NAME
+          WHAT PLUSH CALLS YOU
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8 }}>
             <input type="text" value={preferredNameDraft} onChange={(event) => { setPreferredNameDraft(event.target.value); if (nameSaveStatus.field === "preferred") showNameSaveStatus("", ""); }} onKeyDown={(event) => { if (event.key === "Enter") savePreferredName(); }} maxLength={40} placeholder="What your Plush should call you" style={inputStyle} />
             <button type="button" onClick={savePreferredName} disabled={cozy?.status !== "ready"} style={primaryButton}>Save</button>
@@ -267,13 +269,13 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       </Card>
       <Card>
         <label style={{ display: "grid", gap: 6, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
-          ACCOUNT / DISPLAY NAME
+          TRACKER NAME
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8 }}>
             <input type="text" value={displayNameDraft} onChange={(event) => setDisplayNameDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveDisplayName(); }} maxLength={40} placeholder="Your name" style={inputStyle} />
             <button type="button" onClick={saveDisplayName} style={primaryButton}>Save</button>
           </div>
         </label>
-        <div style={{ marginTop: 5, fontSize: 11, color: "var(--pl-theme-muted,#95859E)" }}>Your heading will read “{displayNameDraft.trim() || "Name"}'s PlushLife.”</div>
+        <div style={{ marginTop: 5, fontSize: 11, color: "var(--pl-theme-muted,#95859E)" }}>Shown on your tracker: “{displayNameDraft.trim() || "Name"}’s PlushLife.”</div>
         <label style={{ display: "grid", gap: 6, marginTop: 15, fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#745D81)" }}>
           COMFORT ITEM · OPTIONAL
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8 }}>
@@ -282,9 +284,17 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           </div>
         </label>
       </Card>
-      </details>
-      <details className="pl-settings-related"><summary>Customize Today</summary><Card><HomeLayoutEditor value={preferences.home_layout} onSave={home_layout => updatePreference({ home_layout })} /></Card></details>
-      <details className="pl-settings-related"><summary>Theme</summary>
+    </>
+  );
+  const todayLayout = (
+    <>
+      <DetailHeader title="Customize Today" parent="Appearance" onBack={()=>setSection("personalize")}/>
+      <Card><HomeLayoutEditor value={preferences.home_layout} onSave={home_layout => updatePreference({ home_layout })} /></Card>
+    </>
+  );
+  const themes = (
+    <>
+      <DetailHeader title="Theme" parent="Appearance" onBack={()=>setSection("personalize")}/>
       <Card>
         <React.Suspense fallback={<div style={{ minHeight: 120, display: "grid", placeItems: "center", color: "var(--pl-theme-muted,#8A7895)", fontSize: 12.5 }}>Loading themes…</div>}>
           <LazyAppearanceThemePicker
@@ -296,7 +306,6 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           />
         </React.Suspense>
       </Card>
-      </details>
     </>
   );
 
@@ -304,6 +313,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     <>
       <DetailHeader title="Notifications & Reminders" onBack={() => setSection("home")} />
       <SectionTitle icon="🔔" title="PlushReminders" description="Choose when PlushLife can gently check in with you." />
+      {settingsRoutes("Planning and privacy", ["quiet","rest"])}
       <Card>
         <div role="status" style={{ marginBottom: 9, fontSize: 12.5, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>{preferences.notifications_enabled ? "Reminders are on" : "Reminders are off"}</div>
         {preferences.notifications_enabled ? (
@@ -363,7 +373,11 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           </div>
         )}
       </Card>
-      <details className="pl-settings-related"><summary>Quiet hours & wording</summary>
+    </>
+  );
+  const quiet = (
+    <>
+      <DetailHeader title="Quiet hours & wording" parent="Reminders" onBack={()=>setSection("notifications")}/>
       <Card>
         <div style={{ fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>QUIET HOURS</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
@@ -374,7 +388,6 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
         <ToggleRow checked={preferences.nurturing_checkins} onChange={(event) => updatePreference({ nurturing_checkins: event.target.checked })} title="Nurturing check-ins" description="Allow PlushLife to use the warmer check-in style." />
         <ToggleRow checked={!!cozy?.profile.return_reminders && !comebackOptOut} onChange={async (event) => { const enabled=event.target.checked; if (await cozy?.save({...cozy.profile,return_reminders:enabled})) { try { window.PlushLifeComebackReminder?.setOptOut?.(!enabled); } catch (_error) {} setComebackOptOut(!enabled); } }} title="Gentle comeback nudges" description="One kind note if you've been away a couple of days. Turn off anytime — no guilt either way." />
       </Card>
-      </details>
     </>
   );
 
@@ -445,6 +458,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       </Card>
       <Card>
         <div style={{ fontSize: 13.5, fontWeight: 900, color: "var(--pl-theme-ink,#4F756A)" }}>Plan a rest range</div>
+        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Pauses your usual checklist and reminders for these dates. Saved steps and Stitches stay.</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 9 }}>
           <label style={{ fontSize: 11.5, fontWeight: 800, color: "var(--pl-theme-muted,#6B817B)" }}>From<input type="date" value={restRangeDraft.start} onChange={(event) => setRestRangeDraft((current) => ({ ...current, start: event.target.value }))} style={{ ...inputStyle, marginTop: 5 }} /></label>
           <label style={{ fontSize: 11.5, fontWeight: 800, color: "var(--pl-theme-muted,#6B817B)" }}>To<input type="date" value={restRangeDraft.end} onChange={(event) => setRestRangeDraft((current) => ({ ...current, end: event.target.value }))} style={{ ...inputStyle, marginTop: 5 }} /></label>
@@ -452,20 +466,26 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
         <button type="button" onClick={saveRestRange} style={{ ...primaryButton, marginTop: 10, background: "var(--pl-theme-accent,#388C79)" }}>Mark as resting</button>
         {restDates.length > 0 && <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#81928D)", fontSize: 11.5 }}>{restDates.length} rest {restDates.length === 1 ? "day" : "days"} marked.</div>}
       </Card>
+    {settingsMessage && <p role="status" style={{fontSize:12}}>{settingsMessage}</p>}
     </>
   );
 
   const privacy = (
     <>
       <DetailHeader title="Privacy & Data" onBack={() => setSection("home")} />
-      <SectionTitle icon="🔐" title="Your data stays yours" description="Backup, restore, or remove specific categories." />
+      <SectionTitle icon="🔐" title="Your data stays yours" description="Download a copy, restore supported records, or manage what you keep." />
+      <Card>
+        <strong>Switching devices?</strong>
+        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Sync first. Habit goals and amounts, routine setups, and room items stay here. This restore tool can’t move them.</p>
+        <button type="button" onClick={()=>setSection("account")} style={secondaryButton}>Check account sync</button>
+      </Card>
       <Card>{section === "privacy" && <React.Suspense fallback={<p role="status">Opening download options…</p>}><LazyPrivateExportPanel key={user?.id} client={supabaseClient} userId={user?.id} buttonStyle={secondaryButton} /></React.Suspense>}</Card>
       <Card>
         <div style={{ display: "grid", gap: 8 }}>
           <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
           <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
         </div>
-        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Review the records before restoring. Restore can add or update supported account records, like tasks and progress. It can’t restore this device’s habit goals and amounts, routines, room items, or Guardian connections.</div>
+        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Choose a compatible PlushLife JSON and review it before restoring. It can add or update supported account records, like tasks and progress. It won’t bring back local habits, routines, room items, or Guardian connections.</div>
       </Card>
       <details className="pl-settings-related"><summary>On-device backup</summary>
       <Card style={{ background: "var(--pl-theme-surface,#F5FBF9)", borderColor: "var(--pl-theme-line,#CFE7DF)" }}>
@@ -486,6 +506,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
         <div style={{ marginTop: 9, padding: "8px 9px", borderRadius: 10, background: "rgba(255,255,255,.7)", color: "var(--pl-theme-muted,#71857F)", fontSize: 10.8, lineHeight: 1.45 }}>PlushLife keeps up to 3 recent recovery snapshots on this device. Nothing is deleted from the cloud automatically. Relationship, payment, push-token, and device-pairing records are deliberately not copied into the restorable device backup.</div>
       </Card>
       </details>
+      {settingsRoutes("Other privacy controls", ["recommendations"])}
       <details className="pl-settings-related"><summary>Delete some of my data</summary>
       <Card>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#A65F70)" }}>DELETE SOME OF MY DATA</div>
@@ -532,10 +553,11 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           {accountSync.previousSync && <div>Last confirmed: {new Date(accountSync.previousSync).toLocaleString()}</div>}
         </div>
         <dl style={{ fontSize: 12, lineHeight: 1.4 }}>
-          <dt><strong>In your account</strong></dt><dd style={{ margin: "2px 0 7px" }}>Tasks, schedules, completion history, and private reflections sync when a connection is available.</dd>
-          <dt><strong>On this device only</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routine setups, and your room items and room outfits don’t follow you to another device.</dd>
+          <dt><strong>Syncs with your account</strong></dt><dd style={{ margin: "2px 0 7px" }}>Tasks, schedules, completion history, and private reflections sync when a connection is available.</dd>
+          <dt><strong>Stays on this device</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routines, room items and room outfits.</dd>
         </dl>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
+        <button type="button" onClick={()=>setSection("privacy")} style={{...secondaryButton,marginTop:8}}>See backup and restore options</button>
         {progressReview && (progressReview.ops.length || progressReview.legacy || progressReview.unavailable) ? <React.Suspense fallback={<p role="status">Loading waiting changes…</p>}>
           <ProgressWaiting key={user?.id} review={progressReview} onDownload={onDownloadPendingProgress} onClear={onDiscardHeldProgress} buttonStyle={secondaryButton}/>
         </React.Suspense> : null}
@@ -546,17 +568,24 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>CHANGE EMAIL</div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 8, marginTop: 8 }}>
           <input type="email" autoComplete="email" aria-label="New email address" value={emailChangeDraft} onChange={(event) => setEmailChangeDraft(event.target.value)} placeholder="New email address" style={inputStyle} />
-          <button type="button" onClick={requestEmailChange} style={{ ...primaryButton, background: "var(--pl-theme-accent,#4C8FE8)" }}>Change</button>
+          <button type="button" onClick={requestEmailChange} style={{ ...primaryButton, background: "var(--pl-theme-accent,#4C8FE8)" }}>Send links</button>
         </div>
-        <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: "var(--pl-theme-muted,#8A7895)" }}>For security, confirmation links are sent before the address changes.</div>
+        <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: "var(--pl-theme-muted,#8A7895)" }}>Changing email for <span style={{overflowWrap:"anywhere"}}>{user?.email || "this account"}</span>. Confirm from both inboxes.</div>
       </Card>
       </details>
       <Card>
         <div style={{ display: "grid", gap: 8 }}>
           <button type="button" disabled={signingOut} onClick={() => { void handleSignOut(); }} style={{ ...secondaryButton, textAlign: "left", opacity: signingOut ? .6 : 1 }}>🚪 {signingOut ? "Signing out…" : "Sign out"}</button>
-          <button type="button" onClick={signOutOtherDevices} style={{ ...secondaryButton, textAlign: "left", color: "var(--pl-theme-muted,#A65F70)" }}>Sign out other devices</button>
+          {reviewOtherSessionsFor === user?.id && user?.id ? <div>
+            <p style={{fontSize:12,lineHeight:1.45,overflowWrap:"anywhere"}}>Sign {user.email || "this account"} out everywhere else? This device stays signed in.</p>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <button type="button" style={secondaryButton} onClick={()=>setReviewOtherSessionsFor(null)}>Cancel</button>
+              <button type="button" style={primaryButton} onClick={()=>{setReviewOtherSessionsFor(null); void signOutOtherDevices();}}>Confirm sign out</button>
+            </div>
+          </div> : <button type="button" disabled={!user?.id} onClick={()=>setReviewOtherSessionsFor(user.id)} style={{ ...secondaryButton, textAlign: "left", color: "var(--pl-theme-muted,#A65F70)" }}>Sign out other devices</button>}
         </div>
       </Card>
+      {settingsRoutes("Membership", ["gold"])}
       <details className="pl-settings-related"><summary>Delete my account</summary>
       <Card style={{ borderColor: "var(--pl-theme-line,#EACFD6)" }}>
         <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#A65F70)" }}>DANGER ZONE</div>
@@ -568,14 +597,12 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     </>
   );
 
-  const pages = { home, personalize, notifications, experience, recommendations, devices, rest, privacy, support, gold, account };
-  const groups = {personalize:["experience","devices"], notifications:["rest"], privacy:["recommendations"], account:["gold"]};
+  const pages = { home, personalize, themes, names, "today-layout":todayLayout, quiet, notifications, experience, recommendations, devices, rest, privacy, support, gold, account };
 
   return (
     <ToolPanel inline title="Settings" onClose={onClose}>
-      <div className="pl-settings-workspace" style={{ maxWidth: 620, margin: "0 auto" }}>
+      <div className="pl-settings-workspace" ref={settingsTop} tabIndex={-1} aria-label="Settings page" style={{ maxWidth: 620, margin: "0 auto" }}>
         {pages[section] || home}
-        {groups[section]?.map(id => <details key={id} className="pl-settings-related"><summary>{categories.find(item => item[0] === id)?.[2]}</summary><NestedSettings.Provider value={true}>{pages[id]}</NestedSettings.Provider></details>)}
       </div>
       {deleteDialogOpen && (
         <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingAccount) setDeleteDialogOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 10040, display: "grid", placeItems: "center", padding: 18, background: "rgba(47,32,53,.48)" }}>

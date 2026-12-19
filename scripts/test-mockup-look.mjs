@@ -141,16 +141,16 @@ const silhouette = renderToStaticMarkup(React.createElement(ProgressPlusExample)
 assert.ok(silhouette.includes('aria-hidden="true"') && silhouette.includes("Sample data") && silhouette.includes("Preview Deep Dive"));
 assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true})), "", "Paid access does not show nonmember sample.");
 assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true,previewIncluded:true})), "", "A verified member does not need a Plus teaser during the free preview.");
-assert.ok(progress.includes("24 little wins") && progress.includes("Across your saved history."), "Lifetime wins are distinguished from this week");
+assert.ok(!progress.includes("24 little wins") && !progress.includes("Across your saved history."), "Lifetime wins are saved for Memories, not the Progress overview");
 const { WeekSummary } = await bundle("src/components/progress-week.jsx");
 const weekly = renderToStaticMarkup(React.createElement(WeekSummary, {today:progressProps.period.date,weekDays}));
 assert.ok(weekly.includes("<h2>This week</h2>"), "One dedicated weekly summary");
 assert.ok(weekly.includes('data-kind="done" aria-current="date"'), "today is marked");
 assert.ok(weekly.includes('data-kind="empty"') && weekly.includes("No completed step recorded"), "No entry is neutral and described without relying on color");
-assert.ok(progress.includes("My achievements") && progress.includes("First Step"), "achievements come from earned badges");
+assert.ok(!progress.includes("My achievements") && !progress.includes("First Step"), "achievements stay in Memories until deliberately opened");
 assert.ok(progress.includes("My Plush &amp; Rewards"), "rewards row stays");
 const withCareHistory = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, careHistory: {checkInHistoryStatus:"ready"} }));
-assert.ok(withCareHistory.includes("<summary>Care history</summary>") && withCareHistory.includes("Your saved check-ins will appear here."), "Private care history is discoverable in Progress.");
+assert.ok(withCareHistory.includes("<span>Care history</span>") && !withCareHistory.includes("Your saved check-ins will appear here."), "Private care history is linked directly without mounting on the overview.");
 const quietProgress = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, littleWinsTotal: 0, earnedBadges: [] }));
 assert.ok(!quietProgress.includes('aria-label="Little wins"') && !quietProgress.includes("My achievements"), "empty lifetime and achievements panels are omitted");
 
