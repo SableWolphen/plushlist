@@ -69,13 +69,37 @@ const looks=[
  ["snow-pin","Flurry Pin",30,"clips","snow","#b4d5e5","#608c9e","winter"],
  ["mitten-hood","Snow Day Hood",80,"hats","hood","#bdcae1","#7387a0","winter"],
 ];
+// Evergreen Plus sets. Existing monthly and seasonal stock remains separate.
+export const PLUS_SHOP_COLLECTIONS=Object.freeze([
+ ["honey-nook","Honey Nook"],["clover-club","Clover Club"],
+ ["moon-milk","Moon Milk"],["strawberry-picnic","Strawberry Picnic"],
+].map(Object.freeze));
+const plusRoom=[
+ ["decor-plus-honey-rug","Honeycomb Rug",40,"honey-rug","#efb549","#815026","honey-nook"],
+ ["decor-plus-honey-lamp","Honey Glow Lamp",65,"honey-lamp","#ffe097","#815026","honey-nook"],
+ ["decor-plus-clover-rug","Leaf Reading Rug",40,"leaf-rug","#79ad73","#476342","clover-club"],
+ ["decor-plus-clover-lamp","Sprout Lamp",60,"sprout-lamp","#c8e393","#476342","clover-club"],
+ ["decor-plus-moon-rug","Cloud Nap Rug",45,"cloud-rug","#c9b0ec","#614576","moon-milk"],
+ ["decor-plus-moon-lamp","Crescent Light",70,"crescent-lamp","#f8e1a8","#614576","moon-milk"],
+ ["decor-plus-berry-rug","Gingham Picnic Rug",45,"gingham-rug","#e08091","#8e3f52","strawberry-picnic"],
+ ["decor-plus-berry-lamp","Berry Basket Lamp",65,"berry-lamp","#ffbcbc","#8e3f52","strawberry-picnic"],
+];
+const plusLooks=[
+ ["plus-honey-duffle","Honey Duffle",75,"costumes","coat","#efb549","#815026","honey-nook"],
+ ["plus-clover-beret","Clover Beret",45,"hats","cap","#79ad73","#476342","clover-club"],
+ ["plus-moon-snood","Moon Snood",55,"cozy","scarf","#9d80c9","#614576","moon-milk"],
+ ["plus-berry-bow","Berry Bow",30,"clips","bow","#e08091","#8e3f52","strawberry-picnic"],
+];
 export const SHOP_DETAILS=Object.freeze(Object.fromEntries([
  ...shells.map(([id,, ,surface,design,fill,trim,season])=>[id,{surface,design,fill,trim,season}]),
  ...furniture.map(([id,,,design,fill,trim,placement,season])=>[id,{design,fill,trim,placement,season}]),
  ...looks.map(([key,,,,design,fill,trim,season])=>["wardrobe-stitch-"+key,{design,fill,trim,season}]),
+ ...plusRoom.map(([id,,cost,design,fill,trim,plusCollection])=>[id,{design,fill,trim,placement:"ground",plusCollection,plusCost:cost}]),
+ ...plusLooks.map(([key,,cost,,design,fill,trim,plusCollection])=>["wardrobe-stitch-"+key,{design,fill,trim,plusCollection,plusCost:cost}]),
 ].map(([id,details])=>[id,Object.freeze(details)])));
 export const MORE_ROOM_ITEMS=Object.freeze([
  ...shells.map(([id,name,cost,surface])=>[id,name,null,cost,surface,false]),
  ...furniture.map(([id,name,cost,, , ,placement])=>[id,name,null,cost,placement==="ground"?"furniture":"decor",false]),
+ ...plusRoom.map(([id,name,cost])=>[id,name,null,cost,"furniture",false]),
 ].map(Object.freeze));
-export const MORE_WEARABLE_ITEMS=Object.freeze(looks.map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,false])));
+export const MORE_WEARABLE_ITEMS=Object.freeze([...looks,...plusLooks].map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,false])));

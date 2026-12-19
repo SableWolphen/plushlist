@@ -1,3 +1,6 @@
+import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
+import { canUnlockPlusShopItem,loadRoomSceneAccess } from "../plus-room-scenes.mjs";
+import { availableInShop,shopDate } from "../stitch-shop-rules.mjs";
 import { roomLoad, roomPurchase, recordFocus } from "../plushworld.mjs";
 import { companionAccountKey } from "../companion-account-storage.mjs";
 import { isQuietMinute } from "../daily-return.mjs";
@@ -9,7 +12,7 @@ export function RoomPanel({collection}){
   const room=React.useContext(RoomContext);
   return room ? <React.Suspense fallback={<p>Opening My Plush…</p>}><Room {...room} collection={collection}/></React.Suspense> : null;
 }
-export function RoomProvider({userId,roomSceneClient,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,accountCreatedAt,badges=0,children}){
+export function RoomProvider({userId,plusUser,roomSceneClient,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,accountCreatedAt,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
   const [initial]=React.useState(()=>{
     const loaded=roomLoad({getItem:k=>localStorage.getItem(k)},key);
@@ -32,6 +35,10 @@ export function RoomProvider({userId,roomSceneClient,today,history,checks,reflec
     go("guardian");
   }
   const [tab,setTab]=React.useState("Room");
+  const shopRequest=React.useRef(null);
+  const shopScope=React.useRef(null);
+  shopScope.current={userId,roomSceneClient,tab};
+  React.useLayoutEffect(()=>{shopScope.current={userId,roomSceneClient,tab};return ()=>{shopScope.current=null;};},[userId,roomSceneClient,tab]);
   const [saved,setSaved]=React.useState(initial.value);
   const persisted=React.useRef(initial.raw??null);
   const [conflict,setConflict]=React.useState(false);
@@ -83,7 +90,21 @@ export function RoomProvider({userId,roomSceneClient,today,history,checks,reflec
     return true;
   }
   function buy(id,cost){
+    if(SHOP_DETAILS[id]?.plusCollection)return false;
     return commitReward(old=>roomPurchase(old,stats.earned,id,cost));
+  }
+  async function buyPlus(id,stillConfirming){
+    const detail=SHOP_DETAILS[id], scope=shopScope.current;
+    if(!detail?.plusCollection||scope?.tab!=="Shop"||shopRequest.current||navigator.onLine===false)return "unavailable";
+    shopRequest.current=scope;
+    try{
+      const fresh=await loadRoomSceneAccess(scope.roomSceneClient,scope.userId);
+      const current=shopScope.current;
+      if(!stillConfirming()||!current||current.userId!==scope.userId||current.roomSceneClient!==scope.roomSceneClient||current.tab!=="Shop")return "cancelled";
+      if(!canUnlockPlusShopItem(fresh,{online:navigator.onLine!==false}))return fresh.status==="preview"?"locked":"unavailable";
+      if(!availableInShop(id,detail,shopDate()))return "unavailable";
+      return commitReward(old=>roomPurchase(old,stats.earned,id,detail.plusCost))?"saved":"not_saved";
+    }finally{if(shopRequest.current===scope)shopRequest.current=null;}
   }
   function finishFocus(seconds,id){
     update(old=>recordFocus(old,today,seconds,id));
@@ -91,7 +112,7 @@ export function RoomProvider({userId,roomSceneClient,today,history,checks,reflec
   function rest(){
     update(old=>({days:{...old.days,[today]:{...old.days[today],rest:1}}}));
   }
-  return <RoomContext.Provider value={{saved,stats,balance,receipt,badges,giftRequest,visitGifts,togetherRequest,visitTogether,update,buy,commitReward,failed,conflict,finishFocus,rest,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,roomSceneClient,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
+  return <RoomContext.Provider value={{saved,stats,balance,receipt,badges,giftRequest,visitGifts,togetherRequest,visitTogether,update,buy,buyPlus,commitReward,failed,conflict,finishFocus,rest,today,quiet,userId,accountStart,canChime,tab,setTab,open,go,roomSceneClient,plusUser,onJournal,onCheck,calm}}>{children}</RoomContext.Provider>;
 }
 export function RoomLink({open,style}){
   const room=React.useContext(RoomContext);

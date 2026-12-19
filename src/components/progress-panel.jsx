@@ -14,6 +14,7 @@ import { PageScene } from "./page-scene.jsx";
 import { hasGoldFeature, isFoundingMember, plusBuyingOpen } from "../plush-gold.js";
 import { planFromEntitlementRows } from "../subscription-policy.mjs";
 import { ProgressPlusExample } from "./progress-plus-example.jsx";
+import { PlusPlansSheet, plusPlansAvailable } from "./plus-plans-sheet.jsx";
 
 const LazyExistingProgressPanel = React.lazy(() => import("./progress-panel-existing.jsx").then((module) => ({ default: module.ProgressPanel })));
 const LazyHabitContext=React.lazy(()=>import("./progress-habit-context.jsx").then(module=>({default:module.ProgressHabitContext})));
@@ -61,6 +62,9 @@ export function ProgressPanel(props) {
   const access={plan,accountCreatedAt:props.user?.created_at};
   const member=!!owner&&(plan==="plushplus"||isFoundingMember(props.user?.created_at))&&hasGoldFeature("advanced_growth_insights",access);
   const sampleVisible=!member&&(!canReadPlan||plan==="free");
+  const [plansOwner,setPlansOwner]=React.useState(null);
+  const ownerKey=owner||"guest";
+  React.useEffect(()=>{setPlansOwner(null);},[ownerKey]);
   const [memoriesOpen,setMemoriesOpen]=React.useState(false);
   const historyDoor=React.useRef(null);
   const reflectionDoor=React.useRef(null);
@@ -166,7 +170,8 @@ export function ProgressPanel(props) {
     <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>{const door=reflectionDoor.current;if(door){door.open=true;door.querySelector("summary")?.focus();}}} part="top" afterPrimary={freeDoors} afterCalendar={member?<section className="pl-notebook-plus pl-felt-dive-card" aria-label="Deep Dive">
       <div><h3>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3><p>Your weekly recap, habit trends, and care patterns.</p></div>
       <button ref={deepDiveButton} className="pl-felt-dive-action" type="button" onClick={openDive}>Open Deep Dive</button>
-    </section>:sampleVisible?<ProgressPlusExample onHistory={openHistory} onSeasonalSet={seasonalAction}/>:null}/>
+    </section>:sampleVisible?<ProgressPlusExample onHistory={openHistory} onSeasonalSet={seasonalAction} onOpenPlans={()=>setPlansOwner(ownerKey)} plansAvailable={!!props.supabaseClient&&plusPlansAvailable(props.user)}/>:null}/>
+    {plansOwner===ownerKey&&<PlusPlansSheet key={ownerKey} user={props.user} supabaseClient={props.supabaseClient} onClose={()=>{setPlansOwner(null);refreshVerification(Date.now());}}/>}
     <HabitStudio compact plan/>
     <button type="button" className="pl-progress-plush-link" onClick={()=>room ? room.open("Rewards") : props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
     </>}

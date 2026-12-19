@@ -135,6 +135,14 @@ async function scenario(mode){
     if(!hasMember){
       const sample=page.getByRole("region",{name:"Deep Dive"});
       await sample.getByText(/sample data/i).waitFor();
+      const plusShortcut=act("About PlushLife Plus");
+      await plusShortcut.click();
+      const plusSheet=page.getByRole("dialog",{name:"About PlushLife Plus"});
+      await plusSheet.getByText(/handled in the Android app/).waitFor();
+      assert.equal(await plusSheet.getByRole("button",{name:/Restore purchase|Buy|Subscribe/}).count(),0);
+      await plusSheet.getByRole("button",{name:"Close Plus plans"}).click();
+      await plusSheet.waitFor({state:"hidden"});
+      await plusShortcut.evaluate(button=>new Promise((resolve,reject)=>requestAnimationFrame(()=>document.activeElement===button?resolve():reject(new Error("Plus sheet did not restore focus")))));
       assert.equal(await act("Open What helped?").count(),0);
       assert.equal(await act("Open Habit Deep Dive").count(),0);
       await act("Preview Deep Dive").press("Enter");

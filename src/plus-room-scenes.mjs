@@ -38,3 +38,8 @@ export function readRoomScene(storage,owner){
   if(!key)return "";
   try{const value=storage.getItem(key);return roomSceneFor(value)?value:"";}catch(_error){return "";}
 }
+
+// Collections use the same owner-scoped verified entitlement as room scenes.
+export function canUnlockPlusShopItem(access,{online=true,now=Date.now()}={}){
+  return online && access?.status==="verified" && Number.isFinite(access.until) && access.until>now;
+}

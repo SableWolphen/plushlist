@@ -92,6 +92,17 @@ function Art({design,fill:c,trim:t,id}) {
   const pale="#fff5db";
   const p=(d,fill=c,more={})=><path d={d} fill={fill} {...more}/>;
   switch(design){
+    case "honey-rug":return <>{p("M14 60 32 38h39l15 22-15 20H32z")}{p("m29 57 7-4 7 4v8l-7 4-7-4zm15-8 7-4 7 4v8l-7 4-7-4zm15 8 7-4 7 4v8l-7 4-7-4z","none",{stroke:pale,strokeWidth:2})}</>;
+    case "leaf-rug":return <>{p("M13 67Q38 25 86 48Q74 86 13 67z")}{p("M24 66q26 1 54-15m-35 11-4-7m16 4 4-9m2 8 7 7","none",{stroke:pale,strokeWidth:2})}</>;
+    case "cloud-rug":return <>{p("M13 67q0-13 13-12 2-10 18-8 7-12 20-3 14-4 16 11 12 1 9 12-6 12-38 12t-38-12z")}{p("M22 66q20 13 61-2","none",{stroke:pale,strokeDasharray:"2 3"})}</>;
+    case "gingham-rug":return <>{p("M24 42h51l13 33H12z")}{p("M22 50h57m-61 9h65m-69 9h72M34 44l-7 29m18-29-3 29m13-29 3 29m8-29 8 29","none",{stroke:pale,opacity:.82,strokeWidth:2.5})}</>;
+    case "honey-lamp":case "sprout-lamp":case "crescent-lamp":case "berry-lamp":
+      return <><ellipse cx="50" cy="88" rx="20" ry="5" fill={t}/>{p("M50 50v36","none",{strokeWidth:5})}{
+        design==="honey-lamp"?<>{p("M32 21h36l10 31q-27 12-56 0z")}{p("M40 28v23m10-23v25m10-25v23","none",{stroke:pale})}</>:
+        design==="sprout-lamp"?<>{p("M22 48q-5-26 28-28 31 2 28 28-26 16-56 0z")}{p("M48 21q-1-13 15-14-2 12-15 14z","#79ad73")}{p("M39 29q-9 5-11 15","none",{stroke:pale})}</>:
+        design==="crescent-lamp"?<>{p("M60 15q-15 13-5 24 7 8 19 4-6 19-28 17-20-3-20-23 0-21 34-22z")}{p("M35 34q2-10 11-12","none",{stroke:pale})}</>:
+        <>{p("M24 40q4-17 27-17 20 0 25 17l-6 18H30z")}{p("M34 25q5-12 16-12 12 0 18 12m-39 18h43m-34-8 4 17m8-17v19m13-19-4 17","none",{stroke:t,opacity:.7})}</>
+      }</>;
     case "rug":return <><ellipse cx="50" cy="61" rx="37" ry="23" fill={c}/><ellipse cx="50" cy="61" rx="31" ry="17" fill="none" stroke={pale} strokeDasharray="3 3"/>{id==="decor-knitted-rug"?p("M34 61h32M50 49v24m-11-20 22 16M60 53 40 69","none",{stroke:pale}):<>{[43,57].map(x=><circle key={x} cx={x} cy="61" r="3" fill={t}/>)}</>}</>;
     case "cushion":return <>{p("M18 33q8-10 18-4 14 6 28 0 10-6 18 4-2 14 0 29 4 10-6 13-28-4-52 0-10-3-7-14 4-14 1-28Z")}{p("M23 36q28 7 54 0M23 68q27-5 53 0","none",{stroke:pale,strokeDasharray:"3 3"})}{id==="decor-shell-cushion"&&p("M49 43q11-5 16 7l-14 13-13-13q3-11 11-7Z",pale)}</>;
     case "lamp":return <><ellipse cx="50" cy="88" rx="23" ry="5" fill={t}/>{p("M47 49h6v38h-6z",t)}{p("M31 22q19-9 38 0l12 28q-31 14-62 0z")}{p("M40 22l-6 28m25-28 7 28","none",{stroke:pale})}</>;

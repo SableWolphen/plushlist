@@ -60,6 +60,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
   },{token:STORAGE_KEY,accounts,records,keys:{[A]:roomKey(A),[B]:roomKey(B)},owner:A});
   await keepRealtimeLocal(context);
   const errors=[],writes=[];
+  let access=opt.access??"free";const entitlementReads=[];
   await context.route("**/*",route=>{
     const req=route.request(),u=new URL(req.url());
     if(req.url().startsWith(base))return route.continue();
@@ -67,10 +68,17 @@ async function device(width,rich=true,allOwned=false,opt={}){
     const id=(req.headers().authorization||"").endsWith(accounts[B].access_token)?B:A;
     if(["POST","PATCH","DELETE"].includes(req.method())&&!u.pathname.startsWith("/auth"))writes.push(u.pathname);
     if(u.pathname==="/auth/v1/user"&&req.method()==="GET")return route.fulfill({json:accounts[id].user,headers:{"access-control-allow-origin":"*"}});
+    if(opt.access&&u.pathname==="/rest/v1/entitlements"&&req.method()==="GET"){
+      assert.equal(u.searchParams.get("user_id"),"eq."+id);
+      entitlementReads.push(access);
+      const row={user_id:access==="other"?B:id,provider:"google_play",product_id:"plushlife_plus:plus-yearly",status:"active",
+        last_verified_at:new Date(Date.now()-1000).toISOString(),expires_at:new Date(Date.now()+(access==="expired"?-1000:600000)).toISOString()};
+      return route.fulfill({json:access==="free"?[]:[row],headers:{"access-control-allow-origin":"*","cache-control":"no-store"}});
+    }
     return answerSupabase(route,data[id]);
   });
   const newPage=async()=>{const p=await context.newPage();p.setDefaultTimeout(13000);if(opt.time)await p.clock.install({time:new Date(opt.time)});p.on("pageerror",e=>errors.push(e.message));await p.goto(base+"?view=today");await button(p,"Open My Plush").waitFor();return p;};
-  return {context,newPage,errors,writes};
+  return {context,newPage,errors,writes,entitlementReads,access:value=>{access=value}};
 }
 async function shop(p){await button(p,"Open My Plush").click();await button(nav(p),"Rewards").click();await button(p,"Shop with Stitches").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
 async function dress(p){await button(nav(p),"My Plush").click();await button(p,"Dress up").click();await closet(p).waitFor();}
@@ -116,7 +124,7 @@ try{
   const cards=p.locator(".ss-products section");
   const shown=async()=>new Set(await cards.evaluateAll(els=>els.map(el=>el.getAttribute("aria-label"))));
   const date=await p.evaluate(()=>{const n=new Date();return [n.getFullYear(),String(n.getMonth()+1).padStart(2,"0"),String(n.getDate()).padStart(2,"0")].join("-")});
-  const eligible=ROOM_WEARABLES.filter(x=>availableInShop(x[0],SHOP_DETAILS[x[0]],date));
+  const eligible=ROOM_WEARABLES.filter(x=>availableInShop(x[0],SHOP_DETAILS[x[0]],date)&&(width===1250||!SHOP_DETAILS[x[0]]?.plusCollection));
   assert.deepEqual(await shown(),new Set(eligible.map(x=>x[1])));
   await p.waitForFunction(min=>[...document.querySelectorAll('.ss-products use[href*="#wardrobe-"][href$="-front"]')].filter(u=>u.getBBox().width>0).length===min,eligible.filter(x=>x[0].startsWith("wardrobe-")).length);
   const style=(name)=>button(p.getByRole("group",{name:"Item filters"}),name);
@@ -272,5 +280,51 @@ try{
   await button(p,"Use in My Plush").waitFor();
   const after=await record(p);assert.equal(after.spent,(before.spent??0)+75);assert.ok(after.owned.includes("lamp"));assert.deepEqual(after.layout,{});
   assert.deepEqual(env.errors,[]);await env.context.close();console.log("Brand-new rooms contain no props; repositioning is free, and checkout never auto-places items.");
+ }
+ for(const width of [320,390,1250]){
+  const days=Object.fromEntries(Array.from({length:15},(_,i)=>[`2026-01-${String(i+1).padStart(2,"0")}`,{steps:1}]));
+  const env=await device(width,true,false,{access:"free",saved:{...prior,roomStyle:"bare",days}}),p=await env.newPage();
+  await shop(p);
+  assert.equal(await trigger(p,"Honey Duffle").count(),0);
+  await button(p,"Plus collections").click();
+  const before=await record(p);
+  for(const [set,look,rug] of [
+    ["Honey Nook","Honey Duffle","Honeycomb Rug"],["Clover Club","Clover Beret","Leaf Reading Rug"],
+    ["Moon Milk","Moon Snood","Cloud Nap Rug"],["Strawberry Picnic","Berry Bow","Gingham Picnic Rug"],
+  ]){
+    await button(p,set).click();
+    await trigger(p,look).click();
+    await p.locator(".ss-stage .ss-plush use").first().waitFor({state:"attached"});
+    await trigger(p,rug).click();
+    await p.locator(".ss-stage").getByTitle(rug,{exact:true}).waitFor({state:"attached"});
+    await fit(p);
+  }
+  assert.equal(await p.getByRole("button",{name:/Buy for|Spend .* stitches/}).count(),0);
+  assert.deepEqual(await record(p),before);
+  if(width===390){
+    await button(p,"About Plus").click();
+    const plans=dialog(p,"About PlushLife Plus");
+    await plans.waitFor();assert.ok(await plans.getByText(/handled in the Android app/).isVisible());
+    await button(plans,"Close Plus plans").click();
+    env.access("active");await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await trigger(p,"Berry Bow").click();
+    await button(p,"Buy for 30 Stitches").click();
+    env.access("expired");await button(p,"Spend 30 stitches").click();
+    await p.getByText("Plus could not be verified. No Stitches spent.",{exact:true}).waitFor();
+    assert.deepEqual(await record(p),before);
+    env.access("active");await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await button(p,"Buy for 30 Stitches").click();await button(p,"Spend 30 stitches").click();
+    await button(p,"Use in My Plush").waitFor();
+    const after=await record(p);
+    assert.equal(after.spent,before.spent+30);
+    assert.deepEqual(after.owned,[...before.owned,"wardrobe-stitch-plus-berry-bow"]);
+    assert.equal(after.wear,before.wear);assert.deepEqual(after.layout,before.layout);
+    env.access("free");await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await button(p,"Use in My Plush").click();await button(closet(p),"Save outfit").click();
+    assert.equal((await record(p)).wear,"wardrobe-stitch-plus-berry-bow");
+    assert.ok(env.entitlementReads.includes("expired"));
+  }
+  assert.deepEqual(env.errors,[]);assert.deepEqual(env.writes.filter(path=>/verify-play-subscription|entitlements/.test(path)),[]);
+  await env.context.close();console.log(`Plus collections try-on and access passed at ${width}px.`);
  }
 }finally{await b.close();server.closeAllConnections();server.close();}

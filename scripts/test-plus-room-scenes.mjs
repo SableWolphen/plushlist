@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {ROOM_SCENES,roomSceneFor,roomSceneKey,verifiedRoomSceneExpiry,loadRoomSceneAccess,readRoomScene} from "../src/plus-room-scenes.mjs";
+import {ROOM_SCENES,roomSceneFor,roomSceneKey,verifiedRoomSceneExpiry,loadRoomSceneAccess,readRoomScene,canUnlockPlusShopItem} from "../src/plus-room-scenes.mjs";
 const A="00000000-0000-4000-8000-000000000001",B="00000000-0000-4000-8000-000000000002";
 const now=Date.now(),expiry=now+60000;
 const row={user_id:A,provider:"google_play",product_id:"plushlife_plus:plus-yearly",status:"active",last_verified_at:new Date(now-1000).toISOString(),expires_at:new Date(expiry).toISOString()};
@@ -31,3 +31,9 @@ assert.deepEqual(await loadRoomSceneAccess(client({data:[row]}),A),{status:"veri
 assert.deepEqual(await loadRoomSceneAccess(client({data:[{...row,user_id:B}]}),A),{status:"preview",until:0});
 assert.deepEqual(await loadRoomSceneAccess(client({error:{message:"offline"}}),A),{status:"unavailable",until:0});
 console.log("Room-scene grant is current, verified, owner-scoped and read-only. Preference keys do not cross accounts.");
+
+const grant={status:"verified",until:expiry};
+assert.equal(canUnlockPlusShopItem(grant,{now}),true);
+assert.equal(canUnlockPlusShopItem(grant,{now:expiry}),false);
+assert.equal(canUnlockPlusShopItem(grant,{now,online:false}),false);
+assert.equal(canUnlockPlusShopItem({...grant,status:"unavailable"},{now}),false);
