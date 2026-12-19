@@ -730,3 +730,54 @@
     outline:2px solid var(--pl-theme-accent);outline-offset:2px;
   }
 }
+
+/* Toy-like polish: leave hitboxes and document order untouched. Felt heft
+   comes from highlights, shadows and seams, not more steps or animations. */
+.pl-felt-theme-patch{display:none}
+@media (forced-colors:none) {
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
+    --toy-rim:inset 0 2px 0 #fff5,inset 0 -3px 0 #1b101b36;
+    --toy-pocket-depth:0 4px 0 var(--wt-edge),inset 0 0 0 3px var(--wt-tint),inset 0 -6px 8px #20142313;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-felt-theme-patch {
+    display:block;position:absolute;inset:3px 56px auto auto;width:40px;height:40px;
+    z-index:-1;pointer-events:none;transform:rotate(12deg);overflow:visible;
+    filter:drop-shadow(1px 2px 1px #20102344);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-banner{isolation:isolate}
+  .pl-felt-patch-fabric{fill:var(--pl-theme-accent);stroke:var(--wt-ink);stroke-width:2;stroke-linejoin:round}
+  .pl-felt-patch-thread{fill:none;stroke:var(--pl-theme-on-accent);stroke-width:1.1;stroke-linecap:round;stroke-dasharray:1 3}
+  .pl-felt-patch-detail{fill:none;stroke:var(--pl-theme-on-accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] [data-patch=sun] .pl-felt-patch-fabric{fill:#f6b23d;stroke:#94511f}
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-today {
+    background-image:linear-gradient(150deg,#fff6,transparent 37%),linear-gradient(330deg,#21112412,transparent 40%)!important;
+    background-size:auto!important;
+    outline:2px dashed var(--wt-stitch);outline-offset:-6px;
+    box-shadow:var(--toy-pocket-depth)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] :is(.garden-intention,.pl-today-options-button,.pl-storybook-settings,.pl3-list-toggle) {
+    box-shadow:0 2px 0 var(--wt-edge),inset 0 1px 0 #fff4!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-toybox-complete-action .pl-storybook-check {
+    box-shadow:0 4px 0 var(--wt-stitch),var(--toy-rim)!important;
+    background-image:linear-gradient(165deg,#fff2 0%,transparent 50%,#20142322 100%)!important;
+    border-radius:16px!important;font-size:clamp(.9rem,4vw,1.06rem)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-toybox-complete-action .pl-storybook-check:active {
+    box-shadow:0 1px 0 var(--wt-stitch),var(--toy-rim)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-today-hero .pl-tiny-version[aria-pressed=false] {
+    box-shadow:0 2px 0 var(--wt-edge),inset 0 1px 0 #fff4!important;
+    border-radius:13px!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn[aria-current="page"] {
+    outline:1px dashed var(--wt-stitch);outline-offset:-5px;border-radius:16px!important;
+    box-shadow:0 3px 0 var(--wt-edge),var(--toy-rim)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-felt-dive-action,.pl-glance-month-primary .pl-glance-calendar-head h3) {
+    box-shadow:0 3px 0 var(--wt-edge),var(--toy-rim)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn:focus-visible{
+    outline:2px solid currentColor;outline-offset:-2px;
+  }
+}
