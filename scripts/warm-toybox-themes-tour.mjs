@@ -10,6 +10,7 @@ import { answerSupabase, fixtures, keepRealtimeLocal, returningSession, serveWww
 const require=createRequire(import.meta.url);
 const { APPEARANCE_THEMES }=require('../assets/plush-content.js');
 const modes=['none',...APPEARANCE_THEMES.map(theme=>theme.id),'dino','baby'];
+const artNames=['warm','lavender','pink','mint','peach','night','strawberry','cloud','garden','ocean','autumn','snow','galaxy','lemonade','dino','baby'];
 const requested=process.env.PLUSH_THEME_PREVIEW;
 const patchNames=['sun','lavender','heart','clover','peach','moon','berry','cloud','leaf','shell','maple','snowflake','star','lemon','footprint','bow'];
 const selection=requested?modes.filter(theme=>requested.split(',').includes(theme)):modes;
@@ -52,6 +53,26 @@ try {
         await done.waitFor();
         const expected=theme==='baby'&&dark?'baby-night':theme;
         assert.equal(await p.locator('#main-content').getAttribute('data-pl-world'),expected,label+' uses chosen world');
+        const shell=p.locator("#main-content");
+        const backdrop=await shell.evaluate(node=>getComputedStyle(node).backgroundImage);
+        const artwork=artNames[modes.indexOf(theme)]+".webp";
+        assert.ok(backdrop.includes("/felt-backgrounds/"+artwork),label+" chooses the correct bundled backdrop");
+        const loaded=await p.evaluate(async file=>{
+          const url=new URL("./assets/felt-backgrounds/"+file,document.baseURI);
+          const image=new Image();
+          image.src=url.href;
+          try{await image.decode();return [image.naturalWidth,image.naturalHeight];}catch{return null;}
+        },artwork);
+        assert.ok(loaded&&loaded[0]>=340&&loaded[1]>=240,label+" art decodes locally");
+        if(theme==="none"&&!dark){
+          await shell.evaluate(node=>node.dataset.plBackdrop="plain");
+          assert.doesNotMatch(await shell.evaluate(node=>getComputedStyle(node).backgroundImage),/felt-backgrounds/);
+          await shell.evaluate(node=>delete node.dataset.plBackdrop);
+          await p.emulateMedia({forcedColors:"active"});
+          assert.equal(await shell.evaluate(node=>getComputedStyle(node).backgroundImage),"none");
+          await p.emulateMedia({forcedColors:"none"});
+        }
+
         assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Georgia/,label+' has storybook lettering');
         assert.ok((await banner.boundingBox()).height>=78,label+' has Toybox framing');
         const sky=banner.locator('.pl-storybook-sky');
@@ -88,6 +109,7 @@ try {
         await p.getByRole('button',{name:'Progress',exact:true}).click();
         const month=p.locator('.pl-glance-month-primary');
         await month.waitFor();
+        assert.ok((await shell.evaluate(node=>getComputedStyle(node).backgroundImage)).includes("/felt-backgrounds/"+artwork),label+" carries the same backdrop to Progress");
         assert.equal(await month.evaluate(e=>getComputedStyle(e).borderTopStyle),'dashed',label+' stitches the month card');
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' Progress does not spill');
         if(show)await p.screenshot({path:path.join(shots,theme+'-'+(dark?'dark':'light')+'-progress.png'),animations:'disabled'});

@@ -146,3 +146,52 @@ body:has(#main-content[data-pl-world]){
 
 /* Maintain foreground contrast and let the artwork stay purely decorative. */
 #main-content[data-pl-world] .pl-storybook-banner :is(.pl-storybook-brand,.pl-storybook-greeting,.pl-storybook-mascot){z-index:2}
+
+/* Felt Playset backdrops: one static image for the chosen world, not a tile
+   or motion layer. The app reads on its existing opaque card surfaces. */
+#main-content[data-pl-world=none]{--felt-world-art:url("./felt-backgrounds/warm.webp")}
+#main-content[data-pl-world=soft]{--felt-world-art:url("./felt-backgrounds/lavender.webp")}
+#main-content[data-pl-world=pink]{--felt-world-art:url("./felt-backgrounds/pink.webp")}
+#main-content[data-pl-world=meadow]{--felt-world-art:url("./felt-backgrounds/mint.webp")}
+#main-content[data-pl-world=peach]{--felt-world-art:url("./felt-backgrounds/peach.webp")}
+#main-content[data-pl-world=twilight]{--felt-world-art:url("./felt-backgrounds/night.webp")}
+#main-content[data-pl-world=strawberry]{--felt-world-art:url("./felt-backgrounds/strawberry.webp")}
+#main-content[data-pl-world=soft-light]{--felt-world-art:url("./felt-backgrounds/cloud.webp")}
+#main-content[data-pl-world=garden]{--felt-world-art:url("./felt-backgrounds/garden.webp")}
+#main-content[data-pl-world=ocean]{--felt-world-art:url("./felt-backgrounds/ocean.webp")}
+#main-content[data-pl-world=autumn]{--felt-world-art:url("./felt-backgrounds/autumn.webp")}
+#main-content[data-pl-world=snow]{--felt-world-art:url("./felt-backgrounds/snow.webp")}
+#main-content[data-pl-world=galaxy]{--felt-world-art:url("./felt-backgrounds/galaxy.webp")}
+#main-content[data-pl-world=lemonade]{--felt-world-art:url("./felt-backgrounds/lemonade.webp")}
+#main-content[data-pl-world=dino]{--felt-world-art:url("./felt-backgrounds/dino.webp")}
+#main-content:is([data-pl-world=baby],[data-pl-world=baby-night]){--felt-world-art:url("./felt-backgrounds/baby.webp")}
+/* The media queries below are opt-outs; legacy WebView can still read the
+   existing quiet gradient if it cannot render background masks or WebP. */
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
+  --felt-world-wash:rgba(255,246,231,.23);
+  --felt-world-center:rgba(255,246,231,.69);
+}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark=true],
+#main-content#main-content#main-content.pl-calm-shell:is([data-pl-world=galaxy],[data-pl-world=twilight],[data-pl-world=baby-night]){
+  --felt-world-wash:rgba(23,17,43,.25);
+  --felt-world-center:rgba(23,17,43,.74);
+}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){
+  background-image:
+    linear-gradient(180deg,var(--felt-world-wash) 0%,var(--felt-world-center) 37%,var(--felt-world-center) 67%,var(--felt-world-wash) 100%),
+    var(--felt-world-art,none)!important;
+  background-attachment:scroll,scroll!important;
+  background-repeat:no-repeat,no-repeat!important;
+  background-position:center,center!important;
+  background-size:100% 100%,100% 100%!important;
+}
+@media (min-width:700px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){
+    background-size:100% 100%,cover!important;
+  }
+}
+@media (forced-colors:active), (prefers-contrast:more){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){
+    background-image:none!important;
+  }
+}
