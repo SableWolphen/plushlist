@@ -37,4 +37,8 @@
       <circle cx="45" cy="96" r="1.5" fill="#fff4c6" stroke-width=".9"/>
     </g>
   </symbol>
+<symbol id="wardrobe-stitch-plus-honey-duffle-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#815026" fill="#efb549" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 62q18 13 40 0l12 25q-12 9-32 9t-32-9z"/><path d="M50 71v21m-5-17h10m-10 6h10m-10 6h10" fill="none" stroke="#ffe097"/><path d="M28 83l11 3m33-3-11 3" fill="none" stroke="#ffe097"/></g></symbol>
+<symbol id="wardrobe-stitch-plus-clover-beret-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#476342" fill="#79ad73" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M25 24Q26 6 51 5q26 1 29 20l-7 9q-21-8-46-1z"/><path d="M52 6l4-5m-25 28q24-8 41 1" fill="none"/><path d="M58 19q-6-8-8-2-1 4 8 5-7 4-4 7 4 2 6-6 4 7 8 4 3-5-6-6 7-5 3-8-4-1-7 6Z" fill="#c8e393"/></g></symbol>
+<symbol id="wardrobe-stitch-plus-moon-snood-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#614576" fill="#9d80c9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 66q27 12 52-2l2 8q-6 7-17 9l2 13-10 1-1-13q-14 0-29-7z"/><path d="M28 70q25 8 45-2m-14 16 1 7" fill="none" stroke="#f8e1a8" stroke-dasharray="2 2"/></g></symbol>
+<symbol id="wardrobe-stitch-plus-berry-bow-front" viewBox="0 0 100 100" overflow="visible"><g stroke="#8e3f52" fill="#e08091" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M68 18q-11-8-15-6l2 13 3 4 10-7q10 8 15 4l-2-15q-5 0-13 7z"/><circle cx="68" cy="21" r="4" fill="#ffbcbc"/><path d="M56 16l7 4m10 3 7 2" stroke="#ffeae4" fill="none" stroke-dasharray="2 2"/></g></symbol>
 </svg>

@@ -1,6 +1,6 @@
 // Every visual and sentence is fictional. No private input or payment action.
 const blocks=[["M",4],["T",7],["W",3],["T",5],["F",6],["S",2],["S",4]];
-export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet}) {
+export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet,onOpenPlans,plansAvailable=false}) {
   const [pane,setPane]=React.useState("sample");
   const [open,show]=React.useState(false);
   const id=React.useId();
@@ -29,6 +29,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet
         <small>Sample data</small>
       </div>
       <button className="pl-felt-dive-action" type="button" aria-expanded={open} aria-controls={id+"-body"} onClick={()=>show(v=>!v)}>{open?"Hide example":"Preview Deep Dive"}</button>
+      {onOpenPlans&&<button className="pl-felt-dive-action" style={{gridColumn:"1 / -1"}} type="button" onClick={onOpenPlans}>{plansAvailable?"See Plus plans":"About PlushLife Plus"}</button>}
       <div className="pl-felt-dive-expanded" id={id+"-body"} hidden={!open}>
           <p><strong>Example:</strong> Reading showed up more in the morning.</p>
           <ul className="pl-dive-example-tools" aria-label="What’s inside Plus Deep Dive">
@@ -36,7 +37,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onSeasonalSet
             <li>My story</li>
             <li>Care areas</li>
           </ul>
-          <button type="button" onClick={()=>setPane("plans")}>See Plus</button>
+          {!plansAvailable&&<button type="button" onClick={()=>setPane("plans")}>See Plus</button>}
           {onHistory&&<button type="button" onClick={onHistory}>See my free history</button>}
       </div>
     </>}

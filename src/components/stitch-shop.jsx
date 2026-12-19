@@ -2,7 +2,9 @@ import { RAINY_DAY_PREVIEW,rainyDayInSeason } from "../rainy-day-preview.mjs";
 import {RoomContext} from "./companion-contexts.js";
 import {WARDROBE_GROUPS,roomWearable} from "../room-wardrobe.mjs";
 import {availableInShop,itemPlacement,itemPositions,seasonalLabel,shopDate,wardrobePair} from "../stitch-shop-rules.mjs";
-import {SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
+import { PlusPlansSheet, plusPlansAvailable } from "./plus-plans-sheet.jsx";
+import {canUnlockPlusShopItem,loadRoomSceneAccess} from "../plus-room-scenes.mjs";
+import {PLUS_SHOP_COLLECTIONS,SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
 import {ShopItemArt} from "./stitch-shop-art.jsx";
 import {Goal} from "./reward-hub.jsx";
 
@@ -21,7 +23,34 @@ function ProductArt({id,icon}) {
 
 export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,onBuy,renderRoom,renderPlush,roomLayout}) {
   const room=React.useContext(RoomContext);
-  const {saved,balance,failed,commitReward,setTab}=room;
+  const {saved,balance,failed,commitReward,setTab,userId,plusUser,roomSceneClient}=room;
+  const [collection,setCollection]=React.useState(()=>SHOP_DETAILS[goal?.[0]]?.plusCollection||"");
+  const [access,setAccess]=React.useState({status:"checking",until:0});
+  const [plansOpen,setPlansOpen]=React.useState(false);
+  const [verifying,setVerifying]=React.useState(false);
+  const confirming=React.useRef(null);
+  const plusLaunch=React.useRef(null);
+  React.useEffect(()=>()=>{confirming.current=null;},[]);
+  React.useEffect(()=>{
+    if(!collection||plansOpen)return;
+    let active=true, generation=0;
+    const refresh=async()=>{
+      const attempt=++generation;
+      const next=navigator.onLine===false?{status:"unavailable",until:0}:await loadRoomSceneAccess(roomSceneClient,userId);
+      if(active&&attempt===generation)setAccess(next);
+    };
+    void refresh();
+    const timer=setInterval(refresh,60_000);
+    window.addEventListener("focus",refresh);
+    window.addEventListener("online",refresh);
+    window.addEventListener("offline",refresh);
+    return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh);window.removeEventListener("online",refresh);window.removeEventListener("offline",refresh)};
+  },[!!collection,plansOpen,roomSceneClient,userId]);
+  React.useEffect(()=>{
+    if(!access.until)return;
+    const timer=setTimeout(()=>setAccess({status:"preview",until:0}),Math.max(0,Math.min(2_000_000_000,access.until-Date.now())));
+    return ()=>clearTimeout(timer);
+  },[access.until]);
   const [notice,setNotice]=React.useState("");
   const [mode,setMode]=React.useState(()=>goal&&!roomWearable(goal[0])?"room":"wear");
   const [group,setGroup]=React.useState("");
@@ -56,25 +85,30 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   },[expanded]);
   React.useEffect(()=>{if(review)confirmButton.current?.focus()},[review]);
   const featured=mode==="wear"?["wardrobe-clip","wardrobe-beanie","wardrobe-scarf","wardrobe-beret"]:["plant","lamp","chair","bear"];
-  const pool=mode==="wear"?wearables:pieces;
+  const pool=collection?[...wearables,...pieces]:(mode==="wear"?wearables:pieces);
   const items=[...pool.filter(x=>featured.includes(x[0])).sort((a,b)=>featured.indexOf(a[0])-featured.indexOf(b[0])),...pool.filter(x=>!featured.includes(x[0]))].filter(([id,,,cost,category])=>{
+    const itemCollection=SHOP_DETAILS[id]?.plusCollection;
+    if(collection?itemCollection!==collection:itemCollection&&!have(id))return false;
     const kind=mode==="wear"?category:SHOP_DETAILS[id]?.surface||category||baseCategories[id]||"decor";
     return (showOwnedOnly?have(id):seasonOpen(id)) && (!seasonalOnly||!!seasonalLabel(id,SHOP_DETAILS[id])) && (!group||group===kind) && (!affordable||ready&&cost<=balance||have(id));
   });
   const item=items.find(([id])=>id===chosen)||items[0];
   const [id,name,,cost]=item||[];
   const owned=id&&have(id);
-  const itemPositionsHere=item&&!SHOP_DETAILS[id]?.surface&&mode==="room"?itemPositions(itemPlacement(id,SHOP_DETAILS[id])):[];
+  const plusItem=!!SHOP_DETAILS[id]?.plusCollection;
+  const plusAllowed=canUnlockPlusShopItem(access,{online:navigator.onLine!==false});
+  const viewMode=collection?(roomWearable(id)?"wear":"room"):mode;
+  const itemPositionsHere=item&&!SHOP_DETAILS[id]?.surface&&viewMode==="room"?itemPositions(itemPlacement(id,SHOP_DETAILS[id])):[];
   const currentSpot=itemPositionsHere.find(key=>roomLayout[key]===id);
   const firstSpot=currentSpot||itemPositionsHere.find(key=>!roomLayout[key])||itemPositionsHere[0];
   const spot=itemPositionsHere.includes(position)?position:firstSpot;
   const reviewOpen=review?.id===id&&review?.balance===balance&&ready&&!owned;
-  const tryWear=id&&mode==="wear"?wardrobePair(saved.wear,have(saved.wearExtra)?saved.wearExtra:null,id,roomWearable):null;
+  const tryWear=id&&viewMode==="wear"?wardrobePair(saved.wear,have(saved.wearExtra)?saved.wearExtra:null,id,roomWearable):null;
   const retained=tryWear&&(tryWear.wear===id?tryWear.wearExtra:tryWear.wear);
-  const replaced=mode==="wear"&&id&&id!==saved.wear&&id!==saved.wearExtra&&saved.wear&&!retained&&roomWearable(saved.wear)?.[1];
+  const replaced=viewMode==="wear"&&id&&id!==saved.wear&&id!==saved.wearExtra&&saved.wear&&!retained&&roomWearable(saved.wear)?.[1];
   const positionCopy=spot&&roomLayout[spot]&&roomLayout[spot]!==id?"Preview puts the other item away":"Tap a spot to try it there";
   function changeMode(next) {
-    setMode(next);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");
+    setCollection("");setMode(next);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");
   }
   function selectItem(selected) {
     setChosen(selected);setPosition("");setReview(null);setNotice("");
@@ -82,13 +116,13 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
     if(here&&here.bottom<160)stage.current.scrollIntoView({block:"nearest"});
   }
   function toggleGoal() {
-    if(!item||!ready||!seasonOpen(id,shopDate()))return;
+    if(!item||!ready||plusItem&&!plusAllowed||!seasonOpen(id,shopDate()))return;
     const remove=saved.goal===id;
     if(commitReward(old=>({...old,goal:remove?null:id,goalInfo:remove?null:{cost,name}})))
       setNotice(remove?"Goal removed. Your balance is unchanged.":"Saving for "+name+". No Stitches spent.");
   }
-  function purchase(){
-    if(!item||!reviewOpen)return;
+  async function purchase(){
+    if(!item||!reviewOpen||confirming.current)return;
     const now=shopDate();
     if(!seasonOpen(id,now)){
       setDate(now);setReview(null);
@@ -96,7 +130,18 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
       return;
     }
     setReview(null);
-    if(!room.buy(id,cost)){
+    if(plusItem){
+      const action={id};
+      confirming.current=action;setVerifying(true);
+      const result=await room.buyPlus(id,()=>confirming.current===action);
+      if(confirming.current!==action)return;
+      confirming.current=null;setVerifying(false);
+      if(result!=="saved"){
+        if(result==="locked")setAccess({status:"preview",until:0});
+        if(result!=="cancelled")setNotice(result==="locked"||result==="unavailable"?"Plus could not be verified. No Stitches spent.":"Couldn’t save this item. No Stitches spent.");
+        return;
+      }
+    }else if(!room.buy(id,cost)){
       setNotice("Couldn’t save this item. No Stitches spent.");
       buyButton.current?.focus();
       return;
@@ -107,18 +152,21 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
   function showGoal(){
     if(!goal)return;
     changeMode(roomWearable(goal[0])?"wear":"room");
-    setShowOwnedOnly(false);setAffordable(false);setSeasonalOnly(false);setChosen(goal[0]);setLimit(pieces.length+wearables.length);
+    setCollection(SHOP_DETAILS[goal[0]]?.plusCollection||"");setShowOwnedOnly(false);setAffordable(false);setSeasonalOnly(false);setChosen(goal[0]);setLimit(pieces.length+wearables.length);
     stage.current?.scrollIntoView({block:"nearest"});
   }
   function previewArtwork(){
-    return mode==="wear"?<div className="ss-plush">{renderPlush(id)}</div>:renderRoom({id,position:spot,onPosition:spot?setPosition:null});
+    return viewMode==="wear"?<div className="ss-plush">{renderPlush(id)}</div>:renderRoom({id,position:spot,onPosition:spot?setPosition:null});
   }
   function placementControls(){
     return !!itemPositionsHere.length&&<div className="ss-spots" role="group" aria-label="Preview placement">
       {itemPositionsHere.map(key=><button key={key} type="button" aria-pressed={spot===key} onClick={()=>setPosition(key)}>{key}</button>)}
     </div>;
   }
-  return <div className="ss-shop">
+  function pickCollection(next){
+    changeMode("wear");setShowOwnedOnly(false);setSeasonalOnly(false);setAffordable(false);setCollection(next);
+  }
+  return <div className="ss-shop" aria-busy={verifying||undefined}>
     <style>{`
       .ss-shop{display:grid;gap:8px}.ss-shop .ss-top{display:flex;align-items:end;justify-content:space-between;gap:6px}
       .ss-shop .ss-top h1{margin:0}.ss-shop .ss-back{display:block;width:max-content;max-width:100%;padding-inline:3px;border:0;background:transparent;min-height:44px;font-size:.83rem}
@@ -156,32 +204,39 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
       <div className="ss-wallet" role="status">{ready?balance+" Stitches":"Balance unavailable"}</div>
     </header>
     <div className="ss-switch" role="group" aria-label="Shop catalog">
-      <button type="button" aria-pressed={mode==="wear"} onClick={()=>changeMode("wear")}>For Plush</button>
-      <button type="button" aria-pressed={mode==="room"} onClick={()=>changeMode("room")}>For the room</button>
-      <button type="button" aria-pressed={seasonalOnly} onClick={()=>{setSeasonalOnly(!seasonalOnly);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");}}>Seasonal</button>
+      <button type="button" aria-pressed={!collection&&mode==="wear"} disabled={verifying} onClick={()=>changeMode("wear")}>For Plush</button>
+      <button type="button" aria-pressed={!collection&&mode==="room"} disabled={verifying} onClick={()=>changeMode("room")}>For the room</button>
+      <button type="button" aria-pressed={seasonalOnly} disabled={verifying} onClick={()=>{setCollection("");setSeasonalOnly(!seasonalOnly);setGroup("");setChosen(null);setPosition("");setLimit(4);setReview(null);setNotice("");}}>Seasonal</button>
     </div>
+    <div className="ss-chips" role="group" aria-label="Plus collections">
+      <button type="button" aria-pressed={!!collection} disabled={verifying} onClick={()=>pickCollection(collection?"":PLUS_SHOP_COLLECTIONS[0][0])}>Plus collections</button>
+      {collection&&PLUS_SHOP_COLLECTIONS.map(([key,label])=><button key={key} type="button" disabled={verifying} aria-pressed={collection===key} onClick={()=>pickCollection(key)}>{label}</button>)}
+    </div>
+    {collection&&<p className="ss-help">Try it on or place it in your room. No Stitches spent.</p>}
     <div className="ss-stage" ref={stage}>
       <span className="ss-preview-tag">Preview only</span><button ref={enlarge} type="button" className="ss-expand" onClick={()=>setExpanded(true)}>Expand preview</button>
       {previewArtwork()}
-      <div className="ss-stage-note" aria-live="polite"><strong>{mode==="wear"?"On your Plush":"In your room"}</strong>
+      <div className="ss-stage-note" aria-live="polite"><strong>{viewMode==="wear"?"On your Plush":"In your room"}</strong>
         <small>{retained?"Keeps your "+roomWearable(retained)?.[1]:replaced?"Would replace your "+replaced:spot?spot+" · "+positionCopy:"No Stitches spent"}</small>
       </div>
     </div>
-    <div className="ss-chips" role="group" aria-label="Item filters">
+    {!collection&&<div className="ss-chips" role="group" aria-label="Item filters">
       {(mode==="wear"?WARDROBE_GROUPS:roomFilters).map(([key,label])=><button key={key} type="button" aria-pressed={group===key} onClick={()=>{setGroup(key);setChosen(null);setLimit(4);setPosition("");setReview(null)}}>{label}</button>)}
-    </div>
+    </div>}
     <div className="ss-products">
       {items.slice(0,limit).map(([key,label,icon,price])=><section key={key} aria-label={label}>
-        <button type="button" className="ss-product" aria-label={"Preview "+label} aria-describedby={descriptionId+"-"+key} aria-pressed={id===key} onClick={()=>selectItem(key)}>
+        <button type="button" className="ss-product" aria-label={"Preview "+label} aria-describedby={descriptionId+"-"+key} disabled={verifying} aria-pressed={id===key} onClick={()=>selectItem(key)}>
           <span className="ss-product-art"><ProductArt id={key} icon={icon}/></span><strong className="ss-product-label">{label}</strong>
-          <small className="ss-product-price" id={descriptionId+"-"+key}>{have(key)?key===saved.wear||key===saved.wearExtra?"Owned · Wearing":"Owned":price+" Stitches"}{seasonalLabel(key,SHOP_DETAILS[key])&&<span className="ss-chip-label"> · {seasonalTones[seasonalLabel(key,SHOP_DETAILS[key])]||seasonalLabel(key,SHOP_DETAILS[key])}</span>}</small>
+          <small className="ss-product-price" id={descriptionId+"-"+key}>{have(key)?key===saved.wear||key===saved.wearExtra?"Owned · Wearing":"Owned":price+" Stitches"}{SHOP_DETAILS[key]?.plusCollection&&!have(key)?" · Plus":""}{seasonalLabel(key,SHOP_DETAILS[key])&&<span className="ss-chip-label"> · {seasonalTones[seasonalLabel(key,SHOP_DETAILS[key])]||seasonalLabel(key,SHOP_DETAILS[key])}</span>}</small>
         </button>
       </section>)}
     </div>
     {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":seasonalOnly?"No seasonal items to show here. Try the other shop category or turn off Seasonal.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
     {item&&<section className="ss-action" aria-label={"Selected item: "+name}>
-      <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":!ready?cost+" Stitches":balance>=cost?(balance-cost)+" Stitches left if bought":(cost-balance)+" more Stitches needed"}</small></p>
-      {owned?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:ready&&balance>=cost?
+      <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":plusItem&&!plusAllowed?cost+" Stitches · Plus":!ready?cost+" Stitches":balance>=cost?(balance-cost)+" Stitches left if bought":(cost-balance)+" more Stitches needed"}</small></p>
+      {owned?<button type="button" onClick={()=>showOwned(id)}>Use in My Plush</button>:verifying?
+        <span role="status">Checking Plus…</span>:plusItem&&!plusAllowed?
+        <button ref={plusLaunch} type="button" className="ss-primary" onClick={()=>{setReview(null);setPlansOpen(true)}}>{plusPlansAvailable(plusUser)?"See Plus plans":"About Plus"}</button>:ready&&balance>=cost?
         reviewOpen?<div className="ss-confirm"><button type="button" onClick={()=>{setReview(null);requestAnimationFrame(()=>buyButton.current?.focus())}}>Cancel</button>
           <button type="button" className="ss-primary" ref={confirmButton} onClick={purchase}>Spend {cost} stitches</button></div>:
         <button type="button" className="ss-primary" ref={buyButton} onClick={()=>setReview({id,balance})}>Buy for {cost} Stitches</button>:
@@ -204,6 +259,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,o
       const now=shopDate();setDate(now);if(rainyDayInSeason(now))setTab(RAINY_DAY_PREVIEW.tab);
     }}>Preview the Rainy Day collection</button>}
     <button type="button" onClick={()=>setTab("Workshop")}>Craft an item</button>
+    {plansOpen&&<PlusPlansSheet user={plusUser} supabaseClient={roomSceneClient} onClose={()=>{setPlansOpen(false);requestAnimationFrame(()=>{if(plusLaunch.current)plusLaunch.current.focus();else buyButton.current?.focus()})}}/>}
     {expanded&&<dialog ref={dialog} className="ss-expand-dialog" aria-label="Expanded shop preview" onClose={()=>{setExpanded(false);enlarge.current?.focus()}}>
       <button type="button" autoFocus onClick={()=>dialog.current?.close()}>Close preview</button>
       {previewArtwork()}{placementControls()}<p>{name||"Preview"} · Nothing saved or spent.</p>
