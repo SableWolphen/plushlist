@@ -130,8 +130,17 @@ try{
     assert.equal(legacy.reminder_time,original.reminder_time);
   }
   const capture=p.locator(".pl-storybook-capture");
-  if(!await capture.evaluate(el=>el.open))await capture.locator(":scope>summary").press("Enter");
+  const captureToggle=capture.locator(":scope>summary");
   let title=field(capture,"Quickly add a task");
+  // Exercise the genuine keyboard handoff after an editor save at desktop
+  // size; test closing and reopening from a known state, not a timed click.
+  if(await capture.evaluate(el=>el.open)) {
+    await captureToggle.press("Enter");
+    await title.waitFor({state:"hidden"});
+  }
+  await captureToggle.press("Enter");
+  await title.waitFor();
+  await settle(p,()=>title.evaluate(el=>document.activeElement===el));
   await title.fill("Pick up groceries");
   if(out)await p.screenshot({path:out+"/add-"+width+".png",animations:"disabled"});
   await btn(capture,"Add task").press("Enter");

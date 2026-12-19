@@ -74,8 +74,41 @@ try {
         assert.equal(await month.evaluate(e=>getComputedStyle(e).borderTopStyle),'dashed',label+' stitches the month card');
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' Progress does not spill');
         if(show)await p.screenshot({path:path.join(shots,theme+'-'+(dark?'dark':'light')+'-progress.png'),animations:'disabled'});
+        const testSurface=async surface=>{
+          await surface.waitFor();
+          const style=await surface.evaluate(e=>{
+            const computed=getComputedStyle(e);
+            return {edge:computed.outlineStyle,weave:computed.backgroundImage,ink:computed.color,paper:computed.backgroundColor};
+          });
+          assert.equal(style.edge,'dashed',label+' has sewn outline');
+          assert.match(style.weave,/repeating-linear-gradient/,label+' has shared Felt fabric');
+          // Composite header gradient uses two theme backgrounds, not a flat color.
+          if(style.paper!=='rgba(0, 0, 0, 0)')assert.ok(contrast(style.ink,style.paper)>=4.5,label+' surface text is readable');
+          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' stays inside viewport');
+        };
+        const nav=p.getByRole('navigation',{name:'Main navigation',exact:true});
+        for(const [tab,heading] of [['Plan','.pl-plan-heading'],['Care','.pl3-care-head'],['Guardian','.pl-calm-relationship-heading']]) {
+          await nav.getByRole('button',{name:tab,exact:true}).click();
+          await testSurface(p.locator(heading));
+        }
+        if(['none','garden','galaxy'].includes(theme)){
+          await nav.getByRole('button',{name:'Today',exact:true}).click();
+          await p.getByRole('button',{name:'Open My Plush',exact:true}).click();
+          const room=p.getByRole('region',{name:'My Plush and Rewards'});
+          await testSurface(room.locator('.tb-heading').first());
+          const doors=room.getByRole('navigation',{name:'My Plush and Rewards'});
+          await doors.getByRole('button',{name:'Rewards',exact:true}).click();
+          await testSurface(room.locator('.rh-wallet'));
+          await room.getByRole('button',{name:'Shop with Stitches',exact:true}).click();
+          await testSurface(room.locator('.ss-stage'));
+          await p.goto(base+'?view=today');
+          await p.getByRole('button',{name:'Open settings',exact:true}).click();
+          await testSurface(p.locator('.pl-settings-workspace .pl-settings-card').first());
+          await p.getByRole('button',{name:/Appearance & comfort/}).click();
+          await testSurface(p.locator('.pl-settings-heading').first());
+        }
         assert.deepEqual(errors,[],label+' has no page errors');
-        console.log(label+': Today and Progress keep theme colors and Toybox structure.');
+        console.log(label+': all five tabs keep the same Felt materials and selected palette.');
       } finally {await ctx.close();}
     }
   }

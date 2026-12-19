@@ -54,7 +54,7 @@ export function ProgressPanel(props) {
     const provider=window.PlushLifeBilling?.getBillingProvider?.();
     if(provider?.getSubscriptionStatus)Promise.resolve().then(()=>provider.getSubscriptionStatus({supabase:props.supabaseClient,userId:owner,enabled:true}))
       .then(rows=>{if(alive)setMembership({owner,rows});})
-      .catch(()=>{});
+      .catch(()=>{if(alive)setMembership({owner,rows:[]});});
     return ()=>{alive=false;};
   },[props.open,canReadPlan,owner,props.supabaseClient,verifiedAt]);
   const plan=membership&&membership.owner===owner?planFromEntitlementRows(membership.rows):undefined;
@@ -67,6 +67,12 @@ export function ProgressPanel(props) {
   const [toolsOpen,setToolsOpen]=React.useState(view !== "overview");
   const historyDoor=React.useRef(null);
   const reflectionDoor=React.useRef(null);
+  const deepDiveButton=React.useRef(null);
+  const [deepDive,setDeepDive]=React.useState(null);
+  const diveOpen=member&&deepDive===owner;
+  const openDive=()=>{setDeepDive(owner);document.getElementById("main-content")?.scrollTo({top:0});window.scrollTo(0,0);};
+  const closeDive=()=>{setDeepDive(null);requestAnimationFrame(()=>deepDiveButton.current?.focus());};
+  const openFreeHistory=()=>{setDeepDive(null);requestAnimationFrame(openHistory);};
   const openHistory=()=>{
     const door=historyDoor.current;
     if(!door)return;
@@ -83,6 +89,36 @@ export function ProgressPanel(props) {
       <React.Suspense fallback={null}><LazyGrowthMoments user={props.user}/></React.Suspense>
     </div>}/>;
   const progressTools=[["overview","Habits & trends"],["story","My story"],["areas","Care areas"]];
+  const freeDoors=<>
+    <details ref={historyDoor} className="pl-notebook-door pl-notebook-history">
+      <summary><span aria-hidden="true"><DesignIcon name="calendar"/></span><span><strong>Activity history</strong><small>Weekly details, calendar, and private care.</small></span></summary>
+      <div className="pl-notebook-detail">
+        <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
+        <ProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} part="history"/>
+        {props.careHistory && <details key={props.user?.id} className="pl-care-history-details pl-design-card"><summary>Care history</summary><CareHistory {...props.careHistory}/></details>}
+        <details className="pl-extra-progress">
+          <summary>Memories &amp; scrapbook</summary>
+          {props.littleWinsTotal>0 && <section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal===1?"win":"wins"}</strong><p>Across your saved history.</p></div></section>}
+          {props.earnedBadges?.length>0&&<section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map(item=><div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
+          <React.Suspense fallback={null}><ProgressMemories/></React.Suspense>
+          <JourneyLink/><WorldReview/>
+        </details>
+      </div>
+    </details>
+    <details ref={reflectionDoor} className="pl-notebook-door pl-notebook-reflect">
+      <summary><span aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Weekly reflection</strong><small>Write for yourself or look back on the week.</small></span></summary>
+      <div className="pl-notebook-detail">
+        {!!props.careHistory?.openTodayJournal && <button type="button" className="pl-progress-plush-link" onClick={props.careHistory.openTodayJournal}><DesignIcon name="journal"/>My journal <span aria-hidden="true">›</span></button>}
+        <div className="pl-week-progress">
+          {props.weeklyIntentionsLoaded ? <button type="button" onClick={props.goWriteWeeklyIntention}>
+            <DesignIcon name="calendar"/><span>{props.weeklyIntentionText ? "My weekly intention" : "Write my intention"}</span><span aria-hidden="true">›</span></button>
+            : props.weeklyIntentionMessage ? <button type="button" onClick={()=>props.retryIntentions?.()}>Try loading my intention again</button>
+            : <span role="status">Loading your intention…</span>}
+        </div>
+        {props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
+      </div>
+    </details>
+  </>;
   return <div className="pl-progress-page pl-progress-notebook">
     <style>{`
       .pl-progress-notebook{display:grid;gap:8px}
@@ -111,44 +147,20 @@ export function ProgressPanel(props) {
       .pl-member-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
       .pl-member-pair article{padding:8px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);min-width:0;overflow-wrap:anywhere}
       .pl-member-pair strong,.pl-member-pair small{display:block}
-      .pl-notebook-plus-decor{display:flex;align-items:end;justify-content:center;gap:2px;filter:blur(2px);opacity:.68;user-select:none;pointer-events:none}
+      .pl-notebook-plus-decor{display:flex;align-items:end;justify-content:center;gap:2px;user-select:none;pointer-events:none}
       .pl-notebook-plus-decor div{flex:0 1 7px;display:grid;justify-items:center;gap:3px;font-size:8px}
       .pl-notebook-plus-decor i{display:block;width:100%;min-width:5px;background:var(--pl-theme-accent);border-radius:3px}
       @media(max-width:365px){.pl-notebook-plus{grid-template-columns:42px minmax(0,1fr)}.pl-notebook-plus-decor{gap:1px}}
     `}</style>
-    <header className="pl-workspace-heading"><h1>My progress</h1><p>Little things add up.</p><PageScene /></header>
-    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>{const door=reflectionDoor.current;if(door){door.open=true;door.querySelector("summary")?.focus();}}} part="top"/>
-    <details ref={reflectionDoor} className="pl-notebook-door pl-notebook-reflect">
-      <summary><span aria-hidden="true"><DesignIcon name="journal"/></span><span><strong>Journal &amp; reflections</strong><small>Write for yourself or look back on the week.</small></span></summary>
-      <div className="pl-notebook-detail">
-        {!!props.careHistory?.openTodayJournal && <button type="button" className="pl-progress-plush-link" onClick={props.careHistory.openTodayJournal}><DesignIcon name="journal"/>My journal <span aria-hidden="true">›</span></button>}
-        <div className="pl-week-progress">
-          {props.weeklyIntentionsLoaded ? <button type="button" onClick={props.goWriteWeeklyIntention}>
-            <DesignIcon name="calendar"/><span>{props.weeklyIntentionText ? "My weekly intention" : "Write my intention"}</span><span aria-hidden="true">›</span></button>
-            : props.weeklyIntentionMessage ? <button type="button" onClick={()=>props.retryIntentions?.()}>Try loading my intention again</button>
-            : <span role="status">Loading your intention…</span>}
-        </div>
-        {props.weeklyIntentionsLoaded && <React.Suspense fallback={null}><WeeklyReview write={props.goWriteWeeklyIntention}/></React.Suspense>}
-      </div>
-    </details>
-    <details ref={historyDoor} className="pl-notebook-door pl-notebook-history">
-      <summary><span aria-hidden="true"><DesignIcon name="calendar"/></span><span><strong>My history</strong><small>Weekly details, calendar, and private care.</small></span></summary>
-      <div className="pl-notebook-detail">
-        <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
-        <ProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} part="history"/>
-        {props.careHistory && <details key={props.user?.id} className="pl-care-history-details pl-design-card"><summary>Care history</summary><CareHistory {...props.careHistory}/></details>}
-        <details className="pl-extra-progress">
-          <summary>Memories &amp; scrapbook</summary>
-          {props.littleWinsTotal>0 && <section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal===1?"win":"wins"}</strong><p>Across your saved history.</p></div></section>}
-          {props.earnedBadges?.length>0&&<section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map(item=><div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
-          <React.Suspense fallback={null}><ProgressMemories/></React.Suspense>
-          <JourneyLink/><WorldReview/>
-        </details>
-      </div>
-    </details>
-    {view === "overview" && goldInsights && <button type="button" className="garden-insights" onClick={()=>props.setProgressView("story")}>
-      <DesignIcon name="progress"/><span><strong>What helped this week?</strong><small>Explore deeper patterns in My story</small></span>
-    </button>}
+    {diveOpen?<React.Suspense fallback={<GrowthFallback/>}><LazyProgressPlusMember key={owner+"|"+props.period?.date}
+      member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} tasks={props.trackerTasks}
+      onOpenHistory={openFreeHistory} onBack={closeDive} onSeasonalSet={seasonalAction} onDraft={props.goWriteWeeklyIntention}
+      canDraft={props.weeklyIntentionsLoaded} currentIntention={props.weeklyIntentionText||""}/></React.Suspense>:<>
+    <header className="pl-workspace-heading pl-felt-progress-heading"><h1>My progress</h1><PageScene /></header>
+    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>{const door=reflectionDoor.current;if(door){door.open=true;door.querySelector("summary")?.focus();}}} part="top" afterPrimary={freeDoors} afterCalendar={member?<section className="pl-notebook-plus pl-felt-dive-card" aria-label="Deep Dive">
+      <div><h3>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3><p>Spot the patterns in your habits.</p></div>
+      <button ref={deepDiveButton} className="pl-felt-dive-action" type="button" onClick={openDive}>Open Deep Dive</button>
+    </section>:sampleVisible?<ProgressPlusExample previewIncluded={included} onHistory={openHistory} onSeasonalSet={seasonalAction}/>:null}/>
     <details className="pl-notebook-door pl-notebook-tools" open={toolsOpen} onToggle={event=>setToolsOpen(event.currentTarget.open)}>
       <summary><span aria-hidden="true"><DesignIcon name="sparkle"/></span><span><strong>Progress tools</strong><small>Habit goals, patterns, and a longer view.</small></span></summary>
       <div className="pl-notebook-detail">
@@ -156,11 +168,7 @@ export function ProgressPanel(props) {
         <React.Suspense fallback={<GrowthFallback/>}>{tools}</React.Suspense>
       </div>
     </details>
-    {sampleVisible&&<ProgressPlusExample previewIncluded={included} onHistory={openHistory} onSeasonalSet={seasonalAction}/>}
-    {member&&<React.Suspense fallback={<GrowthFallback/>}><LazyProgressPlusMember key={owner+"|"+props.period?.date}
-      member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} tasks={props.trackerTasks}
-      onOpenHistory={openHistory} onSeasonalSet={seasonalAction} onDraft={props.goWriteWeeklyIntention} canDraft={props.weeklyIntentionsLoaded}
-      currentIntention={props.weeklyIntentionText||""}/></React.Suspense>}
     <button type="button" className="pl-progress-plush-link" onClick={()=>room ? room.open("Rewards") : props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
+    </>}
   </div>;
 }

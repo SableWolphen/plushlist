@@ -128,6 +128,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const quietDay=savedRest||restingHere;
   const routineIsNext=useHabitRoutineFocus(period?.date,rows,quietDay);
   const [listChoice,setListChoice]=React.useState(null);
+  const [captureChoice,setCaptureChoice]=React.useState(null);
+  const captureRef=React.useRef(null);
+  const focusCapture=React.useRef(false);
+  const captureScope=`${userId}:${period?.date}`;
+  const activeCaptureChoice=captureChoice?.scope===captureScope?captureChoice.open:null;
+  const chooseCapture=open=>setCaptureChoice({scope:captureScope,open});
   const activeListChoice=listChoice?.owner===userId&&listChoice?.date===period?.date?listChoice.open:null;
   const expanded=!quietDay&&(activeListChoice??(currentView.mode==="list"));
   const setExpanded=open=>setListChoice({owner:userId,date:period?.date,open});
@@ -302,6 +308,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
   const accountSync = syncPresentation(online, syncStatus);
+  const captureOpen=activeCaptureChoice??(!quietDay && available===0);
+  React.useEffect(()=>{
+    if(!focusCapture.current||!captureOpen)return;
+    focusCapture.current=false;
+    captureRef.current?.querySelector("input")?.focus();
+  },[captureOpen,captureScope]);
   return <div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world} data-toybox-home="true" data-toybox-garden={toyboxGarden || undefined}>
 
     <header className="pl-storybook-banner">
@@ -381,17 +393,20 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
       <div className="pl-today-toolbar">
-        <details className="pl-storybook-capture" open={!quietDay && available === 0} key={`${userId}:${period?.date}`}><summary onClick={event=>{
-          const details=event.currentTarget.parentElement;
-          if(!details.open){
+        <details ref={captureRef} className="pl-storybook-capture" open={captureOpen} key={captureScope}>
+          <summary onClick={event=>{
+            // Only one owner of the disclosure state: background list refreshes
+            // must not close an editor the user just opened (or reopen one they closed).
             event.preventDefault();
-            details.open=true;
-            details.querySelector("input")?.focus();
-          }
-        }}>＋ Quick add</summary><QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
-          const capture=document.querySelector(".pl-storybook-capture");
-          if(capture){capture.open=false;capture.querySelector("summary")?.focus();}
-        }} /></details>
+            focusCapture.current=!captureOpen;
+            chooseCapture(!captureOpen);
+          }}>＋ Quick add</summary>
+          <QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
+            focusCapture.current=false;
+            chooseCapture(false);
+            captureRef.current?.querySelector("summary")?.focus({preventScroll:true});
+          }}/>
+        </details>
       </div>
       {options&&<TodayOptions close={()=>setOptions(false)}>
         {next&&<>

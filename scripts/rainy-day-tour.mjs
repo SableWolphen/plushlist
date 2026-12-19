@@ -89,7 +89,7 @@ try{
     await p.goto(base+"?view=progress",{waitUntil:"networkidle"});
     const before=await roomRecord(p);
     const beforeWrites=writes.slice();
-    await button(p,"See a Plus example").click();
+    await button(p,"Preview Deep Dive").click();
     await button(p,"See Plus").click();
     await button(p,"See the seasonal set").click();
     await stable(hub(p).getByRole("heading",{name:"Rainy Day collection",exact:true}));

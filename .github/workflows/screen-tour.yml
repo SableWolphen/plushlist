@@ -53,6 +53,11 @@ jobs:
       - name: Check Felt Playset in every light and dark theme
         run: node scripts/warm-toybox-themes-tour.mjs www
 
+      - name: Check free Progress and member Deep Dive
+        run: |
+          node scripts/progress-notebook-tour.mjs www progress-notebook
+          node scripts/progress-plus-member-tour.mjs www progress-plus
+
       - name: Play everyday moments and count pop-ups
         if: always()
         run: node scripts/popup-tour.mjs www popup-tour
@@ -77,4 +82,6 @@ jobs:
             screen-tour/
             popup-tour/
             phone-audit/
+            progress-notebook/
+            progress-plus/
           retention-days: 14

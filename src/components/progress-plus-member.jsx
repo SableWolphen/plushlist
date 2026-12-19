@@ -1,16 +1,23 @@
 import { ProgressHabitDive } from "./progress-habit-dive.jsx";
 import {habitWeekDates} from "../habit-studio-week.mjs";
-import {loadMemberRecords,PATTERN_WEEK_COUNTS,summarizeMemberPatterns} from "../progress-member-model.mjs";
+import {loadMemberRecords,loadProgressMonths,monthDeepDive,PATTERN_WEEK_COUNTS,summarizeMemberPatterns} from "../progress-member-model.mjs";
 
 const displayDate=value=>new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(value+"T00:00:00Z"));
+const displayMonth=value=>new Intl.DateTimeFormat(undefined,{month:"short",timeZone:"UTC"}).format(new Date(value+"-01T00:00:00Z"));
 const dates=({start,end})=>displayDate(start)+" – "+displayDate(end);
 const numberOfDays=(n,word)=>n+" "+word+(n===1?" day":" days");
 
-export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistory,onSeasonalSet,onDraft,canDraft,currentIntention=""}) {
+export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistory,onBack,onSeasonalSet,onDraft,canDraft,currentIntention=""}) {
   const [pane,setPane]=React.useState("start");
   const [count,setCount]=React.useState(2);
   const [loaded,setLoaded]=React.useState(null);
   const [retry,setRetry]=React.useState(0);
+  const [range,setRange]=React.useState("month");
+  const [monthRecords,setMonthRecords]=React.useState(null);
+  const [monthRetry,setMonthRetry]=React.useState(0);
+
+  const title=React.useRef(null);
+  React.useEffect(()=>{title.current?.focus();},[]);
   const active=member&&pane!=="start"&&pane!=="deep-dive";
   const scope=owner+"|"+today;
   // Nothing beyond the free app is read until this owner opens the analysis.
@@ -22,7 +29,18 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       .catch(()=>{if(alive)setLoaded({scope,error:true});});
     return ()=>{alive=false;};
   },[active,client,owner,today,retry]);
+  React.useEffect(()=>{
+    if(!member)return;
+    let alive=true;
+    loadProgressMonths(client,{owner,today,authorized:member})
+      .then(data=>{if(alive)setMonthRecords({scope,data});})
+      .catch(()=>{if(alive)setMonthRecords({scope,error:true});});
+    return ()=>{alive=false;};
+  },[member,client,owner,today,scope,monthRetry]);
   if(!member)return null;
+  const stored=monthRecords?.scope===scope?monthRecords:null;
+  const monthly=stored?.data?monthDeepDive({owner,today,...stored.data,tasks,habitType:window.PlushLifeSchedule?.habitTypeForTask,compare:range==="compare"}):null;
+  const show=setRange;
   const available=loaded?.scope===scope?loaded:null;
   const model=available?.data?summarizeMemberPatterns({today,owner,count:pane==="comparison"?count:2,...available.data,tasks}):null;
   const repeated=model?.repeated;
@@ -30,15 +48,49 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   const note=repeated&&week.length===7?("For "+dates({start:week[0],end:week[6]})+
     ": When I choose to do “"+repeated.label+"”, I can try pairing it with a cue that already happens. I can keep what feels helpful."):"";
   const reviewExistingIntention=()=>{if(canDraft&&note)onDraft?.();};
-  return <section className="pl-notebook-plus pl-notebook-member" aria-label="PlushLife Plus insights">
-    {pane==="start"?<div>
-      <small>PLUSH­LIFE PLUS</small>
-      <h3>Deeper patterns</h3>
-      <p>One useful observation, when there’s enough to compare.</p>
+  return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
+    <button type="button" className="pl-felt-back" onClick={onBack}>‹ Progress</button>
+    <header className="pl-felt-dive-heading"><h1 ref={title} tabIndex={-1}>Deep Dive</h1><span className="pl-felt-plus-patch">Plus</span></header>
+    {pane==="start"?<>
+      <div role="group" aria-label="Deep Dive date range" className="pl-felt-dive-range">
+        <button type="button" aria-pressed={range==="month"} onClick={()=>show("month")}>This month</button>
+        <button type="button" aria-pressed={range==="compare"} onClick={()=>show("compare")}>Compare</button>
+      </div>
+      {!stored?<p role="status">Loading your saved checkmarks…</p>:
+        stored.error||!monthly?<p role="status">Couldn’t verify your saved checkmarks. <button type="button" onClick={()=>{setMonthRecords(null);setMonthRetry(value=>value+1);}}>Try again</button></p>:null}
+      <article className="pl-felt-dive-section">
+        <h2>Month to month</h2>
+        {monthly&&monthly.months.some(item=>item.days>0)?
+          <ul className="pl-felt-month-bars" aria-label="Days with a saved checkmark by month">
+            {monthly.months.map(({month,days},i)=><li key={month} data-current={i===4}>
+              <strong>{days||"–"}</strong><i style={{height:(days/31*64)+"px"}} aria-hidden="true"/>
+              <span>{displayMonth(month)}</span>
+            </li>)}
+          </ul>:<p>{monthly?"No saved checkmarks in these months yet.":"See days with a saved checkmark across five months."}</p>}
+        <small>Days with a saved checkmark. The current month is still in progress.</small>
+      </article>
+      <article className="pl-felt-dive-section">
+        <h2>Habit trends</h2>
+        {monthly?.habits.length>0?<ul className="pl-felt-habit-bars">
+          {monthly.habits.slice(0,5).map(habit=><li key={habit.key}>
+            <span>{habit.label}</span><strong>{habit.days} {habit.days===1?"day":"days"}</strong>
+            <i aria-hidden="true" style={{width:(habit.days/monthly.habits[0].days*100)+"%"}}/>
+          </li>)}
+        </ul>:<p>{monthly?"No checkmarks for active habits in this range yet.":"See which habits you checked off most often."}</p>}
+        <button type="button" onClick={()=>{setLoaded(null);setPane("deep-dive");}}>Open Habit Deep Dive</button>
+      </article>
+      <article className="pl-felt-dive-section">
+        <h2>Time of day</h2>
+        <p>Based on your habits’ current reminder times, not when you checked them off.</p>
+        {monthly?.times.some(item=>item.count>0)?<ul className="pl-felt-habit-bars">
+          {monthly.times.map(item=><li key={item.label}><span>{item.label}</span><strong>{item.count}</strong>
+            <i aria-hidden="true" style={{width:(item.count/Math.max(...monthly.times.map(entry=>entry.count))*100)+"%"}}/></li>)}
+        </ul>:monthly?<p>No timed habits with saved checkmarks in this range yet.</p>:null}
+      </article>
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
-      <button type="button" onClick={()=>{setLoaded(null);setPane("deep-dive");}}>Open Habit Deep Dive</button>
+      <button type="button" onClick={onOpenHistory}>See my free history</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
-    </div>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
+    </>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
       <div className="pl-member-header">
         <small>PLUS · PRIVATE ON YOUR ACCOUNT</small>
         <h3>{pane==="comparison"?"Compare weeks":pane==="review"?"Review a weekly cue":pane==="kept"?"All stays as it was":"What helped?"}</h3>

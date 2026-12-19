@@ -666,3 +666,67 @@
     outline:1px dashed var(--wt-stitch);outline-offset:-4px;
   }
 }
+
+/* Felt Playset materials belong to the app shell, not a single hero or
+   theme. Use theme tokens on surfaces only; illustrations, safety notices,
+   focus rings and interactive controls keep their own semantics. */
+@media (forced-colors:none) {
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
+    --felt-weave:repeating-linear-gradient(115deg,transparent 0 3px,#2415220a 4px,transparent 5px 7px);
+    --felt-loft:0 3px 0 var(--wt-edge),inset 0 0 0 3px var(--wt-tint);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] {
+    --felt-weave:repeating-linear-gradient(115deg,transparent 0 3px,#fff8ef10 4px,transparent 5px 7px);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-workspace-heading,.rh-home .tb-heading,.ss-top.tb-heading,.threadroom .tb-heading) {
+    border:1px solid var(--wt-edge)!important;
+    outline:1px dashed var(--wt-stitch);
+    outline-offset:-5px;
+    background:var(--felt-weave),linear-gradient(110deg,var(--wt-tint),var(--wt-paper))!important;
+    color:var(--wt-ink)!important;
+    box-shadow:var(--felt-loft)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-workspace-heading,.threadroom .tb-heading) :is(h1,h2) {
+    color:var(--wt-ink)!important;font-family:Georgia,serif!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-plan-navigation,.pl-toy-week,.pl-care-card,.pl-care-memory,
+    .pl-guardian-start,.pl-guardian-how,.pl-guardian-access,.pl-guardian-support-card,.pl-guardian-people,
+    .pl-settings-card,.rh-wallet,.rh-link,.ss-stage,.ss-action,.threadroom .tr-link,
+    .pl-notebook-door,.pl-storybook-capture>.pl-toybox-capture
+  ) {
+    border:1px solid var(--wt-edge)!important;border-radius:20px!important;
+    background:var(--felt-weave),var(--wt-paper)!important;color:var(--wt-ink)!important;
+    outline:1px dashed var(--wt-stitch);outline-offset:-4px;
+    box-shadow:var(--felt-loft)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product {
+    border-color:var(--wt-edge)!important;border-radius:14px!important;
+    background:var(--felt-weave),var(--wt-paper)!important;color:var(--wt-ink)!important;
+    box-shadow:0 2px 0 var(--wt-edge);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product[aria-pressed="true"] {
+    background:var(--felt-weave),var(--wt-tint)!important;outline:2px solid var(--pl-theme-accent);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .ss-products .ss-product small {
+    color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav.pl-app-bottom-nav {
+    background:var(--felt-weave),var(--wt-paper)!important;border-color:var(--wt-edge)!important;
+    box-shadow:0 -2px 0 var(--wt-edge)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn {
+    color:var(--wt-ink)!important;
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-workspace-tabs button[aria-pressed="true"],.ss-switch button[aria-pressed="true"],.ss-chips button[aria-pressed="true"]
+  ) {
+    background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent)!important;
+    box-shadow:inset 0 0 0 1px var(--pl-theme-accent),inset 0 0 0 2px var(--pl-theme-on-accent);
+  }
+  #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
+    .pl-guardian-access,.rh-link,.threadroom .tr-link,.pl-notebook-door>summary,.ss-products .ss-product,.ss-switch button,.ss-chips button
+  ):focus-visible {
+    outline:2px solid var(--pl-theme-accent);outline-offset:2px;
+  }
+}

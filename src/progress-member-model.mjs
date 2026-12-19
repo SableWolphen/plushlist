@@ -144,3 +144,72 @@ export function summarizeHabitDive({today,owner,count=2,key,history=[],rest=[]}=
   // period, not merely an account old enough to have those dates.
   return {previous,current,comparable};
 }
+
+// Recent month cards count known checkmarks, not a percentage of goals.
+// Times on task definitions are planned reminder times, never completion times.
+export function recentProgressMonths(today){
+  if(!habitCivilDate(today))return [];
+  const end=new Date(today+"T00:00:00Z");
+  end.setUTCDate(1);
+  return Array.from({length:5},(_,i)=>{
+    const date=new Date(end);
+    date.setUTCMonth(end.getUTCMonth()+i-4);
+    return date.toISOString().slice(0,7);
+  });
+}
+
+export async function loadProgressMonths(client,{owner,today,authorized}={}){
+  const months=recentProgressMonths(today);
+  if(!authorized||!owner||!client||!months.length)return null;
+  const start=months[0]+"-01";
+  const limit=Math.round((Date.parse(today)-Date.parse(start))/86400000)+1;
+  const query=(table,date,columns)=>client.from(table).select(columns).eq("user_id",owner)
+    .gte(date,start).lte(date,today).order(date).limit(limit+1);
+  const [checks,rest]=await Promise.all([
+    query("daily_progress","progress_date","user_id,progress_date,completed_keys"),
+    query("rest_days","rest_date","user_id,rest_date")
+  ]);
+  const valid=(result,date)=>!result.error&&Array.isArray(result.data)&&result.data.length<=limit&&
+    result.data.every(row=>row?.user_id===owner&&habitCivilDate(row[date])&&row[date]>=start&&row[date]<=today);
+  if(!valid(checks,"progress_date")||!valid(rest,"rest_date")||checks.data.some(row=>!Array.isArray(row.completed_keys)))throw Error("Unable to verify progress records");
+  return {history:checks.data,rest:rest.data};
+}
+
+export function monthDeepDive({owner,today,history=[],rest=[],tasks=[],habitType,compare=false}={}){
+  const range=recentProgressMonths(today);
+  if(!owner||!range.length)return null;
+  const result=range.map(month=>({month,days:0}));
+  const current=range[4];
+  const viewingStart=compare?range[0]:current;
+  const times=[{label:"Morning",count:0},{label:"Afternoon",count:0},{label:"Evening",count:0}];
+  const dates=new Map();
+  const rests=new Set(rest.filter(row=>row?.user_id===owner&&habitCivilDate(row.rest_date)).map(row=>row.rest_date));
+  for(const row of history){
+    const date=row?.progress_date;
+    if(row?.user_id!==owner||!habitCivilDate(date)||date<range[0]+"-01"||date>today||rests.has(date)||!Array.isArray(row.completed_keys))continue;
+    const keys=dates.get(date)||new Set();
+    for(const key of row.completed_keys)if(typeof key==="string"&&key)keys.add(key);
+    if(keys.size)dates.set(date,keys);
+  }
+  const choices=habitDiveChoices(tasks,owner,habitType);
+  const byKey=new Map(choices.map(item=>[item.key,{...item,days:0}]));
+  const reminder=new Map();
+  for(const task of tasks){
+    if(task?.user_id!==owner||!byKey.has(task.task_key)||typeof task.reminder_time!=="string"||
+      !/^([01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/.test(task.reminder_time))continue;
+    const hour=Number(task.reminder_time.slice(0,2));
+    reminder.set(task.task_key,hour<12?0:hour<17?1:2);
+  }
+  for(const [date,keys] of dates){
+    const month=date.slice(0,7);
+    result[range.indexOf(month)].days++;
+    if(month<viewingStart)continue;
+    for(const key of keys){
+      const habit=byKey.get(key);
+      if(!habit)continue;
+      habit.days++;
+      if(reminder.has(key))times[reminder.get(key)].count++;
+    }
+  }
+  return {months:result,habits:[...byKey.values()].filter(x=>x.days>0).sort((a,b)=>b.days-a.days||a.label.localeCompare(b.label)),times};
+}
