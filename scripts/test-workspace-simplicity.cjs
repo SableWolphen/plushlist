@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const React=require('react');
 const {create,act}=require('react-test-renderer');
 const {buildSync}=require('esbuild');
-function load(file,replace=[],browser=new EventTarget()){let contents=fs.readFileSync(file,'utf8');for(const [a,b]of replace)contents=contents.replace(a,b);const code=buildSync({stdin:{contents,resolveDir:process.cwd()+'/src/components',loader:'jsx'},bundle:true,format:'cjs',write:false,platform:'node'}).outputFiles[0].text;const context={module:{exports:{}},React,console,window:browser};vm.runInNewContext(code,context);return context.module.exports;}
+function load(file,replace=[],browser=new EventTarget()){let contents=fs.readFileSync(file,'utf8');for(const [a,b]of replace)contents=contents.replace(a,b);const code=buildSync({stdin:{contents,resolveDir:process.cwd()+'/src/components',loader:'jsx'},bundle:true,format:'cjs',write:false,platform:'node'}).outputFiles[0].text;const context={module:{exports:{}},React,console,window:Object.assign(browser,{scrollTo(){}}),document:{getElementById(){return null;}}};vm.runInNewContext(code,context);return context.module.exports;}
 const {SettingsPanel}=load('src/components/organized-settings.jsx',[
  [/import \{ CozyComfortContext \}[^;]+;/,'const CozyComfortContext=React.createContext(null);'],
  [/const LazyWidgetSettings[^;]+;/,'const LazyWidgetSettings=()=>React.createElement("p",null,"Widget controls");'],
@@ -94,20 +94,18 @@ assert.equal(plusPlansAvailable({id:'signed-in',email:rosterEmail}),true,'eligib
 assert.equal(plusPlansAvailable({id:'other',email:'other@example.invalid'}),false,'public Android users cannot enter checkout');
 assert.equal(plusPlansAvailable({email:rosterEmail}),false,'no account id cannot enter checkout');
 assert.equal(load('src/components/plus-plans-sheet.jsx').plusPlansAvailable({id:'signed-in',email:rosterEmail}),false,'web never starts checkout');
-let plush=0;
-act(()=>tree=create(React.createElement(ProgressPanel,{open:true,period:{date:"2026-12-18"},onOpenPlush:()=>plush++})));
+act(()=>tree=create(React.createElement(ProgressPanel,{open:true,period:{date:"2026-12-18"}})));
 assert.equal(tree.root.findAllByProps({'aria-label':'Progress sections'}).length,0,"No duplicate top-level Progress tools");
 assert.equal(tree.root.findAllByProps({'aria-label':'Deep Dive tools'}).length,0,"Nonmembers never mount private tools");
 assert(!text().includes('Duplicate navigation'));
-assert.ok(text().includes("Preview Deep Dive"));
+const deepDive=tree.root.findByProps({'aria-label':'Preview Deep Dive, Plus'});
+assert.equal(tree.root.findAllByType('button').filter(n=>n.children.includes('Explore Plus')).length,0,'Overview has one Plus entry');
+act(()=>deepDive.props.onClick({currentTarget:null}));
 act(()=>tree.root.findAllByType('button').find(n=>n.children.includes('Explore Plus')).props.onClick());
 assert.equal(tree.root.findAllByType('dialog').length,1,'Progress has direct access without visiting Settings');
 assert(!text().includes('Restore purchase'),'web does not mount checkout controls');
 act(()=>tree.root.findByProps({'aria-label':'Close Plus plans'}).props.onClick());
 assert.equal(tree.root.findAllByType('dialog').length,0);
-const shortcut=tree.root.findAllByProps({className:"pl-progress-plush-link"});
-assert.equal(shortcut.length,1,"One persistent Rewards shortcut on Progress");
-act(()=>shortcut[0].props.onClick());
-assert.equal(plush,1);
+assert.equal(tree.root.findAllByProps({className:"pl-progress-plush-link"}).length,0,"Progress does not duplicate My Plush navigation");
 act(()=>tree.unmount());
 console.log('Workspace simplicity passed: five settings groups, single back control, related controls, confirmation reset and one Deep Dive entry.');

@@ -2,17 +2,17 @@ export const CURRENT_CHANGELOG_VERSION = "2026-12-17-rewards";
 export const CHANGELOG_EYEBROW = "Make it yours";
 export const CHANGELOG_HEADLINE = "A simpler home for your plush and your rewards.";
 export const CHANGELOG_ITEMS = [
-  "Open My Plush to dress up, decorate and revisit your keepsakes.",
+  "Open My Plush for your outfits, Stitch Shop, room décor, and Memories.",
   "Rewards shows how many stitches you’ve earned today and what you can get in the shop.",
   "The old quilt page has been removed. Use a blanket you already saved from My Plush → Dress up.",
   "On Today, Tiny means one step and Soft means up to two. Start with two minutes or take a rest day.",
-  "Open Care for short guided practices, optional private feedback and sleep tools. In Habit Studio, try a weekly goal or a new routine.",
+  "Find Reset, Sleep, and My comforts in Care. On Plan, Templates brings starter lists and routine packs together.",
   "Your room, new keepsakes, practice ratings and habit plans stay on this device for your account. Choose what you send to a human Guardian.",
 ];
 export const PREVIOUS_CHANGELOG_ITEMS = [
   "Tap your plush to visit its room. Choose a personality, try on outfits and decorate three spaces.",
   "Check-ins, little steps and quiet moments earn stitches. Spend them in Shop or save for something special. Days away never take rewards away.",
-  "Tap I need help on Today or Care for stories, coloring, gentle sounds and more. These are always free.",
+  "Tap I need help on Today or Care for stories, coloring, gentle sounds and more. No membership is needed.",
   "Open Journey for stickers, monthly stories and a private scrapbook. Room items, stitches, photos and letters stay on this device for your account.",
   "Swipe between months in Plan and tap a date for the day’s reminders.",
 

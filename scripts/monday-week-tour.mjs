@@ -230,12 +230,14 @@ try {
   await enter(look,"Close preview");assert.deepEqual(alice.writes,[]);
   await p.goto(base+"?view=today");await ready(p);
   const more=p.locator("details.pl-extra-today.pl-home-extras > summary");assert.equal(await more.count(),1);
-  await more.press("Enter");await enter(p,"Reflect on my week · optional");
+  await more.press("Enter");await enter(p,"Journal and weekly reflection in Progress");
+  await enter(p,"Weekly reflection");await enter(p,"Open guided reflection");
   const legacy=p.locator("#plushlife-weekly-reflection-ready");
   await legacy.waitFor();await enter(legacy,"Not now");
   await enter(p.getByRole("navigation",{name:"Main navigation"}),"Care");
   await enter(p,"Reset");
   assert.equal(await p.getByText(/Private journal ·/).count(),0);
+  await enter(p.getByRole("navigation",{name:"Main navigation"}),"Progress");
   await enter(p,"My journal");
   await p.getByText("Private daily journal for Alice",{exact:true}).waitFor();
   assert.deepEqual(alice.writes,[]);

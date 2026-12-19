@@ -320,18 +320,17 @@ export function TodayPanel({
   const lingerKeys = completionFlow ? (completionFlow.lingerKeys || []) : ownFlow.lingerKeys;
   const announcement = completionFlow ? "" : ownFlow.announcement;
   if (!open) return null;
-  // The outer Today disclosure is the only drawer. Journal is a direct
-  // action, not a second drawer under "More for today".
+  // Live Today keeps one steps list. Leave historical/future management intact.
   const historical = isHistoricalView || isFutureView;
   const returning = !historical && returnGapDays >= 2 && !returnBannerDismissed;
   const moreForToday = (
     <div className="pl-home-extras-content" style={{...card,padding:"10px 14px"}}>
       <section className="pl-home-advanced">
         <div className="pl-home-advanced-content">
-          {!historical && typeof openTodayJournal === "function" && <button type="button" className="pl-home-extra-link" onClick={openTodayJournal}>Daily Journal</button>}
-          <button type="button" className="pl-home-extra-link" onClick={()=>window.dispatchEvent(new Event("plushlife:weekly-reflection-request"))}>Reflect on my week · optional</button>
-          <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
-          <Habits rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} />
+          {historical && <>
+            <CompletedToday rows={rows} viewDone={viewDone} lingerKeys={lingerKeys} toggle={unifiedToggle} expanded={completedTodayExpanded} setExpanded={setCompletedTodayExpanded} />
+            <Habits rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} />
+          </>}
           {optionalTools}
         </div>
       </section>
@@ -496,7 +495,7 @@ export function TodayPanel({
         {(isHistoricalView || isFutureView) ? <Hero displayName={displayName} returning={!isHistoricalView && !isFutureView && returnGapDays>=2 && !returnBannerDismissed} onSofterDay={()=>{selectDayType?.("tiny");setReturnBannerDismissed?.(true);}} period={period} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} reducedMotion={preferences?.reduced_motion} selectedOutfit={selectedOutfit} activityDaysTotal={activityDaysTotal} darkMode={preferences?.dark_mode} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} babyMode={babyMode} rows={rows} viewDone={viewDone} /> : null}
         {/* Keeps the Focus button and the phone shortcut working; it shows nothing until Focus opens. */}
         {!isHistoricalView && !isFutureView && <CozyDayHome focusOnly userId={userId} rows={rows} viewDone={viewDone} toggle={unifiedToggle} openTaskManager={openTaskManager} period={period} mode={dailyCheckIn?.day_type || "full"} babyMode={babyMode} />}
-        {!isHistoricalView && !isFutureView && <StorybookHome key={userId} personalSchedule={personalSchedule} onOpenCalendarDay={onOpenCalendarDay} guardianInviteCount={guardianInviteCount} onReviewGuardianInvitations={onReviewGuardianInvitations} moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} savedRestDay={restDatesSet?.has(period?.date)} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} displayName={displayName} returning={returning} onDismissRestart={()=>setReturnBannerDismissed?.(true)} lingerKeys={lingerKeys} weeklyNote={weeklyNote} editWeeklyNote={editWeeklyNote} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
+        {!isHistoricalView && !isFutureView && <StorybookHome key={userId} personalSchedule={personalSchedule} onOpenCalendarDay={onOpenCalendarDay} guardianInviteCount={guardianInviteCount} onReviewGuardianInvitations={onReviewGuardianInvitations} moveTaskToTomorrow={moveTaskToTomorrow} onSendFeedback={onSendFeedback} world={babyMode ? (preferences?.dark_mode ? "baby-night" : "baby") : dinoTheme ? "dino" : appearanceTheme} reward={<RewardMoment outfit={rewardMoment} onWear={onWearReward} onDismiss={onDismissReward}/>} dayType={dailyCheckIn?.day_type || "full"} savedRestDay={restDatesSet?.has(period?.date)} rows={rows} viewDone={viewDone} period={period} pct={pct} toggle={unifiedToggle} openTaskManager={openTaskManager} goToDashboard={goToDashboard} setSettingsOpen={setSettingsOpen} selectedOutfit={selectedOutfit} darkMode={preferences?.dark_mode} userId={userId} syncStatus={syncStatus} online={online} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={onEditTask} selectDayType={selectDayType} nextStepTask={nextStepTask} nextStepHint={nextStepHint} pickEasierSuggestion={pickEasierSuggestion} returnHook={returnHook} displayName={displayName} returning={returning} onDismissRestart={()=>setReturnBannerDismissed?.(true)} lingerKeys={lingerKeys} weeklyNote={weeklyNote} editWeeklyNote={editWeeklyNote} weeklyKickoffShowing={weeklyKickoffShowing} dayChosen={Boolean(dailyCheckIn?.mood || dailyCheckIn?.energy || dailyCheckIn?.capacity || (dailyCheckIn?.day_type && dailyCheckIn.day_type !== "full"))} moreForToday={moreForToday} mood={dailyCheckIn?.mood || ""} onMood={selectCheckInMood} onOpenRewards={onOpenRewards} />}
 
         {(isHistoricalView || isFutureView) && moreForToday}
 

@@ -69,8 +69,8 @@ try {
       assert.equal(moves,1);
       await guide.getByRole("button",{name:"Close"}).click();
       await button("Open My Plush").click();
-      await p.getByRole("region",{name:"In this space"}).getByRole("button",{name:"Rewards",exact:true}).click();
-      await button("Unwrap free charm").click();
+      await p.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"Rewards",exact:true}).click();
+      await button("Unwrap charm").click();
       await p.getByText(/Today’s charm is already yours/).waitFor();
       await p.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"My Plush",exact:true}).click();
       assert.equal(await p.getByText("Bedtime story",{exact:true}).count(),0);
@@ -80,15 +80,11 @@ try {
       await button("Play sounds").waitFor();
       assert.equal(await p.getByLabel("Choose a story").count(),0);
       await p.getByRole("navigation",{name:"My Plush and Rewards"}).getByRole("button",{name:"My Plush",exact:true}).click();
-      await button("Collection & memories").click();
-      await button(/My album/).click();
-      await p.getByText("Monthly memory book",{exact:true}).click();
-      await p.getByText(/Current run/).waitFor();
+      await button(/^Memories/).click();
+      await p.getByRole("region",{name:"Memories shelf",exact:true}).getByText("Monthly memory book",{exact:true}).waitFor();
       const tab=name=>p.locator(".pl-app-bottom-nav [data-tab="+name+"]").click();
       await tab("progress");
-      await button("Memories & scrapbook").click();
-      await p.getByRole("region",{name:"Memories & scrapbook",exact:true}).getByText(/Current run/).waitFor();
-      await button("Back to Progress").click();
+      assert.equal(await button("Memories & scrapbook").count(),0);
       await button("Weekly reflection").click();
       await p.getByRole("heading",{name:"My weekly review",exact:true}).waitFor();
       await button("Review in my intention").click();
@@ -103,7 +99,7 @@ try {
       await button("Discard draft").click();
       await tab("care");
       await button("Reset").click();
-      await button("My journal").waitFor();
+      await button("My comforts").waitFor();
       assert.equal(await button("Start breathing").count(),1);
       await button("Sleep").click();
       await button("Urgent help & crisis resources").waitFor();
@@ -111,7 +107,7 @@ try {
       await p.getByRole("button",{name:/Gentle Rain/}).waitFor();
       await p.getByRole("button",{name:/My thoughts will not stop/}).waitFor();
       await button("Reset").click();
-      await p.locator(".pl-reset-feelings > summary").click();
+      await button("Calming exercises").click();
       await button("A quiet minute").click();
       await button("Wide awake").click();
       await button("Sleep sounds").click();

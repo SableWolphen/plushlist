@@ -17,7 +17,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
         <p>A personal weekly recap and a closer look at your routines.</p>
-        <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Free preview · no subscription"}</span>
+        <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
     </header>
@@ -52,7 +52,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">You can explore Plus without subscribing. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What stays free?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, human Guardian support, and your saved Progress history. You keep the items you already own and can export your data without Plus.</p>
+        <details className="pl-plus-free"><summary>What can I use without Plus?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, human Guardian support, and your saved Progress history. You keep the items you already own and can export your data without Plus.</p>
         </details>
       </>
     )}

@@ -36,7 +36,7 @@ export function PlusDepth({user,client,kind,onPlay}){
   const member=founding||!!(tester&&verified&&planFromEntitlementRows(verification.rows)==="plushplus");
   return <details className="pl-design-card" onToggle={e=>{setOpen(e.currentTarget.open);if(!e.currentTarget.open)setVerification(null);}}>
     <summary style={{minHeight:44,alignContent:"center",fontWeight:850,cursor:"pointer"}}>{title} <small>· Plus</small></summary>
-    {open&&(!member?<p role="status">{tester&&!verified?"Checking your Plus access…":kind==="mix"?"Plus combines sounds and saves a personal mix. The regular sounds are still available in My Cozy Space.":"Plus lets you edit and reuse a starter checklist. You can still create tasks and routines for free."}</p>
+    {open&&(!member?<p role="status">{tester&&!verified?"Checking your Plus access…":kind==="mix"?"Plus combines sounds and saves a personal mix. You can still play individual sounds.":"Plus lets you edit and reuse a starter checklist. Create your own tasks and routines anytime."}</p>
       :kind==="mix"?<Mixer key={owner} owner={owner} onPlay={onPlay}/>:<RoutinePacks key={owner} owner={owner}/>)}
   </details>;
 }

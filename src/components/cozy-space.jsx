@@ -158,10 +158,11 @@ export function SharedCozyCard({ client, ownerId, userId }) {
   return <section style={box} aria-label="Shared Cozy Card"><h3 style={{margin:0,fontSize:18}}>🌱 Our Cozy Corner</h3>{state.status==='loading'?<p role="status">Opening the shared card…</p>:state.status==='error'?<><p>Couldn’t load the Cozy Card.</p><button type="button" style={button} onClick={()=>setVersion(v=>v+1)}>Try again</button></>:state.cards.length?state.cards.map((row,i)=><div key={i}><CardContents card={row.card}/><p style={{fontSize:12,color:'var(--pl-theme-muted)'}}>Shared by your Cozy · {new Date(row.updated_at).toLocaleDateString()}</p></div>):<p style={{fontSize:14}}>Your Cozy hasn’t shared a comfort card with you, or sharing is paused.</p>}</section>;
 }
 
-export function CozySpace({ comfortItem='', rows=[], viewDone={}, onReset, onSupport, onSettings, onSound, onReminderTime, soundscapes=[], notes=[], startOpen=false }) {
+export function CozySpace({ comfortItem='', rows=[], viewDone={}, onReset, onSupport, onSettings, onSound, onReminderTime, soundscapes=[], notes=[], startOpen=false, mode=null }) {
   const cozy=React.useContext(CozyComfortContext);
-  const [open,setOpen]=React.useState(()=>{const requested=window.__plushlifeOpenCozySpace===true;window.__plushlifeOpenCozySpace=false;return startOpen||requested;});
-  const [pane,setPane]=React.useState(null);
+  const [open,setOpen]=React.useState(()=>{const requested=window.__plushlifeOpenCozySpace===true;window.__plushlifeOpenCozySpace=false;return !!mode||startOpen||requested;});
+  const [chosenPane,setPane]=React.useState(null);
+  const pane=mode||chosenPane;
   const [draft,setDraft]=React.useState(normalizeCozyProfile());
   const [memory,setMemory]=React.useState('');
   const [resetMessage,setResetMessage]=React.useState('');
@@ -176,11 +177,12 @@ export function CozySpace({ comfortItem='', rows=[], viewDone={}, onReset, onSup
   const savedFields=cozy.profile.fields;
   const keepWin=async(text)=>{const next={...cozy.profile,memories:[{id:crypto.randomUUID(),text,date:new Date().toISOString()},...cozy.profile.memories].slice(0,60)};if(await cozy.save(next))setMemory('');};
   const feedback=async(noteId,value)=>cozy.save({...cozy.profile,feedback:[{note_id:noteId,value},...cozy.profile.feedback.filter(item=>item.note_id!==noteId)].slice(0,60)});
-  return <section id="pl-cozy-space" style={box} aria-label="My Cozy Space">
-    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center'}}><div><h3 style={{margin:0,fontSize:18}}>🧸 My Cozy Space</h3><p style={{margin:'4px 0 0',fontSize:14,color:'var(--pl-theme-muted)'}}>Things that make me feel more like me.</p></div>{!startOpen&&<button type="button" style={button} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close':'Open'}</button>}</div>
+  const title=mode==="comforts"?"My comforts":mode==="reset"?"My reset plan":mode==="memories"?"Saved little moments":"My Cozy Space";
+  return <section id={mode==="comforts"||!mode?"pl-cozy-space":"pl-cozy-"+mode} style={box} aria-label={title}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center'}}><div><h3 style={{margin:0,fontSize:18}}>🧸 {title}</h3>{!mode&&<p style={{margin:'4px 0 0',fontSize:14,color:'var(--pl-theme-muted)'}}>Things that make me feel more like me.</p>}</div>{!startOpen&&!mode&&<button type="button" style={button} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close':'Open'}</button>}</div>
     {!open && <p style={{fontSize:14,marginBottom:0}}>{savedFields.comfort_item || comfortItem ? `Keep ${savedFields.comfort_item || comfortItem} close.`:'Your comforts, little wins, and a gentler plan.'} {savedFields.need && `Today I need: ${savedFields.need}.`}</p>}
     {open && (cozy.status==='loading'?<p role="status">Opening your little guide…</p>:cozy.status==='error'?<><p>Your comforts couldn’t be loaded. Try again before editing.</p><button type="button" style={button} onClick={cozy.retry}>Try again</button></>:<>
-      {!pane ? <><p style={{fontSize:14,lineHeight:1.5}}>Pick one thing, whenever you need it.</p><nav aria-label="Cozy Space choices" style={{display:'grid',gap:8,marginTop:12}}>{[['comforts','My comforts'],['reset','A softer day'],['memories','Little wins']].map(([id,label])=><button key={id} type="button" style={{...button,textAlign:'left'}} onClick={()=>setPane(id)}>{label} →</button>)}</nav></> : <button type="button" style={{...button,marginTop:12}} onClick={()=>setPane(null)}>← My Cozy Space</button>}
+      {!mode && (!pane ? <><p style={{fontSize:14,lineHeight:1.5}}>Pick one thing, whenever you need it.</p><nav aria-label="Cozy Space choices" style={{display:'grid',gap:8,marginTop:12}}>{[['comforts','My comforts'],['reset','A softer day'],['memories','Little wins']].map(([id,label])=><button key={id} type="button" style={{...button,textAlign:'left'}} onClick={()=>setPane(id)}>{label} →</button>)}</nav></> : <button type="button" style={{...button,marginTop:12}} onClick={()=>setPane(null)}>← My Cozy Space</button>)}
       {pane==='comforts' && <>
       <CozyCorner profile={cozy.profile} busy={cozy.busy} onSave={cozy.save}/>
       <CozyComfortKit onSound={onSound} soundscapes={soundscapes}/>

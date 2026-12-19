@@ -73,7 +73,7 @@ export function ProgressHabitDive({member,client,owner,today,tasks,onOpenHistory
           <button type="button" onClick={()=>{setNote("");setShowPrompt(false);}}>Keep everything as it is</button>
         </section>}
       </>)}
-    <button type="button" onClick={onOpenHistory}>See my free history</button>
+    <button type="button" onClick={onOpenHistory}>See my activity history</button>
     <button type="button" onClick={onBack}>Back to My Progress</button>
   </div>;
 }

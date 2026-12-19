@@ -96,10 +96,11 @@ async function scenario(mode){
       await mixer.getByText("Mix stopped.").waitFor();
       assert.ok(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).rain===45,"plush.plus-depth.v1:"+USER_ID+":mix"));
     }else{
-      await p.getByText(/The regular sounds are still available/).waitFor();
+      await p.getByText(/You can still play individual sounds/).waitFor();
       assert.equal(await mixer.count(),0);
     }
     await p.getByRole("button",{name:"Plan",exact:true}).first().click();
+    await p.getByRole("button",{name:"Templates",exact:true}).click();
     const packsDoor=p.locator("summary").filter({hasText:"Routine packs"});
     await packsDoor.click();
     const packs=p.getByRole("region",{name:"Editable routine packs"});
@@ -116,10 +117,11 @@ async function scenario(mode){
       await packs.getByText("Checklist closed. Your tasks and reminders didn’t change.").waitFor();
       await p.reload();
       await p.getByRole("button",{name:"Plan",exact:true}).first().click();
+      await p.getByRole("button",{name:"Templates",exact:true}).click();
       await packsDoor.click();
       await packs.getByText("Tiny version: A tiny first test").waitFor();
     }else{
-      await p.getByText(/You can still create tasks and routines for free/).waitFor();
+      await p.getByText(/Create your own tasks and routines anytime/).waitFor();
       assert.equal(await packs.count(),0);
       assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith("plush.plus-depth")).length),0);
     }

@@ -60,7 +60,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
     </div>}
     {tool!=="habits"?<>
       <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
-      <button type="button" onClick={onOpenHistory}>See my free history</button>
+      <button type="button" onClick={onOpenHistory}>See my activity history</button>
     </>:pane==="start"?<>
       <button type="button" onClick={()=>setTool("story")}>See your weekly recap</button>
       {!stored?<p role="status">Loading your saved checkmarks…</p>:
@@ -101,7 +101,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
       <MoreHabitPatterns renderTool={renderTool}/>
       <MoreHabitPatterns renderTool={renderTool} view="areas" label="Care areas"/>
-      <button type="button" onClick={onOpenHistory}>See my free history</button>
+      <button type="button" onClick={onOpenHistory}>See my activity history</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
     </>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
       <div className="pl-member-header">
@@ -112,7 +112,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
         <><p role="status">We couldn’t verify enough saved records to show this view right now. Your history hasn’t changed.</p><button type="button" onClick={()=>{setLoaded(null);setRetry(v=>v+1);}}>Try again</button></>:
         pane==="kept"?<>
           <p>Your plan, reminders, and history were left alone. Leaving an idea unused is always okay.</p>
-          <button type="button" onClick={onOpenHistory}>See my free history</button>
+          <button type="button" onClick={onOpenHistory}>See my activity history</button>
           <button type="button" onClick={()=>setPane("comparison")}>Look at another range</button>
         </>:pane==="review"&&repeated&&note?<>
           <p>One optional note for {dates({start:week[0],end:week[6]})}. Nothing has changed yet.</p>
@@ -154,7 +154,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
           </>}
           <button type="button" onClick={()=>setPane("comparison")}>Compare weeks</button>
         </>}
-      {pane!=="kept"&&<button type="button" onClick={onOpenHistory}>See my free history</button>}
+      {pane!=="kept"&&<button type="button" onClick={onOpenHistory}>See my activity history</button>}
       <button type="button" onClick={()=>{setPane("start");setCount(2);setLoaded(null);}}>Back to trends</button>
     </>}
   </section>;

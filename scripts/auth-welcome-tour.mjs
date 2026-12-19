@@ -70,7 +70,7 @@ export async function authWelcomeTour(browser, base, output) {
         }
         assert.equal(loaded,"rgb(255, 250, 241)");
         const demoEntry=tab.getByRole("button",{name:"Try the demo",exact:true});
-        const start=tab.getByRole("region",{name:"Start using PlushLife"}).getByRole("button",{name:"Create a free account",exact:true});
+        const start=tab.getByRole("region",{name:"Start using PlushLife"}).getByRole("button",{name:"Create account",exact:true});
         const skip=tab.getByRole("link",{name:"Skip to main content",exact:true});
         assert.equal(await skip.getAttribute("href"),"#landing-main-content");
         await tab.keyboard.press("Tab");
@@ -116,7 +116,7 @@ export async function authWelcomeTour(browser, base, output) {
         };
         await finishDemo();
         await demo.getByText("You finished the demo!",{exact:true}).waitFor();
-        const firstRoutine=demo.getByRole("button",{name:"Create a free account",exact:true});
+        const firstRoutine=demo.getByRole("button",{name:"Create account",exact:true});
         const play=demo.getByRole("link",{name:"Get it on Google Play",exact:true});
         assert.equal(await play.getAttribute("href"),"https://play.google.com/store/apps/details?id=com.PlushLife");
         await tab.setViewportSize({width:320,height:610});
@@ -141,11 +141,11 @@ export async function authWelcomeTour(browser, base, output) {
         }
         assert.deepEqual(requests,[],"Account entry does not send a network request");
         await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
-        const pricingCopy="Tasks, habits, everyday care, and basic progress are free. Optional PlushLife Plus adds Progress Deep Dive, extra outfits, and room décor.";
+        const pricingCopy="Tasks, habits, everyday care, and basic progress don’t require a membership. PlushLife Plus adds Deep Dive, extra outfits, and room décor.";
         await tab.getByText(pricingCopy,{exact:true}).waitFor();
         const support=await context.newPage();
         await support.goto(base+"support.html");
-        await support.getByText("What’s free, and what comes with Plus?",{exact:true}).click();
+        await support.getByText("What does PlushLife Plus add?",{exact:true}).click();
         await support.getByText(pricingCopy,{exact:true}).waitFor();
         await support.close();
         await tab.getByRole("button",{name:"Sign in",exact:true}).click();

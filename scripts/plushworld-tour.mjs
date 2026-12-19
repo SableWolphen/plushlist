@@ -88,7 +88,7 @@ try {
       await btn("Open paused timer").waitFor();
       await click("Close timer");
       await click("Open My Plush");
-      await click("Collection & memories");
+      await click(/^Memories/);
       await click(/^Past adventures/);
       await heading("Past adventures");
       await tab.getByRole("navigation",{name:"Past adventure destinations"}).waitFor();
@@ -189,13 +189,13 @@ try {
       await click("Spend time together");
       assert.equal(await btn("Explore PlushWorld").count(),0);
       await click("‹ My Plush");
-      await click("Collection & memories");
+      await click(/^Memories/);
       await click(/^Past adventures/);
       await tab.getByRole("navigation",{name:"Past adventure destinations"}).waitFor();
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       assert.equal(await tab.getByText(/Room packs/i).count(),0);
       const before=await room();
-      await click("Decorate");
+      await click(/^Room décor/);
       await tab.getByText("Choose another layout or change its look",{exact:true}).click();
       await click("B");
       await tab.getByLabel("Wallpaper").selectOption("Mint");
@@ -219,8 +219,9 @@ try {
       assert.deepEqual(saved.owned,before.owned);
       assert.deepEqual(saved.layout,before.layout);
       assert.equal(saved.spent,before.spent);
-      await tab.goto(base+"?view=progress");
-      await click("Memories & scrapbook");
+      await tab.goto(base+"?view=today");
+      await click("Open My Plush");
+      await click(/^Memories/);
       await tab.getByRole("heading",{name:/My world ·/}).waitFor();
       await tab.getByText(/of your last 1 rated practice helpful/).waitFor();
       await click("Past adventures");
@@ -258,6 +259,7 @@ try {
         await shot("permissions");
       }
       await tab.goto(base+"?view=care");
+      await click("Calming exercises");
       await click("Guided programs");
       await click(/Build confidence/);
       await tab.getByText(/Practice 2 of 5/).waitFor();

@@ -62,7 +62,7 @@ function OpenCarePanel(props) {
   if (!PLUSH_PATHS.__plushlifeExpanded) {
     const extras = EXTRA_PLUSH_PATHS
       .filter((path) => path.tier !== "gold" || goldPathsUnlocked)
-      .map((path) => path.tier === "gold" ? { ...path, title: `✨ Gold · ${path.title}` } : path);
+      .map((path) => path.tier === "gold" ? { ...path, title: `✨ Plus · ${path.title}` } : path);
     const known = new Set(PLUSH_PATHS.map((path) => path.id));
     PLUSH_PATHS.push(...extras.filter((path) => !known.has(path.id)));
     Object.defineProperty(PLUSH_PATHS, "__plushlifeExpanded", { value: true, enumerable: false });
@@ -70,6 +70,7 @@ function OpenCarePanel(props) {
 
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
   const exerciseHeading = React.useRef(null);
+  const exercisesTrigger = React.useRef(null);
   const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
   const jumpToExercises = React.useRef(false);
   React.useLayoutEffect(()=>{
@@ -84,9 +85,18 @@ function OpenCarePanel(props) {
   };
 
   React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
-  // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
-  // so open the drawer too (CozySpace itself reads and clears the flag).
-  const [cozyOpen, setCozyOpen] = React.useState(() => window.__plushlifeOpenCozySpace === true);
+  // Existing comfort deep-links land directly in the comforts panel.
+  const [cozyOpen,setCozyOpen]=React.useState(()=>window.__plushlifeOpenCozySpace===true);
+  const [restPlanOpen,setRestPlanOpen]=React.useState(false);
+  const comfortsTrigger=React.useRef(null);
+  const comfortsArea=React.useRef(null);
+  React.useEffect(()=>{
+    const show=()=>{props.setCareSection("quick");setCozyOpen(true);};
+    window.addEventListener("plushlife:open-cozy-space",show);
+    return ()=>window.removeEventListener("plushlife:open-cozy-space",show);
+  },[props.setCareSection]);
+  React.useLayoutEffect(()=>{if(cozyOpen)comfortsArea.current?.focus();},[cozyOpen]);
+  const cozyProps={startOpen:true,comfortItem:props.comfortItem,rows:props.rows,viewDone:props.viewDone,onReset:props.onReset,onSupport:props.onOpenSupport,onSettings:props.onOpenSettings,onSound:props.toggleSoundscape,onReminderTime:props.onReminderTime,soundscapes:window.PlushLifeContent.SOUNDSCAPES,notes:props.supportNotes};
   React.useEffect(() => { setSelectedSituationId(null); }, [userId]);
   const [pathFeedbackVersion, setPathFeedbackVersion] = React.useState(0);
   const [pathFeedbackGiven, setPathFeedbackGiven] = React.useState({});
@@ -170,10 +180,8 @@ function OpenCarePanel(props) {
         .pl-reset-switch strong{font-size:14px;overflow-wrap:anywhere}.pl-reset-switch small{font-size:11px;line-height:1.2;font-weight:700;color:inherit;overflow-wrap:anywhere}
         .pl-care-daily-check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;text-align:start;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font:inherit;cursor:pointer}
         .pl-care-daily-check small{display:block;font-size:12px;color:var(--pl-theme-muted,var(--pl-theme-ink))}.pl-care-daily-check:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:2px}
-        .pl-reset-feelings>summary{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
-        .pl-reset-feelings>summary::after{content:"⌄";flex:none}
-        .pl-reset-feelings[open]>summary::after{transform:rotate(180deg)}
-        .pl-reset-feelings>summary:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:3px}
+        .pl-care-comforts:focus{outline:2px solid var(--pl-theme-accent);outline-offset:2px;border-radius:14px}
+        .pl-care-panel-close{display:flex;justify-content:flex-end;margin-bottom:5px}
         .pl-reset-exercises{display:grid;gap:8px;margin-top:14px}
         .pl-reset-exercises>h3{margin:0;font-size:15px;color:var(--pl-theme-ink)}
         .pl-reset-exercises .pw-care{margin:0}
@@ -250,14 +258,17 @@ function OpenCarePanel(props) {
       </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
       {section === "quick" && <div className="pl-reset-links" aria-label="Quick care tools">
-        <button type="button" className="pl-care-soft-btn" aria-controls="pl-care-exercises" aria-expanded={feelingOpen} onClick={openExercises}>Calming exercises</button>
-        {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
-        <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>
+        <button ref={exercisesTrigger} type="button" className="pl-care-soft-btn" aria-controls={feelingOpen?"pl-care-exercises":undefined} aria-expanded={feelingOpen} onClick={openExercises}>Calming exercises</button>
+        <button ref={comfortsTrigger} type="button" className="pl-care-soft-btn" aria-controls={cozyOpen?"pl-care-comforts":undefined} aria-expanded={cozyOpen} onClick={()=>setCozyOpen(value=>!value)}>My comforts</button>
       </div>}
-      {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
-        <summary className="pl-care-title">More ways to reset</summary>
+      {section === "quick" && cozyOpen && <section id="pl-care-comforts" className="pl-care-comforts" aria-label="Comfort tools" ref={comfortsArea} tabIndex={-1}>
+        <div className="pl-care-panel-close"><button type="button" className="pl-care-soft-btn" onClick={()=>{setCozyOpen(false);comfortsTrigger.current?.focus();}}>Close comforts</button></div>
+        <CozySpace {...cozyProps} mode="comforts"/>
+      </section>}
+      {section === "quick" && feelingOpen && <section className="pl-care-card pl-reset-feelings" aria-label="Reset exercises">
+        <div className="pl-care-panel-close"><button type="button" className="pl-care-soft-btn" onClick={()=>{setFeelingOpen(false);exercisesTrigger.current?.focus();}}>Close exercises</button></div>
+        <h2 className="pl-care-title">More ways to reset</h2>
         <div className="pl-care-copy">Choose a feeling for one small thing to try.</div>
-
         <div className="pl-care-feelings">
           {visibleOptions.map((option) => <SituationButton key={option.id} option={option} selected={selectedSituationId === option.id} onClick={() => chooseSituation(option)} />)}
         </div>
@@ -282,10 +293,15 @@ function OpenCarePanel(props) {
         <div id="pl-care-exercises" className="pl-reset-exercises plushcare-library">
           <h3 ref={exerciseHeading} tabIndex={-1}>Calming exercises</h3>
           {library}
-          <div className="pl-reset-links"><CalmLink/></div>
+          <div className="pl-reset-links">
+            <button type="button" className="pl-care-soft-btn" onClick={()=>startFocusTimer()}>Focus timer</button>
+            <CalmLink/>
+            <button type="button" className="pl-care-soft-btn" aria-expanded={restPlanOpen} onClick={()=>setRestPlanOpen(value=>!value)}>My reset plan</button>
+          </div>
+          {restPlanOpen&&<CozySpace {...cozyProps} mode="reset"/>}
           <CareDoor/>
         </div>
-      </details>}
+      </section>}
       {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
           <div className="pl-care-kicker">Something that helped before</div>
@@ -330,7 +346,6 @@ function OpenCarePanel(props) {
       </section>}
       <nav className="pl-care-links" aria-label="More care">
         <button type="button" className="pl-care-soft-btn" aria-pressed={section === "paths"} onClick={()=>selectSection("paths")}>Daily paths</button>
-        <button type="button" className="pl-care-soft-btn" aria-pressed={section === "history"} onClick={()=>selectSection("history")}>Care history</button>
       </nav>
       <section className="pl3-care-people" aria-label="Guardian support">
         <span className="pl3-care-people-icon" aria-hidden="true"><DesignIcon name="guardian"/></span>
@@ -340,12 +355,7 @@ function OpenCarePanel(props) {
         </span>
         <button type="button" onClick={() => props.onOpenSupport?.()}>{props.guardianInviteCount ? "Review invitation" : "Open Guardian"}</button>
       </section>
-      <details id="pl-care-cozy-space" className="pl-design-card" style={{ marginBottom: 0 }} open={cozyOpen} onToggle={event => setCozyOpen(event.currentTarget.open)}>
-        <summary style={{ minHeight: 44, display: "list-item", alignContent: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)" }}>🧸 My Cozy Space</summary>
-        <div style={{ paddingTop: 8, display: "grid", gap: 10 }}>
-          <CozySpace startOpen comfortItem={props.comfortItem} rows={props.rows} viewDone={props.viewDone} onReset={props.onReset} onSupport={props.onOpenSupport} onSettings={props.onOpenSettings} onSound={props.toggleSoundscape} onReminderTime={props.onReminderTime} soundscapes={window.PlushLifeContent.SOUNDSCAPES} notes={props.supportNotes} />
-        </div>
-      </details>
+
     </div>
   );
 }

@@ -52,17 +52,17 @@ try {
     }
     assert.equal(await page.getByRole("progressbar",{name:/Progress toward/}).count(),0);
     assert.equal(await page.locator(".pl-first-minute-support").count(),0,"Old accounts are not prompted as a first win");
-    assert.equal(await drawer.getByRole("button",{name:"Daily Journal",exact:true}).count(),1);
-    assert.equal(await drawer.getByRole("button",{name:"Reflect on my week · optional",exact:true}).count(),1);
-    const jr=button("Daily Journal",drawer);const hit=await jr.boundingBox();
+    const route=button("Journal and weekly reflection in Progress",drawer);const hit=await route.boundingBox();
     assert.ok(hit && hit.width>=44 && hit.height>=44);
-    await jr.press("Enter");
+    await route.press("Enter");
+    await button("My journal",tab).press("Enter");
     await tab.getByText(/Private journal ·/).waitFor();
-    await tab.goto(base+"?view=today");
-    await drawer.locator(":scope > summary").press("Enter");
-    await button("Reflect on my week · optional",drawer).press("Enter");
+    await tab.goto(base+"?view=progress");
+    await button("Weekly reflection",tab).press("Enter");
+    await button("Open guided reflection",tab).press("Enter");
     const reflection=tab.locator("#plushlife-weekly-reflection-ready");
     await reflection.waitFor();await button("Not now",reflection).press("Enter");
+    await tab.goto(base+"?view=today");
     await tab.locator("button.tr-link").press("Enter");
     await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
     await tab.getByRole("button",{name:/^Outfit progress/}).press("Enter");

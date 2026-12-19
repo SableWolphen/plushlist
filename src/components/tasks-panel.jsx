@@ -1,4 +1,5 @@
-import { HabitGoalCaption, HabitStudio, HabitRoutineEntry } from "./habit-studio.jsx";
+import { HabitGoalCaption, HabitStudio } from "./habit-studio.jsx";
+import { ToyboxRoutine } from "./toybox-routine.jsx";
 // The "Change my tasks" ToolPanel — module split phase 7, seventh
 // slice, third of the "big four" (see docs/module-split-plan.md).
 // Task creation (with natural-language schedule parsing, starter
@@ -50,12 +51,16 @@ function pausedLabel(task) {
   return task?.paused_until ? `⏸ Paused until ${friendlyDate(task.paused_until)}` : "⏸ Paused";
 }
 
-export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine }) {
+export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine, plusTemplates }) {
   const [taskView, setTaskView] = React.useState("today");
   const [showAllToday, setShowAllToday] = React.useState(false);
   const [showDoneToday, setShowDoneToday] = React.useState(false);
   const [plushHappy, setPlushHappy] = React.useState(false);
   const [addOpen, setAddOpen] = React.useState(false);
+  const [templatesOpen, setTemplatesOpen] = React.useState(false);
+  const templatesButton=React.useRef(null), templatesHeading=React.useRef(null);
+  const showTemplates=()=>{setTemplatesOpen(true);requestAnimationFrame(()=>templatesHeading.current?.focus());};
+  const hideTemplates=()=>{setTemplatesOpen(false);requestAnimationFrame(()=>templatesButton.current?.focus());};
   const focusQuickAdd = () => window.requestAnimationFrame(() => window.requestAnimationFrame(() => document.querySelector('input[aria-label^="Quickly add a"]')?.focus?.()));
   const openAdd = () => { setAddOpen(true); focusQuickAdd(); };
   const plushTimer = React.useRef(null);
@@ -66,10 +71,10 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
     plushTimer.current = window.setTimeout(() => setPlushHappy(false), 2200);
   };
   React.useEffect(() => () => { if (plushTimer.current) window.clearTimeout(plushTimer.current); }, []);
-  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); setShowDoneToday(false); setAddOpen(false); } }, [open, inline, initialView, viewRequest]);
+  React.useEffect(() => { if (open) { setTaskView(initialView); setShowAllToday(false); setShowDoneToday(false); setAddOpen(false); setTemplatesOpen(false); } }, [open, inline, initialView, viewRequest]);
   React.useEffect(() => {
     if (!open) return undefined;
-    const showCapture = () => { setAddOpen(true); focusQuickAdd(); };
+    const showCapture = () => { setTemplatesOpen(false);setAddOpen(true); focusQuickAdd(); };
     window.addEventListener("plushlife:open-quick-add", showCapture);
     return () => window.removeEventListener("plushlife:open-quick-add", showCapture);
   }, [open]);
@@ -83,19 +88,26 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
   const planDate = selectedProgressDate || period?.date || "";
   const planDateLabel = /^\d{4}-\d{2}-\d{2}$/.test(planDate) ? new Date(planDate + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Today";
   const composer = <section className="pl-task-composer" aria-label={taskView === "habits" ? "Add a habit" : "Add a task"}>
-              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={taskView === "later" || (planDay && !!period?.date && planDate === offsetDate(period.date, 1))} selectedDate={planDay ? planDate : ""} today={period?.date} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onCancel={planDay ? ()=>{setAddOpen(false);requestAnimationFrame(()=>document.querySelector(".pl-plan-add-round")?.focus());}:undefined} />
+              <QuickCapture key={planDay ? planDate : taskView} isTomorrow={taskView === "later" || (planDay && !!period?.date && planDate === offsetDate(period.date, 1))} selectedDate={planDay ? planDate : ""} today={period?.date} habit={taskView === "habits"} onQuickAdd={quickAddTrackerTask} quickAddMessage={quickAddMessage} onCancel={inline ? ()=>{setAddOpen(false);requestAnimationFrame(()=>document.querySelector(".pl-plan-add-round")?.focus());}:undefined} />
             </section>;
   return (
           <ToolPanel title="🌷 Add & organize" displayTitle="Tasks" inline={inline} hideClose={inline} hideHeader={inline} onClose={onClose}>
+          <style>{`
+            .pl-toybox-plan .pl-template-link {min-height:44px;padding:6px 12px;background:var(--pl-theme-surface-2);border:1px solid var(--pl-theme-line);color:var(--pl-theme-ink);border-radius:12px;font:inherit;font-weight:800;cursor:pointer}
+            .pl-toybox-plan .pl-plan-templates {display:grid;justify-items:start;gap:8px}
+            .pl-toybox-plan .pl-plan-templates > :is(details,.pl-plan-box,.pl-next-routine) {width:100%;box-sizing:border-box;min-width:0}
+            .pl-toybox-plan .pl-plan-templates > :is(h2,p) {margin:0}
+          `}</style>
           <div className={planDay ? "pl-task-page is-plan-day pl-toybox-plan" : "pl-task-page pl-toybox-plan"}>
             {!inline && <div className="pl-design-tabs" role="tablist" aria-label="Task views">
               {[["today", "Today"], ["habits", "Habits"], ["later", "Later"]].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={taskView === id} onClick={() => setTaskView(id)}>{label}{id === "habits" ? ` (${trackerTasks.filter(task=>!task.archived_at && habitTypeForRow(task)!=="regular").length})` : ""}</button>)}
             </div>}
-            {taskView==="habits"&&<><HabitRoutineEntry builder goToday={onStartRoutine}/><HabitStudio compact plan /></>}
-            {!planDay && composer}
+            {!templatesOpen && <>
+            {!inline && composer}
             <section className="pl-design-card" aria-label="Your task list">
-              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{planDay && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Quick add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "＋ Quick add"}</span></button>}</div>
-              {planDay && addOpen && composer}
+              <div className="pl-task-title"><button type="button" className={`pl-mascot-pat ${plushHappy ? "pl-mascot-happy-hop" : ""}`} onClick={cheer} aria-label="Say hi to your plush"><ThemeScene focus decorative mood={plushHappy ? "happy" : "neutral"} /></button><h2>{planDay ? planDateLabel : taskView === "habits" ? "Habits" : taskView === "later" ? "Later" : "Tasks for the day"}</h2>{inline && <button type="button" className="pl-plan-add-round" aria-label={addOpen ? "Close quick add" : "Quick add a task"} aria-expanded={addOpen} onClick={addOpen ? () => setAddOpen(false) : openAdd}><span aria-hidden="true">{addOpen ? "×" : "＋ Quick add"}</span></button>}</div>
+              {inline && <button type="button" className="pl-template-link" ref={templatesButton} onClick={showTemplates}>Templates</button>}
+              {inline && addOpen && composer}
 
               {/* On the Plan tab, "Find anything" above already searches tasks, so
                   this list-only search is shown just when the task list opens as a popup. */}
@@ -137,11 +149,11 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                   {group.rows.map(row => <div className="pl-design-task" key={row.key} data-habit-kind={habitTypeForRow(row)}>
                     <button type="button" className="pl-task-toggle" aria-label={row.later ? `Edit ${row.label || "Untitled task"}` : `${viewDone[row.key] ? "Undo" : "Complete"} ${row.label || "Untitled task"}`} aria-pressed={row.later ? undefined : !!viewDone[row.key]} onClick={() => { if (row.later) { startEditingTask(row.sourceTask); return; } if (!viewDone[row.key]) cheer(); unifiedToggle(row.key); }}>
                       {planDay && <span className="pl-plan-icon" data-plan-time={planTime(row.sourceTask)} aria-hidden="true"><DesignIcon name={PLAN_TIME_ICONS[planTime(row.sourceTask)]} /></span>}<span className={`pl-task-box ${!row.later && viewDone[row.key] ? "is-done" : ""}`} aria-hidden="true">{!row.later && viewDone[row.key] ? "✓" : ""}</span>
-                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>{taskCaption(row) && <small>{taskCaption(row)}</small>}</span>
+                      <span><HabitTypeIcon task={row.sourceTask || row} habitType={habitTypeForRow(row)}/><strong>{row.label || "Untitled task"}</strong><HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal} compact={taskView==="habits"}/>{taskView!=="habits"&&taskCaption(row) && <small>{taskCaption(row)}</small>}</span>
                     </button>
                     {row.sourceTask && (
                       <div className="pl-task-row-actions">
-                        <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><span aria-hidden="true">✎</span></button>
+                        {!row.later && <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><span aria-hidden="true">✎</span></button>}
                         <details className="pl-plan-relative">
                         <summary className="pl-task-edit" aria-label={`More options for ${row.label || "Untitled task"}`}>⋯</summary>
                         <div className="pl-plan-menu">
@@ -164,81 +176,20 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 </>;
               })()}
             </section>
-          {/* Less on screen: the schedule shortcut, starter packs and saved-task tools share one "More" row under the list. */}
-          <details className="pl-design-card pl-collection-details pl-plan-more"><summary>Starter packs & saved tasks</summary>
+            {taskView==="habits"&&<HabitStudio compact toolsOnly onEditHabit={startEditingTask}/> }
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
+              <button type="button" ref={templatesButton} onClick={showTemplates}>Templates</button>
             </div>}
-          <details className="pl-task-templates"><summary>Starter packs & import a list</summary>
-          <div className="pl-plan-box pl-plan-box-time">
-            <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#76558A)" }}>PICK A COZY SPOT</div>
-            <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#7B6888)" }}>Choose where this belongs. PlushLife will keep the rest tidy for you.</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7, marginTop: 10 }}>
-              {[{ id: "daily", label: "Every day" }, ...DAYS].map((item) => {
-                const selected = newTaskDay === item.id;
-                return (
-                  <button key={item.id} type="button" aria-pressed={selected} onClick={() => {
-                    const nextSections = taskSectionsForDay(item.id);
-                    setNewTaskDay(item.id);
-                    setNewTaskSection(nextSections[0] || "My tasks");
-                    setNewTaskCustomSection("");
-                  }} style={{ minWidth: 0, padding: "8px 5px", borderRadius: 11, border: selected ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: selected ? "#F2DEFA" : "#FFFFFFCC", color: selected ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: item.id === "daily" ? 10.5 : 11.5, cursor: "pointer" }}>
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pl-plan-box">
-            <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>✨ GENTLE STARTER PACKS</div>
-            <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#6B7F78)" }}>Add a pack whenever you want. It only adds missing every-day tasks — your current list stays exactly as it is.</div>
-            {(() => {
-              const selectedPack = TEMPLATE_PACKS.find((pack) => pack.id === starterPackId) || TEMPLATE_PACKS[0];
-              const existingTaskNames = new Set(trackerTasks.filter((item) => item.day_id === "daily" && !item.archived_at).map((item) => item.task.trim().toLocaleLowerCase()));
-              const missingTasks = selectedPack.tasks.filter((item) => !existingTaskNames.has(item.task.trim().toLocaleLowerCase()));
-              return <>
-                <label style={{ display: "block", marginTop: 11, fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink,#3E746A)" }}>
-                  Choose a starter pack
-                  <select aria-label="Choose a starter pack" value={starterPackId} onChange={(event) => { setStarterPackId(event.target.value); setStarterPackMessage(""); }} style={{ width: "100%", marginTop: 5, padding: "10px 11px", borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-ink,#285F55)", fontWeight: 800, fontSize: 12.5 }}>
-                    {TEMPLATE_PACKS.map((pack) => <option key={pack.id} value={pack.id}>{pack.emoji} {pack.label}</option>)}
-                  </select>
-                </label>
-                <div style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "white", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
-                  <div style={{ fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>{missingTasks.length ? `This will add ${missingTasks.length} missing ${missingTasks.length === 1 ? "task" : "tasks"}` : "You already have every task in this pack"}</div>
-                  {missingTasks.length > 0 && <div style={{ marginTop: 6, display: "grid", gap: 4, fontSize: 11.5, lineHeight: 1.35, color: "var(--pl-theme-ink,#5E766F)" }}>{missingTasks.map((item) => <div key={item.task}>○ {item.task}</div>)}</div>}
-                </div>
-                <button type="button" disabled={missingTasks.length === 0} onClick={addStarterPack} style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, border: 0, background: missingTasks.length ? "#318C79" : "#AFC8C1", color: "white", fontWeight: 900, cursor: missingTasks.length ? "pointer" : "not-allowed" }}>Add {selectedPack.label}</button>
-              </>;
-            })()}
-            {starterPackMessage && <div role={starterPackMessage.includes("Couldn't") ? "alert" : "status"} aria-live="polite" style={{ marginTop: 8, fontSize: 11.5, lineHeight: 1.45, color: starterPackMessage.includes("Couldn't") ? "#B24D65" : "#318C79", fontWeight: 700 }}>{starterPackMessage}</div>}
-          </div>
-
-          <RoutineStarter onChoose={template => {
-            setNewTaskDay("daily");
-            setImportText(template.tasks.join("\n"));
-            setImportOpen(true);
-            window.requestAnimationFrame(() => document.getElementById("pl-routine-import")?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
-          }} />
-          <div id="pl-routine-import" className="pl-plan-box">
-            <button type="button" onClick={() => setImportOpen((open) => !open)} aria-expanded={importOpen} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: 0, padding: 0, cursor: "pointer" }}>
-              <span style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-muted,#9A57AC)" }}>📥 Import a list of tasks</span>
-              <span style={{ color: "var(--pl-theme-muted,#9A57AC)", fontSize: 12, transform: importOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
-            </button>
-            {importOpen && (
-              <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#7B6888)", lineHeight: 1.45 }}>Paste one task per line — switching from another app? Just paste your list here. They'll all go into "{newTaskDay === "daily" ? "Every day" : DAYS.find((d) => d.id === newTaskDay)?.label}" under {newTaskSection || "your first section"}.</div>
-                <textarea value={importText} onChange={(event) => setImportText(event.target.value)} placeholder={"Drink water\nTake medication\nStretch for 5 minutes"} style={{ width: "100%", boxSizing: "border-box", minHeight: 90, marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
-                <button type="button" onClick={importTasksFromText} style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Import tasks</button>
-                {importMessage && <div style={{ marginTop: 8, fontSize: 12, color: "var(--pl-theme-muted,#8C6B9E)" }}>{importMessage}</div>}
-              </div>
-            )}
-          </div>
-          </details>
-            <details className="pl-task-management"><summary>Manage saved tasks & archives</summary>
+            <details className="pl-design-card pl-plan-more pl-task-management"><summary>Manage saved tasks & archives</summary>
           <div className="pl-plan-box pl-plan-box-saved">
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>MANAGE MY {(newTaskDay === "daily" ? "EVERY DAY" : DAYS.find((day) => day.id === newTaskDay)?.label || newTaskDay.toUpperCase())} TASKS</div>
             <input value={taskSearchQuery} onChange={(event) => setTaskSearchQuery(event.target.value)} placeholder="🔎 Search all your tasks by name…" aria-label="Search tasks" style={{ width: "100%", boxSizing: "border-box", marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
+            <label style={{display:"grid",gap:4,marginTop:8}}>Saved list
+              <select aria-label="Saved list" value={newTaskDay} onChange={event=>{const day=event.target.value;setNewTaskDay(day);setNewTaskSection(taskSectionsForDay(day)[0]||"My tasks");setNewTaskCustomSection("");}}>
+                {[{id:"daily",label:"Every day"},...DAYS].map(day=><option key={day.id} value={day.id}>{day.label}</option>)}
+              </select>
+            </label>
             {(() => {
               const query = taskSearchQuery.trim().toLowerCase();
               const isSearching = query.length > 0;
@@ -359,7 +310,78 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
             )}
           </div>
             </details>
-          </details>
+            </>}
+            {templatesOpen && <section className="pl-design-card pl-plan-templates" aria-labelledby="pl-plan-templates-heading">
+              <button type="button" className="pl-template-link" onClick={hideTemplates}>‹ Back to Plan</button>
+              <h2 id="pl-plan-templates-heading" ref={templatesHeading} tabIndex={-1}>Templates</h2>
+              <p>Start with a list or build your own routine.</p>
+          <div className="pl-plan-box">
+            <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>Starter packs</div>
+            <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#6B7F78)" }}>Add missing daily tasks. Nothing in your current list changes.</div>
+            {(() => {
+              const selectedPack = TEMPLATE_PACKS.find((pack) => pack.id === starterPackId) || TEMPLATE_PACKS[0];
+              const existingTaskNames = new Set(trackerTasks.filter((item) => item.day_id === "daily" && !item.archived_at).map((item) => item.task.trim().toLocaleLowerCase()));
+              const missingTasks = selectedPack.tasks.filter((item) => !existingTaskNames.has(item.task.trim().toLocaleLowerCase()));
+              return <>
+                <label style={{ display: "block", marginTop: 11, fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink,#3E746A)" }}>
+                  Choose a starter pack
+                  <select aria-label="Choose a starter pack" value={starterPackId} onChange={(event) => { setStarterPackId(event.target.value); setStarterPackMessage(""); }} style={{ width: "100%", marginTop: 5, padding: "10px 11px", borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "white", color: "var(--pl-theme-ink,#285F55)", fontWeight: 800, fontSize: 12.5 }}>
+                    {TEMPLATE_PACKS.map((pack) => <option key={pack.id} value={pack.id}>{pack.emoji} {pack.label}</option>)}
+                  </select>
+                </label>
+                <div style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "white", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
+                  <div style={{ fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>{missingTasks.length ? `This will add ${missingTasks.length} missing ${missingTasks.length === 1 ? "task" : "tasks"}` : "You already have every task in this pack"}</div>
+                  {missingTasks.length > 0 && <div style={{ marginTop: 6, display: "grid", gap: 4, fontSize: 11.5, lineHeight: 1.35, color: "var(--pl-theme-ink,#5E766F)" }}>{missingTasks.map((item) => <div key={item.task}>○ {item.task}</div>)}</div>}
+                </div>
+                <button type="button" disabled={missingTasks.length === 0} onClick={addStarterPack} style={{ marginTop: 9, padding: "8px 12px", borderRadius: 10, border: 0, background: missingTasks.length ? "#318C79" : "#AFC8C1", color: "white", fontWeight: 900, cursor: missingTasks.length ? "pointer" : "not-allowed" }}>Add {selectedPack.label}</button>
+              </>;
+            })()}
+            {starterPackMessage && <div role={starterPackMessage.includes("Couldn't") ? "alert" : "status"} aria-live="polite" style={{ marginTop: 8, fontSize: 11.5, lineHeight: 1.45, color: starterPackMessage.includes("Couldn't") ? "#B24D65" : "#318C79", fontWeight: 700 }}>{starterPackMessage}</div>}
+          </div>
+
+          <RoutineStarter onChoose={template => {
+            setNewTaskDay("daily");
+            setImportText(template.tasks.join("\n"));
+            setImportOpen(true);
+            window.requestAnimationFrame(() => {const target=document.getElementById("pl-routine-import");target?.scrollIntoView?.({block:"start"});});
+          }} />
+              {plusTemplates}
+              <ToyboxRoutine builder goToday={onStartRoutine}/>
+          {importOpen && <div className="pl-plan-box pl-plan-box-time">
+            <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#76558A)" }}>Choose an import list</div>
+            <div style={{ marginTop: 5, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#7B6888)" }}>Pick where the imported tasks belong.</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7, marginTop: 10 }}>
+              {[{ id: "daily", label: "Every day" }, ...DAYS].map((item) => {
+                const selected = newTaskDay === item.id;
+                return (
+                  <button key={item.id} type="button" aria-pressed={selected} onClick={() => {
+                    const nextSections = taskSectionsForDay(item.id);
+                    setNewTaskDay(item.id);
+                    setNewTaskSection(nextSections[0] || "My tasks");
+                    setNewTaskCustomSection("");
+                  }} style={{ minWidth: 0, padding: "8px 5px", borderRadius: 11, border: selected ? "2px solid #A65DC1" : "1px solid #DCC9E8", background: selected ? "#F2DEFA" : "#FFFFFFCC", color: selected ? "#7E3D99" : "#6B5A7D", fontWeight: 900, fontSize: item.id === "daily" ? 10.5 : 11.5, cursor: "pointer" }}>
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>}
+
+          <div id="pl-routine-import" className="pl-plan-box">
+            <button type="button" onClick={() => setImportOpen((open) => !open)} aria-expanded={importOpen} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: 0, padding: 0, cursor: "pointer" }}>
+              <span style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-muted,#9A57AC)" }}>📥 Import a list of tasks</span>
+              <span style={{ color: "var(--pl-theme-muted,#9A57AC)", fontSize: 12, transform: importOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span>
+            </button>
+            {importOpen && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#7B6888)", lineHeight: 1.45 }}>Paste one task per line — switching from another app? Just paste your list here. They'll all go into "{newTaskDay === "daily" ? "Every day" : DAYS.find((d) => d.id === newTaskDay)?.label}" under {newTaskSection || "your first section"}.</div>
+                <textarea value={importText} onChange={(event) => setImportText(event.target.value)} placeholder={"Drink water\nTake medication\nStretch for 5 minutes"} style={{ width: "100%", boxSizing: "border-box", minHeight: 90, marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
+                <button type="button" onClick={importTasksFromText} style={{ marginTop: 8, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Import tasks</button>
+                {importMessage && <div style={{ marginTop: 8, fontSize: 12, color: "var(--pl-theme-muted,#8C6B9E)" }}>{importMessage}</div>}
+              </div>
+            )}
+          </div>
+            </section>}
           </div>
           </ToolPanel>
   );

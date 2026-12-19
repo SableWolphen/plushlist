@@ -240,6 +240,6 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
       </ul>
     </details>
     </>}
-    {onOpenHistory&&<button type="button" onClick={onOpenHistory}>See my free history</button>}
+    {onOpenHistory&&<button type="button" onClick={onOpenHistory}>See my activity history</button>}
   </div>;
 }

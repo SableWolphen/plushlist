@@ -79,10 +79,10 @@ const props = {
   weeklyHistory: [{ progress_date: "2026-12-12", completed_keys: ["a"] }],
 };
 const withStory = renderToStaticMarkup(React.createElement(StorybookHome, props));
-assert.ok(withStory.includes("pl3-week-today"), "on Monday the weekly story has its own card on Today");
+assert.ok(!withStory.includes("pl3-week-today"), "Monday does not duplicate the weekly story on Today");
 const quiet = renderToStaticMarkup(React.createElement(StorybookHome, { ...props, weeklyKickoffShowing: true }));
 assert.ok(!quiet.includes("pl3-week-today"), "while the Monday card is up, the story is not a second card on Today");
-assert.ok(quiet.includes("pl-storybook-lookahead") && quiet.includes("📖 Your week"), "the story is still in Coming up");
+assert.ok(quiet.includes("Journal and weekly reflection in Progress"), "Today links to Progress instead of duplicating the story");
 
 // Small notes from an earlier tick step aside when a bigger moment arrives.
 assert.match(app, /autoPopupToShow && autoPopupToShow !== "busy"\) \{\s*document\.getElementById\("plushlife-growth-toast"\)\?\.remove\(\);\s*document\.getElementById\("plushlife-mascot-reaction"\)\?\.remove\(\);/, "earlier small notes step aside for the celebration");

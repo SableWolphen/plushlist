@@ -1,8 +1,9 @@
 import { applyEditorTiming, editorTimingFromTask, timingSummary } from "../task-editor-model.mjs";
 import { readQuickTaskPhrase } from "../quick-task-schedule.mjs";
+import { HabitEditGoal } from "./habit-studio.jsx";
 import { SmallerVersion, TaskTimingFields, TaskTypePicker } from "./task-timing-fields.jsx";
 
-export function TaskEditSheet({draft,update,today,tomorrow,selectedDate,days,sections,sectionsForDay,busy,message,onClose,onSave}) {
+export function TaskEditSheet({taskKey,draft,update,today,tomorrow,selectedDate,days,sections,sectionsForDay,busy,message,onClose,onSave}) {
   const {useEffect,useRef,useState}=React;
   const [timingOpen,setTimingOpen]=useState(false);
   const [natural,setNatural]=useState("");
@@ -69,6 +70,7 @@ export function TaskEditSheet({draft,update,today,tomorrow,selectedDate,days,sec
           open={timingOpen} setOpen={setTimingOpen} onApply={next=>update(row=>applyEditorTiming(row,next,today,selectedDate))}
           disabled={busy} naturalField={{value:natural,set:text=>{setNatural(text);setReview(null);}}} onReview={preview} review={review}
           onApplyReview={applyPreview} onCancelReview={()=>setReview(null)}/>
+        {taskKey&&<HabitEditGoal taskKey={taskKey} allowNew={kind!=="regular"}/>}
         {incompleteHabit&&<p role="status">Habits need a repeating schedule. Choose one before saving this change.</p>}
         <details className="pl-task-fold">
           <summary><span>More options</span><small>List, group, why it matters and length</small></summary>

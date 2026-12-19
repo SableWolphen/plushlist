@@ -236,6 +236,11 @@ async function firstDay(browser, base) {
     await composer.getByRole("alert").filter({hasText:/already have/}).waitFor();
     assert.equal(data.tracker_tasks.length, 2);
     await tab.getByRole("navigation",{name:"Plan views"}).getByRole("button",{name:"Later"}).click();
+    const addLater=tab.getByRole("button",{name:"Quick add a task",exact:true});
+    await addLater.waitFor();
+    assert.equal(await composer.count(),0,"Later keeps its sole Quick Add closed until requested");
+    assert.equal(await addLater.count(),1);
+    await addLater.click();
     await composer.getByText(/Tomorrow · Just once · No reminder/).waitFor();
     assert.equal(await composer.getByRole("alert").count(), 0);
     await add("Pick up a book");

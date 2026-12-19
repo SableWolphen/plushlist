@@ -8,8 +8,6 @@ import { RoomLink, RoomContext } from "./room-context.jsx";
 import { QuickCapture } from "./quick-capture.jsx";
 import { useGuardianState } from "../hooks/use-companion-state.js";
 import { ThemeScene, ThemeWorldContext, DesignIcon } from "./theme-world.jsx";
-import { buildCozyDayPlan, weeklyCozyStory } from "../cozy-day-plan.mjs";
-import { isWeeklyStoryDay } from "../daily-return.mjs";
 import { themeAtmosphere } from "../theme-atmosphere.js";
 import { HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
 import { HabitGoalCaption, HabitRoutineEntry, HabitAmountEntry, useHabitRoutineFocus } from "./habit-studio.jsx";
@@ -115,7 +113,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,weeklyHistory=[],dailyCheckInHistory=[], onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onMood, onOpenRewards, onSendFeedback}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -279,10 +277,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const restartNext=restartQueue[0];
   const next=quietDay||routineIsNext||(shortDay&&reached)?null:restartNext || queue[0];
   const skipNext=()=>{if(next)setSkipped([...skipped.filter(key=>byKey.has(key)&&key!==next.key),next.key]);};
-  const weekStory=weeklyCozyStory({history:weeklyHistory,checkIns:dailyCheckInHistory,today:period?.date || ""});
-  const hasWeeklyStory=weekStory && (weekStory.stepCount > 0 || weekStory.checkIns > 0);
-  // The weekly story waits for the Monday dialog to close.
-  const weekStoryOnToday=hasWeeklyStory && isWeeklyStoryDay(period?.date || "") && !weeklyKickoffShowing;
   const dayLabel=period?.date && /^\d{4}-\d{2}-\d{2}$/.test(period.date)
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})
     : "Today";
@@ -470,37 +464,15 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </section>}
     </details>
     {returnHook && !quietDay && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
-    <details className="pl-extra-today pl-home-extras" key={"tools:"+userId+period?.date+simpleToday} style={{order:actionsOrder+5}}>
-      <summary>More for today</summary>
     {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
+    <details className="pl-extra-today pl-home-extras" key={"tools:"+userId+period?.date+simpleToday} style={{order:actionsOrder+5}}>
+      <summary>Day tools</summary>
     {room && <StopQuestion userId={userId} accountStart={room.accountStart} today={room.today} onSend={onSendFeedback}/>}
     {world === "baby-night" && <button type="button" className="pl-storybook-bedtime" onClick={()=>goToDashboard?.("guardian")}>🌙 Ready for my bedtime routine? <span aria-hidden="true">›</span></button>}
-    {weekStoryOnToday && <section className="pl-storybook-week pl3-week-today" style={{order:cardStyle("tasks").order + 3}} aria-label="Your week">
-        <h3>📖 Your week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
-        <div className="pl-storybook-week-body">
-          <strong>{weekStory.heading}</strong>
-          <p>{weekStory.line}</p>
-          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress ›</button>
-        </div>
-      </section>}
-    {((!reached && tomorrowPreviewRows.length > 0) || (hasWeeklyStory && !weekStoryOnToday)) && <details className="pl-storybook-lookahead" style={{order:actionsOrder + 2}}>
-      <summary>{reached ? "Your week" : "Coming up"} <span>{reached ? "See a little progress" : "Tomorrow and your week"}</span></summary>
-      {!reached && tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
-        <h3>Tomorrow</h3>
-        <ul>{tomorrowPreviewRows.map(row=><li key={row.key}>{row.label}</li>)}</ul>
-        <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
-      </section>}
-      {hasWeeklyStory && !weekStoryOnToday && <section className="pl-storybook-week">
-        <h3>📖 Your week · {weekStory.caringDays} caring {weekStory.caringDays===1?"day":"days"}</h3>
-        <div className="pl-storybook-week-body">
-          <strong>{weekStory.heading}</strong>
-          <p>{weekStory.line}</p>
-          <button type="button" onClick={()=>goToDashboard?.("progress")}>See my progress ›</button>
-        </div>
-      </section>}
-    </details>}
-
-
+    {!reached && tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
+      <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
+    </section>}
+    <button type="button" className="pl-home-extra-link" onClick={()=>goToDashboard?.("progress")}>Journal and weekly reflection in Progress</button>
     {moreForToday && <div className="pl-storybook-more-for-today" style={{order:actionsOrder + 3}}>{moreForToday}</div>}
     </details>
     <footer className="pl-storybook-simplicity pl-storybook-footer" style={{order:(companion.home.order.length + 3)*10}}>

@@ -1,12 +1,9 @@
 import { RAINY_DAY_PREVIEW, rainyDayInSeason } from "../rainy-day-preview.mjs";
 import { shopDate } from "../stitch-shop-rules.mjs";
 import { CareHistory } from "./care-history.jsx";
-const ProgressMemories=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.ProgressMemories})));
 const WeeklyReview=React.lazy(()=>import("./keepsakes.jsx").then(m=>({default:m.WeeklyReview})));
-import { WorldReview } from "./world-review.jsx";
-import { JourneyLink, RoomContext } from "./room-context.jsx";
+import { RoomContext } from "./room-context.jsx";
 import { DesignIcon } from "./design-icon.jsx";
-import { HabitStudio } from "./habit-studio.jsx";
 import { WeekSummary } from "./progress-week.jsx";
 import { ProgressGlance } from "./progress-glance.jsx";
 
@@ -21,7 +18,6 @@ const LazyHabitContext=React.lazy(()=>import("./progress-habit-context.jsx").the
 const LazyPlusStory = React.lazy(() => import("./progress-plus-story.jsx").then((module) => ({ default: module.ProgressPlusStory })));
 const LazyGoldSpacesView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldSpacesExperience })));
 const LazyProgressPlusMember = React.lazy(() => import("./progress-plus-member.jsx").then(module=>({default:module.ProgressPlusMember})));
-const LazyGrowthMoments = React.lazy(() => import("./growth-moments.jsx").then((module) => ({ default: module.GrowthMoments })));
 
 function GrowthFallback() {
   return <div role="status" style={{ minHeight: 88, display: "grid", placeItems: "center", color: "var(--pl-theme-ink)", fontSize: 11.5 }}>✨ Loading PlushGrowth…</div>;
@@ -61,7 +57,6 @@ export function ProgressPanel(props) {
   const plan=membership&&membership.owner===owner?planFromEntitlementRows(membership.rows):undefined;
   const access={plan,accountCreatedAt:props.user?.created_at};
   const member=!!owner&&(plan==="plushplus"||isFoundingMember(props.user?.created_at))&&hasGoldFeature("advanced_growth_insights",access);
-  const sampleVisible=!member&&(!canReadPlan||plan==="free");
   const [plansOwner,setPlansOwner]=React.useState(null);
   const ownerKey=owner||"guest";
   React.useEffect(()=>{setPlansOwner(null);},[ownerKey]);
@@ -73,20 +68,24 @@ export function ProgressPanel(props) {
   const returnFocus=React.useRef(null);
   const [deepDive,setDeepDive]=React.useState(null);
   const diveOpen=member&&deepDive===owner;
+  const previewOpen=destinationKey==="preview";
   const scrollTop=()=>{document.getElementById("main-content")?.scrollTo({top:0});window.scrollTo(0,0);};
   const openDestination=(key,source)=>{returnFocus.current=source;setDestination({owner:ownerKey,key});};
   const closeDestination=()=>{
     setDestination(null);
     requestAnimationFrame(()=>{
       const source=returnFocus.current;
-      (source?.isConnected ? source : mainTitle.current)?.focus();
+      (source?.isConnected ? source : deepDiveButton.current||mainTitle.current)?.focus();
       returnFocus.current=null;
     });
   };
-  const openDive=()=>{setDeepDive(owner);scrollTop();};
+  const openDive=event=>{
+    if(!member){openDestination("preview",event.currentTarget);return;}
+    setDeepDive(owner);scrollTop();
+  };
   const closeDive=()=>{setDeepDive(null);requestAnimationFrame(()=>deepDiveButton.current?.focus());};
   const openHistory=()=>openDestination("activity",document.activeElement);
-  const openFreeHistory=()=>{setDeepDive(null);openHistory();};
+  const openActivityHistory=()=>{setDeepDive(null);openHistory();};
   React.useEffect(()=>{
     if(props.open&&destinationKey){detailTitle.current?.focus({preventScroll:true});scrollTop();}
   },[props.open,destinationKey]);
@@ -105,10 +104,9 @@ export function ProgressPanel(props) {
   const destinations=[
     ["activity","Activity history","calendar"],
     ...(props.careHistory?[["care","Care history","heart"]]:[]),
-    ["memories","Memories & scrapbook","gift"],
     ["reflection","Weekly reflection","journal"],
   ];
-  const freeLinks=<div className="pl-progress-destinations" role="group" aria-label="Free progress tools">
+  const progressLinks=<div className="pl-progress-destinations" role="group" aria-label="Progress tools">
     {destinations.map(([key,label,icon])=><button className="pl-progress-destination" key={key} type="button" onClick={event=>openDestination(key,event.currentTarget)}>
       <DesignIcon name={icon}/><span>{label}</span><span aria-hidden="true">›</span>
     </button>)}
@@ -118,19 +116,13 @@ export function ProgressPanel(props) {
   </div>;
   const detail=destinationKey&&<section className="pl-progress-detail" aria-labelledby="pl-progress-detail-title">
     <button className="pl-progress-destination pl-progress-back" type="button" onClick={closeDestination}><span aria-hidden="true">‹</span><span>Back to Progress</span></button>
-    <h1 id="pl-progress-detail-title" ref={detailTitle} tabIndex={-1}>{destinations.find(([key])=>key===destinationKey)?.[1]}</h1>
+    <h1 id="pl-progress-detail-title" ref={detailTitle} tabIndex={-1}>{previewOpen?"Deep Dive":destinations.find(([key])=>key===destinationKey)?.[1]}</h1>
     {destinationKey==="activity"&&<>
       <WeekSummary weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
       <ProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} part="history"/>
     </>}
     {destinationKey==="care"&&props.careHistory&&<CareHistory {...props.careHistory}/>}
-    {destinationKey==="memories"&&<>
-      {props.littleWinsTotal>0&&<section className="pl-mockup-wins" aria-label="Little wins"><DesignIcon name="trophy"/><div><strong>{props.littleWinsTotal} little {props.littleWinsTotal===1?"win":"wins"}</strong><p>Across your saved history.</p></div></section>}
-      {props.earnedBadges?.length>0&&<section className="pl-mockup-achievements" aria-label="My achievements"><h2>My achievements</h2><div>{props.earnedBadges.map(item=><div key={item.id} className="pl-mockup-achievement"><span aria-hidden="true">{item.badge}</span><b>{item.name}</b></div>)}</div></section>}
-      <React.Suspense fallback={<GrowthFallback/>}><ProgressMemories inline/></React.Suspense>
-      <JourneyLink/><WorldReview inline/>
-      <React.Suspense fallback={<GrowthFallback/>}><LazyGrowthMoments user={props.user}/></React.Suspense>
-    </>}
+    {previewOpen&&<ProgressPlusExample onHistory={openHistory} onOpenPlans={()=>setPlansOwner(ownerKey)} showTitle={false}/>}
     {destinationKey==="reflection"&&<>
       <div className="pl-week-progress">
         {props.weeklyIntentionsLoaded ? <button type="button" onClick={props.goWriteWeeklyIntention}>
@@ -139,6 +131,7 @@ export function ProgressPanel(props) {
           : <span role="status">Loading your intention…</span>}
       </div>
       {props.weeklyIntentionsLoaded&&<React.Suspense fallback={<GrowthFallback/>}><WeeklyReview inline write={props.goWriteWeeklyIntention}/></React.Suspense>}
+      <button type="button" className="pl-progress-destination" onClick={()=>window.dispatchEvent(new Event("plushlife:weekly-reflection-request"))}>Open guided reflection</button>
     </>}
   </section>;
   return <div className="pl-progress-page pl-progress-notebook">
@@ -153,11 +146,14 @@ export function ProgressPanel(props) {
       .pl-progress-back{justify-self:start}
       .pl-progress-detail h1{margin:2px 0 6px;color:var(--pl-theme-ink)}
       .pl-progress-detail h1:focus{outline:none!important;box-shadow:none!important}
-      .pl-progress-detail>.tr-card,.pl-progress-detail>.pw-review,.pl-progress-detail>.pl-guide-item{padding:12px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink)}
-      .pl-progress-detail :is(.tr-card,.pw-review,.pl-guide-item)>h2{font-size:1.05rem;margin:0 0 5px;color:var(--pl-theme-ink)}
-      .pl-progress-detail .tr-panel{display:grid;gap:5px}
-      .pl-progress-detail .tr-panel .tr-card{padding:6px 8px;border-radius:9px;background:var(--pl-theme-surface-2);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-      .pl-progress-detail .tr-panel label{display:flex;align-items:center;gap:6px}
+      .pl-progress-detail>.pl-guide-item{padding:12px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink)}
+      .pl-progress-detail>.pl-guide-item>h2{font-size:1.05rem;margin:0 0 5px;color:var(--pl-theme-ink)}
+      #main-content .pl-progress-notebook .pl-progress-dive-entry{padding:10px;border:1px solid var(--pl-theme-line);border-radius:16px;background:var(--pl-theme-surface-2);box-shadow:inset 0 0 0 2px var(--pl-theme-surface);gap:8px}
+      .pl-progress-dive-entry>.pl-design-icon{width:22px;height:22px;color:var(--pl-theme-accent)}
+      .pl-progress-dive-copy{min-width:0;display:grid;gap:3px;line-height:1.25}
+      .pl-progress-dive-copy small{font-size:.78rem;font-weight:700;color:var(--pl-theme-muted)}
+      .pl-progress-dive-enter{margin-inline-start:auto;font-weight:900}
+      .pl-progress-dive-entry:disabled{cursor:wait}
       .pl-progress-detail p,.pl-notebook-plus p{margin:3px 0 7px}
       .pl-progress-destination:focus-visible,.pl-notebook-plus button:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:2px}
       .pl-notebook-plus{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:8px;padding:9px;border:1px dashed var(--pl-theme-line);border-radius:15px;background:var(--pl-theme-surface-2);color:var(--pl-theme-ink)}
@@ -190,17 +186,17 @@ export function ProgressPanel(props) {
     `}</style>
     {diveOpen?<React.Suspense fallback={<GrowthFallback/>}><LazyProgressPlusMember key={owner+"|"+props.period?.date}
       member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} tasks={props.trackerTasks}
-      onOpenHistory={openFreeHistory} onBack={closeDive} onSeasonalSet={seasonalAction} onDraft={props.goWriteWeeklyIntention}
-      renderTool={renderPlusTool} canDraft={props.weeklyIntentionsLoaded} currentIntention={props.weeklyIntentionText||""}/></React.Suspense>:<div className="pl-progress-overview" hidden={!!destinationKey}>
+      onOpenHistory={openActivityHistory} onBack={closeDive} onSeasonalSet={seasonalAction} onDraft={props.goWriteWeeklyIntention}
+      renderTool={renderPlusTool} canDraft={props.weeklyIntentionsLoaded} currentIntention={props.weeklyIntentionText||""}/></React.Suspense>:<div className="pl-progress-overview" hidden={!!detail}>
     <header className="pl-workspace-heading pl-felt-progress-heading"><h1 ref={mainTitle} tabIndex={-1}>My progress</h1><PageScene /></header>
-    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} rewards={props.habitRewards} joinedAt={props.user?.created_at} onAddRoutine={()=>props.openTaskManager?.(undefined,"habits")} onOpenReflection={()=>openDestination("reflection",document.activeElement)} part="top" afterCalendar={freeLinks} afterPrimary={member?<section className="pl-notebook-plus pl-felt-dive-card" aria-label="Deep Dive">
-      <div><h3>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3><p>Your weekly recap, habit trends, and care patterns.</p></div>
-      <button ref={deepDiveButton} className="pl-felt-dive-action" type="button" onClick={openDive}>Open Deep Dive</button>
-    </section>:sampleVisible?<ProgressPlusExample onHistory={openHistory} onOpenPlans={()=>setPlansOwner(ownerKey)}/>:null}/>
-    {plansOwner===ownerKey&&<PlusPlansSheet key={ownerKey} user={props.user} supabaseClient={props.supabaseClient} onClose={()=>{setPlansOwner(null);refreshVerification(Date.now());}}/>}
-    <HabitStudio compact plan/>
-    <button type="button" className="pl-progress-plush-link" onClick={()=>room ? room.open("Rewards") : props.onOpenPlush?.()} aria-label="My Plush & Rewards"><DesignIcon name="gift"/>My Plush & Rewards <span aria-hidden="true">›</span></button>
+    <button ref={deepDiveButton} type="button" className="pl-progress-destination pl-progress-dive-entry"
+      aria-label={member?"Open Deep Dive, Plus":"Preview Deep Dive, Plus"} onClick={openDive}>
+      <DesignIcon name="sparkle"/><span className="pl-progress-dive-copy"><strong>Deep Dive <span className="pl-felt-plus-patch">Plus</span></strong><small>Weekly recap &amp; mood patterns</small></span><span className="pl-progress-dive-enter" aria-hidden="true">{member?"Open":"Preview"}</span>
+    </button>
+    <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks}
+      onOpenReflection={()=>openDestination("reflection",document.activeElement)} part="top" showSummary={false} afterCalendar={progressLinks}/>
     </div>}
     {detail}
+    {plansOwner===ownerKey&&previewOpen&&<PlusPlansSheet key={ownerKey} user={props.user} supabaseClient={props.supabaseClient} onClose={()=>{setPlansOwner(null);refreshVerification(Date.now());}}/>}
   </div>;
 }

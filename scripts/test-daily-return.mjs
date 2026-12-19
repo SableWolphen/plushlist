@@ -1,5 +1,5 @@
 // "See you tomorrow" card, reminder offer, quiet-after-done reminders,
-// the evening note about tomorrow and the weekly story on Today.
+// the evening note about tomorrow and the weekly reflection handoff.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -73,8 +73,8 @@ assert.match(app, /const enableNotifications = async \(patchOrEvent\)/);
 assert.ok(app.includes('!("nativeEvent" in patchOrEvent) && !("target" in patchOrEvent)'), "a Settings click event is never saved as preferences");
 assert.ok(home.includes("<SeeYouTomorrow") && home.includes('{returnHook && !quietDay && completed > 0'), "the card stays off rest days");
 assert.ok(home.includes("onEnableReminder={nursery ? undefined"), "no reminder offer in nursery mode");
-assert.ok(home.includes("weekStoryOnToday && <section"), "the weekly story gets its own card on Today");
-assert.ok(home.includes("hasWeeklyStory && !weekStoryOnToday && <section"), "the drawer never shows the week twice");
+assert.ok(!home.includes("weekStoryOnToday"), "Today does not duplicate a weekly story panel");
+assert.ok(home.includes("Journal and weekly reflection in Progress"), "Progress keeps the reflection reachable");
 assert.ok(app.includes('tomorrowFirstStep: tomorrowPreviewRows[0]?.label || ""'), "the reminder sync knows tomorrow's first step");
 assert.doesNotMatch(card.replace(/\/\/.*$/gm, ""), /streak|lose|miss(ed)? out|don't break|hurry/i, "no streak pressure or guilt wording");
 assert.match(card, /No thanks/);

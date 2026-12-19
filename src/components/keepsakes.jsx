@@ -1,5 +1,5 @@
 import { RoomContext } from "./companion-contexts.js";
-import { charms, gift, memoryPages, recap, returnRun } from "../day-guide.mjs";
+import { charms, gift, memoryPages, recap } from "../day-guide.mjs";
 import { summarize, stickerFor } from "../companion-journey.mjs";
 
 export function WeeklyReview({write,inline=false}) {
@@ -41,11 +41,11 @@ export function CharmShelf(){
         </g>
       </svg>
     </div>
-    <div className="tr-row"><h2 id="rh-charms">Daily charm</h2><strong>{owned?"Already yours":"Free to claim"}</strong></div>
+    <div className="tr-row"><h2 id="rh-charms">Daily charm</h2><strong>{owned?"Already yours":"No Stitches needed"}</strong></div>
     <p role="status">{owned?symbol+" Today’s charm is already yours.":"Designs come back. No rush, and no Stitches needed."}</p>
     {!owned && <button type="button" className="tr-buy" disabled={failed} onClick={()=>commitReward(old=>
       old.giftDate===today || old.charms?.includes(symbol)?old:
-        {...old,giftDate:today,charms:[...(old.charms||[]),symbol]})}>Unwrap free charm</button>}
+        {...old,giftDate:today,charms:[...(old.charms||[]),symbol]})}>Unwrap charm</button>}
   </section>;
 }
 
@@ -61,10 +61,9 @@ export function MemoryBook({today,saved,inline=false}){
   const [chosen,setMonth]=React.useState("");
   const month=months.includes(chosen)?chosen:months[0];
   const stats=month&&summarize(saved.days,month);
-  const run=returnRun(saved.days,today);
   const Wrapper=inline?"section":"details";
   return <Wrapper className="tr-card">{inline?<h2>Monthly memory book</h2>:<summary>Monthly memory book</summary>}
-    <p>Current run · {run} active days. One missed day is protected. Your keepsakes always stay.</p>
+    <p>Look back at the days you shared a moment. Rest days don’t take anything away.</p>
     {month?<div className="tr-panel">
       <label>Month <select value={month} onChange={e=>setMonth(e.target.value)}>{months.map(m=><option key={m}>{m}</option>)}</select></label>
       <strong>{stats.count} active days · {stats.notes} journal days · {stats.pauses} quiet days</strong>
