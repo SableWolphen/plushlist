@@ -70,11 +70,11 @@ async function open(width,{member=false,legacy=false}={}){
   await startup();
   return {ctx,p,errors,trace,mode:value=>{mode=value;},startup};
 }
-const choose=p=>room(p).getByRole("button",{name:/^Room scenes/});
+const choose=p=>room(p).getByRole("button",{name:/^Lighting$/});
 const furniture=async p=>{
   assert.equal(await room(p).getByTitle("Reading chair",{exact:true}).count(),1);
   assert.equal(await room(p).getByTitle("Honey Floor Lamp",{exact:true}).count(),1);
-  assert.equal(await room(p).locator('use[href$="#wardrobe-scarf-front"]').count(),1);
+  assert.equal(await room(p).locator('.tr-scene use[href$="#wardrobe-scarf-front"]').count(),1);
 };
 try{
   for(const width of [320,390,1240]){

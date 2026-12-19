@@ -105,6 +105,7 @@ function Art({design,fill:c,trim:t,id}) {
       }</>;
     case "rug":return <><ellipse cx="50" cy="61" rx="37" ry="23" fill={c}/><ellipse cx="50" cy="61" rx="31" ry="17" fill="none" stroke={pale} strokeDasharray="3 3"/>{id==="decor-knitted-rug"?p("M34 61h32M50 49v24m-11-20 22 16M60 53 40 69","none",{stroke:pale}):<>{[43,57].map(x=><circle key={x} cx={x} cy="61" r="3" fill={t}/>)}</>}</>;
     case "cushion":return <>{p("M18 33q8-10 18-4 14 6 28 0 10-6 18 4-2 14 0 29 4 10-6 13-28-4-52 0-10-3-7-14 4-14 1-28Z")}{p("M23 36q28 7 54 0M23 68q27-5 53 0","none",{stroke:pale,strokeDasharray:"3 3"})}{id==="decor-shell-cushion"&&p("M49 43q11-5 16 7l-14 13-13-13q3-11 11-7Z",pale)}</>;
+    case "star-lamp":return <><ellipse cx="50" cy="88" rx="21" ry="5" fill={t}/>{p("M48 49h4v38h-4z",t)}{p("M50 16l9 22 24 2-18 16 5 23-20-12-20 12 5-23-18-16 24-2Z")}{p("M50 30l5 14 14 1-10 9 3 12-12-7-12 7 3-12-10-9 14-1Z",pale,{stroke:"none"})}</>;
     case "lamp":return <><ellipse cx="50" cy="88" rx="23" ry="5" fill={t}/>{p("M47 49h6v38h-6z",t)}{p("M31 22q19-9 38 0l12 28q-31 14-62 0z")}{p("M40 22l-6 28m25-28 7 28","none",{stroke:pale})}</>;
     case "plant":return <>{p("M32 63h36l-6 23H38Z","#d79e81")}{p("M49 67q0-32-28-37 0 28 28 30Q33 36 49 16q17 20 4 44 21-31 31-24-2 24-31 29")}</>;
     case "vase":return <>{p("M39 53h22q-4 12 7 23-4 15-18 15T32 76q12-11 7-23")}{p("M50 58V28m0 17-12-9m12 13 12-19","none",{stroke:"#728d61"})}<circle cx="50" cy="22" r="9" fill={pale}/><circle cx="34" cy="31" r="7" fill={c}/><circle cx="65" cy="23" r="6" fill={c}/></>;
@@ -129,7 +130,7 @@ function Art({design,fill:c,trim:t,id}) {
     default:return null;
   }
 }
-const crop={cap:"22 -1 59 43",hood:"13 -4 78 61",night:"15 -4 73 47",flower:"52 3 30 30",drop:"52 3 30 30",bow:"50 2 36 34",button:"52 3 30 30",leaf:"52 3 30 30",snow:"52 3 30 30",kerchief:"21 61 60 33",scarf:"18 61 65 42",vest:"15 58 70 46",coat:"11 56 78 47"};
+const crop={bee:"64 10 32 28",moon:"62 10 31 31",cap:"22 -1 59 43",hood:"13 -4 78 61",night:"15 -4 73 47",flower:"59 9 36 32",drop:"61 10 30 31",bow:"59 9 36 32",button:"60 10 32 31",leaf:"60 10 32 31",snow:"61 10 30 31",kerchief:"20 60 63 40",scarf:"18 61 65 42",vest:"15 58 70 46",coat:"11 56 78 47"};
 export function ShopItemArt({id}) {
   const job=SHOP_DETAILS[id], fallback=legacy[id];
   const swatch="swatch"+React.useId().replace(/:/g,"");

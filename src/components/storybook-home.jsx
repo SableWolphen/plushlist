@@ -203,10 +203,15 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const receiptKey=undoRow?.key;
   const showingHandoff=Boolean(!quietDay && recent?.advance && receiptKey && shownReceipt!==recent);
   React.useEffect(()=>{
+    // A Rest view interrupts the visual beat, not the saved completion.
+    if(quietDay&&receiptKey&&recent?.advance&&shownReceipt!==recent){
+      setShownReceipt(recent);
+      return;
+    }
     if(!showingHandoff)return;
-    const timeout=setTimeout(()=>setShownReceipt(recent),1600);
+    const timeout=setTimeout(()=>setShownReceipt(recent),1100);
     return()=>clearTimeout(timeout);
-  },[recent,showingHandoff]);
+  },[recent,showingHandoff,quietDay,receiptKey,shownReceipt]);
   React.useEffect(()=>{
     if(undoRow&&recent?.restart) onDismissRestart?.();
     if(undoRow&&focusUndo.current) {
@@ -217,10 +222,11 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const lastTapRef=React.useRef({ key: "", at: 0 });
   const tapToggle=(row,event)=>{
     const now=Date.now();
-    if (!row?.key || quietDay || (now-lastTapRef.current.at < 450 && (event?.detail > 0 || row.key===lastTapRef.current.key&&!row.done))) return;
+    if (!row?.key || quietDay || (showingHandoff&&!row.done) || (now-lastTapRef.current.at < 450 && (event?.detail > 0 || row.key===lastTapRef.current.key&&!row.done))) return;
     focusUndo.current=event?.detail===0&&!row.done;
     lastTapRef.current={key:row.key,at:now};
-    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date,advance:row.key===next?.key,restart:row.key===restartNext?.key});
+    setRecent(row.done?null:{key:row.key,user:userId,date:period?.date,advance:row.key===next?.key,restart:row.key===restartNext?.key,
+      displayLabel:row.key===next?.key&&tinyOn&&tinyText?tinyText:row.label});
     toggle?.(row.key,period?.date,!row.done,true);
   };
   // Skip rotates suggestions only. The plan, completion history and reminders stay intact.
@@ -337,7 +343,14 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         {restartQueue.length>1 && <button type="button" className="pl-home-extra-link" onClick={()=>setRestartSwaps(keys=>[...keys.filter(key=>restartByKey.has(key)&&key!==restartNext.key),restartNext.key])}>Swap</button>}
         <button type="button" className="pl-home-extra-link" onClick={event=>{onDismissRestart?.();if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Dismiss</button>
       </div>}
-      {showingHandoff?null:next?<ul className="pl-storybook-list pl-today-hero" ref={heroRef} aria-label="Next up">
+      {showingHandoff?<ul className="pl-storybook-list pl-today-hero pl-today-crossed" aria-label="Finished step">
+        <li key={undoRow.key} data-habit-kind={undoRow.habitType} data-crossed-step="true" className="pl3-row-next">
+          <span className="pl-today-crossed-check" aria-hidden="true">✓</span>
+          <span className="pl-storybook-task-copy">
+            <s className="pl-storybook-task-title">{recent.displayLabel || undoRow.label}</s>
+          </span>
+        </li>
+      </ul>:next?<ul className="pl-storybook-list pl-today-hero" ref={heroRef} aria-label="Next up">
         <li key={next.key} data-habit-kind={next.habitType} className="pl3-row-next" data-focused-step="true">
           <span className="pl-toybox-complete-action">
             <button className="pl-storybook-check" type="button" aria-label={"Done: "+next.label} aria-pressed={false} onClick={event=>tapToggle(next,event)}><span aria-hidden="true">Done</span></button>
@@ -366,7 +379,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             const highlighted=!showingHandoff&&row.key===next?.key;
             const title=highlighted&&tinyOn?tinyText:row.label;
             return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined}>
-              <span className="pl-toybox-row-check"><button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":highlighted?"Done in list: ":"Done: ")+row.label} aria-pressed={row.done} onClick={event=>tapToggle(row,event)}>
+              <span className="pl-toybox-row-check"><button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":highlighted?"Done in list: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}>
                 <span aria-hidden="true">{row.done?"✓":""}</span>
               </button></span>
               <span className="pl-storybook-task-copy">

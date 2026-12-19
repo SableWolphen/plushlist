@@ -88,11 +88,11 @@ try{
     const snapshot=async()=>p.evaluate(k=>{const a=JSON.parse(localStorage.getItem(k));return [a.owned,a.wear,a.spent,a.slot,a.layout,a.roomPacks,a.sky,a.claimedQuests,a.buddy,a.days]},roomState);
     const before=await snapshot();
     assert.deepEqual(before[0],["plant","stars"]);
-    await press(get(p,"Open Outfits"));
+    await press(get(p,"Dress up"));
     await h("Outfits").waitFor();
     await room.getByRole("button",{name:"Star pin",exact:true}).waitFor();
     await press(rnav.getByRole("button",{name:"My Plush",exact:true}));
-    await press(room.getByRole("button",{name:/^Room décor/}));
+    await press(room.getByRole("button",{name:/^Decorate$/}));
     await h("Decorate my room").waitFor();
     assert.equal(await p.getByLabel("Owned decoration").inputValue(),"plant");
     assert.equal(await get(p,"Save layout").isDisabled(),true);

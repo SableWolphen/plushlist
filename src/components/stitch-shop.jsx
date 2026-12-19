@@ -21,7 +21,7 @@ function ProductArt({id,icon}) {
   return <span aria-hidden="true">{icon}</span>;
 }
 
-export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,shopStart,onBuy,renderRoom,renderPlush,roomLayout}) {
+export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,shopStart,onBuy,backLabel="Rewards",onBack,renderRoom,renderPlush,roomLayout}) {
   const room=React.useContext(RoomContext);
   const {saved,balance,failed,commitReward,setTab,userId,plusUser,roomSceneClient}=room;
   const initialItem=shopStart||goal?.[0];
@@ -204,7 +204,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
       .ss-expand-dialog::backdrop{background:#39283780}.ss-expand-dialog .ss-plush,.ss-expand-dialog .tr-shop-scene{height:255px}.ss-expand-dialog .ss-plush .pw-friend,.ss-expand-dialog .ss-plush .lp-character{height:201px;width:201px}
       @media(max-width:390px){.ss-shop .ss-top h1{font-size:1.62rem}.ss-wallet{font-size:.8rem}.ss-product-label{font-size:.82rem}.ss-shop .ss-action p{flex-basis:102px}}
     `}</style>
-    <header className="ss-top tb-heading"><div><button type="button" className="ss-back" onClick={()=>setTab("Rewards")}>‹ Rewards</button><h1>Stitch Shop</h1></div>
+    <header className="ss-top tb-heading"><div><button type="button" className="ss-back" onClick={onBack||(()=>setTab("Rewards"))}>‹ {backLabel}</button><h1>Stitch Shop</h1></div>
       <div className="ss-wallet" role="status">{ready?balance+" Stitches":"Balance unavailable"}</div>
     </header>
     <div className="ss-switch" role="group" aria-label="Shop catalog">

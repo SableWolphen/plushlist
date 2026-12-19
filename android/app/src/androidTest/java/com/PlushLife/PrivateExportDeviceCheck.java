@@ -500,11 +500,26 @@ final class PrivateExportDeviceCheck {
         String hit="window.__plushAndroidSafFixture.tapInfo("+JSONObject.quote(query)+",("+predicate+"))";
         long till=SystemClock.uptimeMillis()+20_000L;
         String diagnostics="no WebView geometry";
+        JSONObject priorHit=null;
+        long stableSince=0;
         do {
             String point=eval(hit);
             if (point!=null && point.startsWith("{")) {
                 JSONObject p=new JSONObject(point);
                 if ("ready".equals(p.optString("phase"))) {
+                    // Startup banners, fonts and scroll restoration can shift the
+                    // button between the first unobscured sample and native injection.
+                    // Sample an unchanged hit point first; never substitute a JS click
+                    // or accept a trusted event on a different element.
+                    long sampled=SystemClock.uptimeMillis();
+                    if (!sameHit(priorHit,p)) stableSince=sampled;
+                    priorHit=p;
+                    long settleMillis=label.equals("Open Settings")?450L:150L;
+                    if (sampled-stableSince<settleMillis) {
+                        diagnostics=point;
+                        SystemClock.sleep(150);
+                        continue;
+                    }
                     AtomicReference<float[]> coords=new AtomicReference<>();
                     AtomicReference<String> nativeFrame=new AtomicReference<>();
                     test.runOnMainSync(()->{
@@ -525,7 +540,7 @@ final class PrivateExportDeviceCheck {
                         }
                     });
                     float[] pos=coords.get();
-                    if (pos==null) {diagnostics=nativeFrame.get();SystemClock.sleep(150);continue;}
+                    if (pos==null) {priorHit=null;diagnostics=nativeFrame.get();SystemClock.sleep(150);continue;}
                     try {
                         tapScreen(pos[0],pos[1],label);
                         waitJs("window.__plushAndroidSafFixture.tapReceipt && window.__plushAndroidSafFixture.tapReceipt.clicked===true",
@@ -546,9 +561,18 @@ final class PrivateExportDeviceCheck {
                 // Only synthetic boolean/phase metadata, never DOM contents or account data.
                 diagnostics=point;
             }
+            priorHit=null;
             SystemClock.sleep(150);
         } while (SystemClock.uptimeMillis()<till);
-        throw new AssertionError(label+" not available as an unobscured app control: "+diagnostics);
+        throw new AssertionError(label+" not available as a stable, unobscured app control: "+diagnostics);
+    }
+
+    private static boolean sameHit(JSONObject previous, JSONObject current) {
+        if (previous==null) return false;
+        for (String key : new String[]{"x","y","w","h","visualLeft","visualTop","scale","devicePixelRatio"}) {
+            if (!(Math.abs(previous.optDouble(key)-current.optDouble(key))<0.5)) return false;
+        }
+        return true;
     }
 
     private void tapScreen(float x,float y,String label) {

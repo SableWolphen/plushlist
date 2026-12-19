@@ -177,7 +177,10 @@ try{
   await capture.getByRole("button",{name:/^Reminder/}).press("Enter");await capture.getByRole("button",{name:/^Set a time/}).press("Enter");
   const timing=field(capture,"Reminder time");
   await timing.fill("19:00");
-  assert.equal(await capture.getByText(/Notifications are blocked on this device/).count(),width===320?1:0);
+  const blockedNote=capture.getByText("Notifications are blocked on this device. You can turn them on in Settings.",{exact:true});
+  // The warning is set by the reminder pane's effect after it renders.
+  if(width===320)await blockedNote.waitFor({state:"visible"});
+  else assert.equal(await blockedNote.count(),0);
   await btn(capture,"Use this time").press("Enter");await btn(capture,"Use this schedule").press("Enter");
   assert.equal(writes.filter(x=>x.changes.task==="Fewer sodas").length,0);
   await btn(capture,"Add habit").press("Enter");await capture.getByText(/Added .*Fewer sodas/).waitFor();

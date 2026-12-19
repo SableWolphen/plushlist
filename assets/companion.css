@@ -320,3 +320,28 @@
 #main-content .threadroom .rh-try-plush{display:grid;place-items:center;min-height:156px;border-radius:14px;background:var(--pl-theme-surface-2)}
 #main-content .threadroom .rh-try-plush .lp-character{width:146px;height:146px;display:block}
 #main-content .threadroom .rh-wardrobe-try [role=status]:empty{display:none}
+
+/* A room-first playroom: the saved room and outfit are rendered as-is. */
+.toybox-plush .tb-playroom-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.toybox-plush .tb-playroom-heading small {font-size:11px;font-weight:850;letter-spacing:.11em}
+.toybox-plush .tb-playroom-balance {display:block;padding:6px 9px;border:1px solid var(--pl-theme-line);border-radius:100px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-size:.8rem;font-weight:800}
+.toybox-plush .tb-playroom {padding:7px;gap:6px}
+.toybox-plush .tb-playroom-stage .tr-scene {height:clamp(220px,61vw,335px);border-radius:17px;outline:1px dashed var(--tb-line);outline-offset:-5px}
+.toybox-plush .tb-playroom-stage .tb-scene-tag {display:none}
+.toybox-plush .tb-playroom-stage .tr-pat:focus-visible {outline:3px solid var(--pl-theme-ink);outline-offset:2px;border-radius:23px}
+.toybox-plush .tb-playroom-caption {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding-inline:4px}
+.toybox-plush .tb-playroom-caption small {font-size:.79rem;color:var(--pl-theme-muted)}
+.toybox-plush .tb-playroom-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#main-content .toybox-plush .tb-playroom-tools button {display:grid;justify-items:center;align-content:center;gap:1px;min-height:58px;min-width:0;padding:4px;line-height:1.15;font-size:.83rem;color:var(--pl-theme-ink);background:var(--pl-theme-surface-2);overflow-wrap:anywhere}
+#main-content .toybox-plush .tb-playroom-tools button:nth-child(2) {background:var(--pl-theme-surface)}
+#main-content .toybox-plush .tb-playroom-tools button:nth-child(3) {background:var(--tb-tint)}
+.toybox-plush .tb-playroom-tools span,.toybox-plush .tb-playroom-tools svg {display:block;width:30px;height:30px}
+.toybox-plush .tb-playroom-destinations {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.toybox-plush .tb-playroom-benefit {gap:4px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);padding:10px}
+.toybox-plush .tb-playroom-benefit :is(h2,p) {margin:0}
+.toybox-plush .tb-playroom-benefit h2 {font-size:1.02rem}
+.toybox-plush .tb-playroom-benefit p {font-size:.86rem}
+.toybox-plush .tb-playroom-benefit button {justify-self:start}
+#main-content .toybox-plush .tb-playroom-destinations .rh-link {min-height:48px;padding:6px 8px;gap:5px;font-size:.9rem}
+.toybox-plush .tb-playroom-destinations .rh-art {flex:0 0 18px;height:20px;font-size:15px}
+.toybox-plush .tb-playroom-destinations .rh-link > span:last-child {font-size:16px}

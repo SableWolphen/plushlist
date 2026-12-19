@@ -195,7 +195,7 @@ try {
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       assert.equal(await tab.getByText(/Room packs/i).count(),0);
       const before=await room();
-      await click(/^Room décor/);
+      await click(/^Decorate$/);
       await tab.getByText("Choose another layout or change its look",{exact:true}).click();
       await click("B");
       await tab.getByLabel("Wallpaper").selectOption("Mint");
