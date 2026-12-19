@@ -16,6 +16,7 @@ import { planFromEntitlementRows } from "../subscription-policy.mjs";
 import { ProgressPlusExample } from "./progress-plus-example.jsx";
 
 const LazyExistingProgressPanel = React.lazy(() => import("./progress-panel-existing.jsx").then((module) => ({ default: module.ProgressPanel })));
+const LazyHabitContext=React.lazy(()=>import("./progress-habit-context.jsx").then(module=>({default:module.ProgressHabitContext})));
 const LazyPlusStory = React.lazy(() => import("./progress-plus-story.jsx").then((module) => ({ default: module.ProgressPlusStory })));
 const LazyGoldSpacesView = React.lazy(() => import("./progress-gold-experience.jsx").then((module) => ({ default: module.GoldSpacesExperience })));
 const LazyProgressPlusMember = React.lazy(() => import("./progress-plus-member.jsx").then(module=>({default:module.ProgressPlusMember})));
@@ -81,6 +82,7 @@ export function ProgressPanel(props) {
   const renderPlusTool=section=>{
     if(!member)return null;
     if(section==="story")return <LazyPlusStory member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} joinedAt={props.user?.created_at} tasks={props.trackerTasks} onIntention={props.weeklyIntentionsLoaded?props.goWriteWeeklyIntention:undefined}/>;
+    if(section==="context")return <LazyHabitContext key={owner} member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} joinedAt={props.user?.created_at} tasks={props.trackerTasks} onIntention={props.weeklyIntentionsLoaded?props.goWriteWeeklyIntention:undefined}/>;
     if(section==="areas")return <LazyGoldSpacesView {...props} hideNavigation/>;
     return <LazyExistingProgressPanel {...props} progressView="overview" hideNavigation/>;
   };

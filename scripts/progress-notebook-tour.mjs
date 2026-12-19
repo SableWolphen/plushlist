@@ -101,7 +101,13 @@ try{
     assert.ok(await sample.getByText(/sample data/i).isVisible());
     const example=sample.getByRole("button",{name:"Preview Deep Dive",exact:true});
     await example.press("Enter");
-    await sample.getByText(/Basic history don’t require Plus/i).waitFor();
+    // Verify access, not the wording of the Plus sample.
+    await sample.getByRole("button",{name:"See my free history",exact:true}).press("Enter");
+    const freeHistory=notebook.locator(".pl-notebook-history");
+    assert.equal(await freeHistory.evaluate(el=>el.open),true);
+    await freeHistory.getByRole("region",{name:"Weekly progress",exact:true}).waitFor();
+    assert.equal(await sample.getByRole("button",{name:/Buy|Subscribe/}).count(),0);
+    await freeHistory.locator(":scope > summary").press("Enter");
     assert.ok(!requests.some(([verb,path])=>path.includes("verify-play-subscription")||path.endsWith("/entitlements")),"public free preview neither checks payment nor enables gating");
     await sample.getByRole("button",{name:"Hide example",exact:true}).press("Enter");
     assert.equal(await notebook.getByRole("group",{name:"Deep Dive tools"}).count(),0,"personal tabs are not mounted for free viewers");

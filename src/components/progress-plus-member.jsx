@@ -53,7 +53,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
     <button type="button" className="pl-felt-back" onClick={onBack}>‹ Progress</button>
     <header className="pl-felt-dive-heading"><h1 ref={title} tabIndex={-1}>Deep Dive</h1><span className="pl-felt-plus-patch">Plus</span></header>
-    <WorkspaceNavigation label="Deep Dive tools" items={[["habits","Habits & trends"],["story","My story"],["areas","Care areas"]]} value={tool}
+    <WorkspaceNavigation label="Deep Dive tools" items={[["story","My story"],["context","Mood & habits"],["habits","Compare"]]} value={tool}
       onChange={section=>{if(section===tool)return;setTool(section);setPane("start");setCount(2);}}/>
     {tool!=="habits"?<>
       <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
@@ -97,6 +97,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       </article>
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
       <MoreHabitPatterns renderTool={renderTool}/>
+      <MoreHabitPatterns renderTool={renderTool} view="areas" label="Care areas"/>
       <button type="button" onClick={onOpenHistory}>See my free history</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
     </>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
@@ -158,10 +159,10 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
 
 
 // Keep the earlier rhythm tools available without duplicating the new overview by default.
-function MoreHabitPatterns({renderTool}) {
+function MoreHabitPatterns({renderTool,view="habits",label="More habit patterns"}) {
   const [opened,setOpened]=React.useState(false);
   return <details className="pl-felt-dive-section" onToggle={event=>{if(event.currentTarget.open)setOpened(true);}}>
-    <summary>More habit patterns</summary>
-    {opened&&<React.Suspense fallback={<p role="status">Opening habit patterns…</p>}>{renderTool?.("habits")}</React.Suspense>}
+    <summary>{label}</summary>
+    {opened&&<React.Suspense fallback={<p role="status">Opening {label.toLowerCase()}…</p>}>{renderTool?.(view)}</React.Suspense>}
   </details>;
 }

@@ -21,64 +21,22 @@ function GrowthTabs({ progressView, setProgressView }) {
   </div>;
 }
 
-function storyInsights(props) {
-  const insights = [];
-  const highlights = props.weeklyHighlights || {};
-  const areas = Array.isArray(props.careAreas) ? props.careAreas : [];
-  const strongest = areas.slice().sort((a, b) => (Number(b.pct) || 0) - (Number(a.pct) || 0))[0];
-  const gentlest = areas.slice().sort((a, b) => (Number(a.pct) || 0) - (Number(b.pct) || 0))[0];
-
-  if (highlights.mostConsistent?.task?.task) {
-    insights.push({ icon: "🌱", title: "What helped", text: `${highlights.mostConsistent.task.task} was your steadiest routine this week. It may be a useful anchor for another small task.` });
-  } else if (strongest) {
-    insights.push({ icon: "🌱", title: "What helped", text: `${strongest.label} was your strongest care area at ${strongest.pct}%. That part of your routine is giving you a reliable foothold.` });
-  }
-
-  if (gentlest && Number(gentlest.possible) > 0) {
-    const remaining = Math.max(0, Number(gentlest.possible) - Number(gentlest.done));
-    insights.push({ icon: "🪶", title: "What felt harder", text: `${gentlest.label} landed at ${gentlest.pct}%${remaining ? `, with ${remaining} item${remaining === 1 ? "" : "s"} still waiting` : ""}. Keeping this area lighter may fit better than adding pressure.` });
-  }
-
-  if (props.weekOverWeekDelta != null) {
-    const delta = Number(props.weekOverWeekDelta) || 0;
-    insights.push(delta > 0
-      ? { icon: "✨", title: "What changed", text: `Your overall care was ${delta}% higher than last week. That is a pattern worth noticing, not a new minimum to maintain.` }
-      : delta < 0
-        ? { icon: "💜", title: "Recovery matters too", text: `This week was ${Math.abs(delta)}% lighter than last week. A softer week is still useful data and does not erase the care you managed.` }
-        : { icon: "🌙", title: "A steady week", text: "Your overall rhythm was close to last week. Stability is useful progress too." });
-  }
-
-  if (!insights.length && highlights.topMood) {
-    insights.push({ icon: "😊", title: "Check-in pattern", text: `${highlights.topMood} was your most common check-in feeling. PlushLife is still learning how that lines up with your daily rhythm.` });
-  }
-  return insights.slice(0, 3);
-}
-
 export function GoldStoryView(props) {
-  const insights = storyInsights(props);
   const highlights = props.weeklyHighlights || {};
+  const routine = highlights.mostConsistent?.task;
   const story = Array.isArray(props.careStory) ? props.careStory : [];
   return <>
     {!props.hideNavigation && <GrowthTabs progressView={props.progressView} setProgressView={props.setProgressView} />}
-
-    <section style={{ ...goldCard, padding: "13px 14px", background: "linear-gradient(145deg,#F5FBF8,#FFFDF7)", borderColor: "#D6E7D9" }}>
-      <div style={{ fontSize: 10.3, letterSpacing: ".13em", fontWeight: 900, color: "#318C79" }}>📖 THIS WEEK IN ONE GLANCE</div>
-      {story.length > 0 && <div style={{ marginTop: 7, fontSize: 11.8, lineHeight: 1.48, color: "#526F67" }}>{story.slice(0, 2).map((line, index) => <div key={index} style={{ marginTop: index ? 4 : 0 }}>{line}</div>)}</div>}
-      {(highlights.mostConsistent || highlights.topMood) && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 9, paddingTop: 8, borderTop: "1px solid #D8EEE5", fontSize: 9.8, color: "#687B75" }}>
-        {highlights.mostConsistent && <span>🌱 Steady: <strong><HabitTypeIcon task={highlights.mostConsistent.task} />{highlights.mostConsistent.task.task}</strong></span>}
-        {highlights.topMood && <span>🙂 Check-in: <strong>{highlights.topMood}</strong></span>}
-      </div>}
+    <section className="pl-felt-dive-section">
+      <h2>Here’s your week</h2>
+      {story[0] && <p>{story[0]}</p>}
+      {(routine?.task || highlights.topMood) && <ul>
+        {routine?.task && <li><strong>Steady:</strong> <HabitTypeIcon task={routine} />{routine.task}</li>}
+        {highlights.topMood && <li><strong>Mood:</strong> {highlights.topMood}</li>}
+      </ul>}
+      {!story[0]&&!routine?.task&&!highlights.topMood&&<p>No logs yet.</p>}
+      <button type="button" onClick={props.goWriteWeeklyIntention}>Set an intention</button>
     </section>
-
-    <section style={{ ...goldCard, marginTop: 9, padding: "12px 13px", background: "linear-gradient(145deg,#FFFDF3,#FFF9E9)", borderColor: "#ECDCA9" }}>
-      <div style={{ fontSize: 12.8, fontWeight: 900, color: "#9C7200" }}>✨ What PlushLife noticed</div>
-      <div style={{ marginTop: 3, fontSize: 9.7, color: "#8B7950" }}>The useful parts of the week, without turning them into a score.</div>
-      <div style={{ display: "grid", gap: 1, marginTop: 8 }}>
-        {insights.length ? insights.map((item, index) => <div key={item.title} style={{ padding: "8px 2px", borderTop: index ? "1px solid #EFE4BC" : 0 }}><div style={{ fontSize: 10.7, fontWeight: 900, color: "#6A5730" }}>{item.icon} {item.title}</div><div style={{ marginTop: 2, fontSize: 10.5, lineHeight: 1.4, color: "#736549" }}>{item.text}</div></div>) : <div style={{ padding: "8px 0", fontSize: 10.6, color: "#7A6E55" }}>Still learning. A few more caring days will make this more personal.</div>}
-      </div>
-    </section>
-
-    <button type="button" onClick={props.goWriteWeeklyIntention} style={{ marginTop: 9, width: "100%", minHeight: 44, padding: "8px 11px", borderRadius: 11, border: "1px solid #A9DCCD", background: "rgba(255,255,255,.9)", color: "#318C79", fontWeight: 900, cursor: "pointer" }}>📝 Set next week&apos;s intention</button>
   </>;
 }
 

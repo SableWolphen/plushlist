@@ -66,14 +66,14 @@ function WeekDots({periods}){
 function LastWeekRecap({recap,onIntention}){
   return <section className="pl-felt-dive-section">
     <h2>Here’s your week</h2>
-    <p className="pl-story-helper">{periodLabel(recap)} · Last complete week</p>
-    {!recap.loggedDays?<p>When you log a few days, they’ll show up here.</p>:<div className="pl-story-recap">
-      <div><strong>What went well</strong><p>{recap.steady?recap.steady.label+" showed up on "+recap.steady.recent+" days.":recap.checkDays?
-        "You checked something off on "+recap.checkDays+(recap.checkDays===1?" day.":" days."):
-        recap.restDays?"You made room for rest.":"You made a start by logging your week."}</p></div>
-      <div><strong>What had less room</strong><p>{recap.lighter?recap.lighter.label+" had fewer checkmarks than the week before.":"Nothing clear from the logs."}</p></div>
-      <div><strong>One small thing to try</strong><p>{recap.lighter?"Start “"+recap.lighter.label+"” with a Tiny version if that helps.":
-        recap.steady?"Keep “"+recap.steady.label+"” small enough to repeat.":"Pick one small step you’d be happy to repeat."}</p></div>
+    <p className="pl-story-helper">{periodLabel(recap)}</p>
+    {!recap.loggedDays?<p>No logs yet.</p>:<div className="pl-story-recap">
+      <div><strong>Little win</strong><p>{recap.steady?recap.steady.label+" · "+recap.steady.recent+(recap.steady.recent===1?" day":" days"):recap.checkDays?
+        recap.checkDays+(recap.checkDays===1?" day with a checkmark":" days with checkmarks"):
+        recap.restDays?"You made room for rest.":"You logged your week."}</p></div>
+      {recap.lighter&&<div><strong>Quieter this week</strong><p>{recap.lighter.label}</p></div>}
+      <div><strong>Try next</strong><p>{recap.lighter?"Try a Tiny version of “"+recap.lighter.label+".”":
+        recap.steady?"Keep “"+recap.steady.label+"” small.":"Pick one small step to repeat."}</p></div>
     </div>}
     {onIntention&&recap.loggedDays>0&&<button type="button" onClick={onIntention}>Set an intention</button>}
   </section>;
@@ -170,13 +170,12 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
       .pl-plus-story .pl-story-compare{display:flex;gap:4px}
       .pl-plus-story .pl-story-compare button{flex:1;margin:3px 0;padding:5px 4px;white-space:normal;min-width:0}
     `}</style>
-    {!stored?<><p role="status">Checking your saved records…</p>{moodOptIn&&<button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button>}</>:stored.error||!model?
-      <section className="pl-felt-dive-section"><p role="status">We couldn’t verify the records for this range.</p><button type="button" onClick={()=>{setPayload(null);setRetry(old=>old+1);}}>Try loading again</button>
+    {!stored?<><p role="status">Loading your story…</p>{moodOptIn&&<button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button>}</>:stored.error||!model?
+      <section className="pl-felt-dive-section"><p role="status">Couldn’t load this range.</p><button type="button" onClick={()=>{setPayload(null);setRetry(old=>old+1);}}>Try loading again</button>
       {moodOptIn&&<button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button>}</section>:<>
     <LastWeekRecap recap={model.recap} onIntention={onIntention}/>
     <section className="pl-felt-dive-section">
-      <h2>What changed?</h2>
-      <p className="pl-story-helper">Compare complete weeks.</p>
+      <h2>Compare weeks</h2>
       <div role="group" aria-label="My Story date range" className="pl-story-compare">
         {STORY_WEEKS.map(value=><button key={value} type="button" aria-pressed={weeks===value} onClick={()=>{if(value!==weeks){setPayload(null);setWeeks(value);}}}>{value} weeks</button>)}
       </div>
@@ -200,7 +199,7 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
     <section className="pl-felt-dive-section">
       <h3>Mood, energy &amp; capacity</h3>
       {moodOptIn?<><p className="pl-story-helper">Private · This visit only</p><button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button></>:<>
-        <p className="pl-story-helper">Private and optional. No journal text.</p>
+        <p className="pl-story-helper">Optional · No journal text</p>
         <button type="button" onClick={()=>changeMoodAccess(true)}>Use my check-ins this visit</button>
       </>}
       {wellbeing&&<><div role="group" aria-label="Check-in metric" className="pl-story-compare">{feelingsChoices.map(([key,name])=>
