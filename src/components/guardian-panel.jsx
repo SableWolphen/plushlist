@@ -273,7 +273,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                   <input ref={inviteField} type="email" autoComplete="off" autoCapitalize="none" required spellCheck={false}
                     aria-label="Guardian email address" value={inviteEmail || ""} onChange={event=>setInviteEmail(event.target.value)} placeholder="name@example.com"/>
                 </label>
-                <p>They’ll find your invitation when they sign in with this email.</p>
+                <p>They’ll see the invite at this email. An invitation doesn’t share your activity.</p>
                 <button className="pl-toyg-primary" type="submit" disabled={!reviewedAddress}>Review invitation</button>
               </form>
             </> : guardianArea === "reviewInvite" ? <div className="pl-toyg-review" tabIndex={-1} ref={reviewField}>

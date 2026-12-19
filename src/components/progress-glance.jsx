@@ -191,8 +191,7 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
     </div>}
     {isOverview&&afterCalendar}
     {isOverview&&afterPrimary}
-    {part !== "history" && (!isOverview || period==="month") && <details className="pl-felt-progress-summary" open={!isOverview||undefined}>
-      <summary>More progress at a glance</summary>
+    {part !== "history" && (!isOverview || period==="month") && <div className="pl-felt-progress-summary">
       <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
         {isOverview && <h3 className="pl-glance-month-heading">{monthLabel(visibleMonth)}</h3>}
         {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
@@ -205,8 +204,9 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
         {cards.length ? <div className="pl-glance-routine-list">{cards.map((card) => <RoutineCard key={card.key} card={card} monthName={isOverview && selectedOlderMonth ? monthLabel(visibleMonth).split(" ")[0] : ""}/>)}</div>
           : <div className="pl-glance-card pl-glance-empty"><p>Add a little routine and it will show up here with its own color and badges.</p>{onAddRoutine && <button type="button" onClick={onAddRoutine}>Add a routine</button>}</div>}
       </section>
-    </details>}
-    {part !== "top" && <details className="pl-glance-more">
+    </div>}
+    {part === "history" && <CareSquares lookups={lookups}/>}
+    {part === "all" && <details className="pl-glance-more">
       <summary>Month calendar & care history</summary>
       <MonthCalendar lookups={lookups} tasks={tasks} today={today} />
       <CareSquares lookups={lookups} />

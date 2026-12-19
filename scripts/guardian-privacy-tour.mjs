@@ -91,6 +91,9 @@ try {
     assert.ok(await p.getByRole("navigation",{name:"Main navigation"}).isVisible());
     await snap("private");
     await button("Invite someone").click();
+    await p.getByText(/An invitation doesn’t share your activity/).waitFor();
+    await button("Review invitation").scrollIntoViewIfNeeded();
+    await snap("invite-before-review");
     const inviteDisclosure=p.getByRole("region",{name:"Guardian sharing"}).locator("summary");
     assert.equal(await inviteDisclosure.textContent(),"What can they see?");
     await inviteDisclosure.press("Enter");

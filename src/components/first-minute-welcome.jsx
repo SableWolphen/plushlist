@@ -58,7 +58,10 @@ export function FirstMinuteWelcome({onFinish, existing=[], busy, message, sensor
   };
   return <DialogLayer aria-labelledby="first-minute-title" className="pl-welcome pl-first-minute">
     <form onSubmit={event=>{event.preventDefault();submit();}}>
-      <header className="pl-first-minute-brand">Plush<b>Life</b></header>
+      <header className="pl-first-minute-header">
+        <span className="pl-first-minute-brand">Plush<b>Life</b></span>
+        {!hasExisting && <button type="button" className="pl-welcome-role" disabled={busy} onClick={()=>onFinish({firstMinute:true,sensory})}>Skip for now</button>}
+      </header>
       <div className="pl-first-minute-hero">
         <div className="pl-first-minute-plush"><LivingPlush preview=""/></div>
         <small>Your first minute</small>
@@ -89,7 +92,6 @@ export function FirstMinuteWelcome({onFinish, existing=[], busy, message, sensor
         <p className="pl-first-minute-status" role="status">{message}</p>
         <button type="submit" disabled={!hasExisting&&custom&&!step.trim()}>{busy ? "Saving…" : hasExisting ? "Go to Today" : custom ? "Add to Today" : "Use this routine"}</button>
         {!hasExisting && <button type="button" className="pl-welcome-role" onClick={()=>setCustom(value=>!value)}>{custom?"See starter routine":"Start with one step instead"}</button>}
-        {!hasExisting && <button type="button" className="pl-welcome-role" onClick={()=>onFinish({firstMinute:true,sensory})}>Skip for now</button>}
       </fieldset>
     </form>
   </DialogLayer>;

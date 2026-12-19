@@ -20,16 +20,20 @@ act(()=>tree=create(React.createElement(SettingsPanel,props)));
 const text=()=>JSON.stringify(tree.toJSON());
 // Choose a home row by its title span without depending on decorative copy.
 const homeRow=title=>tree.root.findAllByType('button').find(n=>n.findAllByType('span').some(s=>s.children.join('')===title));
-assert.equal(tree.root.findAllByType('button').length,6,'Settings starts with six clear choices when Guardian is unavailable');
+assert.equal(tree.root.findAllByType('button').length,7,'Settings has seven choices including direct accessibility without Guardian');
 act(()=>homeRow('Appearance & comfort').props.onClick());
-assert(text().includes('Larger text'),'Accessibility lives with appearance');
-assert(text().includes('Widget controls'));
+assert(homeRow('Text & accessibility'),'Accessibility is a visible destination');
+assert(homeRow('Phone widget'),'Widget is a visible destination');
+assert(homeRow('Theme'),'Themes are a visible destination');
+act(()=>homeRow('Theme').props.onClick());
+assert(text().includes('Themes'));
+act(()=>tree.root.findByProps({'aria-label':'Back to Appearance'}).props.onClick());
 const openCategory=title=>{
   act(()=>tree.root.findByProps({'aria-label':'Back to settings'}).props.onClick());
   act(()=>homeRow(title).props.onClick());
 };
 openCategory('Notifications & Reminders');
-assert(text().includes('Protected rest'),'Rest settings live beside reminders');
+assert(homeRow('Rest & Vacation')&&homeRow('Quiet hours & wording'),'Rest and quiet hours are visible destinations');
 assert(text().includes("available in the Android app"),"web does not promise a phone alert");
 let scheduleChoice=null;
 const scheduleToggle=()=>tree.root.findAllByType("input").find(n=>n.type==="input" && n.props.type==="checkbox" && n.parent.findAllByType("label").some(label=>label.children.includes("Remind me about my schedule")));
@@ -51,16 +55,30 @@ assert.equal(scheduleChoice,"morning","mode changes only when explicitly selecte
 
 assert.equal(tree.root.findAllByProps({'aria-label':'Back to settings'}).length,1,'Related settings do not repeat navigation');
 openCategory('Privacy & Data');
-assert(text().includes('Suggestion privacy'));
+assert(homeRow('Recommendations'));
 openCategory('Help & Feedback');
 assert(text().includes('Your feedback'));
 openCategory('Account & sync');
 assert(!text().includes('Your feedback'));
+assert(text().includes('Syncs with your account')&&text().includes('Stays on this device'));
+let sessionCalls=0;
+act(()=>tree.update(React.createElement(SettingsPanel,{...props,signOutOtherDevices:()=>{sessionCalls++;}})));
+const settingsButton=label=>tree.root.findAllByType('button').find(n=>n.children.join('')===label);
+act(()=>settingsButton('Sign out other devices').props.onClick());
+assert.equal(sessionCalls,0);
+assert(text().includes('cozy@example.invalid'));
+act(()=>settingsButton('Cancel').props.onClick());
+assert.equal(sessionCalls,0);
+assert(!settingsButton('Confirm sign out'));
+act(()=>settingsButton('Sign out other devices').props.onClick());
+act(()=>settingsButton('Confirm sign out').props.onClick());
+assert.equal(sessionCalls,1,'only confirming signs out other sessions');
+
 act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Delete account').props.onClick());
 assert(tree.root.findAllByProps({id:'delete-account-confirmation'}).length);
 act(()=>tree.update(React.createElement(SettingsPanel,{...props,user:{id:'other',email:'other@example.invalid'}})));
 assert(!tree.root.findAllByProps({id:'delete-account-confirmation'}).length,'Account switching clears destructive confirmation');
-assert.equal(tree.root.findAllByType('button').length,6);
+assert.equal(tree.root.findAllByType('button').length,7);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],
@@ -82,7 +100,7 @@ assert.equal(tree.root.findAllByProps({'aria-label':'Progress sections'}).length
 assert.equal(tree.root.findAllByProps({'aria-label':'Deep Dive tools'}).length,0,"Nonmembers never mount private tools");
 assert(!text().includes('Duplicate navigation'));
 assert.ok(text().includes("Preview Deep Dive"));
-act(()=>tree.root.findAllByType('button').find(n=>n.children.includes('About PlushLife Plus')).props.onClick());
+act(()=>tree.root.findAllByType('button').find(n=>n.children.includes('Explore Plus')).props.onClick());
 assert.equal(tree.root.findAllByType('dialog').length,1,'Progress has direct access without visiting Settings');
 assert(!text().includes('Restore purchase'),'web does not mount checkout controls');
 act(()=>tree.root.findByProps({'aria-label':'Close Plus plans'}).props.onClick());

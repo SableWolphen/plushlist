@@ -38,7 +38,7 @@ function Breakdown({room}) {
 export function RewardLink({title,hint,action,art,describedBy}) {
   return <button type="button" className="rh-link" onClick={action} aria-describedby={describedBy}>
     {art && <span aria-hidden="true" className="rh-art">{art}</span>}
-    <span><strong>{title}</strong>{hint&&<small>{hint}</small>}</span>
+    <span className="rh-link-copy"><strong>{title}</strong>{hint&&<>{" "}<small>{hint}</small></>}</span>
     <span aria-hidden="true">›</span>
   </button>;
 }

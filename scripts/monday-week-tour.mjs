@@ -131,8 +131,8 @@ const ready=async p=>p.locator("#main-content").waitFor();
 const manual=async(p,w)=>{
  if(w>=600)await enter(p.getByRole("complementary",{name:"Desktop navigation"}),"Progress");
  else await enter(p.getByRole("navigation",{name:"Main navigation"}),"Progress");
- const journal=p.locator(".pl-notebook-reflect");
- await journal.locator(":scope > summary").press("Enter");
+ await enter(p,"Weekly reflection");
+ const journal=p.getByRole("region",{name:"Weekly reflection",exact:true});
  await enter(journal,"My weekly intention");
 };
 const signalsOK=async(f)=>{

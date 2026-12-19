@@ -97,6 +97,12 @@ try{
   const storyEnv=await device(width,true,false,{saved:{...prior,days}});
   const storyPage=await storyEnv.newPage();
   await button(storyPage,"Open My Plush").click();
+  for(const name of ["Dress up","Decorate","Browse Stitch Shop"]){
+    const action=button(storyPage,name);
+    await action.waitFor();
+    assert.ok(await action.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),name+" is visible without opening anything");
+  }
+  if(output)await storyPage.screenshot({path:output+"/room-discovery-"+width+".png",animations:"disabled"});
   await button(storyPage,"Decorate").click();
   const editor=region(storyPage,"Manual room decoration");
   const pick=editor.getByLabel("Owned decoration");
@@ -107,6 +113,22 @@ try{
   await pick.selectOption("pillow");
   await note.getByText("Available through room level 5.",{exact:true}).waitFor();
   await fit(storyPage);
+  await dress(storyPage);
+  const firstOwned=button(closet(storyPage),"Berry pajamas");
+  assert.ok(await firstOwned.evaluate(el=>el.getBoundingClientRect().bottom<innerHeight-54),"first owned outfit stays above the navigation");
+  if(output)await storyPage.screenshot({path:output+"/closet-"+width+".png",animations:"disabled"});
+  await button(storyPage,"‹ My Plush").click();
+  await button(storyPage,"Dress up").waitFor();
+  await button(storyPage,"Collection & memories").click();
+  await region(storyPage,"My Plush and Rewards").getByRole("button",{name:/^Outfits/}).click();
+  await closet(storyPage).waitFor();
+  await button(storyPage,"‹ Collection").click();
+  await storyPage.getByRole("heading",{name:"Your collection",exact:true}).waitFor();
+  await button(nav(storyPage),"Rewards").click();
+  await region(storyPage,"My Plush and Rewards").getByRole("button",{name:/^Outfit progress/}).click();
+  await closet(storyPage).waitFor();
+  await button(storyPage,"‹ Rewards").click();
+  await storyPage.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
   await dress(storyPage);
   await note.getByText("Part of your collection.",{exact:true}).waitFor();
   await button(closet(storyPage),"Mint pajamas").click();
@@ -120,6 +142,10 @@ try{
  for(const width of [320,390,1250]){
   const env=await device(width,true,width===1250),p=await env.newPage();
   await shop(p);
+  const ownedFilter=button(p,"My items");
+  assert.ok(await ownedFilter.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),"My items is visible above the navigation without opening anything");
+  for(const name of ["Seasonal","Plus collections"])assert.ok(await button(p,name).evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),name+" is visible beside the main catalog");
+  if(output)await p.screenshot({path:output+"/shop-discovery-"+width+".png",animations:"disabled"});
   await showAll(p);
   const cards=p.locator(".ss-products section");
   const shown=async()=>new Set(await cards.evaluateAll(els=>els.map(el=>el.getAttribute("aria-label"))));
@@ -163,7 +189,7 @@ try{
       await tryClip(p);await button(p,"Buy for 30 Stitches").click();
       await env.context.setOffline(true);
       await button(p,"Spend 30 stitches").press("Enter");
-      await button(p,"Use in My Plush").waitFor();
+      await button(p,"Try on in My Plush").waitFor();
       await button(stale,"Spend 30 stitches").press("Enter");
       await stale.getByRole("alert").filter({hasText:/Changes cannot be saved/}).waitFor();
       await env.context.setOffline(false);
@@ -171,9 +197,12 @@ try{
       assert.equal(after.spent,before.spent+30);
       assert.deepEqual(after.owned,[...before.owned,"wardrobe-clip"]);
       assert.equal(after.wear,before.wear);
-      await button(p,"Use in My Plush").click();
+      await button(p,"Try on in My Plush").click();
       await closet(p).getByText("Preview only · nothing saved or spent",{exact:true}).waitFor();
       assert.deepEqual(await record(p),after,"opening an owned item from shop previews without a write");
+      await button(p,"‹ Stitch Shop").click();
+      assert.equal(await trigger(p).getAttribute("aria-pressed"),"true","Back restores the original shop item preview");
+      await button(p,"Try on in My Plush").click();
       await button(closet(p),"Cancel preview").click();
       assert.deepEqual(await record(p),after);
       assert.equal(await svg(closet(p),"wardrobe-clip").count(),0);
@@ -226,7 +255,7 @@ try{
   const env=await device(390,true,false,{saved:{...prior,wear:"wardrobe-scarf",owned:[...prior.owned,"wardrobe-scarf","wardrobe-clip", "window-frost"]}}),p=await env.newPage();
   await shop(p);await tryClip(p);
   await p.locator(".ss-stage").getByText("Keeps your Moonbeam Scarf",{exact:true}).waitFor();await svg(p.locator(".ss-stage"),"wardrobe-scarf").waitFor({state:"attached"});
-  await button(p,"Use in My Plush").click();
+  await button(p,"Try on in My Plush").click();
   await closet(p).getByText("Preview only · nothing saved or spent",{exact:true}).waitFor();
   assert.equal((await record(p)).wear,"wardrobe-scarf");
   await button(closet(p),"Save outfit").click();
@@ -251,11 +280,10 @@ try{
   assert.deepEqual(await record(p),before);assert.equal(await trigger(p,"Frost Check").count(),0);
   await button(p,"Windows").click();await showAll(p);
   assert.equal(await trigger(p,"Frosted Porthole").count(),0);
-  await p.getByText("More shop options",{exact:true}).click();
-  await button(p,"My items").click();await trigger(p,"Frosted Porthole").click();await button(p,"Use in My Plush").click();
+  await button(p,"My items").click();await trigger(p,"Frosted Porthole").click();await button(p,"Preview placement in My Plush").click();
   await button(p.getByRole("group",{name:"Owned room item categories"}),"Windows").click();
   assert.equal(await p.getByRole("combobox",{name:"Owned decoration"}).locator("option").count(),1);
-  const control=p.getByRole("combobox",{name:"Use in this layout"});await control.selectOption("use");
+  const control=p.getByRole("combobox",{name:"Preview in this layout"});await control.selectOption("use");
   assert.deepEqual(await record(p),before);
   await button(p,"Save layout").click();
   const after=await record(p);
@@ -277,7 +305,7 @@ try{
   const changed=await p.locator('.ss-stage [title="Night light"]').getAttribute("data-room-position");
   assert.notEqual(changed,initial);assert.deepEqual(await record(p),before);
   await button(p,"Buy for 75 Stitches").click();await button(p,"Spend 75 stitches").click();
-  await button(p,"Use in My Plush").waitFor();
+  await button(p,"Preview placement in My Plush").waitFor();
   const after=await record(p);assert.equal(after.spent,(before.spent??0)+75);assert.ok(after.owned.includes("lamp"));assert.deepEqual(after.layout,{});
   assert.deepEqual(env.errors,[]);await env.context.close();console.log("Brand-new rooms contain no props; repositioning is free, and checkout never auto-places items.");
  }
@@ -314,13 +342,13 @@ try{
     assert.deepEqual(await record(p),before);
     env.access("active");await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
     await button(p,"Buy for 30 Stitches").click();await button(p,"Spend 30 stitches").click();
-    await button(p,"Use in My Plush").waitFor();
+    await button(p,"Try on in My Plush").waitFor();
     const after=await record(p);
     assert.equal(after.spent,before.spent+30);
     assert.deepEqual(after.owned,[...before.owned,"wardrobe-stitch-plus-berry-bow"]);
     assert.equal(after.wear,before.wear);assert.deepEqual(after.layout,before.layout);
     env.access("free");await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
-    await button(p,"Use in My Plush").click();await button(closet(p),"Save outfit").click();
+    await button(p,"Try on in My Plush").click();await button(closet(p),"Save outfit").click();
     assert.equal((await record(p)).wear,"wardrobe-stitch-plus-berry-bow");
     assert.ok(env.entitlementReads.includes("expired"));
   }

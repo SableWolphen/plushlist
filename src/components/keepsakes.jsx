@@ -2,7 +2,7 @@ import { RoomContext } from "./companion-contexts.js";
 import { charms, gift, memoryPages, recap, returnRun } from "../day-guide.mjs";
 import { summarize, stickerFor } from "../companion-journey.mjs";
 
-export function WeeklyReview({write}) {
+export function WeeklyReview({write,inline=false}) {
   const room=React.useContext(RoomContext);
   const [hide,dismiss]=React.useState("");
 
@@ -11,9 +11,10 @@ export function WeeklyReview({write}) {
   const r=recap(saved.days,today);
   if(hide===r.start || saved.dismissedReview===r.start)return null;
   const days=n=>n===1?"1 day":n+" days";
-  return <details className="pl-guide-item">
-    <summary>My weekly review</summary>
-    <p>So far this week, you finished tasks on {days(r.steps)} and took a quiet pause on {days(r.calm)}.</p>
+  const Wrapper=inline?"section":"details";
+  return <Wrapper className="pl-guide-item">
+    {inline?<h2>My weekly review</h2>:<summary>My weekly review</summary>}
+    {r.steps || r.calm ? <p>So far this week, you finished tasks on {days(r.steps)} and took a quiet pause on {days(r.calm)}.</p> : <p>No finished steps or quiet pauses recorded this week yet.</p>}
     {r.comparison&&<p>Through the same weekday last week, you recorded task wins on {days(r.last)}.</p>}
     <p>{r.suggestion}</p>
 
@@ -21,7 +22,7 @@ export function WeeklyReview({write}) {
       <button type="button" onClick={()=>write(r.suggestion)}>Review in my intention</button>
       <button type="button" onClick={()=>{dismiss(r.start);update({dismissedReview:r.start})}}>Dismiss this week</button>
     </div>
-  </details>;
+  </Wrapper>;
 }
 
 export function CharmShelf(){
@@ -54,14 +55,15 @@ export function CharmCollection(){
   return collection.length>0?<details className="rh-group"><summary>Charms · {collection.length} owned</summary><p>{collection.join(" ")}</p></details>:null;
 }
 
-export function MemoryBook({today,saved}){
+export function MemoryBook({today,saved,inline=false}){
   const pages=memoryPages(saved.days,today);
   const months=Object.keys(pages);
   const [chosen,setMonth]=React.useState("");
   const month=months.includes(chosen)?chosen:months[0];
   const stats=month&&summarize(saved.days,month);
   const run=returnRun(saved.days,today);
-  return <details className="tr-card"><summary>Monthly memory book</summary>
+  const Wrapper=inline?"section":"details";
+  return <Wrapper className="tr-card">{inline?<h2>Monthly memory book</h2>:<summary>Monthly memory book</summary>}
     <p>Current run · {run} active days. One missed day is protected. Your keepsakes always stay.</p>
     {month?<div className="tr-panel">
       <label>Month <select value={month} onChange={e=>setMonth(e.target.value)}>{months.map(m=><option key={m}>{m}</option>)}</select></label>
@@ -73,10 +75,10 @@ export function MemoryBook({today,saved}){
         </div>;
       })}
     </div>:<p>Your first shared moment will start a new page.</p>}
-  </details>;
+  </Wrapper>;
 }
 
-export function ProgressMemories(){
+export function ProgressMemories({inline=false}={}){
   const room=React.useContext(RoomContext);
-  return room?<MemoryBook key={room.userId} saved={room.saved} today={room.today}/>:null;
+  return room?<MemoryBook key={room.userId} saved={room.saved} today={room.today} inline={inline}/>:null;
 }

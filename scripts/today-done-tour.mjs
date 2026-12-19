@@ -74,7 +74,7 @@ try {
     assert.equal(requests.some(url=>/\/private_notes|\/weekly_intention_checkins|\/support_rewards|\/caregiver_links/.test(url)),false);
     assert.deepEqual(errors,[]);
     await tab.goto(base+"?view=week");
-    await tab.getByRole("button",{name:"Edit schedule",exact:true}).first().waitFor();
+    await tab.getByRole("button",{name:"Edit weekly schedule",exact:true}).first().waitFor();
     await tab.goto(base+"?view=care");
     await tab.getByRole("button",{name:"Sleep",exact:true}).waitFor();
     await ctx.close();

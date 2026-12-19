@@ -184,6 +184,8 @@
 .rh-goal progress {height:10px}
 #main-content .threadroom .rh-link {display:flex;text-align:left;align-items:center;gap:12px;padding:12px;min-width:0}
 .rh-link>span:last-child {margin-left:auto;font-size:23px}
+.rh-link-copy {min-width:0;overflow-wrap:anywhere}
+.rh-link-copy small {display:block;line-height:1.3}
 .rh-art {flex:0 0 64px;font-size:14px}
 .rh-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .rh-filters button[aria-pressed=true] {text-decoration:underline;text-underline-offset:3px}

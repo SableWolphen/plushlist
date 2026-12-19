@@ -1,12 +1,13 @@
 import { RoomContext } from "./companion-contexts.js";
 import { worldSummary } from "../plushworld.mjs";
-export function WorldReview(){
+export function WorldReview({inline=false}={}){
   const room=React.useContext(RoomContext);
   if(!room)return null;
   const {dates}=room.stats;
   const summary=worldSummary(room.saved,dates);
-  return <details className="pw pw-review">
-    <summary>My world · {dates.length} caring days</summary>
+  const Wrapper=inline?"section":"details";
+  return <Wrapper className="pw pw-review">
+    {inline?<h2>My world · {dates.length} caring days</h2>:<summary>My world · {dates.length} caring days</summary>}
     <div className="pw-section">
       <p>You returned {summary.returns} {summary.returns===1?"time":"times"} after two or more days away.</p>
       <div className="pw-grid">
@@ -19,5 +20,5 @@ export function WorldReview(){
       <button type="button" onClick={()=>room.open("World")}>Past adventures</button>
       {summary.answers>0&&<button type="button" onClick={()=>{if(window.confirm("Clear private helpfulness answers on this device? Your rewards will stay."))room.update({helpfulness:{}});}}>Clear care ratings</button>}
     </div>
-  </details>;
+  </Wrapper>;
 }

@@ -71,6 +71,18 @@ function OpenCarePanel(props) {
   const [selectedSituationId, setSelectedSituationId] = React.useState(null);
   const exerciseHeading = React.useRef(null);
   const [feelingOpen,setFeelingOpen]=React.useState(props.careSection === "feel");
+  const jumpToExercises = React.useRef(false);
+  React.useLayoutEffect(()=>{
+    if (!feelingOpen || !jumpToExercises.current) return;
+    jumpToExercises.current=false;
+    exerciseHeading.current?.focus();
+  },[feelingOpen]);
+  const openExercises=()=>{
+    if (feelingOpen) { exerciseHeading.current?.focus(); return; }
+    jumpToExercises.current=true;
+    setFeelingOpen(true);
+  };
+
   React.useEffect(()=>{if(props.careSection === "feel")setFeelingOpen(true);},[props.careSection]);
   // "Visit your Cozy Space" buttons elsewhere set this flag before switching to Care,
   // so open the drawer too (CozySpace itself reads and clears the flag).
@@ -237,6 +249,11 @@ function OpenCarePanel(props) {
         <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
       </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
+      {section === "quick" && <div className="pl-reset-links" aria-label="Quick care tools">
+        <button type="button" className="pl-care-soft-btn" aria-controls="pl-care-exercises" aria-expanded={feelingOpen} onClick={openExercises}>Calming exercises</button>
+        {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
+        <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>
+      </div>}
       {section === "quick" && <details className="pl-care-card pl-reset-feelings" open={feelingOpen} onToggle={event=>setFeelingOpen(event.currentTarget.open)}>
         <summary className="pl-care-title">More ways to reset</summary>
         <div className="pl-care-copy">Choose a feeling for one small thing to try.</div>
@@ -262,17 +279,13 @@ function OpenCarePanel(props) {
             </div>
           </div>
         )}
-        <div className="pl-reset-exercises plushcare-library">
+        <div id="pl-care-exercises" className="pl-reset-exercises plushcare-library">
           <h3 ref={exerciseHeading} tabIndex={-1}>Calming exercises</h3>
           {library}
           <div className="pl-reset-links"><CalmLink/></div>
           <CareDoor/>
         </div>
       </details>}
-      {section === "quick" && <div className="pl-reset-links" aria-label="Journal and focus">
-        {typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn" onClick={() => props.openTodayJournal()}><DesignIcon name="journal"/> My journal</button>}
-        <button type="button" className="pl-care-soft-btn" onClick={() => startFocusTimer()}>Focus timer</button>
-      </div>}
       {section === "quick" && goldMemoryUnlocked && memory.tool && (
         <section data-actionable-care-recommendation="true" className="pl-care-memory">
           <div className="pl-care-kicker">Something that helped before</div>

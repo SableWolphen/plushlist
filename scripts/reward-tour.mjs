@@ -100,6 +100,9 @@ export async function rewardTour(browser,base,out) {
         await shopEntry.click();
         await btn("Preview Daisy Snap").waitFor();
         assert.equal(await btn("Preview Daisy Snap").getAttribute("aria-pressed"),"true");
+        assert.equal(await tab.locator(".ss-products button").first().getAttribute("aria-label"),"Preview Daisy Snap");
+        await tab.locator(".ss-stage").getByText("Daisy Snap",{exact:true}).waitFor();
+        await shot("starter-preview");
         await btn("Save as goal").waitFor();
         assert.equal(await btn("Buy for 25 Stitches").count(),0);
         await click("Expand preview");
@@ -264,10 +267,10 @@ export async function rewardTour(browser,base,out) {
         await click("Preview Fern");
         await click("Buy for 25 Stitches");
         await click("Spend 25 stitches");
-        await click("Use in My Plush");
+        await click("Preview placement in My Plush");
         await tab.getByRole("heading",{name:"Decorate my room",exact:true}).waitFor();
         assert.equal(await tab.getByRole("combobox",{name:"Owned decoration"}).inputValue(),"plant");
-        await tab.getByRole("combobox",{name:"Placement"}).selectOption("Left shelf");
+        await tab.getByRole("combobox",{name:"Preview placement"}).selectOption("Left shelf");
         assert.equal((await saved()).layout.A["Left shelf"],undefined);
         await click("Save layout");
         await tab.getByTitle("Fern").waitFor();

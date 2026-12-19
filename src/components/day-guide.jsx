@@ -43,7 +43,7 @@ export default function DayGuide({rows,today,dayType,completed,move,close,room})
       {plan.map(({row,start,end,steps})=><article className="pl-guide-item" key={row.key}>
         <small>Minutes {start}–{end}</small><strong>{row.label}</strong>
         <details><summary>Break it down</summary><ol>{steps.map((s,i)=><li key={i}>{s}</li>)}</ol></details>
-        <button type="button" onClick={()=>{close();startFocusTimer({minutes:end-start,taskLabel:row.label,step:steps[0],taskKey:row.key,date:today})}}>Focus for {end-start} {end-start===1?"minute":"minutes"}</button>
+        <button type="button" aria-label={`Focus for ${end-start} ${end-start===1?"minute":"minutes"}: ${row.label}`} onClick={()=>{close();startFocusTimer({minutes:end-start,taskLabel:row.label,step:steps[0],taskKey:row.key,date:today})}}>Focus for {end-start} {end-start===1?"minute":"minutes"}</button>
       </article>)}
     </>}
     <p role="status">{message}</p>

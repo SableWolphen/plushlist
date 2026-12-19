@@ -86,11 +86,11 @@ try {
       await p.getByText(/Current run/).waitFor();
       const tab=name=>p.locator(".pl-app-bottom-nav [data-tab="+name+"]").click();
       await tab("progress");
-      await p.locator(".pl-notebook-history > summary").click();
-      await p.locator(".pl-extra-progress > summary").click();
-      await p.locator(".pl-extra-progress").getByText("Monthly memory book").click();
-      await p.locator(".pl-extra-progress").getByText(/Current run/).waitFor();
-      await p.getByText("My weekly review",{exact:true}).click();
+      await button("Memories & scrapbook").click();
+      await p.getByRole("region",{name:"Memories & scrapbook",exact:true}).getByText(/Current run/).waitFor();
+      await button("Back to Progress").click();
+      await button("Weekly reflection").click();
+      await p.getByRole("heading",{name:"My weekly review",exact:true}).waitFor();
       await button("Review in my intention").click();
       const field=p.getByRole("textbox",{name:"Weekly intention",exact:true});
       const initial=await field.inputValue();

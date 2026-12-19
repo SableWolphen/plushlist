@@ -4112,13 +4112,15 @@ function GlowUpTracker() {
       setScheduleMessage("Pick at least one other day to copy your schedule to.");
       return;
     }
-    const dayLabels = selectedIds.map((id) => DAYS.find((day) => day.id === id)?.label || id.toUpperCase()).join(", ");
+    const otherDayIds = targetIds.filter(id => id !== sourceDayId);
+    const dayLabels = otherDayIds.map(id => DAYS.find(day => day.id === id)?.label || id.toUpperCase()).join(", ");
+    const affectedDaysLabel = `${otherDayIds.length} other ${otherDayIds.length === 1 ? "day" : "days"}`;
     const confirmed = await askConfirmation({
       title: allDays ? "Use this schedule for all 7 days?" : "Copy schedule to selected days?",
       message: allDays
-        ? "This will save the day you're editing and replace the schedules for the other six days. Your checklist tasks are not changed."
-        : `This saves the day you're editing and copies it to ${dayLabels}. Any existing plans for those days will be replaced. Checklist tasks are not changed.`,
-      confirmLabel: allDays ? "Copy to all 7 days" : "Copy to selected days",
+        ? `This saves the day you're editing and replaces the schedules for ${affectedDaysLabel}. Checklist tasks are not changed.`
+        : `This saves the day you're editing and replaces the schedule for ${affectedDaysLabel}: ${dayLabels}. Checklist tasks are not changed.`,
+      confirmLabel: allDays ? "Copy to all 7 days" : `Copy to ${affectedDaysLabel}`,
     });
     if (!confirmed || scheduleCopyInFlightRef.current) return;
     scheduleCopyInFlightRef.current = true;

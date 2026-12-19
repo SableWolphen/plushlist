@@ -31,7 +31,9 @@ for (const view of ["today", "habits", "later", "calendar"]) {
   active[0].props.onClick();
   assert.equal(selected.at(-1), view, "Every Plan tab must route to its own view");
 }
-nodes(render("today")).find(node => node.type === "button" && node.children.includes("Edit schedule")).props.onClick();
+const scheduleButton = view => nodes(render(view)).find(node => node.type === "button" && node.children.includes("Edit weekly schedule"));
+for (const view of ["today", "habits", "later"]) assert.equal(scheduleButton(view), undefined);
+scheduleButton("calendar").props.onClick();
 assert.equal(edits, 1, "Schedule editing remains a direct action");
 // Plan week strip: Monday to Sunday around the chosen day, and picking a day opens it.
 const { planWeek } = scope.module.exports;

@@ -133,8 +133,8 @@ for (const source of [component, model]) {
 // Wiring: free totals/routines first, detailed calendar in My history.
 const panel = read("src/components/progress-panel.jsx");
 assert.match(panel, /import \{ ProgressGlance \} from "\.\/progress-glance\.jsx"/, "the first Progress content is bundled for offline navigation");
-assert.match(panel, /part="top" afterCalendar=\{freeDoors\} afterPrimary=/);
-assert.match(panel, /pl-notebook-history[\s\S]*?<ProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
+assert.match(panel, /part="top" afterCalendar=\{freeLinks\} afterPrimary=/);
+assert.match(panel, /destinationKey==="activity"[\s\S]*?<ProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
 const app = read("src/app-source.jsx");
 assert.match(app, /<ProgressPanel [^\n]*restDates=\{restDates\} trackerTasks=\{trackerTasks\} habitRewards=\{HABIT_REWARDS\}/);
 assert.match(app, /moodTone\(value\)\?\.color/, "check-in mood choices use their own soft colors");
@@ -188,8 +188,8 @@ assert.match(css, /prefers-reduced-motion/);
   const rings = tree.root.findByProps({"aria-label":"Days of care"}).findAllByType("strong");
   assert.deepEqual(rings.map(node=>node.parent.props.className.split(" ").at(-1)),["is-month","is-week","is-year"]);
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today, history, checkIns, tasks, rewards, part: "history" })); });
-  assert.doesNotMatch(text(tree), /Your routines|Days of care/);
-  assert.match(text(tree), /Mood and care calendar/);
+  assert.doesNotMatch(text(tree), /Your routines|Days of care|Mood and care calendar/);
+  assert.match(text(tree), /Your care, last few months/);
   Renderer.act(() => { tree.update(React.createElement(ProgressGlance, { today: "", tasks: many })); });
   assert.equal(tree.toJSON(), null, "nothing shows without a date");
 }

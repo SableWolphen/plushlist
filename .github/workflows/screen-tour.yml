@@ -64,6 +64,7 @@ jobs:
           node scripts/schedule-alert-actions-tour.mjs www
           node scripts/care-reset-tour.mjs www
           node scripts/guardian-privacy-tour.mjs www
+          node scripts/settings-clarity-tour.mjs www settings-clarity
 
       - name: Play everyday moments and count pop-ups
         if: always()
@@ -91,4 +92,5 @@ jobs:
             phone-audit/
             progress-notebook/
             progress-plus/
+            settings-clarity/
           retention-days: 14

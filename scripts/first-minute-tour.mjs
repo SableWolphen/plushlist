@@ -174,11 +174,18 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(await guardian(p).count(),0);
       const skip=w.getByRole("button",{name:"Skip for now",exact:true});
       const sensorySummary=w.locator("summary").filter({hasText:"Sensory settings"});
+      await p.setViewportSize({width:320,height:568});
+      await w.locator("form").evaluate(el=>{el.style.zoom="1.25";el.scrollTop=0;});
+      const bounds=await skip.boundingBox();
+      assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=260,"Skip is near the top on a narrow viewport with larger type");
+      await shot(p,"first-minute-skip-large-text-320");
       await skip.focus();
       await p.keyboard.press("Tab");
       assert.ok(await sensorySummary.evaluate(el=>el===document.activeElement));
       await p.keyboard.press("Shift+Tab");
       assert.ok(await skip.evaluate(el=>el===document.activeElement));
+      await w.locator("form").evaluate(el=>{el.style.zoom="";});
+      await p.setViewportSize({width:390,height:844});
       await shot(p,"first-minute-starter-routine");
       await oneStep(w);
       assert.equal(await w.getByRole("textbox").count(),2);
