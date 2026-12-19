@@ -111,15 +111,15 @@ jobs:
             bash scripts/smoke-android-release.sh
             bash scripts/test-android-edge-to-edge.sh 35
 
-      - name: Verify edge-to-edge on Android API 29
+      - name: Verify edge-to-edge on Android API 30 (minimum supported)
         if: ${{ !cancelled() && steps.android_build.conclusion == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 20
         with:
-          api-level: 29
+          api-level: 30
           arch: x86_64
           disable-animations: true
-          script: bash scripts/test-android-edge-to-edge.sh 29
+          script: bash scripts/test-android-edge-to-edge.sh 30
 
       - name: Verify edge-to-edge on Android API 36
         if: ${{ !cancelled() && steps.android_build.conclusion == 'success' }}
