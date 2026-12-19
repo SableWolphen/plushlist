@@ -81,7 +81,10 @@ export async function authWelcomeTour(browser, base, output) {
         await tab.locator("#landing-demo-title:focus").waitFor();
         const checkbox=tab.getByRole("button",{name:"Drink some water",exact:true});
         const progress=tab.getByRole("progressbar",{name:"Demo progress"});
+        await tab.getByText("Try a step to wake up Plush.",{exact:true}).waitFor();
         await checkbox.click();
+        await tab.getByText("Plush is cheering you on!",{exact:true}).waitFor();
+        assert.equal(await tab.locator(".landing-demo-plush img").evaluate(img=>getComputedStyle(img).animationName),"none","Respect reduced motion");
         assert.equal(await checkbox.getAttribute("aria-pressed"),"true");
         assert.equal(await progress.getAttribute("aria-valuenow"),"25");
         await checkbox.click();
@@ -91,14 +94,39 @@ export async function authWelcomeTour(browser, base, output) {
         await checkbox.click();
         await demo.getByRole("button",{name:"Reset",exact:true}).click();
         assert.equal(await progress.getAttribute("aria-valuenow"),"0");
-        for (const task of ["Drink some water","Brush my teeth","Stretch for five minutes","Prepare one thing for tomorrow"]) {
-          await demo.getByRole("button",{name:task,exact:true}).click();
-        }
+        const finishDemo=async () => {
+          for (const task of ["Drink some water","Brush my teeth","Stretch for five minutes","Prepare one thing for tomorrow"]) {
+            await demo.getByRole("button",{name:task,exact:true}).click();
+          }
+        };
+        await finishDemo();
         await demo.getByText("You finished the demo!",{exact:true}).waitFor();
+        const firstRoutine=demo.getByRole("button",{name:"Make my first routine",exact:true});
+        const play=demo.getByRole("link",{name:"Get it on Google Play",exact:true});
+        assert.equal(await play.getAttribute("href"),"https://play.google.com/store/apps/details?id=com.PlushLife");
+        await tab.setViewportSize({width:320,height:610});
+        assert.ok((await firstRoutine.boundingBox()).height>=44);
+        assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth),320);
+        await firstRoutine.scrollIntoViewIfNeeded();
+        await tab.screenshot({path:path.join(output,name+"-public-demo-finish.png")});
         await demo.getByRole("button",{name:"Try it again",exact:true}).click();
+        await tab.locator("#landing-demo-title:focus").waitFor();
         assert.equal(await progress.getAttribute("aria-valuenow"),"0");
         assert.deepEqual(requests,[],"Demo is local only");
+        await tab.setViewportSize(size);
         await tab.screenshot({path:path.join(output,name+"-public-demo.png")});
+        await finishDemo();
+        await firstRoutine.click();
+        await tab.locator("h1:focus").filter({hasText:"Create your account"}).waitFor();
+        assert.deepEqual(requests,[],"Account entry does not send a network request");
+        await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
+        const pricingCopy="Tasks, habits, everyday care, and basic progress are free. Optional PlushLife Plus adds Progress Deep Dive, extra outfits, and room décor.";
+        await tab.getByText(pricingCopy,{exact:true}).waitFor();
+        const support=await context.newPage();
+        await support.goto(base+"support.html");
+        await support.getByText("What’s free, and what comes with Plus?",{exact:true}).click();
+        await support.getByText(pricingCopy,{exact:true}).waitFor();
+        await support.close();
         await tab.getByRole("button",{name:"Sign in",exact:true}).click();
         await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
         assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google");
