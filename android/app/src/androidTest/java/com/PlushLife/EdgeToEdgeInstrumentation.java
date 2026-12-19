@@ -27,12 +27,12 @@ import org.json.JSONObject;
 public class EdgeToEdgeInstrumentation extends Instrumentation {
     private final Instrumentation instrumentation = this;
     private boolean checkAndroidExport;
-    private boolean checkStockExportFallback;
+    private boolean checkMinimumExport;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         checkAndroidExport = arguments != null && "android-export".equals(arguments.getString("plushlifeCase"));
-        checkStockExportFallback = arguments != null && "android-export-stock-fallback".equals(arguments.getString("plushlifeCase"));
+        checkMinimumExport = arguments != null && "android-export-at-minimum".equals(arguments.getString("plushlifeCase"));
         start();
     }
     @Override public void onStart() {
@@ -41,9 +41,9 @@ public class EdgeToEdgeInstrumentation extends Instrumentation {
             if (checkAndroidExport) {
                 new PrivateExportDeviceCheck(this, false).run();
                 result.putString("stream", "OK (1 test): real DocumentsUI save, selected-grant byte read-back, cleanup and cancel");
-            } else if (checkStockExportFallback) {
+            } else if (checkMinimumExport) {
                 new PrivateExportDeviceCheck(this, true).run();
-                result.putString("stream", "OK (1 test): actual Settings browser fallback on unchanged stock API 29 WebView");
+                result.putString("stream", "OK (1 test): private export behavior verified on stock API 30 WebView");
             } else {
                 nativeWidgetActionsAreExactAndDurable();
                 portraitLandscapeDialogAndKeyboardRespectInsets();

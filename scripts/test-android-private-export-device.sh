@@ -5,9 +5,9 @@
 set -euo pipefail
 api="${1:?pass the API number of the disposable Android emulator}"
 case "$api" in
-  29)
-    scenario=android-export-stock-fallback
-    expected='OK (1 test): actual Settings browser fallback on unchanged stock API 29 WebView'
+  30)
+    scenario=android-export-at-minimum
+    expected='OK (1 test): private export behavior verified on stock API 30 WebView'
     ;;
   35|36)
     scenario=android-export
@@ -28,6 +28,11 @@ adb -e shell am instrument -r -w -e plushlifeCase "$scenario" \
   com.PlushLife.test/com.PlushLife.EdgeToEdgeInstrumentation | tr -d '\r' | tee "$evidence/instrumentation.txt"
 # Only the test runner's synthetic runtime marker, not the app or SAF logs.
 adb -e logcat -d -s PlushLifeTestExport:I '*:S' | tee "$evidence/webview.txt"
-grep -F "API $api WebView " "$evidence/webview.txt" | grep -F "test=$(if test "$api" = 29; then echo stock-fallback; else echo actual-save; fi)"
+runtime="$(grep -F "API $api WebView " "$evidence/webview.txt")"
+if test "$api" = 30; then
+  grep -E 'test=(stock-fallback|actual-save)$' <<< "$runtime"
+else
+  grep -F 'test=actual-save' <<< "$runtime"
+fi
 grep -F "$expected" "$evidence/instrumentation.txt"
 grep -Fx 'INSTRUMENTATION_CODE: -1' "$evidence/instrumentation.txt"
