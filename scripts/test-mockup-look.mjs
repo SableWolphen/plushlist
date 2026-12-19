@@ -114,7 +114,7 @@ let care;
 const careProps = { open: true, user: { id: "mockup" }, careSection: "quick", setCareSection: (id) => sections.push(id), setCareMessage: () => {}, setCareSituationsExpanded: () => {}, HELP_ME_NOW_OPTIONS: [], careSessionHistory: [], pathProgress: [], period: { weekStart: "2026-12-07" }, openCareSession: (id) => started.push(id), setSleepToolOpen: () => {}, openTodayJournal: () => { journalOpened += 1; } };
 act(() => { care = create(React.createElement(CarePanel, careProps)); });
 const careText = JSON.stringify(care.toJSON());
-for (const words of ["A little care", "What would feel good right now?", "Breathe with me", "A quiet moment to reset", "Reset", "Help me feel better", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
+for (const words of ["A little care", "What would feel good right now?", "Breathe with me", "A gentle breathing break", "Reset", "More ways to reset", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
 const careButton = (label) => care.root.findAll((node) => node.type === "button" && (node.props["aria-label"] === label || textOf(node).trim() === label))[0];
 act(() => careButton("Start breathing").props.onClick());
 assert.deepEqual(started, ["breathe"], "Start breathing opens the existing breathing tool");

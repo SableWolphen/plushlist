@@ -111,6 +111,7 @@ try {
       await p.getByRole("button",{name:/Gentle Rain/}).waitFor();
       await p.getByRole("button",{name:/My thoughts will not stop/}).waitFor();
       await button("Reset").click();
+      await p.locator(".pl-reset-feelings > summary").click();
       await button("A quiet minute").click();
       await button("Wide awake").click();
       await button("Sleep sounds").click();

@@ -28,10 +28,10 @@ async function geometry(p, selector) {
   });
 }
 try {
-for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]) {
+for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false],[390,true],[390,false,true]]) {
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,
     timezoneId:"UTC",reducedMotion:"reduce",serviceWorkers:"block"});
-  const data=fixtures({timezone:"UTC",dino_theme:true,dark_mode:false}), errors=[], writes=[];
+  const data=fixtures({timezone:"UTC",dino_theme:!dark,dark_mode:dark}), errors=[], writes=[];
   data.tracker_tasks.push(...["Open the blinds","Make a snack"].map((task,i)=>({...data.tracker_tasks[0],task_key:`extra-${i}`,task,sort_order:5+i})));
   data.tracker_schedules=[{user_id:USER_ID,day_id:id,label:day,entries:[
     {time:"08:00",text:"Breakfast"},{time:"18:00",text:"Walk the dogs"},{time:"",text:"An anytime item"}
@@ -45,7 +45,7 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
       App:{getLaunchUrl:async()=>null,addListener:async()=>({remove:async()=>{}})},
     }};
   });
-  const caseId=android?"390-android-bridge":String(width);
+  const caseId=dark?"390-dark":android?"390-android-bridge":String(width);
   await ctx.route("**/*",async (route)=>{
     const req=route.request(), url=new URL(req.url()), table=url.pathname.split("/").at(-1), method=req.method();
     const json=(body,status=200)=>route.fulfill({status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
@@ -86,7 +86,7 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   assert.equal(stats.rowCount,7);
   if(width===390)assert.equal(stats.visible,7,JSON.stringify(stats));
   assert.ok(stats.peekTop<stats.checklistTop);
-  if(width===390) {
+  if(width===390 && !dark) {
     const value=await geometry(p,"[data-pl-personal-schedule-peek]");
     if(android) assert.deepEqual(value,parity.peek);
     else parity.peek=value;
@@ -111,6 +111,24 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   const panel = p.getByRole("tabpanel");
   await view("Month").click();
   await panel.getByRole("heading",{name:"Monthly schedule"}).waitFor();
+  const assertArrow = async (name) => {
+    const target=panel.getByRole("button",{name,exact:true});
+    await tap(target);
+    const palette=await target.evaluate(el=>{
+      const sample=el.ownerDocument.createElement("span");
+      sample.style.cssText="background:var(--pl-theme-surface-2);color:var(--pl-theme-ink)";
+      el.after(sample);
+      const buttonStyle=getComputedStyle(el),sampleStyle=getComputedStyle(sample);
+      const result={bg:buttonStyle.backgroundColor,ink:buttonStyle.color,wantBg:sampleStyle.backgroundColor,wantInk:sampleStyle.color};
+      sample.remove();
+      return result;
+    });
+    assert.equal(palette.bg,palette.wantBg,name+" uses the current theme surface");
+    assert.equal(palette.ink,palette.wantInk,name+" uses the current theme text color");
+    if(dark) assert.ok(!/rgb\(2[4-5]\d, 2[4-5]\d, 2[4-5]\d\)/.test(palette.bg),name+" cannot use a white background in dark mode");
+  };
+  await assertArrow("Previous month");
+  await assertArrow("Next month");
   await screenshot(p,`monthly-${caseId}`);
   assert.equal(await panel.getByText(/Progress Calendar|Darker days mean more completed/i).count(),0);
   await panel.getByRole("button",{name:"Previous month",exact:true}).press("Enter");
@@ -123,6 +141,8 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   assert.equal(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
   await cal.locator("li").filter({hasText:"Pick up the concert tickets"}).waitFor();
   assert.equal(await panel.getByRole("checkbox").count(),0,"Future tasks are read-only");
+  await assertArrow("Previous day");
+  await assertArrow("Next day");
   await panel.getByRole("button",{name:"Next day",exact:true}).click();
   assert.notEqual(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
   await panel.getByRole("button",{name:"Previous day",exact:true}).click();
@@ -132,6 +152,8 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   await view("Day").press("ArrowLeft");
   assert.equal(await view("Week").getAttribute("aria-selected"),"true");
   await panel.getByRole("heading",{name:"Weekly schedule"}).waitFor();
+  await assertArrow("Previous week");
+  await assertArrow("Next week");
   await screenshot(p,`weekly-${caseId}`);
   await panel.getByRole("button",{name:"Next week",exact:true}).press("Enter");
   await panel.getByRole("button",{name:"Previous week",exact:true}).press("Enter");
@@ -141,7 +163,7 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   await panel.getByRole("button",{name:new RegExp(`^Open ${todayLabel}, `)}).press("Enter");
   await cal.getByText("Walk the dogs",{exact:true}).waitFor();
   assert.equal(await panel.getByLabel("Schedule date").inputValue(),date);
-  if(width===390) {
+  if(width===390 && !dark) {
     const value=await geometry(p,"[data-pl-calendar-day-schedule]");
     if(android) assert.deepEqual(value,parity.calendar);
     else parity.calendar=value;
@@ -152,7 +174,7 @@ for (const [width, android] of [[390,false],[320,false],[1240,false],[390,true]]
   const dialog=p.locator(".pl-weekly-edit");
   await dialog.getByRole("button",{name:`Save ${day}`}).waitFor();
   assert.equal(await dialog.getByLabel("Gentle recurring calendar").count(),0);
-  if(width===390) {
+  if(width===390 && !dark) {
     const value=await geometry(p,".pl-weekly-edit");
     if(android) assert.deepEqual(value,parity.editor);
     else parity.editor=value;
