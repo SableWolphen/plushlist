@@ -114,7 +114,7 @@ export function GoldSpacesView(props) {
     {!props.hideNavigation && <GrowthTabs progressView={props.progressView} setProgressView={props.setProgressView} />}
     <section style={{ ...goldCard, padding: "12px 13px", background: "linear-gradient(145deg,#F7F9FF,#FBFCFF)", borderColor: "#D9E6F6" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-        <div style={{ minWidth: 0 }}><div style={{ fontSize: 10.3, letterSpacing: ".13em", fontWeight: 900, color: "#4C78A8" }}>🪴 CARE AREAS</div><div style={{ marginTop: 3, fontSize: 10.4, lineHeight: 1.35, color: "#6B7C99" }}>Your rhythm by part of the day. Tap a row for one useful adjustment.</div></div>
+        <div style={{ minWidth: 0 }}><div style={{ fontSize: 10.3, letterSpacing: ".13em", fontWeight: 900, color: "#4C78A8" }}>🪴 CARE AREAS</div><div style={{ marginTop: 3, fontSize: 10.4, lineHeight: 1.35, color: "#6B7C99" }}>Your rhythm by care area. Tap a row for one useful adjustment.</div></div>
         <button type="button" onClick={() => props.openTaskManager()} style={{ minHeight: 40, padding: "6px 8px", borderRadius: 9, border: "1px solid #B9DCF6", background: "white", color: "#3D70A3", fontWeight: 900, fontSize: 9.8, cursor: "pointer", flexShrink: 0 }}>Edit</button>
       </div>
 

@@ -105,6 +105,9 @@ async function scenario(mode){
       assert.equal(await page.getByRole("button",{name:/Buy|Subscribe/}).count(),0);
       await act("Keep using Free").press("Enter");
       assert.equal(analytics.length,0);
+      assert.equal(monthAnalytics.length,0,"free users see a sample, not personal analytics");
+      assert.equal(await page.getByRole("group",{name:"Deep Dive tools"}).count(),0);
+      assert.equal(await page.locator(".pl-notebook-tools").count(),0);
     }else{
       await act("Open Deep Dive").waitFor();
       assert.equal(analytics.length,0,"member opt-in comes before extra private reads");
@@ -120,6 +123,22 @@ async function scenario(mode){
         const timed=deepDive.locator("article").filter({has:p.getByRole("heading",{name:"Time of day"})});
         await trends.getByText(read.task,{exact:true}).waitFor();
         assert.match(await timed.getByRole("listitem").filter({hasText:"Morning"}).innerText(),/Morning\s+[1-9]/);
+      }
+      const tools=deepDive.getByRole("group",{name:"Deep Dive tools"});
+      assert.deepEqual(await tools.getByRole("button").allTextContents(),["Habits & trends","My story","Care areas"]);
+      assert.equal(await page.locator(".pl-notebook-tools").count(),0);
+      if(mode==="member"){
+        await tools.getByRole("button",{name:"My story"}).press("Enter");
+        await deepDive.getByText(/THIS WEEK IN ONE GLANCE/).waitFor();
+        assert.equal(await deepDive.getByRole("heading",{name:"Month to month"}).count(),0);
+        await tools.getByRole("button",{name:"Care areas"}).press("Enter");
+        await deepDive.getByText(/Your rhythm by care area/).waitFor();
+        assert.equal(await tools.getByRole("button",{name:"Care areas"}).getAttribute("aria-pressed"),"true");
+        await tools.getByRole("button",{name:"Habits & trends"}).press("Enter");
+        await deepDive.getByText("More habit patterns",{exact:true}).press("Enter");
+        await deepDive.getByText(/Patterns & this week.s direction/).waitFor();
+        await deepDive.getByText("More habit patterns",{exact:true}).press("Enter");
+        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
       }
       if(output)await deepDive.screenshot({path:output+"/deep-dive-"+mode+".png"});
       await act("Compare").click();

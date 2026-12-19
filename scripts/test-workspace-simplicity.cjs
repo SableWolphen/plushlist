@@ -64,24 +64,21 @@ assert.equal(tree.root.findAllByType('button').length,6);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],
- [/import \{ hasGoldAccess, hasGoldFeature, isFoundingMember, plusBuyingOpen \}[^;]+;/,'const hasGoldAccess=()=>true,hasGoldFeature=()=>true,isFoundingMember=()=>false,plusBuyingOpen=()=>false;'],
+ [/import \{ hasGoldFeature, isFoundingMember, plusBuyingOpen \}[^;]+;/,'const hasGoldFeature=()=>true,isFoundingMember=()=>false,plusBuyingOpen=()=>false;'],
  [/const LazyExistingProgressPanel[^;]+;/,'const LazyExistingProgressPanel=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Summary only":"Duplicate navigation");'],
  [/const LazyGoldStoryView[^;]+;/,'const LazyGoldStoryView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Story only":"Duplicate navigation");'],
  [/const LazyGoldSpacesView[^;]+;/,'const LazyGoldSpacesView=({hideNavigation})=>React.createElement("p",null,hideNavigation?"Areas only":"Duplicate navigation");'],
  [/const LazyGrowthMoments[^;]+;/,'const LazyGrowthMoments=()=>null;'],
 ]);
-let chosen=[],plush=0;
-for(const view of ['overview','story','areas']){
- act(()=>tree=create(React.createElement(ProgressPanel,{open:true,progressView:view,setProgressView:id=>chosen.push(id),onOpenPlush:()=>plush++})));
- assert.equal(tree.root.findAllByProps({'aria-label':'Progress sections'}).length,1);
- assert(!text().includes('Duplicate navigation'));
- const buttons=tree.root.findByProps({'aria-label':'Progress sections'}).findAllByType('button');
- assert.equal(buttons.filter(b=>b.props['aria-pressed']).length,1);
- act(()=>buttons[2].props.onClick());
- const shortcut=tree.root.findAllByProps({className:"pl-progress-plush-link"});
- assert.equal(shortcut.length,1,"One persistent Rewards shortcut regardless of tool view");
- if(view==="overview")act(()=>shortcut[0].props.onClick());
- act(()=>tree.unmount());
-}
-assert.deepEqual(chosen,['areas','areas','areas']);assert.equal(plush,1);
-console.log('Workspace simplicity passed: five settings groups, single back control, related controls, confirmation reset and consistent Progress navigation.');
+let plush=0;
+act(()=>tree=create(React.createElement(ProgressPanel,{open:true,period:{date:"2026-12-18"},onOpenPlush:()=>plush++})));
+assert.equal(tree.root.findAllByProps({'aria-label':'Progress sections'}).length,0,"No duplicate top-level Progress tools");
+assert.equal(tree.root.findAllByProps({'aria-label':'Deep Dive tools'}).length,0,"Nonmembers never mount private tools");
+assert(!text().includes('Duplicate navigation'));
+assert.ok(text().includes("Preview Deep Dive"));
+const shortcut=tree.root.findAllByProps({className:"pl-progress-plush-link"});
+assert.equal(shortcut.length,1,"One persistent Rewards shortcut on Progress");
+act(()=>shortcut[0].props.onClick());
+assert.equal(plush,1);
+act(()=>tree.unmount());
+console.log('Workspace simplicity passed: five settings groups, single back control, related controls, confirmation reset and one Deep Dive entry.');
