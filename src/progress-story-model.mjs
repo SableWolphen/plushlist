@@ -10,7 +10,7 @@ const asDay=(date,delta=0)=>new Date(Date.parse(date+"T00:00:00Z")+delta*86_400_
 const label=v=>v.charAt(0).toUpperCase()+v.slice(1);
 const owns=(row,owner,field,range)=>row?.user_id===owner&&habitCivilDate(row[field])&&row[field]>=range.start&&row[field]<=range.end;
 
-export async function loadStoryRecords(client,{owner,today,weeks,authorized,moodOptIn=false}={}){
+export async function loadStoryRecords(client,{owner,today,weeks,authorized,moodOptIn=false,includeSessions=true}={}){
   if(!authorized||!owner||!client||!STORY_WEEKS.includes(weeks))return null;
   const range=completedWeekRange(today,weeks*2);
   if(!range)return null;
@@ -21,7 +21,7 @@ export async function loadStoryRecords(client,{owner,today,weeks,authorized,mood
   const [records,checks,sessions]=await Promise.all([
     progress,
     query("daily_check_ins","user_id,check_date,mood,energy,capacity").limit(weeks*14+1),
-    query("care_session_logs","user_id,check_date,session_kind,completed_at,outcome").limit(901).then(result=>result,()=>null)
+    includeSessions?query("care_session_logs","user_id,check_date,session_kind,completed_at,outcome").limit(901).then(result=>result,()=>null):null
   ]);
   const valid=(result,limit)=>!!result&&!result.error&&Array.isArray(result.data)&&result.data.length<=limit&&
     result.data.every(row=>owns(row,owner,"check_date",range));

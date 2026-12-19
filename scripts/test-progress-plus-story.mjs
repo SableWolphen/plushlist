@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { completedWeekRange } from "../src/progress-member-model.mjs";
 import { loadStoryRecords, summarizeStory } from "../src/progress-story-model.mjs";
 
+import {habitContext} from "../src/progress-habit-context-model.mjs";
+
 const owner="owner",other="other",today="2026-12-18",weeks=4;
 const range=completedWeekRange(today,8);
 const dates=range.blocks.flatMap(({start})=>Array.from({length:7},(_,i)=>new Date(Date.parse(start+"T00:00:00Z")+i*86400000).toISOString().slice(0,10)));
@@ -69,6 +71,23 @@ assert.deepEqual(f.requests.map(x=>x.table),["daily_progress","rest_days"]);
 f=stub();
 await loadStoryRecords(f.client,{owner,today,weeks,authorized:true,moodOptIn:true});
 assert.deepEqual(f.requests.map(x=>x.table),["daily_progress","rest_days","daily_check_ins","care_session_logs"]);
+const noCare=stub();
+await loadStoryRecords(noCare.client,{owner,today,weeks,authorized:true,moodOptIn:true,includeSessions:false});
+assert.deepEqual(noCare.requests.map(x=>x.table),["daily_progress","rest_days","daily_check_ins"]);
+const contextRows=dates.slice(28,43).map((date,i)=>({date,mood:i<8?"happy":"tired",
+ energy:i<8?"steady":"low",record:true,rest:false,keys:new Set(i<6||i>=8&&i<11?["read"]:[])}));
+const focus=habitContext({rows:contextRows,habit:"read"});
+assert.equal(focus.ready,true);
+assert.deepEqual(focus.groups.map(g=>[g.label,g.marked,g.total]),[["Happy",6,8],["Tired",3,7]]);
+assert.equal(focus.lead.label,"Happy");
+assert.ok(focus.groups[0].dates.some(row=>!row.marked),"explicitly logged zero stays in the denominator");
+assert.equal(habitContext({rows:contextRows.map((row,i)=>({...row,rest:i<4})),habit:"read"}).ready,false,"rest is excluded and sparse groups are withheld");
+assert.equal(habitContext({rows:contextRows.map((row,i)=>({...row,record:i>=4})),habit:"read"}).ready,false,"missing days aren't zeros");
+assert.equal(habitContext({rows:contextRows,habit:"read",mode:"pair",pair:"read"}).ready,false,"cannot pair a habit with itself");
+assert.deepEqual(habitContext({rows:contextRows,habit:"read",mode:"energy"}).groups.map(g=>[g.marked,g.total]),[[3,7],[6,8]]);
+assert.equal(habitContext({rows:contextRows,habit:"read",first:"tired",second:"happy"}).groups[0].label,"Tired");
+assert.equal(habitContext({rows:contextRows,habit:"read",first:"happy",second:"happy"}).groups.length,2);
+
 for(const q of f.requests){assert.deepEqual(q.eq,["user_id",owner]);assert.equal(q.gte[1],range.start);assert.equal(q.lte[1],range.end);assert.ok(!/note|text|journal|reflection/i.test(q.columns));}
 await assert.rejects(loadStoryRecords(stub({...tableRows,daily_check_ins:[...checkIns,{...checkIns[0],user_id:other}]}).client,{owner,today,weeks,authorized:true,moodOptIn:true}));
 const partial=await loadStoryRecords(stub({...tableRows,care_session_logs:[{...sessions[0],user_id:other}]}).client,{owner,today,weeks,authorized:true,moodOptIn:true});
