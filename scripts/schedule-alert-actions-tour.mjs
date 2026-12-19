@@ -78,7 +78,7 @@ try{
       } else await tap(p,n);
       const schedule=p.getByRole("region",{name:"Schedule",exact:true});
       await schedule.waitFor();
-      assert.equal(await p.getByLabel("Day to review").inputValue(),date);
+      assert.equal(await p.getByLabel("Schedule date").inputValue(),date);
       await schedule.getByText("Demo walk",{exact:true}).waitFor();
       console.log(width+"px: "+mode+" scheduled, discreet, exclusive; native tap opened the right signed-in date.");
     } finally {await ctx.close();}

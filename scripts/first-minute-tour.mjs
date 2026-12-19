@@ -184,7 +184,9 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(await w.getByRole("textbox").count(),2);
       await w.getByRole("button",{name:"Task",exact:true}).focus();
       await p.keyboard.press("Tab");
-      assert.ok(await w.getByRole("button",{name:"Habit",exact:true}).evaluate(el=>el===document.activeElement));
+      assert.ok(await w.getByRole("button",{name:"Build a habit",exact:true}).evaluate(el=>el===document.activeElement));
+      await p.keyboard.press("Tab");
+      assert.ok(await w.getByRole("button",{name:"Cut back",exact:true}).evaluate(el=>el===document.activeElement));
       await p.keyboard.press("Tab");
       assert.ok(await w.getByRole("textbox",{name:"Your first step"}).evaluate(el=>el===document.activeElement));
       await shot(p,"first-minute-setup");
@@ -193,6 +195,17 @@ export async function firstMinuteTour(browser,base,output){
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.waitFor({state:"hidden"});
       await checklist(p);
+      const intention=p.getByRole("button",{name:/This week.*Write my intention/i});
+      await intention.waitFor();
+      assert.ok(await intention.evaluate(button=>{
+        const checklist=document.querySelector(".pl-storybook-today");
+        return !!checklist && !!(checklist.compareDocumentPosition(button)&Node.DOCUMENT_POSITION_FOLLOWING)
+          && checklist.getBoundingClientRect().top<button.getBoundingClientRect().top;
+      }),"Next up comes before the optional intention visually and in keyboard order");
+      await intention.click();
+      await p.getByRole("textbox",{name:"Weekly intention",exact:true}).waitFor();
+      await p.getByRole("button",{name:"Close weekly check-in",exact:true}).click();
+      await p.getByRole("textbox",{name:"Weekly intention",exact:true}).waitFor({state:"hidden"});
       assert.equal(a.data.tracker_tasks.length,1);
       assert.equal(a.data.tracker_tasks[0].task_key,FIRST_MINUTE_TASK);
       assert.equal(a.data.tracker_tasks[0].schedule_type,"once");
@@ -251,21 +264,39 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(safeWrites(a).length+safeWrites(b).length,0);
     } finally {await d.close();}
   }
-  {
-    const a=account(USER_ID),d=await device(browser,base,a);
+  for(const [button,kind] of [["Build a habit","build"],["Cut back","reduce"]]){
+    const a=account(USER_ID),d=await device(browser,base,a,{width:kind==="reduce"?320:390});
     try {
       const w=welcome(d.p);
       await oneStep(w);
-      await w.getByRole("button",{name:"Habit",exact:true}).click();
+      const choice=w.getByRole("button",{name:button,exact:true});
+      const field=w.getByRole("textbox",{name:"Your first step",exact:true});
+      await choice.click();
+      assert.equal(await choice.getAttribute("aria-pressed"),"true");
       await w.getByText("Repeats daily. Change it any time in Plan.",{exact:true}).waitFor();
+      if(kind==="reduce"){
+        assert.equal(await field.inputValue(),"Drink less soda");
+        await field.fill("Fewer late coffees");
+        await w.getByRole("button",{name:"Task",exact:true}).click();
+        assert.equal(await field.inputValue(),"Fewer late coffees","changing kind preserves edited text");
+        await choice.click();
+        await w.getByRole("textbox",{name:"Tiny version (optional)",exact:true}).fill("Swap one coffee for water");
+      }
       await w.getByRole("button",{name:"Add to Today",exact:true}).click();
       await w.waitFor({state:"hidden"});
       await checklist(d.p);
-      assert.equal(a.data.tracker_tasks[0].detail,"[[plushlist-habit:build]]");
-      assert.equal(a.data.tracker_tasks[0].day_id,"daily");
-      assert.equal(a.data.tracker_tasks[0].schedule_type,"weekly");
-      assert.equal(a.data.tracker_tasks[0].one_time_date,null);
-      assert.ok(!a.data.tracker_tasks[0].reminder_time,"no reminder unless a user separately adds one");
+      const [row]=a.data.tracker_tasks;
+      assert.equal(row.detail,`[[plushlist-habit:${kind}]]`);
+      assert.equal(row.day_id,"daily");
+      assert.equal(row.schedule_type,"weekly");
+      assert.equal(row.one_time_date,null);
+      assert.ok(!row.reminder_time,"no reminder unless a user separately adds one");
+      if(kind==="reduce"){
+        assert.equal(row.task,"Fewer late coffees");
+        assert.equal(row.tiny_label,"Swap one coffee for water");
+        await step(d.p,"Done",row.task).waitFor();
+        assert.equal(await d.p.locator("[data-focused-step]").getAttribute("data-habit-kind"),"reduce");
+      }
     } finally {await d.close();}
   }
   {

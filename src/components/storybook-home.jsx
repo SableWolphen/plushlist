@@ -327,12 +327,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
-    {weeklyNote != null && editWeeklyNote && !quietDay && !weeklyKickoffShowing &&
-      <button type="button" className="garden-intention" style={{order:cardStyle("tasks").order-1}} onClick={()=>editWeeklyNote()}>
-        <strong>This week</strong>
-        <span>{weeklyNote || "Write my intention"}</span>
-        {weeklyNote && <b>Edit</b>}
-      </button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
         <h2>{quietDay?"Today is for rest":showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
@@ -444,6 +438,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <HabitRoutineEntry rest={quietDay} />
       {guiding&&<React.Suspense fallback={<p role="status">Opening your plan…</p>}><DayGuide key={userId+period.date} today={period.date} room={room} rows={queue} dayType={dayType} completed={completed} move={moveTaskToTomorrow} close={()=>setGuiding(false)}/></React.Suspense>}
     </section>
+    {weeklyNote != null && editWeeklyNote && !quietDay && !weeklyKickoffShowing &&
+      <button type="button" className="garden-intention" style={{order:cardStyle("tasks").order+1}} onClick={()=>editWeeklyNote()}>
+        <strong>This week</strong>
+        <span>{weeklyNote || "Write my intention"}</span>
+        {weeklyNote && <b>Edit</b>}
+      </button>}
     {(room || typeof onOpenRewards === "function") && <div style={{order:cardStyle("tasks").order+2}} className="pl-mapfree-destinations pl-home-header-destinations">
       <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
         <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />

@@ -97,7 +97,7 @@ try{
     await notebook.locator(".pl-notebook-history > summary").press("Enter");
     const sample=notebook.getByRole("region",{name:"Deep Dive"});
     assert.equal(await sample.count(),1);
-    assert.equal(await notebook.locator(".pl-glance-month-primary + .pl-felt-dive-card").count(),1);
+    assert.equal(await notebook.locator(".pl-glance-month-primary + .pl-glance-period-switch + .pl-notebook-history + .pl-notebook-reflect + .pl-felt-dive-card").count(),1,"the calendar controls and free doors precede the Plus preview");
     assert.ok(await sample.getByText(/sample data/i).isVisible());
     const example=sample.getByRole("button",{name:"Preview Deep Dive",exact:true});
     await example.press("Enter");

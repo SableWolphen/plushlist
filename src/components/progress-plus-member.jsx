@@ -41,8 +41,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   },[member,client,owner,today,scope,monthRetry]);
   if(!member)return null;
   const stored=monthRecords?.scope===scope?monthRecords:null;
-  const monthly=stored?.data?monthDeepDive({owner,today,...stored.data,tasks,habitType:window.PlushLifeSchedule?.habitTypeForTask,compare:range==="compare"}):null;
-  const show=setRange;
+  const monthly=stored?.data?monthDeepDive({owner,today,...stored.data,tasks,habitType:window.PlushLifeSchedule?.habitTypeForTask,compare:range==="five-months"}):null;
   const available=loaded?.scope===scope?loaded:null;
   const model=available?.data?summarizeMemberPatterns({today,owner,count:pane==="comparison"?count:2,...available.data,tasks}):null;
   const repeated=model?.repeated;
@@ -53,17 +52,17 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
     <button type="button" className="pl-felt-back" onClick={onBack}>‹ Progress</button>
     <header className="pl-felt-dive-heading"><h1 ref={title} tabIndex={-1}>Deep Dive</h1><span className="pl-felt-plus-patch">Plus</span></header>
-    <WorkspaceNavigation label="Deep Dive tools" items={[["story","My story"],["context","Mood & habits"],["habits","Compare"]]} value={tool}
+    <WorkspaceNavigation label="Deep Dive tools" items={[["story","My story"],["context","Mood & habits"],["habits","Trends"]]} value={tool}
       onChange={section=>{if(section===tool)return;setTool(section);setPane("start");setCount(2);}}/>
+    {tool==="habits"&&(pane==="start"||pane==="comparison")&&<div role="group" aria-label="Trend period" className="pl-felt-dive-range">
+      <button type="button" aria-pressed={pane==="start"} onClick={()=>setPane("start")}>Months</button>
+      <button type="button" aria-pressed={pane==="comparison"} onClick={()=>setPane("comparison")}>Weeks</button>
+    </div>}
     {tool!=="habits"?<>
       <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
       <button type="button" onClick={onOpenHistory}>See my free history</button>
     </>:pane==="start"?<>
       <button type="button" onClick={()=>setTool("story")}>See your weekly recap</button>
-      <div role="group" aria-label="Deep Dive date range" className="pl-felt-dive-range">
-        <button type="button" aria-pressed={range==="month"} onClick={()=>show("month")}>This month</button>
-        <button type="button" aria-pressed={range==="compare"} onClick={()=>show("compare")}>Compare</button>
-      </div>
       {!stored?<p role="status">Loading your saved checkmarks…</p>:
         stored.error||!monthly?<p role="status">Couldn’t verify your saved checkmarks. <button type="button" onClick={()=>{setMonthRecords(null);setMonthRetry(value=>value+1);}}>Try again</button></p>:null}
       <article className="pl-felt-dive-section">
@@ -79,6 +78,10 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       </article>
       <article className="pl-felt-dive-section">
         <h2>Habit trends</h2>
+        <div role="group" aria-label="Habit trend range" className="pl-felt-dive-range">
+          <button type="button" aria-pressed={range==="month"} onClick={()=>setRange("month")}>This month</button>
+          <button type="button" aria-pressed={range==="five-months"} onClick={()=>setRange("five-months")}>Last 5 months</button>
+        </div>
         {monthly?.habits.length>0?<ul className="pl-felt-habit-bars">
           {monthly.habits.slice(0,5).map(habit=><li key={habit.key}>
             <span>{habit.label}</span><strong>{habit.days} {habit.days===1?"day":"days"}</strong>
@@ -152,7 +155,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
           <button type="button" onClick={()=>setPane("comparison")}>Compare weeks</button>
         </>}
       {pane!=="kept"&&<button type="button" onClick={onOpenHistory}>See my free history</button>}
-      <button type="button" onClick={()=>{setPane("start");setCount(2);setLoaded(null);}}>Back to My Progress</button>
+      <button type="button" onClick={()=>{setPane("start");setCount(2);setLoaded(null);}}>Back to trends</button>
     </>}
   </section>;
 }

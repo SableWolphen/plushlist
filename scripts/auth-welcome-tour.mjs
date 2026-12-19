@@ -21,6 +21,7 @@ export async function authWelcomeTour(browser, base, output) {
     try {
       const data=fixtures({onboarding_complete:true});
       const requests=[];
+      let failedCreateRequest=false;
       const fixture={...session()};
       await keepRealtimeLocal(context);
       await context.route("**/*", async route => {
@@ -37,9 +38,11 @@ export async function authWelcomeTour(browser, base, output) {
         if (u.pathname==="/auth/v1/otp") {
           const payload=req.postDataJSON();
           requests.push({type:"otp",payload});
-          return requests.filter(x=>x.type==="otp").length===1
-            ? send({code:"server_error",msg:"Mock unavailable"},400)
-            : send({});
+          if (!payload.create_user || !failedCreateRequest) {
+            if (payload.create_user) failedCreateRequest=true;
+            return send({code:"server_error",msg:"Mock unavailable"},400);
+          }
+          return send({});
         }
         if (u.pathname==="/auth/v1/verify") {
           const payload=req.postDataJSON();
@@ -57,7 +60,63 @@ export async function authWelcomeTour(browser, base, output) {
       tab.on("pageerror",error=>errors.push(error.message));
       tab.setDefaultTimeout(12000);
       await tab.goto(base+start);
-      const heading=name==="auth-narrow"?"Create your account":"Welcome back";
+      if (name==="auth-phone") {
+        await tab.getByRole("heading",{name:"Small steps. Cozy days.",exact:true}).waitFor();
+        const surface=()=>tab.evaluate(()=>getComputedStyle(document.querySelector(".pl-landing-start-actions")).backgroundColor);
+        let loaded=await surface();
+        for(let attempt=0;attempt<100 && loaded!=="rgb(255, 250, 241)";attempt++) {
+          await new Promise(resolve=>setTimeout(resolve,75));
+          loaded=await surface();
+        }
+        assert.equal(loaded,"rgb(255, 250, 241)");
+        const demoEntry=tab.getByRole("button",{name:"Try the demo",exact:true});
+        const start=tab.getByRole("button",{name:"Get started",exact:true});
+        for (const target of [demoEntry,start,tab.getByRole("button",{name:"Sign in",exact:true})]) {
+          assert.ok((await target.boundingBox()).height>=44,"Public choices need a 44px tap target");
+        }
+        assert.equal(await tab.getByLabel("Email address").count(),0,"Don't ask for an email before choosing an account action");
+        await tab.screenshot({path:path.join(output,name+"-public-home.png")});
+        await demoEntry.focus();
+        await tab.keyboard.press("Enter");
+        await tab.locator("#landing-demo-title:focus").waitFor();
+        const checkbox=tab.getByRole("button",{name:"Drink some water",exact:true});
+        const progress=tab.getByRole("progressbar",{name:"Demo progress"});
+        await checkbox.click();
+        assert.equal(await checkbox.getAttribute("aria-pressed"),"true");
+        assert.equal(await progress.getAttribute("aria-valuenow"),"25");
+        await checkbox.click();
+        assert.equal(await checkbox.getAttribute("aria-pressed"),"false");
+        assert.equal(await progress.getAttribute("aria-valuenow"),"0");
+        const demo=tab.getByRole("region",{name:/Try a tiny PlushLife/});
+        await checkbox.click();
+        await demo.getByRole("button",{name:"Reset",exact:true}).click();
+        assert.equal(await progress.getAttribute("aria-valuenow"),"0");
+        for (const task of ["Drink some water","Brush my teeth","Stretch for five minutes","Prepare one thing for tomorrow"]) {
+          await demo.getByRole("button",{name:task,exact:true}).click();
+        }
+        await demo.getByText("You finished the demo!",{exact:true}).waitFor();
+        await demo.getByRole("button",{name:"Try it again",exact:true}).click();
+        assert.equal(await progress.getAttribute("aria-valuenow"),"0");
+        assert.deepEqual(requests,[],"Demo is local only");
+        await tab.screenshot({path:path.join(output,name+"-public-demo.png")});
+        await tab.getByRole("button",{name:"Sign in",exact:true}).click();
+        await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+        assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google");
+        await tab.getByRole("button",{name:"Use a password instead",exact:true}).click();
+        await tab.getByRole("heading",{name:"Sign in with a password",exact:true}).waitFor();
+        await tab.getByRole("button",{name:"Use an email code instead",exact:true}).click();
+        await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+        await tab.getByLabel("Email address").fill(EMAIL);
+        await tab.getByRole("button",{name:"Email me a code",exact:true}).click();
+        await tab.getByText("Couldn't send the code. Please try again.",{exact:true}).waitFor();
+        assert.equal(requests.shift().payload.create_user,false,"Returning email cannot create an account");
+        await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
+        await tab.locator("h1:focus").filter({hasText:"Small steps. Cozy days."}).waitFor();
+        await start.click();
+        await tab.locator("h1:focus").filter({hasText:"Create your account"}).waitFor();
+        assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google&create=1");
+      }
+      const heading=name==="auth-desktop"?"Welcome back":"Create your account";
       await tab.getByRole("heading",{name:heading,exact:true}).waitFor();
       const layout=()=>tab.evaluate(()=>({
         w:document.documentElement.clientWidth,
@@ -128,7 +187,7 @@ export async function authWelcomeTour(browser, base, output) {
         await tab.getByRole("button",{name:"Verify and continue"}).click();
         await tab.getByRole("button",{name:"Open My Plush"}).waitFor();
         assert.equal(requests.filter(x=>x.type==="otp").length,2,"Already sent code must not issue another OTP request");
-        assert.ok(requests.filter(x=>x.type==="otp").every(x=>x.payload.email===EMAIL));
+        assert.ok(requests.filter(x=>x.type==="otp").every(x=>x.payload.email===EMAIL && x.payload.create_user===true));
       }
       assert.deepEqual(errors,[]);
     } finally { await context.close(); }

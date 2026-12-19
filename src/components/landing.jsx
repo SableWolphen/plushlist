@@ -4,7 +4,7 @@ const { useState } = React;
 
 // The interactive demo, extracted as a local helper so it renders immediately
 // below the hero instead of several sections down.
-function LandingDemo({ colors }) {
+function LandingDemo({ colors, headingRef }) {
   const demoTasks = [
     ["💧", "Drink some water"],
     ["🦷", "Brush my teeth"],
@@ -12,34 +12,25 @@ function LandingDemo({ colors }) {
     ["🎒", "Prepare one thing for tomorrow"],
   ];
   const [demoDone, setDemoDone] = useState(() => demoTasks.map(() => false));
-  const [demoCelebrating, setDemoCelebrating] = useState(false);
   const demoCompleted = demoDone.filter(Boolean).length;
   const demoPercent = Math.round((demoCompleted / demoTasks.length) * 100);
-  const toggleDemoTask = (index) => {
-    setDemoDone((current) => {
-      const next = current.map((done, taskIndex) => taskIndex === index ? !done : done);
-      setDemoCelebrating(next.every(Boolean));
-      return next;
-    });
-  };
-  const resetDemo = () => {
-    setDemoDone(demoTasks.map(() => false));
-    setDemoCelebrating(false);
-  };
+  const demoCelebrating = demoCompleted === demoTasks.length;
+  const toggleDemoTask = (index) => setDemoDone((current) => current.map((done, taskIndex) => taskIndex === index ? !done : done));
+  const resetDemo = () => setDemoDone(demoTasks.map(() => false));
   return (
-    <section className="landing-detail-section" aria-label="Interactive PlushLife demo" style={{ padding: "10px 20px 44px", display: "grid", justifyItems: "center" }}>
+    <section id="landing-demo" className="landing-detail-section" aria-labelledby="landing-demo-title" style={{ padding: "10px 20px 44px", display: "grid", justifyItems: "center" }}>
       <div style={{ textAlign: "center", marginBottom: 14 }}>
-        <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 24, fontWeight: 800, margin: 0 }}>Try a tiny PlushLife <span aria-hidden="true">💛</span></h2>
+        <h2 id="landing-demo-title" ref={headingRef} tabIndex={-1} style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 24, fontWeight: 800, margin: 0 }}>Try a tiny PlushLife <span aria-hidden="true">💛</span></h2>
         <div style={{ marginTop: 3, color: colors.soft, fontSize: 13.5 }}>Tap the sample tasks. This demo doesn’t save anything.</div>
       </div>
       <div style={{ width: "min(100%, 390px)", background: "#FFFFFFEE", borderRadius: 32, padding: 14, boxSizing: "border-box", boxShadow: "0 22px 55px -22px rgba(90,50,110,.3)", border: `1px solid ${colors.line}` }}>
         <div style={{ position: "relative", overflow: "hidden", background: "var(--pl-theme-surface)", borderRadius: 22, padding: "18px 16px", minHeight: 340 }}>
           {demoCelebrating && (
-            <div role="status" aria-live="polite" style={{ position: "absolute", inset: 0, zIndex: 3, display: "grid", placeItems: "center", padding: 18, background: "rgba(255,250,253,.93)", textAlign: "center", animation: "demoPop .45s ease-out" }}>
+            <div role="status" aria-live="polite" style={{ display: "grid", placeItems: "center", padding: 12, background: "rgba(255,250,253,.93)", textAlign: "center", borderRadius: 14, marginBottom: 12 }}>
               <div>
-                <div aria-hidden="true" style={{ fontSize: 54, animation: "demoSparkle .8s ease-in-out infinite" }}>🧸✨</div>
+                <div aria-hidden="true" style={{ fontSize: 34 }}>🧸✨</div>
                 <div style={{ marginTop: 4, fontFamily: "'Baloo 2',sans-serif", fontSize: 25, fontWeight: 800, color: colors.orchid }}>You finished the demo!</div>
-                <div style={{ marginTop: 4, color: colors.soft, fontSize: 13, lineHeight: 1.45 }}>That’s how a completed PlushLife day feels—warm progress, no pressure.</div>
+                <div style={{ marginTop: 4, color: colors.soft, fontSize: 13, lineHeight: 1.45 }}>All four sample steps are checked off.</div>
                 <button type="button" onClick={resetDemo} style={{ marginTop: 13, padding: "10px 17px", borderRadius: 999, border: 0, background: colors.orchid, color: "white", fontWeight: 900, cursor: "pointer" }}>Try it again</button>
               </div>
             </div>
@@ -59,7 +50,7 @@ function LandingDemo({ colors }) {
             return (
               <button key={label} type="button" className="landing-demo-task" aria-pressed={done} onClick={() => toggleDemoTask(index)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, background: done ? "#F3FFF9" : "white", border: `1px solid ${done ? "#9EDFCF" : colors.line}`, borderRadius: 12, padding: "10px", marginBottom: 7, fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: done ? colors.soft : colors.plum, textAlign: "left", textDecoration: done ? "line-through" : "none", cursor: "pointer", transition: "transform .15s ease,border-color .15s ease,background .2s ease" }}>
                 <span aria-hidden="true" style={{ fontSize: 18 }}>{icon}</span>
-                <span style={{ width: 20, height: 20, flex: "0 0 auto", borderRadius: 7, border: `2px solid ${done ? colors.mint : "#D8BBD8"}`, background: done ? colors.mint : "transparent", color: "white", display: "grid", placeItems: "center", fontSize: 12 }}>{done ? "✓" : ""}</span>
+                <span aria-hidden="true" style={{ width: 20, height: 20, flex: "0 0 auto", borderRadius: 7, border: `2px solid ${done ? colors.mint : "#D8BBD8"}`, background: done ? colors.mint : "transparent", color: "white", display: "grid", placeItems: "center", fontSize: 12 }}>{done ? "✓" : ""}</span>
                 <span>{label}</span>
               </button>
             );
@@ -76,6 +67,11 @@ function LandingDemo({ colors }) {
 
 export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLink, verifySignInCode, signInMessage, setSignInMessage, codeCooldown, password, setPassword, showPasswordField, setShowPasswordField, signInWithPassword }) {
   const colors = { bg: "#FFF8FC", plum: "#4A3A5C", soft: "#8574A0", orchid: "#B95FCE", mint: "#3FC7A6", amber: "#F2A93B", line: "#F0D9EE" };
+  const native = Boolean(window.Capacitor?.isNativePlatform?.());
+  const [showWelcome, setShowWelcome] = useState(!native);
+  const authHeading = React.useRef(null);
+  const welcomeHeading = React.useRef(null);
+  const demoHeading = React.useRef(null);
   const [create, setCreate] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,6 +94,20 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     setOtpCode("");
     setSignInMessage("");
   };
+  const openAccount = (creating) => {
+    resetStep(creating);
+    setShowWelcome(false);
+    requestAnimationFrame(() => authHeading.current?.focus());
+  };
+  const returnToWelcome = () => {
+    resetStep(false);
+    setShowWelcome(true);
+    requestAnimationFrame(() => welcomeHeading.current?.focus());
+  };
+  const tryDemo = () => {
+    demoHeading.current?.focus({ preventScroll: true });
+    demoHeading.current?.scrollIntoView({ block: "start" });
+  };
   const submitAuth = async (event, resend = false) => {
     event.preventDefault();
     if (busy || !emailField.current.reportValidity()) return;
@@ -110,7 +120,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       if (showPasswordField) await signInWithPassword();
       else if (codeStep && !resend) await verifySignInCode();
       else {
-        const result = await sendSignInLink();
+        const result = await sendSignInLink(create || native);
         if (result === true || result === "rate-limited") {
           setCodeAddress(email.trim().toLowerCase());
           setOtpCode("");
@@ -128,14 +138,12 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     requestAnimationFrame(() => emailField.current?.focus());
   };
   return (
-    <div className="plushlife-landing-root" data-auth-focus={create || codeStep || showPasswordField} style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
+    <div className="plushlife-landing-root" data-auth-focus={!showWelcome} style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
       <link rel="stylesheet" href="./assets/login-redesign.css" />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap');
         @keyframes plushBob { 0%,100% { transform:translateY(0) rotate(-1.5deg) } 50% { transform:translateY(-10px) rotate(1.5deg) } }
         @keyframes checkPop { 0% { transform:scale(1) } 40% { transform:scale(1.35) rotate(-8deg) } 70% { transform:scale(0.92) rotate(4deg) } 100% { transform:scale(1) rotate(0) } }
-        @keyframes demoPop { 0% { transform:scale(.88);opacity:0 } 65% { transform:scale(1.05);opacity:1 } 100% { transform:scale(1);opacity:1 } }
-        @keyframes demoSparkle { 0%,100% { transform:rotate(-8deg) scale(1) } 50% { transform:rotate(8deg) scale(1.18) } }
         .plush-feature-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:22px }
         .landing-nav-links { display:flex;align-items:center;gap:18px }
         .landing-nav-link { color:#6E5A82;text-decoration:none;font-size:13px;font-weight:800 }
@@ -152,6 +160,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
         .landing-device-stage { overflow:hidden;border:1px solid #EED8ED;border-radius:32px;background:#FBF6FA;box-shadow:0 30px 70px -38px rgba(77,47,94,.42) }
         .landing-device-image { display:block;width:100%;height:auto;aspect-ratio:1.425/1;object-fit:cover }
         .landing-device-stage > div { display:none }
+        .landing-demo-task { min-height:44px }
         .landing-demo-task:hover { border-color:#D9A6E3 !important; transform:translateY(-1px) }
         .landing-demo-task:focus-visible { outline:3px solid #E7B8F0;outline-offset:2px }
         @media(max-width:800px){.plush-feature-grid,.landing-how-grid{grid-template-columns:1fr}.landing-benefit-strip{grid-template-columns:repeat(2,1fr)}.landing-device-stage{border-radius:24px}}
@@ -168,15 +177,29 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           <a className="landing-nav-link" href="#landing-features">Features</a>
         </div>
       </nav>
-      <main className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth" data-step={codeStep ? "code" : showPasswordField ? "password" : "email"}>
+      {showWelcome ? <main className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth pl-landing-start">
+        <div className="pl-welcome-copy">
+          <div className="pl-auth-stamp" aria-hidden="true">
+            <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
+          </div>
+          <h1 ref={welcomeHeading} tabIndex={-1}>Small steps. Cozy days.</h1>
+          <p>Plan your day, build gentle habits, and dress up your Plush along the way.</p>
+        </div>
+        <section className="landing-auth-card pl-welcome-auth pl-landing-start-actions" aria-label="Start using PlushLife">
+          <button type="button" className="auth-action" onClick={tryDemo}>Try the demo</button>
+          <p>No account needed. Nothing is saved.</p>
+          <button type="button" className="pl-landing-get-started" onClick={() => openAccount(true)}>Get started</button>
+          <div className="pl-landing-returning">Already have an account? <button type="button" className="auth-back" onClick={() => openAccount(false)}>Sign in</button></div>
+        </section>
+      </main> : <main className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth" data-step={codeStep ? "code" : showPasswordField ? "password" : "email"}>
         <div className="pl-welcome-copy">
           <div className="pl-auth-stamp" aria-hidden="true">
             <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="8" width="22" height="16" rx="3"/><path d="m6 10 10 7 10-7"/></svg>
           </div>
           <div className="pl-auth-kicker">PlushLife account</div>
-          <h1 id="landing-auth-title">{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
-          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "A cozy home for your habits. Start with Google or an email code." : "Sign in to your own cozy corner."}</p>
+          <h1 id="landing-auth-title" ref={authHeading} tabIndex={-1}>{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Start free with Google or an email code." : "Sign in to your own cozy corner."}</p>
         </div>
         <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>
@@ -184,8 +207,9 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
               <button type="button" aria-pressed={!create} disabled={busy} onClick={()=>resetStep(false)}>Sign in</button>
               <button type="button" aria-pressed={create} disabled={busy} onClick={()=>resetStep(true)}>Create account</button>
             </div>
-            {!create && <p className="pl-auth-hint">New here? Your first sign-in creates your account.</p>}
+            {native && !create && <p className="pl-auth-hint">New here? Choose Create account to get started.</p>}
             <a className="pl-google-action" href={create ? "./login.html?provider=google&create=1" : "./login.html?provider=google"}>Continue with Google</a>
+            {!create && !native && <p className="pl-auth-hint">New to PlushLife? Continuing with Google may create an account.</p>}
             <div className="pl-auth-divider">or use email</div>
           </>}
           <form onSubmit={submitAuth} aria-busy={busy}>
@@ -215,13 +239,14 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
             requestAnimationFrame(()=> (!showPasswordField && email ? passwordField : emailField).current?.focus());
           }}>{showPasswordField ? "Use an email code instead" : "Use a password instead"}</button>}
           <div className="pl-auth-privacy">Guardian invite? Use the email your friend entered.</div>
+          {!native && <button className="auth-back" type="button" disabled={busy} onClick={returnToWelcome}>Back to PlushLife</button>}
         </section>
-      </main>
+      </main>}
       <nav className="pl-auth-legal" aria-label="Account help">
         <a href="./legal.html#privacy">Privacy</a><a href="./legal.html#terms">Terms</a><a href="./support.html">Get help</a>
       </nav>
 
-      <LandingDemo colors={colors} />
+      <LandingDemo colors={colors} headingRef={demoHeading} />
 
       <div aria-label="PlushLife benefits" className="landing-benefit-strip">
         <div className="landing-benefit-pill"><span aria-hidden="true">🌤️</span> Adapts to your energy</div>
@@ -299,7 +324,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       <section id="landing-features" className="landing-detail-section" style={{ padding: "20px 28px 80px", maxWidth: 1080, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
           <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
-          <p style={{ color: colors.soft, fontSize: 16 }}>Real tools for planning, hard moments, reflection, and support—without guilt or paywalls.</p>
+          <p style={{ color: colors.soft, fontSize: 16 }}>Everyday planning, basic progress, and care are free. Plus adds optional extras.</p>
         </div>
         <div className="plush-feature-grid">
           {[
@@ -337,7 +362,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           ))}
         </div>
         <div style={{ textAlign: "center", marginTop: 26 }}>
-          <button onClick={() => { resetStep(true); emailField.current?.focus(); }} style={{ background: colors.orchid, color: "white", border: 0, padding: "13px 26px", borderRadius: 999, fontWeight: 900, fontSize: 15, cursor: "pointer", boxShadow: "0 12px 24px -10px rgba(185,95,206,.55)" }}>Start with one small step</button>
+          <button onClick={() => openAccount(true)} style={{ background: colors.orchid, color: "white", border: 0, padding: "13px 26px", borderRadius: 999, fontWeight: 900, fontSize: 15, cursor: "pointer", boxShadow: "0 12px 24px -10px rgba(185,95,206,.55)" }}>Start with one small step</button>
           <div style={{ marginTop: 8, color: colors.soft, fontSize: 11.5 }}>Enter your email and we’ll send a one-time code. No password needed.</div>
         </div>
       </section>

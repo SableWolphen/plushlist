@@ -49,6 +49,10 @@ async function test(path,width,height,mode) {
       )),stage+" all interactive controls need a name and 44px height");
       if(process.argv[3]) await p.screenshot({path:process.argv[3]+"/"+(path?"login":"home")+"-"+width+"-"+stage+".png"});
     };
+    if (!path && mode!=="native") {
+      await p.getByRole("heading",{name:"Small steps. Cozy days.",exact:true}).waitFor();
+      await p.getByRole("button",{name:"Sign in",exact:true}).click();
+    }
     await btn("Sign in").waitFor();
     await check("initial");
     assert.match(await form.locator(".pl-auth-privacy").innerText(),/Guardian invite\? Use the email your friend entered\./);

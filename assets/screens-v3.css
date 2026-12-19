@@ -28,8 +28,6 @@
 #main-content .pl3-care-people button{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--pl-theme-accent,#6E4FA3);color:var(--pl-theme-on-accent,#fff);font:900 14px Nunito,system-ui,sans-serif;cursor:pointer;flex-shrink:0}
 
 /* Guardian now lives under Care: a small way back. */
-#main-content .pl3-back-to-care{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:4px 0 6px;padding:0 14px;border-radius:12px;border:1px solid var(--pl-theme-line,#E8DDF3);background:var(--pl-theme-surface,#fff);color:var(--pl-theme-ink,#3B2A4A);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
-#main-content .pl3-back-to-care:focus-visible{outline:3px solid var(--pl-theme-accent,#6E4FA3);outline-offset:2px}
 
 /* Older Care rules turn every button into a pill; the tiles and the people card stay rounded rectangles. */
 #main-content .pl-care-shell .pl3-care-tools>button{border-radius:20px!important;padding:14px!important;min-height:96px!important;box-shadow:none!important;background:var(--pl-theme-surface,#fff)!important}

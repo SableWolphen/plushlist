@@ -29,7 +29,7 @@ try{
   assert.deepEqual(await group.getByRole("button").evaluateAll(nodes=>nodes.map(el=>el.getAttribute("aria-label"))),["Reset","Sleep"]);
   assert.ok(await b("Reset").getAttribute("aria-describedby"));
   assert.ok(await b("Sleep").getAttribute("aria-describedby"));
-  const checkin = b("How are you feeling? Optional check-in");
+  const checkin = b("Log my mood Save a private check-in");
   await checkin.press("Enter");
   const checkinPage=page.getByRole("region",{name:"How are you today?",exact:true});
   await checkinPage.getByRole("button",{name:"Close",exact:true}).click();
@@ -40,11 +40,15 @@ try{
   await b("My journal").waitFor();
   const feelings=page.locator(".pl-reset-feelings > summary");
   assert.equal(await page.locator(".pl-reset-feelings").evaluate(v=>v.open),false);
+  assert.equal(await feelings.textContent(),"Help me feel better");
   await feelings.press("Enter");
   assert.ok(await page.locator(".pl-care-feeling").first().isVisible());
   await page.locator(".pl-care-feeling").first().press("Enter");
   await page.getByText("A soft place to start",{exact:true}).waitFor();
-  await b("Urgent help & crisis resources").waitFor();
+  await b("Urgent help & crisis resources").press("Enter");
+  await page.getByRole("link",{name:"Call 988",exact:true}).waitFor();
+  await b("Close 💙 PlushSafety").press("Enter");
+  await page.getByRole("link",{name:"Call 988",exact:true}).waitFor({state:"hidden"});
   await b("Focus timer").press("Enter");
   await page.getByRole("dialog",{name:"Gentle timer"}).waitFor();
   await b("Close timer").press("Enter");

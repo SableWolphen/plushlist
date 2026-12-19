@@ -239,6 +239,12 @@
 .toybox-plush .tb-heading p {color:inherit;font-size:15px;font-weight:600;max-width:65ch}
 .toybox-plush .tb-doors {border:1px dashed var(--tb-line);border-radius:16px;padding:10px;background:var(--tb-tint);align-self:start;gap:4px}
 .toybox-plush .tb-stage-main > button {width:100%}
+.toybox-plush .rh-shop-entry {display:grid;gap:7px;min-width:0}
+#main-content#main-content .toybox-plush .rh-shop-entry .rh-link {
+  min-height:44px;background:var(--tb-tint);color:var(--tb-ink);
+  border:2px solid var(--tb-line);border-radius:14px;font-weight:800
+}
+.toybox-plush .rh-shop-entry p {padding-inline:8px;color:var(--tb-ink)}
 #main-content .toybox-plush .tb-doors > .rh-link {
   display:flex;align-items:center;gap:9px;min-width:0;text-align:left;color:var(--tb-ink);
   background:transparent;border:0;border-radius:7px;border-bottom:1px solid var(--tb-line);padding:6px;min-height:44px
