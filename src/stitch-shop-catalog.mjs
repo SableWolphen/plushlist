@@ -5,19 +5,19 @@ const shells=[
  ["wall-honey-linen","Honey Linen",35,"wall","linen","#f7e7c8","#d9b678"],
  ["wall-sprig","Little Sprigs",55,"wall","sprig","#e5e9ca","#769260"],
  ["wall-rose-check","Rose Gingham",55,"wall","check","#f9e5e5","#d99ba6"],
- ["wall-blue-scallop","Blue Scallops",65,"wall","scallop","#e4edf3","#7998a9"],
+ ["wall-blue-scallop","Blue Scallops",180,"wall","scallop","#e4edf3","#7998a9"],
  ["wall-petal-rain","Petal Rain",65,"wall","petal","#f9e7eb","#da94ad","spring"],
  ["wall-cider-leaves","Cider Leaves",65,"wall","leaf","#fae5ca","#b16d3c","fall"],
  ["floor-maple","Honey Maple",35,"floor","plank","#ddb492","#916344"],
  ["floor-walnut","Warm Walnut",55,"floor","plank","#ac795b","#704a39"],
- ["floor-biscuit-tile","Biscuit Tile",80,"floor","tile","#edcaa1","#926b50"],
- ["floor-rose-parquet","Rose Parquet",100,"floor","parquet","#dfae9c","#95664e"],
+ ["floor-biscuit-tile","Biscuit Tile",190,"floor","tile","#edcaa1","#926b50"],
+ ["floor-rose-parquet","Rose Parquet",340,"floor","parquet","#dfae9c","#95664e"],
  ["floor-sandstone","Seashell Tile",80,"floor","tile","#e8d0ab","#9e9072","summer"],
  ["floor-frost-check","Frost Check",80,"floor","tile","#bbd2dc","#66899c","winter"],
  ["window-story-arch","Storybook Arch",40,"window","arch","#b68557","#f6daad"],
  ["window-round","Button Window",65,"window","round","#a47a54","#f1d8b5"],
- ["window-cottage","Cottage Casement",80,"window","square","#8d9d68","#e7e7b5"],
- ["window-petal","Petal Porthole",100,"window","petal","#c08499","#f5cdd9"],
+ ["window-cottage","Cottage Casement",190,"window","square","#8d9d68","#e7e7b5"],
+ ["window-petal","Petal Porthole",340,"window","petal","#c08499","#f5cdd9"],
  ["window-sunset","Sunset Fanlight",100,"window","fan","#ca8b62","#fadb9c","summer"],
  ["window-frost","Frosted Porthole",100,"window","round","#7896a8","#e6f1f5","winter"],
 ];
@@ -27,12 +27,12 @@ const furniture=[
  ["decor-tea-table","Tea Table",55,"table","#c89568","#8a5838","ground"],
  ["decor-cushion","Peach Cushion",25,"cushion","#efb1a4","#ad685d","ground"],
  ["decor-sleep-basket","Nap Basket",80,"basket","#d4a56a","#996e44","ground"],
- ["decor-rose-chair","Rose Reading Chair",90,"chair","#e3a1a3","#9e5c65","ground"],
- ["decor-little-lamp","Honey Floor Lamp",75,"lamp","#f5cc78","#ac713f","ground"],
- ["decor-ladder","Storybook Shelf",100,"shelf","#b88866","#7f543e","ground"],
+ ["decor-rose-chair","Rose Reading Chair",220,"chair","#e3a1a3","#9e5c65","ground"],
+ ["decor-little-lamp","Honey Floor Lamp",175,"lamp","#f5cc78","#ac713f","ground"],
+ ["decor-ladder","Storybook Shelf",330,"shelf","#b88866","#7f543e","ground"],
  ["decor-greenhouse-print","Fern Print",30,"frame","#9fba85","#694f34","wall"],
  ["decor-moon-print","Moon Print",35,"frame","#a5abce","#6c618d","wall"],
- ["decor-quilted-bed","Quilted Daybed",140,"bed","#cc9bba","#875a7b","ground"],
+ ["decor-quilted-bed","Quilted Daybed",625,"bed","#cc9bba","#875a7b","ground"],
  ["decor-petal-vase","Petal Vase",40,"vase","#e49fb7","#ab617c","shelf","spring"],
  ["decor-wildflower-print","Wildflower Print",35,"frame","#dec1a3","#a46980","wall","spring"],
  ["decor-shell-cushion","Shell Cushion",35,"cushion","#f2b5ab","#ad747d","ground","summer"],
@@ -56,10 +56,10 @@ const looks=[
  ["button-clip","Gingham Button Clip",30,"clips","button","#b4ca94","#607d5b"],
  ["pear-kerchief","Pear Kerchief",40,"cozy","kerchief","#bdcc88","#6d854c"],
  ["cocoa-scarf","Cocoa Cable Scarf",55,"cozy","scarf","#c19175","#815843"],
- ["butter-vest","Butter Button Vest",80,"cozy","vest","#eac877","#a47c4a"],
- ["moss-overalls","Moss Overalls",100,"cozy","vest","#a2b68f","#627a59"],
+ ["butter-vest","Butter Button Vest",170,"cozy","vest","#eac877","#a47c4a"],
+ ["moss-overalls","Moss Overalls",290,"cozy","vest","#a2b68f","#627a59"],
  ["raincoat","Puddle Raincoat",120,"costumes","coat","#ead287","#a08145"],
- ["stargazer","Pocket Stargazer",140,"costumes","coat","#9e9cc4","#625881"],
+ ["stargazer","Pocket Stargazer",575,"costumes","coat","#9e9cc4","#625881"],
  ["petal-bow","Petal Bow",35,"clips","bow","#efb1c7","#a45c7a","spring"],
  ["bloom-hood","Garden Bloom Hood",80,"hats","hood","#e2acba","#967184","spring"],
  ["sun-snap","Sunbeam Snap",30,"clips","flower","#ffd481","#a66b38","summer"],
@@ -113,3 +113,12 @@ export const MORE_ROOM_ITEMS=Object.freeze([
  ...plusRoom.map(([id,name,cost])=>[id,name,null,cost,"furniture",false]),
 ].map(Object.freeze));
 export const MORE_WEARABLE_ITEMS=Object.freeze([...looks,...plusLooks].map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,false])));
+
+
+// Existing goal records keep their ID; the balance hint follows the same price
+// as the current catalog, even when the goal was saved in an earlier version.
+const pricedItems = new Map([...MORE_ROOM_ITEMS, ...MORE_WEARABLE_ITEMS].map(item=>[item[0],item]));
+export function currentShopGoalInfo(id, prior) {
+  const item=pricedItems.get(id);
+  return item ? {name:item[1],cost:item[3]} : prior;
+}

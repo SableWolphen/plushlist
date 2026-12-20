@@ -236,7 +236,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
       {items.slice(0,limit).map(([key,label,icon,price])=><section key={key} aria-label={label}>
         <button type="button" className="ss-product" aria-label={"Preview "+label} aria-describedby={descriptionId+"-"+key} disabled={verifying} aria-pressed={id===key} onClick={()=>selectItem(key)}>
           <span className="ss-product-art"><ProductArt id={key} icon={icon}/></span><strong className="ss-product-label">{label}</strong>
-          <small className="ss-product-price" id={descriptionId+"-"+key}>{have(key)?key===saved.wear||key===saved.wearExtra?"Owned · Wearing":"Owned":price+" Stitches"}{SHOP_DETAILS[key]?.plusCollection&&!have(key)?" · Plus member item":""}{seasonalLabel(key,SHOP_DETAILS[key])&&<span className="ss-chip-label"> · {seasonalTones[seasonalLabel(key,SHOP_DETAILS[key])]||seasonalLabel(key,SHOP_DETAILS[key])}</span>}</small>
+          <small className="ss-product-price" id={descriptionId+"-"+key}>{have(key)?key===saved.wear||key===saved.wearExtra?"Owned · Wearing":"Owned":price+" Stitches"}{!have(key)&&price>=275&&SHOP_DETAILS[key]&&!SHOP_DETAILS[key].plusCollection&&!SHOP_DETAILS[key].season?" · Save-up item":""}{SHOP_DETAILS[key]?.plusCollection&&!have(key)?" · Plus member item":""}{seasonalLabel(key,SHOP_DETAILS[key])&&<span className="ss-chip-label"> · {seasonalTones[seasonalLabel(key,SHOP_DETAILS[key])]||seasonalLabel(key,SHOP_DETAILS[key])}</span>}</small>
         </button>
       </section>)}
     </div>

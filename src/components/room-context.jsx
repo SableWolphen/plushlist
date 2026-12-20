@@ -1,5 +1,5 @@
 import { plusBuyingOpen } from "../plush-gold.js";
-import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
+import { SHOP_DETAILS, currentShopGoalInfo } from "../stitch-shop-catalog.mjs";
 import { canUnlockPlusShopItem,loadRoomSceneAccess } from "../plus-room-scenes.mjs";
 import { availableInShop,shopDate } from "../stitch-shop-rules.mjs";
 import { roomLoad, roomPurchase, recordFocus } from "../plushworld.mjs";
@@ -132,7 +132,7 @@ export function RoomLink({open,style}){
   if(!room || !open)return null;
   const {balance,receipt,failed,saved,stats}=room;
   const unavailable=failed || !Number.isSafeInteger(balance) || balance<0;
-  const goal=saved.goal && !saved.owned.includes(saved.goal) && !(saved.goal==="mint" && stats.level>=10) && saved.goalInfo;
+  const goal=saved.goal && !saved.owned.includes(saved.goal) && !(saved.goal==="mint" && stats.level>=10) && currentShopGoalInfo(saved.goal,saved.goalInfo);
   return <button type="button" className="tr-link" style={style} onClick={()=>room.open("Rewards")}>
     <strong>Rewards</strong><span>{unavailable?"View details":balance+" stitches"} ›</span>
     <small aria-live="polite">{unavailable?"Your balance is unavailable.":receipt.total

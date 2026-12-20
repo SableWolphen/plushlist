@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {SHOP_DETAILS,MORE_ROOM_ITEMS,MORE_WEARABLE_ITEMS} from "../src/stitch-shop-catalog.mjs";
+import {SHOP_DETAILS,MORE_ROOM_ITEMS,MORE_WEARABLE_ITEMS,currentShopGoalInfo} from "../src/stitch-shop-catalog.mjs";
 import {earn,score} from "../src/room-model.mjs";
 const first="2026-12-18", two="2026-12-19";
 const oneDayCredit=score(earn({},first,[],[],[],new Set(["habit-one"]),false),first).earned;
@@ -20,7 +20,7 @@ assert.ok(MORE_ROOM_ITEMS.length>=30 && MORE_WEARABLE_ITEMS.length>=20);
 const sprite=readFileSync(new URL("../assets/plush-wardrobe-stitch-v1.svg",import.meta.url),"utf8");
 for(const [id,name,,cost] of all){
  assert.ok(name.length>=3);
- assert.ok(Number.isInteger(cost) && cost>=25 && cost<=150 && cost%5===0);
+ assert.ok(Number.isInteger(cost) && cost>=25 && cost<=650 && cost%5===0);
  assert.ok(!SHOP_DETAILS[id].season || palette.has(SHOP_DETAILS[id].season));
  if(id.startsWith("wardrobe-stitch-"))assert.equal(sprite.split('id="'+id+'-front"').length,2,id);
 }
@@ -36,6 +36,20 @@ for(const rows of [MORE_ROOM_ITEMS,MORE_WEARABLE_ITEMS]){
     assert.ok(seasonal.some(([,,,cost])=>cost<=40),season);
   }
 }
+const saveUps=all.filter(([id,,,cost])=>cost>=275);
+assert.ok(saveUps.length>=5 && saveUps.length<=8,"only selected pieces are long-term goals");
+assert.ok(saveUps.every(([id])=>!SHOP_DETAILS[id].season&&!SHOP_DETAILS[id].plusCollection),"saving goals remain available any time");
+const steadyWeek=score(Object.fromEntries(Array.from({length:7},(_,i)=>["2026-12-"+(14+i),{steps:3}])), "2026-12-20").earned;
+assert.equal(steadyWeek,400);
+for(const id of ["decor-quilted-bed","wardrobe-stitch-stargazer"]){
+  const item=all.find(([key])=>key===id);
+  assert.ok(item[3]>steadyWeek && item[3]<=steadyWeek*2, id);
+  const old={name:"old price",cost:140};
+  assert.deepEqual(currentShopGoalInfo(id,old),{name:item[1],cost:item[3]});
+  assert.deepEqual(old,{name:"old price",cost:140},"informational projection does not write an account setting");
+}
+assert.equal(all.find(([id])=>id==="decor-cushion")[3],25);
+assert.equal(all.find(([id])=>id==="wardrobe-stitch-daisy-snap")[3],25);
 console.log(all.length+" catalog items validate authored artwork, pricing and season metadata.");
 // All four expanded collections keep existing stock and add a first-day
 // option to Clover Club, Moon Milk and Honey Nook without changing purchase policy.
