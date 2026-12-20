@@ -127,18 +127,18 @@ try{
     await shot(p,`steps-tiny-${width}`);
     assert.equal(filtered(writes).length,0);
     const dlg=await todayOptions(p);
-    for(const name of ["2 min timer","Skip for now","Help me decide","Quiet view on this device","Single step","List + Next up"])await fit(p,b(dlg,name));
+    for(const name of ["2 min timer","Skip for now","Help me decide","Quiet view on this device"])await fit(p,b(dlg,name));
     await b(dlg,"Skip for now").press("Enter");
     await dlg.waitFor({state:"hidden"});
     assert.equal(await next(p).getByText(label,{exact:true}).count(),0);
     assert.equal(await highlights.count(),1);
     assert.equal(await b(list(p),"Done: "+label).count(),1,"rotating leaves the old recommendation in today's list");
     assert.equal(filtered(writes).length,0);
-    await todayOptions(p);
-    await b(dlg,"List + Next up").press("Enter");
-    assert.equal(await b(dlg,"List + Next up").getAttribute("aria-pressed"),"true");
+    // The default view choice lives at the bottom of the open steps list.
+    await fit(p,b(list(p),"List + Next up"));
+    await b(list(p),"List + Next up").press("Enter");
+    assert.equal(await b(list(p),"List + Next up").getAttribute("aria-pressed"),"true");
     await shot(p,`today-options-${width}`);
-    await p.keyboard.press("Escape");await dlg.waitFor({state:"hidden"});
     await reveal.click();assert.equal(await list(p).evaluate(node=>node.open),false,"a temporary collapse is allowed");
     await load();assert.equal(await list(p).evaluate(node=>node.open),true,"saved default overrides the previous temporary collapse");
     if(width===390){
