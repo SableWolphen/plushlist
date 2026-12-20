@@ -1,0 +1,12 @@
+# Move Habit Studio to another device
+
+1. On the device or browser where the habits live, sign in and open **Settings → Privacy & Data → Download my data**.
+2. Include **habit goals, amounts, and routine** in the JSON, then save the copy somewhere private. The file is not encrypted. A single ordered routine is included only when all its task references are in the synced tasks in that copy. Dates and amount entries are limited to whatever Habit Studio still retains.
+3. On the destination, sign in to the same account while online. Let your synced tasks load, then open **Settings → Privacy & Data → Import Habit Studio**. Choose the JSON, review the counts, and choose **Add to this device**. A goal, a dated amount for the same task, or a configured/current routine already on this device is never replaced. If local limits are reached, extra entries are skipped instead of evicting history.
+4. Browser and Android app storage are separate, even on the same phone. The file can move the Habit Studio fields actually present in it, not data a different browser holds or a CSV’s summary. The app’s existing Android Save As bridge and its size/availability restrictions are unchanged. Browser tests cover the existing file control and a simulated Android shell, not the physical system picker.
+
+This import adds only the numeric goals, amount logs, and routine references in the export schema. It does not restore cloud tasks themselves, review notes, experiments, in-progress runs, local drafts, Guardian links, moods, or billing. Cloud restore remains a separate, explicit operation. The file’s account marker is unsigned and used only to avoid cross-account import mistakes; it is never used as proof of purchase, ownership of shop items, or payment.
+
+## Room, wardrobe, and Stitches are deliberately not imported
+
+A normal JSON file can be edited and copied. Restoring a balance or purchase list from it could mint points, duplicate purchases, or bypass the Plus check. A separate design needs an authoritative owner-scoped inventory/ledger that records issuance, spend, and item grants; idempotent transfers; an audited way to reconcile old device-only purchases with no double credit; and explicit, non-destructive conflict resolution for room layouts and outfits. The migration must preserve owned items without treating an exported file as proof of membership, and it needs real Android/browser switching tests. Do not reuse this Habit Studio import for those records.

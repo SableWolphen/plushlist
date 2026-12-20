@@ -124,7 +124,7 @@ async function scenario(kind, run) {
 try {
   await scenario("desktop",async({page,panel,state})=>{
     await panel.getByLabel(/Include habit goals/).check();
-    await panel.getByText(/Habit goals and amounts are for your records only/).waitFor();
+    await panel.getByText(/Use Import Habit Studio for the local habits/).waitFor();
     await panel.getByText(/neither format is encrypted/).waitFor();
     await panel.getByRole("button",{name:"Prepare private JSON"}).click();
     const save=panel.getByRole("button",{name:"Save JSON file"});
@@ -227,7 +227,7 @@ try {
   await scenario("android",async({panel,state,page})=>{
     const prepare=panel.getByRole("button",{name:"Prepare private JSON"});
     const save=panel.getByRole("button",{name:"Save as JSON file"});
-    await panel.getByLabel(/Include habit goals and amounts from this app/).check();
+    await panel.getByLabel(/Include habit goals, amounts, and routine from this app/).check();
     await panel.getByText(/180 most recent logged dates here/).waitFor();
     // Native-looking web view only. Real Android providers are not part of this simulation.
     await prepare.click();

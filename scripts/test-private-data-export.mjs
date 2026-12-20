@@ -65,6 +65,14 @@ assert.equal(parsed.on_device_habit_amounts.amount_logs[makeDate(1)].walk.amount
 assert.equal(parsed.on_device_habit_amounts.amount_logs[makeDate(1)].walk.lighter,true);
 assert.equal(parsed.on_device_habit_amounts.amount_logs[makeDate(0)].walk.amount,0.5);
 assert.deepEqual(parsed.schedules[0].entries,[{time:"08:00",text:"Walk"}]);
+const routineStorage={getItem(){return JSON.stringify({version:1,goals:{},logs:{},routine:["walk"]});}};
+const syncedRoutine=await preparePrivateExport(reader({mutate:(fallback,request)=>request.table==="tracker_tasks"?{
+  ...fallback,count:1,data:[Object.fromEntries(request.fields.split(",").map(key=>[key,key==="user_id"?A:key==="task_key"?"walk":null]))],
+}:fallback}).client,{...options,format:"json",includeHabits:true,storage:routineStorage});
+assert.deepEqual(JSON.parse(syncedRoutine.content).on_device_habit_amounts.routine,["walk"]);
+const unmatchedRoutine=await preparePrivateExport(reader().client,{...options,format:"json",includeHabits:true,storage:routineStorage});
+assert.equal(JSON.parse(unmatchedRoutine.content).on_device_habit_amounts.routine,undefined,"an unsynced task reference is not exported");
+assert.equal(parsed.on_device_habit_amounts.routine,undefined,"empty or absent routines do not alter older JSON shapes");
 assert.ok(json.content.includes("Private own reflection"));
 for (const needle of ["forbidden","omitted review","omitted note","private detail intentionally omitted",B]) assert.ok(!json.content.includes(needle),needle);
 const csv=await preparePrivateExport(reader().client,{...options,format:"csv",includeHabits:true,storage:{getItem(){throw Error("CSV must never read habits")}}});

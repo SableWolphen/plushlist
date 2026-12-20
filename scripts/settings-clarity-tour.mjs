@@ -71,7 +71,7 @@ try {
     assert.equal(await button("Confirm sign out").count(),0);
     await button("See backup and restore options").click();
     await page.getByText("Switching devices?",{exact:true}).waitFor();
-    await page.getByText(/Habit goals and amounts are for your records only/).waitFor();
+    await page.getByText(/Use Import Habit Studio for the local habits/).waitFor();
     await page.getByText(/It can’t restore anything/).waitFor();
     await button(/Restore from backup/).waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -87,7 +87,7 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
         if (bridge && !fitsAndroidExport(result.content)) {setStage("");setMessage(nativeLarge);return;}
         file.current=result;
         setStage(format);
-        setMessage(result.noLocal ? "Ready. No habit goals or amounts were saved for this account in "+place+"." : "Your file is ready. Save it somewhere private.");
+        setMessage(result.noLocal ? "Ready. No habit goals, amounts, or routine were saved for this account in "+place+"." : "Your file is ready. Save it somewhere private.");
       }
     } catch(error) {
       if (mounted.current && current.current===request) {
@@ -148,10 +148,10 @@ export default function PrivateExportPanel({client,userId,buttonStyle}) {
           <p style={small}>Guardian records, billing, account credentials, room items, preferences, legacy chats and changes still waiting to sync are not included. Only the listed synced records are checked. There’s no guest or full offline export.</p></details>
         <label style={{display:"flex",gap:8,alignItems:"center",minHeight:44,fontSize:13}}>
           <input type="checkbox" checked={include} disabled={busy} onChange={event=>{abort();setInclude(event.target.checked);setStage("");setMessage("");}}/>
-          Include habit goals and amounts from {place} in the JSON
+          Include habit goals, amounts, and routine from {place} in the JSON
         </label>
-        <p style={small}>Habit Studio keeps up to its {HABIT_LOG_DATE_LIMIT} most recent logged dates here. Export only includes what’s still saved.</p>
-        <p style={small}>Habit goals and amounts are for your records only. They won’t restore from either file.</p>
+        <p style={small}>Habit Studio keeps up to its {HABIT_LOG_DATE_LIMIT} most recent logged dates here. Export only includes what’s still saved. A routine is included when all its tasks are synced.</p>
+        <p style={small}>Use Import Habit Studio for the local habits in a JSON from this same account. CSV cannot import habits.</p>
         {bridge && <p style={small}>Android lets you choose where to save. Choose a private location; a cloud folder may sync the file with its provider.</p>}
         <div style={{display:"grid",gap:8}}>
           <button type="button" style={action} onClick={()=>prepare("json")} disabled={!userId || busy}>Prepare private JSON</button>
