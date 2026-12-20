@@ -71,7 +71,9 @@ try {
     await tab.goto(base+"?view=today");
     await tab.locator("button.tr-link").press("Enter");
     await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
-    await tab.getByRole("button",{name:/^Outfit progress/}).press("Enter");
+    assert.equal(await tab.getByRole("button",{name:/^Outfit progress/}).count(),0);
+    await button("My Plush",tab.getByRole("navigation",{name:"My Plush and Rewards"})).press("Enter");
+    await button("Dress up",tab).press("Enter");
     await tab.getByRole("heading",{name:"Next unlock",exact:true}).waitFor();
     const progress=tab.getByRole("progressbar",{name:/^Progress toward /});
     assert.equal(await progress.count(),1);
@@ -84,7 +86,7 @@ try {
     await tab.goto(base+"?view=care");
     await tab.getByRole("button",{name:"Sleep",exact:true}).waitFor();
     await ctx.close();
-    console.log(width+"px "+(done?"all done":"steps pending")+": 1 drawer, retained journal/reflection, no Today reward bar or Guardian promo, actual Outfit progress from Rewards, Plan/Care reachable.");
+    console.log(width+"px "+(done?"all done":"steps pending")+": 1 drawer, retained journal/reflection, no Today reward bar or Guardian promo, wardrobe reachable from My Plush, Plan/Care reachable.");
   }
 }finally {
   await browser.close();

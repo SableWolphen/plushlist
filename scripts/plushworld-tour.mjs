@@ -58,24 +58,24 @@ try {
       await verifyTabBar(tab,4);
       await shot("today");
       if(!dark){
-        const change=()=>tab.locator(".pl3-energy-change").click();
-        await tab.locator(".pl-quick-check > summary").click();
-        await click("Tiny");
+        const change=()=>tab.getByRole("button",{name:/^Day size ·/}).click();
+        await change();
+        await tab.locator("[data-plushlife-day-type=tiny]").click();
         await heading("Tiny Day complete");
         assert.equal(await tab.locator(".pl-storybook-check").count(),0);
         await expandToday(tab);
         assert.equal(await tab.locator(".pl-storybook-check").count(),5);
         await expandToday(tab,false);
         await change();
-        await click("Soft");
+        await tab.locator("[data-plushlife-day-type=soft]").click();
         await tab.getByText("1 of 2",{exact:true}).waitFor();
         await change();
-        await click("Rest");
+        await tab.locator("[data-plushlife-day-type=rest]").click();
         await heading("Today is for rest");
         assert.equal(await tab.locator(".pl-storybook-check").count(),0);
         assert.ok(Object.values((await room()).days).some(d=>d.rest));
         await change();
-        await click("Full");
+        await tab.locator("[data-plushlife-day-type=full]").click();
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
       await todayOptions(tab);
@@ -182,8 +182,7 @@ try {
       await shot("room");
       const roomNav=tab.getByRole("navigation",{name:"My Plush and Rewards"});
       assert.deepEqual(await roomNav.locator("button").allTextContents(),["My Plush","Rewards"]);
-      await roomNav.getByRole("button",{name:"Rewards"}).click();
-      await click("Shop with Stitches");
+      await click("Stitch Shop");
       await heading("Stitch Shop");
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       await click("Spend time together");

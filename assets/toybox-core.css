@@ -963,3 +963,13 @@
 .pl-daily-prompt-list{display:grid;gap:4px;max-height:220px;overflow:auto;}
 html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:#41234e80;z-index:99998;}
 .pl-daily-launch{min-height:44px;justify-self:start;padding:8px 12px;border-radius:12px;border:1px solid var(--pl-theme-line,#ddbed0);background:var(--pl-theme-surface,#fff6ee);color:var(--pl-theme-ink,#3e254a);font:inherit;font-weight:800;max-inline-size:100%;overflow-wrap:anywhere;}
+
+/* Keep the daily action and its one day-size picker visible on narrow screens. */
+.pl-day-size-tools{display:grid;gap:7px;min-inline-size:0}
+.pl-day-size-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pl-day-size-actions button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.pl-day-size-actions .pl-day-size-launch{background:var(--pl-theme-strong,#6b3d77);color:#fff}
+.pl-day-size-choices{display:grid;gap:6px;padding:12px;border:1px solid var(--pl-theme-line,#d7b7ce);border-radius:18px;background:var(--pl-theme-surface,#fff7ee);min-width:0}
+.pl-day-size-choices h2,.pl-day-size-choices p{margin:0}
+.pl-day-size-choices button{text-align:start;display:grid;gap:2px;padding:8px 10px;min-height:46px;border:1px solid var(--pl-theme-line,#d7b7ce);border-radius:12px;color:var(--pl-theme-ink,#3e254a);background:var(--pl-theme-surface-2,#fffaf7)}
+.pl-day-size-choices button[aria-pressed="true"]{border:2px solid currentColor}

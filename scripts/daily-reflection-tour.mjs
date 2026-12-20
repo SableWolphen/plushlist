@@ -22,6 +22,7 @@ try {
   data.app_preferences.push({...data.app_preferences[0],user_id:other});
   data.tracker_profiles.push({...data.tracker_profiles[0],user_id:other,display_name:"Other"});
   let failRead=true,failSave=true,writes=[],delayOneSave=false,releaseOldSave;
+  let restRows=[{rest_date:"2026-12-23"}], failRest=true, failLeave=true;
   await keepRealtimeLocal(ctx);
   await ctx.route("https://"+SUPABASE_HOST+"/**", async r=>{
     const req=r.request(),url=new URL(req.url()),table=url.pathname.split("/")[3],method=req.method();
@@ -33,12 +34,28 @@ try {
       const matching=data.daily_check_ins.filter(row=>row.check_date===url.searchParams.get("check_date").slice(3));
       return json(matching);
     }
+    if(table==="rest_days"&&method==="GET")return json(restRows);
+    if(table==="rest_days"&&method==="POST"){
+      const row=req.postDataJSON();
+      assert.equal(row.user_id,USER_ID);
+      assert.equal(row.rest_date,"2026-12-20");
+      if(failRest){failRest=false;return json({message:"Try again"},503);}
+      restRows=[...restRows.filter(r=>r.rest_date!==row.rest_date), {rest_date:row.rest_date}];
+      return json([],201);
+    }
+    if(table==="rest_days"&&method==="DELETE"){
+      assert.equal(url.searchParams.get("user_id"),"eq."+USER_ID);
+      assert.equal(url.searchParams.get("rest_date"),"eq.2026-12-20");
+      if(failLeave){failLeave=false;return json({message:"Try again"},503);}
+      restRows=restRows.filter(r=>r.rest_date!=="2026-12-20");
+      return json([]);
+    }
     if(table==="private_notes"&&method==="GET")return json([]);
     if(["daily_check_ins","private_notes"].includes(table)&&method==="POST") {
       const body=req.postDataJSON();writes.push([table,body]);
       if(table==="private_notes"&&failSave){failSave=false;return json({message:"Try again"},403);}
       if(table==="private_notes"&&delayOneSave){delayOneSave=false;await new Promise(resolve=>{releaseOldSave=resolve;});}
-      if(table==="daily_check_ins")data.daily_check_ins.push(body);
+      if(table==="daily_check_ins")data.daily_check_ins=[...data.daily_check_ins.filter(row=>row.check_date!==body.check_date||row.user_id!==body.user_id),body];
       return json([],201);
     }
     return answerSupabase(r,data);
@@ -71,11 +88,29 @@ try {
   await flow.waitFor({state:"hidden"});
   assert.equal(writes[2][0],"private_notes");
   assert.equal(writes[2][1].user_id,USER_ID);
-  await tab.reload();await tab.getByRole("button",{name:/Daily check-in & journal/}).waitFor();
+  await tab.reload();await tab.getByRole("button",{name:/Daily check-in/}).waitFor();
   assert.equal(await flow.count(),0,"does not automatically repeat on same day");
-  await tab.getByRole("button",{name:/Daily check-in & journal/}).click();
+  await tab.getByRole("button",{name:/Daily check-in/}).click();
   await button("Not now").click();await flow.waitFor({state:"hidden"});
-  await tab.getByRole("button",{name:/Daily check-in & journal/}).click();
+  const dayButton=tab.getByRole("button",{name:/^Day size ·/});
+  const chooseSize=async id=>{await dayButton.click(); await tab.locator('[data-plushlife-day-type='+id+']').click();};
+  const retryDay=tab.getByRole("button",{name:"Retry saving day size",exact:true});
+  await chooseSize("rest");
+  await retryDay.waitFor();
+  assert.deepEqual(restRows,[{rest_date:"2026-12-23"}]);
+  await tab.reload();
+  await tab.getByRole("button",{name:"Day size · Save incomplete",exact:true}).waitFor();
+  await retryDay.click();
+  await tab.getByRole("button",{name:"Day size · Rest",exact:true}).waitFor();
+  assert.deepEqual(restRows,[{rest_date:"2026-12-23"},{rest_date:"2026-12-20"}]);
+  await chooseSize("full");
+  await retryDay.waitFor();
+  await tab.reload();
+  await tab.getByRole("button",{name:"Day size · Save incomplete",exact:true}).waitFor();
+  await retryDay.click();
+  await tab.getByRole("button",{name:"Day size · Full",exact:true}).waitFor();
+  assert.deepEqual(restRows,[{rest_date:"2026-12-23"}]);
+  await tab.getByRole("button",{name:/Daily check-in/}).click();
   await button("Skip mood").click();
   await note.fill("Save me on the old day only.");
   delayOneSave=true;

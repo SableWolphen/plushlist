@@ -58,13 +58,13 @@ try {
         assert.ok(before>0,await reward.innerText());
         await list.getByRole("button",{name:"Options",exact:true}).click();
         const dialog=p.getByRole("dialog",{name:"Today options"});
-        await dialog.getByRole("button",{name:"Rest day",exact:true}).click();
+        await dialog.getByRole("button",{name:"Quiet view on this device",exact:true}).click();
         if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close options"}).click();
-        await list.getByText(/Rest view is on/).waitFor();
+        await list.getByText(/Quiet view is on/).waitFor();
         assert.equal(await balance(),before,"Rest view keeps spendable Stitches after a missed day");
         assert.equal(writeKeys.length,0);
         await list.getByRole("button",{name:"Resume today",exact:true}).click();
-        await list.getByText(/Rest view is on/).waitFor({state:"hidden"});
+        await list.getByText(/Quiet view is on/).waitFor({state:"hidden"});
         assert.equal(await balance(),before,"Returning keeps spendable Stitches");
         const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
         assert.equal(saved.spent,10);
@@ -75,7 +75,7 @@ try {
       }
       if(mode==="dismiss"){
         await list.getByRole("button",{name:"Swap",exact:true}).press("Enter");
-        assert.equal(await next.getByText("Rinse your mouth",{exact:true}).count(),0);
+        await next.getByText("Rinse your mouth",{exact:true}).waitFor({state:"hidden"});
         await list.getByRole("button",{name:"Dismiss",exact:true}).press("Enter");
         await heading.waitFor({state:"hidden"});
         assert.equal(writeKeys.length,0,"swap and dismiss never save completion");

@@ -25,8 +25,7 @@ const painted=(p,scope=".rainy-day")=>p.locator(scope).locator(`use[href$="#${RA
 const wallpaper=(p,scope=".rainy-day")=>p.locator(scope).locator('pattern path[fill="#52787a"]');
 const reach=async p=>{
   await button(p,"Open My Plush").click();
-  await button(hub(p).getByRole("navigation",{name:"My Plush and Rewards",exact:true}),"Rewards").click();
-  await button(hub(p),"Shop with Stitches").click();
+  await button(hub(p),"Stitch Shop").click();
   await hub(p).getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
 };
 const stable=async target=>target.waitFor({state:"visible"});
@@ -183,8 +182,8 @@ try{
     }
     await button(hub(p).getByRole("navigation",{name:"My Plush and Rewards",exact:true}),"My Plush").click();
     await hub(p).getByRole("heading",{name:"My Plush",exact:true}).waitFor();
-    assert.equal(await p.locator('use[href$="#wardrobe-scarf-front"]').count(),1);
-    assert.equal(await p.locator('use[href$="#wardrobe-beanie-front"]').count(),1);
+    assert.equal(await p.locator('.tb-playroom-stage use[href$="#wardrobe-scarf-front"]').count(),1);
+    assert.equal(await p.locator('.tb-playroom-stage use[href$="#wardrobe-beanie-front"]').count(),1);
     assert.equal(await painted(p, ".tr-scene").count(),0);
     assert.equal(await wallpaper(p, ".tr-scene").count(),0);
     assert.equal(await roomRecord(p),before);

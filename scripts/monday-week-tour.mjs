@@ -219,7 +219,7 @@ try {
   await p.reload();await ready(p);await p.waitForTimeout(600);
   assert.equal(await modal(p,names.week).count(),0);assert.deepEqual(alice.writes,[]);
   await rewards.press("Enter");
-  await enter(p,"Shop with Stitches");await enter(p,"Preview Buttercup Clip");
+  await enter(p,"My Plush");await enter(p,"Stitch Shop");await enter(p,"Preview Buttercup Clip");
   await p.getByText("Preview only",{exact:true}).waitFor();
   assert.equal(await p.locator("dialog[open]").count(),0,"ordinary shop previews are inline");
   await enter(p,"Expand preview");
