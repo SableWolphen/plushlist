@@ -63,7 +63,7 @@ try {
     await button("Back to settings").click();
     await button(/Account & sync/).click();
     await page.getByText("Syncs with your account",{exact:true}).waitFor();
-    await page.getByText("Stays on this device",{exact:true}).waitFor();
+    await page.getByText("Also saved to your account",{exact:true}).waitFor();
     await button("Sign out other devices").click();
     await page.getByText(/This device stays signed in/).waitFor();
     assert.deepEqual(signouts,[],"review must not sign out devices");
@@ -77,7 +77,7 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(width===390)await page.screenshot({path:out+"/backup.png"});
     await button("Check account sync").click();
-    await page.getByText("Stays on this device",{exact:true}).waitFor();
+    await page.getByText("Also saved to your account",{exact:true}).waitFor();
     if(width===390)await page.screenshot({path:out+"/sync.png"});
     assert.deepEqual(errors,[]);
     console.log("Settings clarity passed at "+width+"px");

@@ -12,7 +12,7 @@ function TimeCapsule({saved,today,update}){
       {capsule.date<=today?<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{capsule.text}</p>:<p>Opens here on {capsule.date}.</p>}
       <button type="button" onClick={()=>{if(window.confirm("Discard this letter from this device?"))update({capsule:null})}}>Discard letter</button></div>:
     <div className="tr-panel">
-      <small>Saved only on this device. The date hides your letter in the app. It doesn’t encrypt it.</small>
+      <small>Saved privately to your account. The date hides your letter in the app. It doesn’t encrypt it.</small>
       <label>Open on<input className="tr-ink" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label>Something to remember<textarea className="tr-ink" maxLength={800} rows="4" value={note} onChange={e=>setNote(e.target.value)}/></label>
       {message&&<small role="status">{message}</small>}
@@ -45,7 +45,7 @@ function Photo({saved,update}){
     }catch{if(id===latest.current)setError("Try a JPEG, PNG or WebP image under 12 MB.")}
   }
   return <details className="tr-card"><summary>My favorite photo</summary>
-    <div className="tr-panel"><small>One small copy stays on this device. It never appears on a shared card.</small>
+    <div className="tr-panel"><small>A small private copy is saved to your account. It never appears on a shared card.</small>
       {saved.photo&&<><img alt="Saved memory" style={{width:"100%",borderRadius:12}} src={saved.photo}/><button type="button" onClick={()=>{latest.current++;update({photo:null})}}>Remove photo</button></>}
       <label>Choose a picture<input className="tr-ink" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value="";add(file)}}/></label>
       {error&&<small role="alert">{error}</small>}

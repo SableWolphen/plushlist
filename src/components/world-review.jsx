@@ -16,9 +16,9 @@ export function WorldReview({inline=false}={}){
         <strong>{room.saved.claimedQuests?.length||0} camp friends</strong>
       </div>
       {summary.answers>0&&<p>You found {summary.yes} of your last {summary.answers} rated {summary.answers===1?"practice":"practices"} helpful.</p>}
-      <small>Personal activity on this device. Feedback is optional.</small>
+      <small>Your personal activity. Feedback is optional.</small>
       <button type="button" onClick={()=>room.open("World")}>Past adventures</button>
-      {summary.answers>0&&<button type="button" onClick={()=>{if(window.confirm("Clear private helpfulness answers on this device? Your rewards will stay."))room.update({helpfulness:{}});}}>Clear care ratings</button>}
+      {summary.answers>0&&<button type="button" onClick={()=>{if(window.confirm("Clear your private helpfulness answers? Your rewards will stay."))room.update({helpfulness:{}});}}>Clear care ratings</button>}
     </div>
   </Wrapper>;
 }

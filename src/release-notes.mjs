@@ -1,4 +1,4 @@
-export const CURRENT_CHANGELOG_VERSION = "2026-12-17-rewards";
+export const CURRENT_CHANGELOG_VERSION = "2026-12-20-account-backup";
 export const CHANGELOG_EYEBROW = "Make it yours";
 export const CHANGELOG_HEADLINE = "A simpler home for your plush and your rewards.";
 export const CHANGELOG_ITEMS = [
@@ -7,7 +7,7 @@ export const CHANGELOG_ITEMS = [
   "The old quilt page has been removed. Use a blanket you already saved from My Plush → Dress up.",
   "On Today, Tiny means one step and Soft means up to two. Start with two minutes or take a rest day.",
   "Find Reset, Sleep, and My comforts in Care. On Plan, Templates brings starter lists and routine packs together.",
-  "Your room, new keepsakes, practice ratings and habit plans stay on this device for your account. Choose what you send to a human Guardian.",
+  "Your Stitches, room, outfits, keepsakes, habit plans and other choices are now saved to your account, so they follow you to a new phone. Choose what you send to a human Guardian.",
 ];
 export const PREVIOUS_CHANGELOG_ITEMS = [
   "Tap your plush to visit its room. Choose a personality, try on outfits and decorate three spaces.",

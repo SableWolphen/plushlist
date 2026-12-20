@@ -329,7 +329,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </div>
       </div>
       {!quietDay && total > 0 && <progress className="garden-done" aria-label="Today's completed steps" max={total} value={completed}/>}
-      {quietDay?<p className="pl3-list-note">{restingHere?"Rest view is on for today, on this device. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
+      {quietDay?<p className="pl3-list-note">{restingHere?"Rest view is on for today. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
       {restingHere&&<button className="pl-today-resume" type="button" onClick={event=>{setLocalRest(false);if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Resume today</button>}
       {!showingHandoff && restartNext && <div className="pl3-list-note pl-gentle-restart-copy">
         <span>Welcome back. One small step is enough.</span>
@@ -419,7 +419,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         {userId&&<fieldset className="pl-today-view-switch">
           <legend>Default Today view</legend>
           <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={currentView.mode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
-          <small>Remembered for this account on this device.</small>
+          <small>Remembered for your account.</small>
         </fieldset>}
         {!quietDay&&optionTask&&<details className="pl-today-task-options">
           <summary>Task or habit options</summary>

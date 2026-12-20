@@ -569,6 +569,6 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         return <div key={key} className="tr-card"><img style={{width:"100%",borderRadius:12}} alt="" src={"./assets/worlds/"+art[i]+".svg"}/><strong>{seasons[i]} · {key.slice(0,4)}</strong>Active days · {summarize(saved.days,key).count}</div>
       })}
     </>}
-    {["Room","Keepsakes","Rewards"].includes(tab) && <small>Room items and stitches stay on this device for this account.</small>}
+    {["Room","Keepsakes","Rewards"].includes(tab) && <small>Room items and Stitches are saved to your account.</small>}
   </section>;
 }

@@ -68,7 +68,7 @@ export function usePlusRoomScene({owner,client,active}){
         return false;
       }
       setStored(scene);
-      setMessage(scene?`${roomSceneFor(scene).name} saved on this device.`:"Your usual room view is back.");
+      setMessage(scene?`${roomSceneFor(scene).name} saved.`:"Your usual room view is back.");
       return true;
     }finally{
       pending.current=false;

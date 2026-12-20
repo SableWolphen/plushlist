@@ -479,7 +479,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       <SectionTitle icon="🔐" title="Your data stays yours" description="Download a copy, restore supported records, or manage what you keep." />
       <Card>
         <strong>Switching devices?</strong>
-        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Sync first. Habit goals and amounts, routine setups, and room items stay here. This restore tool can’t move them.</p>
+        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Just sign in on the new device. Habit goals and amounts, routines, room items, outfits and Stitches are saved to your account and come back automatically.</p>
         <button type="button" onClick={()=>setSection("account")} style={secondaryButton}>Check account sync</button>
       </Card>
       <Card>{section === "privacy" && <React.Suspense fallback={<p role="status">Opening download options…</p>}><LazyPrivateExportPanel key={user?.id} client={supabaseClient} userId={user?.id} buttonStyle={secondaryButton} /></React.Suspense>}</Card>
@@ -563,7 +563,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
         </div>
         <dl style={{ fontSize: 12, lineHeight: 1.4 }}>
           <dt><strong>Syncs with your account</strong></dt><dd style={{ margin: "2px 0 7px" }}>Tasks, schedules, completion history, and private reflections sync when a connection is available.</dd>
-          <dt><strong>Stays on this device</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routines, room items and room outfits.</dd>
+          <dt><strong>Also saved to your account</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routines, room items, outfits, Stitches and your other PlushLife choices.</dd>
         </dl>
         <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
         <button type="button" onClick={()=>setSection("privacy")} style={{...secondaryButton,marginTop:8}}>See backup and restore options</button>

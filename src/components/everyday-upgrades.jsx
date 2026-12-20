@@ -114,7 +114,7 @@ export function LittleWins({ userId, period, history = [], checkIns = [] }) {
   const snapshots = buildLittleWins({history,checkIns,today:period?.date || ""});
   const persist = items => {
     if (!key) { setMessage("Sign in to save your private wins."); return false; }
-    try { localStorage.setItem(key, JSON.stringify(items));setNotes(items);setMessage("Saved on this device 💜");return true; }
+    try { localStorage.setItem(key, JSON.stringify(items));setNotes(items);setMessage("Saved 💜");return true; }
     catch (_error) { setMessage("Couldn't save on this device; your text is still here.");return false; }
   };
   const save = () => {

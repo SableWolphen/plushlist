@@ -24,7 +24,7 @@ export function GentleDayTools({userId,date,rows=[],viewDone={},dailyCheckIn={},
   React.useEffect(()=>{setState(readGentleDay(deviceStorage(),key));setMessage('');},[key]);
   const save = next => {
     if (!saveGentleDay(deviceStorage(),key,next)) {setMessage('Couldn’t save on this device. Please try again.');return false;}
-    setState(next);setMessage('Saved on this device only.');return true;
+    setState(next);setMessage('Saved.');return true;
   };
   const chooseDay = async type => {
     setBusy(true);
@@ -39,7 +39,7 @@ export function GentleDayTools({userId,date,rows=[],viewDone={},dailyCheckIn={},
     const next=readGentleDay(deviceStorage(),tomorrowKey);
     const labels=unfinished.filter(row=>(state.carry || []).includes(row.key)).map(row=>row.label);
     if(!saveGentleDay(deviceStorage(),tomorrowKey,{...next,intentions:labels.slice(0,12)})){setMessage('Couldn’t save tomorrow’s intentions. Please try again.');return;}
-    setMessage('Your choices are saved as tomorrow’s intentions on this device. Your task schedule stays as you set it.');
+    setMessage('Your choices are saved as tomorrow’s intentions. Your task schedule stays as you set it.');
   };
   const keepWin = async () => {
     if(!cozy || cozy.status!=='ready' || !state.win?.trim()) return;
