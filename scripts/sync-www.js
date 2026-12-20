@@ -25,6 +25,8 @@ function lowerClassicScript(source, sourcefile) {
 
 const SITE_FILES = [
   "index.html",
+  "404.html",
+  "robots.txt",
   "login.html",
   "oauth.html",
   "legal.html",
@@ -181,7 +183,15 @@ function lazyPanelPlugin() {
         const exportNames = LAZY_PANEL_MODULES.get(args.path);
         const realModule = args.path.replace("./components/", "");
         const source = exportNames.map((exportName) => `
-const Lazy${exportName} = React.lazy(() => import("plush-real:${realModule}").then((module) => ({ default: module.${exportName} })));
+function ${exportName}LoadError() {
+  return React.createElement("section", { className: "plush-lazy-skeleton", role: "status" },
+    React.createElement("strong", null, "This view didn’t open."),
+    React.createElement("p", null, "Check your connection. If PlushLife was just updated, finish any open edits before reloading."));
+}
+const Lazy${exportName} = React.lazy(() => import("plush-real:${realModule}").then(
+  (module) => ({ default: module.${exportName} }),
+  () => ({ default: ${exportName}LoadError })
+));
 function ${exportName}Fallback() {
   return React.createElement(
     "div",
@@ -423,6 +433,13 @@ async function main() {
       // emitted by esbuild after this static copy.
       for (const relative of fs.readdirSync(destination, { recursive: true })) {
         const file = path.join(destination, relative);
+        // Keep the original licensed font sources in the repo, but don't pack
+        // the duplicate TTF when the corresponding WOFF2 is also available.
+        if (/^fonts[\\/](nunito-(regular|bold|extrabold)|quicksand-bold)\.ttf$/.test(relative)
+            && fs.existsSync(file.replace(/\.ttf$/, ".woff2"))) {
+          fs.unlinkSync(file);
+          continue;
+        }
         if (relative.endsWith(".js") && fs.statSync(file).isFile()) {
           fs.writeFileSync(file, lowerClassicScript(fs.readFileSync(file, "utf8"), relative));
         }

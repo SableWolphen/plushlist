@@ -291,7 +291,7 @@
   --pl-toyg-link:color-mix(in srgb,var(--pl-toyg-primary) 34%,var(--pl-toyg-ink));
 }
 #main-content#main-content.pl-calm-shell .pl-toyg :is(.pl-calm-relationship-heading h1,.pl-guardian-page-title h2) {
-  font-family:Georgia,serif; letter-spacing:-.025em; color:var(--pl-toyg-ink);
+  font-family:Quicksand,Nunito,system-ui,sans-serif; letter-spacing:-.025em; color:var(--pl-toyg-ink);
   font-size:clamp(25px,6vw,36px); margin:.22em 0;
 }
 .pl-toyg .pl-toyg-kicker { color:var(--pl-toyg-link); font-size:.76rem; font-weight:900; text-transform:uppercase; letter-spacing:.09em }

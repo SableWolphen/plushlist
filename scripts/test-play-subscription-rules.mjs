@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { evaluatePlaySubscription, isPlausiblePurchaseToken, testerMayVerify, isGooglePlayTestPurchase, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
+import { terminalPlayExpiryFields, evaluatePlaySubscription, isPlausiblePurchaseToken, testerMayVerify, isGooglePlayTestPurchase, PLUS_PRODUCT_ID, PLAY_PACKAGE_NAME } from "../supabase/functions/_shared/play-subscription-rules.mjs";
 import { planFromEntitlementRows } from "../src/subscription-policy.mjs";
 import { PLUSH_GOLD_FEATURES, PLUS_FOUNDING_MEMBER_CUTOFF, goldFeatureTier, hasGoldFeature, isFoundingMember } from "../src/plush-gold.js";
 
@@ -39,7 +39,8 @@ assert.equal(r.row.auto_renewing, false);
 // Cancelled and past expiry: no access.
 r = check({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [{ ...base.lineItems[0], expiryTime: "2026-12-10T00:00:00Z" }] });
 assert.equal(r.grantsAccess, false);
-assert.equal(r.row.status, "cancelled");
+assert.equal(r.row.status, "expired");
+assert.equal(r.row.auto_renewing, false);
 
 // Grace period keeps access; on hold, paused and expired do not.
 assert.equal(check({ subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" }).grantsAccess, true);
@@ -111,8 +112,28 @@ assert.equal(isGooglePlayTestPurchase({...base, testPurchase:{}}), true);
 for (const value of [undefined, null, false, true, "true", []]) {
   assert.equal(isGooglePlayTestPurchase({...base, testPurchase:value}), false);
 }
+const past = {...row, expires_at:"2026-12-10T00:00:00Z"};
+for (const terminal of ["subscriptionExpired", "subscriptionNoLongerAvailable", "purchaseTokenNoLongerValid"]) {
+  assert.deepEqual(terminalPlayExpiryFields(past, 410, terminal, now), {
+    status:"expired",auto_renewing:false,last_verified_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString(),
+  });
+  assert.equal(terminalPlayExpiryFields(row,410,terminal,now),null,"past date required");
+}
+assert.equal(terminalPlayExpiryFields({...past,provider:"apple_app_store"},410,"subscriptionExpired",now),null);
+assert.equal(terminalPlayExpiryFields({...past,product_id:"another_app"},410,"subscriptionExpired",now),null);
+assert.equal(terminalPlayExpiryFields({...past,status:"expired"},410,"subscriptionExpired",now),null);
+assert.equal(terminalPlayExpiryFields({...past,expires_at:null},410,"subscriptionExpired",now),null);
+for (const status of [400,404,409,429,500]) assert.equal(terminalPlayExpiryFields(past,status,"subscriptionExpired",now),null);
+assert.equal(terminalPlayExpiryFields(past,410,"",now),null);
 const verifier = fs.readFileSync(new URL("../supabase/functions/verify-play-subscription/index.ts", import.meta.url), "utf8");
 assert.ok(verifier.indexOf("!testerMayVerify(caller.id") < verifier.indexOf("request.json()"), "tester auth is checked before parsing a caller purchase");
 assert.ok(verifier.indexOf("!isGooglePlayTestPurchase(purchase)") < verifier.indexOf('  const write ='), "test marker is checked before entitlement writes");
 assert.ok(verifier.includes("verifyToken(caller.id, accountHash, token, testerOnly)"));
+const expiryPath=verifier.slice(verifier.indexOf('if (action === "refresh_expired")'),verifier.indexOf('} else if (action === "verify")'));
+assert.match(expiryPath, /\.eq\("user_id", caller.id\)/);
+assert.match(expiryPath, /\.eq\("provider", "google_play"\)/);
+assert.match(expiryPath, /\.lte\("expires_at",/);
+const ownedWrite=verifier.slice(verifier.indexOf('function updateCachedPurchase'),verifier.indexOf('async function verifyToken'));
+assert.match(ownedWrite, /\.eq\("updated_at", row.updated_at\)/);
+assert.match(ownedWrite, /\.eq\("user_id", userId\)/);
 console.log("play subscription rules tests passed");

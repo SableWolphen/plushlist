@@ -7,12 +7,10 @@ const toolItems=[
   ["light","Lighting","decor-little-lamp"],
 ];
 
-export function PlushPlayroom({balance,failed,scene,greeting,actions,children}){
-  const showBalance=!failed&&Number.isSafeInteger(balance)&&balance>=0;
+export function PlushPlayroom({scene,greeting,actions,children}){
   return <>
     <header className="tb-heading tb-playroom-heading">
       <div><small>YOUR COMPANION</small><h1>My Plush</h1></div>
-      <span className="tb-playroom-balance">{showBalance?balance+" Stitches":"Balance unavailable"}</span>
     </header>
     <section className="tb-playroom rh-group" aria-label="Playroom">
       <div className="tb-playroom-stage">{scene}</div>
@@ -32,7 +30,7 @@ export function PlushPlayroom({balance,failed,scene,greeting,actions,children}){
     </section>
     <section className="rh-group tb-playroom-benefit" aria-labelledby="tb-playroom-plus">
       <h2 id="tb-playroom-plus">What Plus adds</h2>
-      <p>Deep Dive for mood and habit patterns, more outfits and room décor, reusable routine packs, and saved Sleep mixes.</p>
+      <p>Habit Deep Dive, more outfits and room décor, and extra themes. Your saved history stays free.</p>
       <button type="button" onClick={actions.plus}>Explore Plus</button>
     </section>
     {children}

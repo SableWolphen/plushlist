@@ -13,6 +13,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/week-plan") return weekPlan(request, env);
     if (RETIRED_PATHS.has(url.pathname)) return json({ error: "This feature has been retired." }, 410);
+    if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
     return env.ASSETS.fetch(request);
   },
 };

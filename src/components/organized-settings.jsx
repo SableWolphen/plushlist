@@ -557,7 +557,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       <Card>
         <div style={{ fontSize: 11.5, color: "var(--pl-theme-muted,#8A7895)" }}>SIGNED IN AS</div>
         <div style={{ marginTop: 3, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-ink,#5B4B6B)", overflowWrap: "anywhere" }}>{user?.email || "—"}</div>
-        <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 11.5, fontWeight: 750 }}>{accountSync.label}
+        <div role="status" style={{ marginTop: 10, padding: "10px 11px", borderRadius: 11, background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", fontSize: 14, fontWeight: 750 }}><strong>Account sync:</strong> {accountSync.label}
           {accountSync.previousSync && <div>Last confirmed: {new Date(accountSync.previousSync).toLocaleString()}</div>}
         </div>
         <dl style={{ fontSize: 12, lineHeight: 1.4 }}>

@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import {completedWeekRange,habitDiveChoices,summarizeHabitDive,loadMemberRecords} from "../src/progress-member-model.mjs";
 
+import {readCheckInAnalysis, writeCheckInAnalysis} from "../src/progress-check-in-permission.mjs";
+const stored=new Map();
+const device={getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
+const accountA="00000000-0000-4000-8000-000000000001",accountB="00000000-0000-4000-8000-000000000002";
+assert.equal(readCheckInAnalysis(accountA,device),false);
+assert.equal(writeCheckInAnalysis(accountA,true,device),true);
+assert.equal(readCheckInAnalysis(accountA,device),true);
+assert.equal(readCheckInAnalysis(accountB,device),false);
+assert.equal(readCheckInAnalysis("",device),false);
+assert.equal(writeCheckInAnalysis(accountA,false,device),true);
+assert.equal(readCheckInAnalysis(accountA,device),false);
+assert.equal(readCheckInAnalysis(accountA,{getItem(){throw Error("blocked")}}),false);
+
 const today="2027-01-04",owner="a";
 const habit={task_key:"read",task:" Read  a book ",user_id:owner,kind:"build"};
 assert.deepEqual(habitDiveChoices([
@@ -31,6 +44,18 @@ assert.equal(long.previous.habitDays,12);
 assert.equal(long.current.habitDays,12);
 assert.equal(long.current.weeks.length,12);
 assert.equal(summarizeHabitDive({today,owner,key:"read",count:12,history:history.slice(-12)}).comparable,false);
+
+const added=completedWeekRange(today,24).blocks[14].start;
+const later=summarizeHabitDive({today,owner,key:"read",firstPossible:added,count:12,history});
+assert.equal(later.comparable,false,"12-week periods before the habit started are not comparable");
+assert.equal(later.previous.outside,true);
+assert.equal(later.previous.recordedDays,0);
+assert.equal(later.current.habitDays,10);
+assert.equal(later.current.partial,true);
+const unknown=summarizeHabitDive({today,owner,key:"missing",count:12,history});
+assert.equal(unknown.current.outside,true);
+assert.equal(unknown.began,null);
+assert.equal(habitDiveChoices([{...habit,created_at:"2026-09-01T10:00:00Z",start_date:"2026-09-12"}],owner,row=>row.kind)[0].firstPossible,"2026-09-12");
 
 const queries=[];
 const fake={from(table){

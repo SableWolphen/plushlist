@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { transform } from 'esbuild';
+import { build } from 'esbuild';
 const { loadHistoryRows } = await import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync('src/care-history-data.js','utf8')).toString('base64'));
 const calls = [];
 const fake = { from(table) { const query = { select(columns) { calls.push(['select', table, columns]); return this; }, eq(key, id) { calls.push(['eq',key,id]); return this; }, lte(key, date) { calls.push(['lte',key,date]); return this; }, order(key, options) { calls.push(['order',key,options]); return this; }, async range(start,end) { calls.push(['range',start,end]); return { data: Array.from({length: start === 0 ? 500 : 2},(_,i)=>({id:start+i})), error:null }; } }; return query; } };
@@ -12,13 +12,15 @@ await assert.rejects(loadHistoryRows(broken,'private_notes','*','owner','note_da
 const React = (await import('react')).default;
 let selected = 'checkins';
 globalThis.React = { ...React, useState: (initial) => [typeof initial === 'string' ? selected : initial, ()=>{}] };
-const compiled = await transform(fs.readFileSync('src/components/care-history.jsx','utf8'), {loader:'jsx',format:'esm'});
-const { CareHistory } = await import('data:text/javascript;base64,'+Buffer.from(compiled.code).toString('base64'));
+const compiled=await build({entryPoints:['src/components/care-history.jsx'],bundle:true,write:false,format:'esm',loader:{'.jsx':'jsx'}});
+const { CareHistory } = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 function flatten(node) { if (!node || typeof node !== 'object') return []; return [node,...[node.props?.children].flat(Infinity).flatMap(flatten)]; }
 const opened = [];
-const props = {dailyCheckInHistory:[{check_date:'2026-07-01',mood:'good'},{check_date:'2026-09-29',mood:'good'}],reflectionHistory:[{note_date:'2026-07-02',body:'Private saved journal'}],checkInHistoryStatus:'ready',journalHistoryStatus:'ready',setCheckInViewerDate:d=>opened.push(d),setReflectionViewerDate:d=>opened.push(d),retryCareHistory:()=>opened.push('retry'),CHECKIN_MOODS:[['good','💛','Good']]};
+const props = {dailyCheckInHistory:[{check_date:'2026-07-01',mood:'good'},{check_date:'2026-09-29',mood:'good',capacity:'very_low'},{check_date:'2026-09-30'}],reflectionHistory:[{note_date:'2026-07-02',body:'Private saved journal'},{note_date:'2026-07-03',body:'   '}],checkInHistoryStatus:'ready',journalHistoryStatus:'ready',setCheckInViewerDate:d=>opened.push(d),setReflectionViewerDate:d=>opened.push(d),retryCareHistory:()=>opened.push('retry'),CHECKIN_MOODS:[['good','💛','Good']]};
 let nodes=flatten(CareHistory(props));
 let entries=nodes.filter(n=>n.type==='li');
+assert.equal(entries.length,2,'blank check-ins do not count');
+assert.match(entries[0].props.children.props.children[1].props.children,/Capacity: Very low/);
 assert.equal(entries[0].props.children.props.children[0].props.children,'Sep 29, 2026');
 entries[1].props.children.props.onClick();assert.equal(opened.pop(),'2026-07-01');
 selected='journals';nodes=flatten(CareHistory(props));nodes.find(n=>n.type==='li').props.children.props.onClick();assert.equal(opened.pop(),'2026-07-02');

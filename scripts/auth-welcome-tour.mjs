@@ -61,7 +61,7 @@ export async function authWelcomeTour(browser, base, output) {
       tab.setDefaultTimeout(12000);
       await tab.goto(base+start);
       if (name==="auth-phone") {
-        await tab.getByRole("heading",{name:"Small steps. Cozy days.",exact:true}).waitFor();
+        await tab.getByRole("heading",{name:"A cozy habit and routine tracker",exact:true}).waitFor();
         const surface=()=>tab.evaluate(()=>getComputedStyle(document.querySelector(".pl-landing-start-actions")).backgroundColor);
         let loaded=await surface();
         for(let attempt=0;attempt<100 && loaded!=="rgb(255, 250, 241)";attempt++) {
@@ -78,7 +78,10 @@ export async function authWelcomeTour(browser, base, output) {
         await tab.keyboard.press("Enter");
         await tab.locator("main#landing-main-content:focus").waitFor();
         await tab.keyboard.press("Tab");
-        assert.equal(await demoEntry.evaluate(button=>button===document.activeElement),true);
+        const playEntry=tab.getByRole("region",{name:"Start using PlushLife"}).getByRole("link",{name:"Get it on Google Play",exact:true});
+        assert.equal(await playEntry.getAttribute("href"),"https://play.google.com/store/apps/details?id=com.PlushLife");
+        assert.equal(await playEntry.evaluate(link=>link===document.activeElement),true);
+        assert.ok((await playEntry.boundingBox()).height>=44,"Play entry needs a 44px tap target");
         for (const [name,link] of [["Privacy","./legal.html#privacy"],["Terms","./legal.html#terms"],["Get support","./support.html"]]) {
           const links=tab.getByRole("link",{name,exact:true});
           assert.equal(await links.count(),1,name+" appears once on the public homepage");
@@ -153,14 +156,19 @@ export async function authWelcomeTour(browser, base, output) {
         assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google");
         await tab.getByRole("button",{name:"Use a password instead",exact:true}).click();
         await tab.getByRole("heading",{name:"Sign in with a password",exact:true}).waitFor();
-        await tab.getByRole("button",{name:"Use an email code instead",exact:true}).click();
-        await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
         await tab.getByLabel("Email address").fill(EMAIL);
+        await tab.getByLabel("Password",{exact:true}).fill("fixture-old-password");
+        await tab.getByRole("button",{name:"Forgot password? Get a code instead",exact:true}).click();
+        await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+        await tab.locator("input[type=email]:focus").waitFor();
+        assert.equal(await tab.getByLabel("Email address").inputValue(),EMAIL);
+        assert.equal(await tab.getByLabel("Password",{exact:true}).count(),0);
+        assert.deepEqual(requests,[],"opening recovery cannot send mail or submit a password");
         await tab.getByRole("button",{name:"Email me a code",exact:true}).click();
         await tab.getByText("Couldn't send the code. Please try again.",{exact:true}).waitFor();
         assert.equal(requests.shift().payload.create_user,false,"Returning email cannot create an account");
         await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
-        await tab.locator("h1:focus").filter({hasText:"Small steps. Cozy days."}).waitFor();
+        await tab.locator("h1:focus").filter({hasText:"A cozy habit and routine tracker"}).waitFor();
         await start.click();
         await tab.locator("h1:focus").filter({hasText:"Create your account"}).waitFor();
         assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google&create=1");
@@ -252,11 +260,15 @@ export async function authWelcomeTour(browser, base, output) {
         window.open=(url,target)=>{window.__mockGoogleOpen={url,target};return {}};
       });
       await keepRealtimeLocal(context);
-      const attempted=[];
+      const attempted=[], recoveryRequests=[];
       await context.route("**/*", route=>{
         const req=route.request(), u=new URL(req.url());
         if (req.url().startsWith(base)) return route.continue();
         if (u.hostname!==SUPABASE_HOST) return route.abort();
+        if(u.pathname==="/auth/v1/otp"){
+          recoveryRequests.push(req.postDataJSON());
+          return route.fulfill({status:400,json:{msg:"Mock unavailable"},headers:{"access-control-allow-origin":"*"}});
+        }
         if(u.pathname==="/auth/v1/authorize"){
           attempted.push(u);
           return route.fulfill({status:200,contentType:"text/html",body:"<title>Mock Google OAuth destination</title>"});
@@ -264,6 +276,19 @@ export async function authWelcomeTour(browser, base, output) {
         return answerSupabase(route,fixtures());
       });
       const tab=await context.newPage();
+      if(native){
+        await tab.goto(base);
+        await tab.getByRole("button",{name:"Use a password instead",exact:true}).click();
+        await tab.getByLabel("Email address").fill(EMAIL);
+        await tab.getByRole("button",{name:"Forgot password? Get a code instead",exact:true}).click();
+        await tab.getByText("Use an email code to sign in to your existing account.",{exact:true}).waitFor();
+        assert.deepEqual(recoveryRequests,[],"native recovery choice also sends nothing by itself");
+        await tab.getByRole("button",{name:"Email me a code",exact:true}).click();
+        await tab.getByText("Couldn't send the code. Please try again.",{exact:true}).waitFor();
+        assert.equal(recoveryRequests.length,1);
+        assert.equal(recoveryRequests[0]?.email,EMAIL);
+        assert.equal(recoveryRequests[0]?.create_user,false,"recovering a native account never creates a new one");
+      }
       await tab.goto(base+"login.html?create=1");
       await tab.getByRole("button",{name:"Continue with Google",exact:true}).click();
       if (native) {

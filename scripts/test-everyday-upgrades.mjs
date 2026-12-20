@@ -47,7 +47,7 @@ const progress=fs.readFileSync("src/components/progress-panel-core.jsx","utf8");
 const together=fs.readFileSync("src/components/together-corner.jsx","utf8");
 const notification=fs.readFileSync("src/native-bridge.js","utf8");
 const storybook=fs.readFileSync("src/components/storybook-home.jsx","utf8");
-assert.ok(storybook.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]]'),"Soft, Tiny and Rest days are one tap away on Today");
+assert.ok(storybook.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"]]') && storybook.includes('setLocalRest(true)}>Rest day'),"Today keeps energy choices and one Rest button");
 assert.ok(!today.includes("<DayRescue currentMode="),"Today offers one day-pace picker, not a second one in More");
 assert.ok(app.includes("<EverydayActions showQuickAdd={false} userId={user.id}"),"Private search is directly available in Plan");
 assert.ok(app.includes('schedule_type: quickSchedule.recurring || someday ? "weekly" : "once"') && app.includes("one_time_date: quickSchedule.recurring || someday ? null : quickDate"),

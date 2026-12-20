@@ -15,7 +15,7 @@ buildSync({ entryPoints: ["src/components/today-panel-core.jsx", "src/components
 
 assert(home.includes('aria-label="Today\'s checklist"'), "The actual Home checklist remains primary");
 assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-extra-today pl-home-extras"'), "Show tasks before extras");
-assert(home.includes('aria-label="How are you feeling today?"'), "Direct check-in stays on Today");
+assert(home.includes("onClick={onOpenMood}"), "Direct check-in stays on Today");
 assert.equal((home.match(/Journal and weekly reflection in Progress/g)||[]).length,1,"Journal and reflection have one Today link");
 assert(!home.includes("<GuardianNudge") && !home.includes("pl-first-minute-support") && home.includes('guardianInviteCount>0'), "Only real incoming invitations may appear on Today");
 assert(!home.includes("pl-storybook-schedule") && app.includes("<PlanNavigation view="), "Schedule lives under Plan");

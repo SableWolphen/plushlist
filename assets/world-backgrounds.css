@@ -9,6 +9,8 @@
     radial-gradient(ellipse 72% 35% at 94% 36%,var(--world-spark),transparent 90%),
     radial-gradient(ellipse 75% 30% at 12% 87%,var(--world-haze),transparent 90%)!important;
   background-attachment:scroll!important;
+  /* Continue the themed surface through the viewport, including older WebViews. */
+  min-height:100vh;
   min-height:100dvh;
 }
 #main-content#main-content[data-pl-world] .pl-ambient-theme-layer{display:none!important}
@@ -173,12 +175,14 @@ body:has(#main-content[data-pl-world]){
 }
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark=true],
 #main-content#main-content#main-content.pl-calm-shell:is([data-pl-world=galaxy],[data-pl-world=twilight],[data-pl-world=baby-night]){
-  --felt-world-wash:rgba(23,17,43,.25);
-  --felt-world-center:rgba(23,17,43,.74);
+  /* In dark themes, keep fabric and colors visible without a bright
+     halo behind the page titles and cards. */
+  --felt-world-wash:rgba(22,18,31,.48);
+  --felt-world-center:rgba(22,18,31,.80);
 }
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){
   background-image:
-    linear-gradient(180deg,var(--felt-world-wash) 0%,var(--felt-world-center) 37%,var(--felt-world-center) 67%,var(--felt-world-wash) 100%),
+    linear-gradient(180deg,var(--felt-world-wash) 0%,var(--felt-world-center) 45%,var(--felt-world-center) 100%),
     var(--felt-world-art,none)!important;
   background-attachment:scroll,scroll!important;
   background-repeat:no-repeat,no-repeat!important;

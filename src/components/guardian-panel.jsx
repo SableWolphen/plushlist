@@ -260,7 +260,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
           {((guardianArea === "care" && (mode === "person" || isSupportAdult)) || ["tasks","checkins","behavior","reference","agreement"].includes(guardianArea)) && <React.Suspense fallback={<p role="status">Opening your relationship workspace…</p>}>
             <LazyGuardianAgreements embedded preferredLinkId={supportViewMode==="mine" ? permissionId : activeSupportLink?.id} area={({care:"overview",tasks:"tasks",checkins:"moods",behavior:"behavior",reference:"reference",agreement:"agreement"})[guardianArea]} key={user?.id + ":" + supportViewMode + ":" + supportOwnerId} client={client} user={user} ready={guardianLinksReady} links={supportViewMode === "mine" ? ownedSupportLinks : activeSupportLink ? [activeSupportLink] : []}/>
           </React.Suspense>}
-          {["overview","invite","reviewInvite"].includes(guardianArea) && <section aria-label="Guardian sharing" className="pl-design-card pl-toyg-card">
+          {["overview","invite","reviewInvite"].includes(guardianArea) && <section aria-label="Guardian sharing" className={"pl-design-card pl-toyg-card"+(guardianArea==="invite"||guardianArea==="reviewInvite"?" pl-toyg-invite-card":"")}>
             {supportViewMode === "mine" ? guardianArea === "invite" ? <>
               <GuardianLetter label="Only the person you invite"/>
               <GuardianInvitePrivacy/>

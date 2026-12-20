@@ -148,7 +148,7 @@ export function JournalReflectionViewer({ reflectionViewerDate, onClose, reflect
   );
 }
 
-export function DailyJournalPanel({ open, onVisible, onClose, dailyJournalPromptOpen, journalQuickOpenDate, journalDisplayedPrompt, privateNoteEditing, setPrivateNoteEditing, privateNoteDraft, setPrivateNoteDraft, savePrivateNote, privateNote, privateNoteMessage }) {
+export function DailyJournalPanel({ open, onVisible, onClose, dailyJournalPromptOpen, journalQuickOpenDate, journalDisplayedPrompt, privateNoteEditing, setPrivateNoteEditing, privateNoteDraft, setPrivateNoteDraft, savePrivateNote, privateNote, privateNoteMessage, journalLoadFailed=false }) {
   React.useEffect(() => {
     if (open) onVisible?.();
   }, [open, onVisible]);
@@ -158,10 +158,10 @@ export function DailyJournalPanel({ open, onVisible, onClose, dailyJournalPrompt
             <div style={{ padding: "15px 16px", borderRadius: 16, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
               <div style={{ marginBottom: 4, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-muted,#A65DC1)" }}>Private journal · {new Date(`${journalQuickOpenDate}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}</div>
               <div style={{ fontStyle: "italic", lineHeight: 1.5, fontSize: 12.5, color: "var(--pl-theme-muted,#8C6B9E)" }}>{journalDisplayedPrompt}</div>
-              {privateNoteEditing ? <>
+              {journalLoadFailed ? null : privateNoteEditing ? <>
                 <textarea value={privateNoteDraft} onChange={(event) => setPrivateNoteDraft(event.target.value)} maxLength={5000} aria-label="Private reflection" placeholder="Only you can read this." style={{ width: "100%", boxSizing: "border-box", minHeight: 180, marginTop: 12, padding: 14, borderRadius: 16, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface-2)", color: "var(--pl-theme-ink)", font: "inherit", fontSize: 16, lineHeight: 1.6, resize: "vertical" }} />
                 <div style={{ display: "flex", gap: 7, marginTop: 7 }}>
-                  <button type="button" onClick={savePrivateNote} style={{ minHeight: 48, padding: "10px 16px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Save</button>
+                  <button type="button" disabled={!String(privateNoteDraft||"").trim() || privateNoteMessage==="Saving privately…"} onClick={savePrivateNote} style={{ opacity:String(privateNoteDraft||"").trim()?1:.58,minHeight: 48, padding: "10px 16px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#fff)", fontWeight: 900, cursor: "pointer" }}>Save</button>
                   <button type="button" onClick={() => setPrivateNoteEditing(false)} style={{ minHeight: 48, padding: "10px 16px", borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#5B4B6B)", fontWeight: 800, cursor: "pointer" }}>Cancel</button>
                 </div>
               </> : (

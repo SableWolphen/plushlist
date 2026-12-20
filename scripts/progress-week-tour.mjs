@@ -72,7 +72,7 @@ export async function progressWeekTour(browser,base,out) {
         }else assert.equal(await week.locator(".pl-toy-week-goal").count(),0,"Legacy target without calendar mode is not reinterpreted");
         await week.getByText("Choose another week",{exact:true}).click();
         await week.getByLabel("Week to view").selectOption({index:1});
-        await week.getByRole("heading",{name:"Earlier week",exact:true}).waitFor();
+        await week.getByRole("heading",{name:/^(Last|Earlier) week$/}).waitFor();
         assert.equal(await week.locator(".pl-toy-week-goal").count(),0);
         const original=await page.evaluate(key=>localStorage.getItem(key),key);
         await context.setOffline(true);

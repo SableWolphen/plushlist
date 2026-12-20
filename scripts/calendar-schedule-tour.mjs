@@ -38,6 +38,12 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   ]}];
   data.schedule_exceptions=[{id:"test-extra",user_id:USER_ID,start_date:date,end_date:date,entries:[{time:"17:00",text:"Visit from a friend"}]},
     {id:"future-extra",user_id:USER_ID,start_date:nextMonthDay,end_date:nextMonthDay,entries:[{time:"18:00",text:"Pick up the concert tickets"}]}];
+  const yesterday=new Date(Date.parse(date+"T12:00:00Z")-864e5).toISOString().slice(0,10);
+  data.private_notes=[
+    {user_id:USER_ID,note_date:date,body:"Today’s fixture entry",prompt:"Today’s fixture prompt"},
+    {user_id:USER_ID,note_date:yesterday,body:"Yesterday’s fixture entry",prompt:"Yesterday’s fixture prompt"},
+  ];
+  const journalDates=[], journalSaves=[];
   const originalTasks=JSON.stringify(data.tracker_tasks), originalProgress=JSON.stringify(data.daily_progress);
   await returningSession(ctx);await keepRealtimeLocal(ctx);
   if (android) await ctx.addInitScript(()=>{
@@ -51,6 +57,16 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
     const json=(body,status=200)=>route.fulfill({status,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(body)});
     if(req.url().startsWith(base))return route.continue();
     if(url.hostname!==SUPABASE_HOST)return route.abort();
+    if(table==="private_notes"&&method==="GET"&&url.searchParams.get("note_date")?.startsWith("eq.")){
+      const requested=url.searchParams.get("note_date").slice(3);
+      journalDates.push(requested);
+      assert.equal(url.searchParams.get("user_id"),"eq."+USER_ID);
+      return json(data.private_notes.filter(note=>note.note_date===requested));
+    }
+    if(table==="private_notes"&&method==="POST"){
+      journalSaves.push(req.postDataJSON());
+      return json([],201);
+    }
     if(["POST","PATCH","DELETE"].includes(method)&&["tracker_schedules","schedule_exceptions"].includes(table)) {
       writes.push({table,method,data:req.postData()});
       if(method==="POST"){
@@ -101,6 +117,16 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   await destinations.getByRole("button",{name:"Checklist",exact:true}).press("Enter");
   const dayRail=p.getByRole("group",{name:"Pick a day"});
   await dayRail.waitFor();
+  const actualToday=dayRail.locator('button[aria-current="date"]');
+  assert.match(await actualToday.innerText(),/Today/);
+  const pastTile=dayRail.locator('button[data-day-timing="past"]:not([aria-pressed="true"])').first();
+  if(await pastTile.count())assert.equal(await pastTile.evaluate(tile=>getComputedStyle(tile).borderTopStyle),"dashed");
+  const other=dayRail.locator('button:not([aria-current="date"])').first();
+  await other.click();
+  assert.equal(await actualToday.getAttribute("aria-pressed"),"false");
+  assert.equal(await other.getAttribute("aria-pressed"),"true");
+  assert.match(await other.getAttribute("aria-label"),/(past|upcoming)$/);
+  await actualToday.click();
   const weeklyEdit=p.getByRole("button",{name:"Edit weekly schedule",exact:true});
   assert.equal(await weeklyEdit.count(),0,"Checklist does not show the weekly editor");
   await p.getByRole("button",{name:"Quick add a task",exact:true}).waitFor();
@@ -244,6 +270,21 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
     await dialog.getByRole("button",{name:"Cancel",exact:true}).click();
     await p.getByText("Calendar reminders & tools",{exact:true}).click();
     await p.getByRole("region",{name:"Gentle recurring calendar"}).waitFor();
+  }
+  if (width===390&&!android&&!dark) {
+    const dayInput=panel.getByLabel("Schedule date");
+    await dayInput.fill(yesterday);
+    await p.getByRole("button",{name:"Open this day’s journal",exact:true}).click();
+    const journal=p.getByLabel("PlushJournal",{exact:true});
+    await journal.getByText("Yesterday’s fixture entry",{exact:true}).waitFor();
+    assert.equal(await journal.getByText("Today’s fixture entry",{exact:true}).count(),0);
+    assert.equal(journalDates.at(-1),yesterday);
+    await p.getByRole("button",{name:"Edit entry",exact:true}).click();
+    await p.getByRole("textbox",{name:"Private reflection",exact:true}).fill("Changed only yesterday");
+    await p.getByRole("button",{name:"Save",exact:true}).click();
+    await journal.getByText("Changed only yesterday",{exact:true}).waitFor();
+    assert.equal(journalSaves.at(-1).note_date,yesterday);
+    assert.equal(journalSaves.at(-1).user_id,USER_ID);
   }
   if (width===1240) await p.goto(base+"?view=today");
   else await p.locator(".pl-app-bottom-nav [data-tab=today]").click();

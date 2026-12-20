@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { build } from "esbuild";
 import {
-  buildHistory, monthGrid, glanceRings, routineCards, careSquares, dayStory,
+  buildHistory, progressCheckInLabel, isProgressCheckIn, monthGrid, glanceRings, routineCards, careSquares, dayStory,
   routineIcon, routineHue, moodTone, shiftMonth, monthLabel, periodCare, ROUTINE_HUES,
 } from "../src/progress-glance-model.mjs";
 
@@ -28,6 +28,17 @@ const checkIns = [
   { check_date: "2026-12-08", mood: "happy" },
   { check_date: "2026-12-05", mood: "not-a-mood" },
 ];
+const consentFixtures=buildHistory({today,joinedAt:"2026-12-01",checkIns:[
+  {check_date:"2026-11-30",mood:"happy"},{check_date:"2026-12-08",mood:null,energy:"",capacity:null,day_type:"full"},
+  {check_date:"2026-12-09",energy:"steady",capacity:"very_low"},
+]});
+assert.equal(monthGrid(consentFixtures,"2026-11").cells.at(-1).kind,"before");
+assert.equal(monthGrid(consentFixtures,"2026-12").cells.find(cell=>cell.date==="2026-12-08").kind,"empty");
+assert.equal(monthGrid(consentFixtures,"2026-12").cells.find(cell=>cell.date==="2026-12-09").kind,"check");
+assert.equal(progressCheckInLabel({energy:"steady",capacity:"very_low"}),"Energy: Steady · Capacity: Very low");
+assert.equal(isProgressCheckIn({mood:"constructor",energy:"",capacity:null}),true, "nonempty legacy check-ins remain visible");
+assert.equal(moodTone("constructor"),null, "inherited object keys are not recognized as mood labels");
+assert.equal(progressCheckInLabel({mood:"constructor"}),"Mood check-in", "legacy raw values are not displayed");
 const lookups = buildHistory({ history, checkIns, restDates: ["2026-12-10"], today, todayDoneKeys: ["water"] });
 assert.equal(lookups.doneByDate.get(today).size, 1, "today's ticks count before they are saved");
 assert.ok(!lookups.doneByDate.has("2026-12-10"), "empty days are not counted as done");
@@ -62,9 +73,9 @@ assert.equal(week.count, 4, "Mon, Tue, Wed check-in and today");
 assert.equal(week.possible, 5, "Monday to Friday so far");
 const year = rings.find((ring) => ring.id === "year");
 assert.equal(year.possible, 11, "days before joining are not counted");
-assert.equal(year.count, 4, "November 30 was before joining");
+assert.equal(year.count, 5, "November 30 was before joining");
 assert.deepEqual(glanceRings(buildHistory({ today: "" })), []);
-assert.deepEqual(periodCare(lookups,"2026-12-01","2026-12-31"),{ count:4, possible:11 }, "check-in + check-off deduplicate, rest and future do not count");
+assert.deepEqual(periodCare(lookups,"2026-12-01","2026-12-31"),{ count:5, possible:11 }, "check-in + check-off deduplicate, rest and future do not count");
 assert.equal(periodCare(lookups,"2026-12-12","2026-12-31").count,0);
 assert.equal(periodCare(lookups,"2026-11-01","2026-11-30").count,1);
 
@@ -137,7 +148,7 @@ assert.match(panel, /part="top" showSummary=\{false\} afterCalendar=\{progressLi
 assert.match(panel, /destinationKey==="activity"[\s\S]*?<ProgressGlance today=\{props\.period\?\.date\} history=\{props\.littleWinHistory\}/);
 const app = read("src/app-source.jsx");
 assert.match(app, /<ProgressPanel [^\n]*restDates=\{restDates\} trackerTasks=\{trackerTasks\} habitRewards=\{HABIT_REWARDS\}/);
-assert.match(app, /moodTone\(value\)\?\.color/, "check-in mood choices use their own soft colors");
+assert.match(read("src/components/mood-check-in.jsx"), /visibleMoodChoices\(expanded, mood\).+ tone\]/, "check-in uses colors from the same mood catalog");
 const html = read("index.html");
 assert.ok(html.indexOf("progress-glance.css") > html.indexOf("canvas-look.css"), "glance styles load after the canvas look");
 const css = read("assets/progress-glance.css");

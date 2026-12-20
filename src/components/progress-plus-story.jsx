@@ -91,9 +91,8 @@ const metrics=[["active","✓ Checkmark days"],["rest","☾ Rest days"],["noProg
 const careChoices=[["reset","Completed Reset"],["rest","Marked Rest"],["habit","Checked selected habit"]];
 const feelingsChoices=[["moods","Mood","moodDays"],["energy","Energy","energyDays"],["capacity","Capacity","capacityDays"]];
 
-export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],onOpenHistory,onIntention}){
+export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],onOpenHistory,onIntention,moodOptIn=false,onMoodAccess,permissionMessage}){
   const [weeks,setWeeks]=React.useState(4);
-  const [moodOptIn,setMoodOptIn]=React.useState(false);
   const [feelings,setFeelings]=React.useState("moods");
   const [careType,setCareType]=React.useState("reset");
   const [habitChoice,setHabitChoice]=React.useState("");
@@ -119,7 +118,7 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
     habits,habit:habit?.key,alongside:alongside?.key,careType}):null;
   const wellbeing=model?.wellbeing;
   const selectedMetric=feelingsChoices.find(option=>option[0]===feelings)||feelingsChoices[0];
-  const changeMoodAccess=enabled=>{setPayload(null);setMoodOptIn(enabled);};
+  const changeMoodAccess=enabled=>{setPayload(null);onMoodAccess?.(enabled);};
   return <div className="pl-plus-story" aria-label="My Story analytics" role="region">
     <style>{`
       .pl-plus-story{display:grid;gap:10px;min-width:0}
@@ -198,9 +197,10 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
     </section>
     <section className="pl-felt-dive-section">
       <h3>Mood, energy &amp; capacity</h3>
-      {moodOptIn?<><p className="pl-story-helper">Private · This visit only</p><button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button></>:<>
-        <p className="pl-story-helper">Optional · No journal text</p>
-        <button type="button" onClick={()=>changeMoodAccess(true)}>Use my check-ins this visit</button>
+      {permissionMessage&&<p role="status">{permissionMessage}</p>}
+      {moodOptIn?<><p className="pl-story-helper">Private · Remembered on this device</p><button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button></>:<>
+        <p className="pl-story-helper">Optional. Uses check-ins and saved Reset dates, never journal text. Remembered on this device.</p>
+        <button type="button" onClick={()=>changeMoodAccess(true)}>Use my check-ins</button>
       </>}
       {wellbeing&&<><div role="group" aria-label="Check-in metric" className="pl-story-compare">{feelingsChoices.map(([key,name])=>
         <button key={key} type="button" aria-pressed={feelings===key} onClick={()=>setFeelings(key)}>{name}</button>)}</div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "plushlife-v85";
+const CACHE_NAME = "plushlife-v87";
 const APP_SHELL = [
   "./assets/calm-guardian.css",
   "./assets/figma/baby-happy.svg",
@@ -63,10 +63,10 @@ const APP_SHELL = [
   "./assets/login-theme.js",
   "./assets/figma/twilight.svg",
   "./assets/figma/baby.svg",
-  "./assets/fonts/nunito-extrabold.ttf",
-  "./assets/fonts/nunito-regular.ttf",
-  "./assets/fonts/quicksand-bold.ttf",
-  "./assets/fonts/nunito-bold.ttf",
+  "./assets/fonts/nunito-extrabold.woff2",
+  "./assets/fonts/nunito-regular.woff2",
+  "./assets/fonts/quicksand-bold.woff2",
+  "./assets/fonts/nunito-bold.woff2",
 
   "./",
   "./login.html",
@@ -127,9 +127,13 @@ function refreshCachedRequest(request) {
     });
 }
 
+function currentAsset(request) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(request));
+}
+
 function staleWhileRevalidate(event) {
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    currentAsset(event.request).then((cached) => {
       const refresh = refreshCachedRequest(event.request).catch(() => null);
       if (cached) {
         event.waitUntil(refresh);
@@ -150,7 +154,7 @@ function networkFirst(event) {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
+      .catch(() => currentAsset(event.request).then((cached) => cached || Response.error()))
   );
 }
 
@@ -165,8 +169,13 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      // Reclaim older PlushLife asset caches only; other origin caches are not ours.
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && /^plushlife-v\d+$/.test(key)).map((key) => caches.delete(key))))
+      // Keep the nearest previous app cache for already-open tabs, while
+      // bounding storage. We only reuse it by exact content-hashed URL below.
+      .then((keys) => {
+        const versions = keys.filter((key) => key !== CACHE_NAME && /^plushlife-v\d+$/.test(key))
+          .sort((a,b) => Number(b.slice(11)) - Number(a.slice(11)));
+        return Promise.all(versions.slice(1).map((key) => caches.delete(key)));
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -191,7 +200,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./")))
+        .catch(() => currentAsset(event.request).then((cached) => cached || currentAsset("./")))
     );
     return;
   }
@@ -212,8 +221,19 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => currentAsset(event.request))
     );
+    return;
+  }
+
+  // A hashed chunk or stylesheet is immutable. A previous tab can keep using
+  // the exact bytes it previously loaded even after that URL is undeployed.
+  const ownAssets = new URL("./assets/", self.registration.scope).pathname;
+  const assetPath = requestUrl.pathname.slice(ownAssets.length);
+  const versionedAsset = sameOrigin && requestUrl.pathname.startsWith(ownAssets) &&
+    /^(?:chunks\/[\w-]+-[A-Z0-9]{8}\.js|app-styles\.[a-f0-9]{10}\.css)$/.test(assetPath);
+  if (versionedAsset) {
+    event.respondWith(caches.match(event.request).then((cached) => cached || refreshCachedRequest(event.request)));
     return;
   }
 
@@ -232,7 +252,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
+    currentAsset(event.request).then((cached) => cached || fetch(event.request).then((response) => {
       if (sameOrigin && response.ok) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));

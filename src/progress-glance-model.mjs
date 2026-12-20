@@ -6,22 +6,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-// Soft, friendly colors for each check-in mood. Faces stay emoji so they
-// match the check-in the person already uses.
-export const MOOD_TONES = {
-  happy: { face: "😊", label: "Happy", color: "#6CC24A" },
-  calm: { face: "😌", label: "Calm", color: "#35B8A6" },
-  okay: { face: "🙂", label: "Okay", color: "#F2C14E" },
-  tired: { face: "😴", label: "Tired", color: "#7FA7E0" },
-  stressed: { face: "😣", label: "Stressed", color: "#F29A4A" },
-  anxious: { face: "😟", label: "Anxious", color: "#F2A65A" },
-  sad: { face: "😢", label: "Sad", color: "#7C8DC2" },
-  angry: { face: "😠", label: "Angry", color: "#E8665E" },
-  lonely: { face: "🥺", label: "Lonely", color: "#B08AD9" },
-  overwhelmed: { face: "😵‍💫", label: "Overwhelmed", color: "#EE7F8F" },
-  numb: { face: "😶", label: "Numb", color: "#A3A0B5" },
-  sick: { face: "🤒", label: "Sick", color: "#9BB565" },
-};
+// Progress uses the same mood faces and names as the check-in editor.
+import { MOOD_TONES } from "./mood-catalog.mjs";
+export { MOOD_TONES };
 
 // Card colors for routines, picked from the task key so a routine keeps its color.
 export const ROUTINE_HUES = ["#A855F7", "#F97362", "#22A06B", "#3B82F6", "#F59E0B", "#EC4899"];
@@ -60,7 +47,23 @@ export function routineHue(key = "") {
 }
 
 export function moodTone(mood) {
-  return MOOD_TONES[String(mood || "").toLowerCase()] || null;
+  const key=String(mood || "").toLowerCase();
+  return Object.prototype.hasOwnProperty.call(MOOD_TONES,key)?MOOD_TONES[key]:null;
+}
+
+const ENERGY_LABELS = new Map([["empty","Empty"],["low","Low"],["steady","Steady"],["high","High"]]);
+const CAPACITY_LABELS = new Map([["very_low","Very low"],["low","Low"],["usual","Usual"],["medium","Medium"],["high","High"]]);
+
+export function progressCheckInLabel(entry, moods = []) {
+  const tone = moodTone(entry?.mood);
+  const mood = moods.find(([value]) => value === String(entry?.mood).toLowerCase());
+  const energy = ENERGY_LABELS.get(entry?.energy);
+  const capacity = CAPACITY_LABELS.get(entry?.capacity);
+  return [mood ? `${mood[1]} ${mood[2]}` : tone ? `${tone.face} ${tone.label}` : typeof entry?.mood==="string"&&entry.mood.trim() ? "Mood check-in" : "", energy ? `Energy: ${energy}` : "", capacity ? `Capacity: ${capacity}` : ""].filter(Boolean).join(" · ");
+}
+
+export function isProgressCheckIn(entry) {
+  return !!entry && !!((typeof entry.mood==="string"&&entry.mood.trim()) || ENERGY_LABELS.has(entry.energy) || CAPACITY_LABELS.has(entry.capacity));
 }
 
 export function isoDate(date) {
@@ -86,7 +89,7 @@ export function monthLabel(monthKey) {
 
 // Turns raw rows into simple lookups. `today` + `todayDoneKeys` cover the
 // day in progress, which is not in the saved history yet.
-export function buildHistory({ history = [], checkIns = [], restDates = [], today = "", todayDoneKeys = null } = {}) {
+export function buildHistory({ history = [], checkIns = [], restDates = [], today = "", todayDoneKeys = null, joinedAt = "" } = {}) {
   const doneByDate = new Map();
   for (const entry of Array.isArray(history) ? history : []) {
     const date = entry?.progress_date;
@@ -100,21 +103,23 @@ export function buildHistory({ history = [], checkIns = [], restDates = [], toda
     else doneByDate.delete(today);
   }
   const moodByDate = new Map();
+  const checkInDates = new Set();
   const tinyDates = new Set();
   for (const entry of Array.isArray(checkIns) ? checkIns : []) {
     const date = entry?.check_date;
     if (!DATE_RE.test(String(date || ""))) continue;
+    if (isProgressCheckIn(entry)) checkInDates.add(date);
     if (moodTone(entry.mood)) moodByDate.set(date, String(entry.mood).toLowerCase());
     if (entry.day_type === "tiny") tinyDates.add(date);
   }
   const rest = new Set((restDates || []).filter((date) => DATE_RE.test(String(date || ""))));
-  return { doneByDate, moodByDate, rest, tinyDates, today };
+  return { doneByDate, moodByDate, checkInDates, rest, tinyDates, today, joinedAt };
 }
 
 // A day "counts" when something was done or the person checked in.
 // Rest days are shown kindly and never count against anyone.
 export function caredOn(lookups, date) {
-  return (lookups.doneByDate.get(date)?.size || 0) > 0 || lookups.moodByDate.has(date);
+  return (lookups.doneByDate.get(date)?.size || 0) > 0 || lookups.checkInDates.has(date);
 }
 
 // Counts distinct recorded care days; a date after today never counts.
@@ -122,7 +127,7 @@ export function periodCare(lookups, from, through) {
   if (![from,through,lookups?.today].every(value=>DATE_RE.test(value||""))) return { count:0, possible:1 };
   let count = 0;
   let possible = 0;
-  for (let date=from; date<=through && date<=lookups.today && possible<400; date=shiftDate(date,1)) {
+  for (let date=lookups.joinedAt>from?lookups.joinedAt:from; date<=through && date<=lookups.today && possible<400; date=shiftDate(date,1)) {
     possible += 1;
     if (caredOn(lookups,date)) count += 1;
   }
@@ -141,8 +146,9 @@ export function monthGrid(lookups, monthKey) {
     const future = lookups.today && date > lookups.today;
     const mood = lookups.moodByDate.get(date) || null;
     const done = lookups.doneByDate.get(date)?.size || 0;
-    const kind = future ? "ahead" : mood ? "mood" : done ? "done" : lookups.rest.has(date) ? "rest" : "empty";
-    cells.push({ key: date, date, day, kind, mood, done, isToday: date === lookups.today });
+    const checkedIn = lookups.checkInDates.has(date);
+    const kind = future ? "ahead" : lookups.joinedAt && date<lookups.joinedAt ? "before" : mood ? "mood" : done ? "done" : checkedIn ? "check" : lookups.rest.has(date) ? "rest" : "empty";
+    cells.push({ key: date, date, day, kind, mood, done, checkedIn, isToday: date === lookups.today });
   }
   return { label: monthLabel(monthKey), weekdays: ["M", "T", "W", "T", "F", "S", "S"], cells };
 }
@@ -231,9 +237,10 @@ export function careSquares(lookups, weeks = 18) {
     for (let day = 0; day < 7; day += 1) {
       const date = shiftDate(start, week * 7 + day);
       const done = lookups.doneByDate.get(date)?.size || 0;
-      const count = done + (lookups.moodByDate.has(date) ? 1 : 0);
+      const before = !!lookups.joinedAt && date < lookups.joinedAt;
+      const count = before || date > today ? 0 : done + (lookups.checkInDates.has(date) ? 1 : 0);
       max = Math.max(max, count);
-      column.push({ date, count, future: date > today, rest: lookups.rest.has(date) && !count });
+      column.push({ date, count, future: date > today, before, rest: lookups.rest.has(date) && !count });
     }
     columns.push(column);
   }
@@ -254,7 +261,7 @@ export function dayStory(lookups, tasks = [], date = "") {
   const future = lookups.today && date > lookups.today;
   const summary = future ? "This day hasn't happened yet."
     : keys.length ? `You did ${keys.length} little ${keys.length === 1 ? "thing" : "things"}.`
-    : mood ? "You checked in with yourself."
+    : lookups.checkInDates.has(date) ? "You checked in with yourself."
     : lookups.rest.has(date) ? "A rest day was recorded."
     : "A quiet day. That's okay.";
   return { date, label, mood, tone: moodTone(mood), doneNames, unnamed: Math.max(0, unnamed), summary };
