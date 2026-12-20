@@ -45,7 +45,7 @@ export async function progressWeekTour(browser,base,out) {
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     const week=page.getByRole("region",{name:"Weekly progress",exact:true});
-    const details=()=>week.getByText("See history by day",{exact:true});
+    const details=()=>week.getByText("Daily activity",{exact:true});
     try{
       await page.goto(base+'?view=today');
       await (desktop?page.locator(".pl-desktop-navigation").getByRole("button",{name:"Progress",exact:true}):
@@ -61,8 +61,7 @@ export async function progressWeekTour(browser,base,out) {
         await week.getByText("1 rest day",{exact:true}).waitFor();
         assert.equal(await week.getByRole("list",{name:"Week at a glance"}).getByRole("listitem").count(),7);
         assert.equal(await week.getByText("3 days",{exact:true}).isVisible(),true);
-        await details().focus();
-        await page.keyboard.press("Enter");
+        assert.ok(await details().isVisible());
         await week.getByText("Rest day · 1 completed step kept in history",{exact:true}).last().waitFor();
         if(hasCalendar){
           await week.getByText("2 of 3",{exact:true}).waitFor();
@@ -70,8 +69,11 @@ export async function progressWeekTour(browser,base,out) {
           await week.getByText("Partial log · 3.5 minutes logged",{exact:true}).waitFor();
           await week.getByText("Lighter version · 5 minutes logged",{exact:true}).waitFor();
         }else assert.equal(await week.locator(".pl-toy-week-goal").count(),0,"Legacy target without calendar mode is not reinterpreted");
-        await week.getByText("Choose another week",{exact:true}).click();
-        await week.getByLabel("Week to view").selectOption({index:1});
+        const search=week.getByRole("searchbox",{name:"Search saved activity"});
+        await search.fill("short walk");
+        await week.getByRole("heading",{name:"Matching days"}).waitFor();
+        assert.equal(await week.locator(".pl-toy-week-history li").filter({hasText:"Short walk outside"}).count(),2);
+        await week.getByRole("button",{name:"Previous week"}).press("Enter");
         await week.getByRole("heading",{name:/^(Last|Earlier) week$/}).waitFor();
         assert.equal(await week.locator(".pl-toy-week-goal").count(),0);
         const original=await page.evaluate(key=>localStorage.getItem(key),key);

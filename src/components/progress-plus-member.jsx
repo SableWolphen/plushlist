@@ -8,8 +8,8 @@ const displayMonth=value=>new Intl.DateTimeFormat(undefined,{month:"short",timeZ
 const dates=({start,end})=>displayDate(start)+" – "+displayDate(end);
 const numberOfDays=(n,word)=>n+" "+word+(n===1?" day":" days");
 
-export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistory,onOpenToday,onBack,onSeasonalSet,onDraft,canDraft,currentIntention="",renderTool}) {
-  const [tool,setTool]=React.useState("habits");
+export function ProgressPlusMember({initialTool="habits",member,client,owner,today,tasks,onOpenHistory,onOpenToday,onBack,onSeasonalSet,onDraft,canDraft,currentIntention="",renderTool}) {
+  const [tool,setTool]=React.useState(initialTool);
   const [pane,setPane]=React.useState("start");
   const [count,setCount]=React.useState(2);
   const [loaded,setLoaded]=React.useState(null);
@@ -18,8 +18,14 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
   const [monthRecords,setMonthRecords]=React.useState(null);
   const [monthRetry,setMonthRetry]=React.useState(0);
 
-  const title=React.useRef(null);
-  React.useEffect(()=>{title.current?.focus();},[]);
+
+  const heading=React.useRef(null);
+  React.useEffect(()=>{
+    if(initialTool!=="habits"||tool==="patterns"||tool==="areas"){
+      heading.current?.focus({preventScroll:true});
+      heading.current?.scrollIntoView({block:"start"});
+    }
+  },[tool,initialTool]);
   const active=member&&pane!=="start"&&pane!=="deep-dive";
   const scope=owner+"|"+today;
   // Nothing beyond the free app is read until this owner opens the analysis.
@@ -50,8 +56,8 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
     ": When I choose to do “"+repeated.label+"”, I can try pairing it with a cue that already happens. I can keep what feels helpful."):"";
   const reviewExistingIntention=()=>{if(canDraft&&note)onDraft?.();};
   return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
-    <button type="button" className="pl-felt-back" onClick={onBack}>‹ Progress</button>
-    <header className="pl-felt-dive-heading"><h1 ref={title} tabIndex={-1}>Deep Dive</h1><span className="pl-felt-plus-patch">Plus</span></header>
+    <button type="button" className="pl-felt-back" onClick={onBack}>‹ Overview</button>
+    <header className="pl-felt-dive-heading"><h2 ref={heading} tabIndex={-1}>Insights</h2><span className="pl-felt-plus-patch">Plus</span></header>
     <WorkspaceNavigation label="Deep Dive tools" items={[["story","My story"],["context","Mood & habits"],["habits","Trends"]]} value={tool}
       onChange={section=>{if(section===tool)return;setTool(section);setPane("start");setCount(2);}}/>
     {tool==="habits"&&(pane==="start"||pane==="comparison")&&<div role="group" aria-label="Trend period" className="pl-felt-dive-range">
@@ -70,7 +76,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
         <p>Mark a step done on Today and it will show in your monthly history. After a few logged days, come back to look for patterns.</p>
         <button type="button" onClick={onOpenToday}>Open Today</button>
       </article>:null}
-      <article className="pl-felt-dive-section">
+      {monthly?.months.some(item=>item.days>0)&&<article className="pl-felt-dive-section">
         <h2>Month to month</h2>
         {monthly&&monthly.months.some(item=>item.days>0)?
           <ul className="pl-felt-month-bars" aria-label="Days with a saved checkmark by month">
@@ -80,7 +86,7 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
             </li>)}
           </ul>:<p>{monthly?"No saved checkmarks in these months yet.":"See days with a saved checkmark across five months."}</p>}
         <small>Days with a saved checkmark. The current month is still in progress.</small>
-      </article>
+      </article>}
       <article className="pl-felt-dive-section">
         <h2>Habit trends</h2>
         <div role="group" aria-label="Habit trend range" className="pl-felt-dive-range">
@@ -95,17 +101,17 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
         </ul>:<p>{monthly?"No checkmarks for active habits in this range yet.":"See which habits you checked off most often."}</p>}
         <button type="button" onClick={()=>{setLoaded(null);setPane("deep-dive");}}>Open Habit Deep Dive</button>
       </article>
-      <article className="pl-felt-dive-section">
+      {monthly?.times.some(item=>item.count>0)&&<article className="pl-felt-dive-section">
         <h2>Time of day</h2>
         <p>Based on your habits’ current reminder times, not when you checked them off.</p>
         {monthly?.times.some(item=>item.count>0)?<ul className="pl-felt-habit-bars">
           {monthly.times.map(item=><li key={item.label}><span>{item.label}</span><strong>{item.count}</strong>
             <i aria-hidden="true" style={{width:(item.count/Math.max(...monthly.times.map(entry=>entry.count))*100)+"%"}}/></li>)}
         </ul>:monthly?<p>No timed habits with saved checkmarks in this range yet.</p>:null}
-      </article>
+      </article>}
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
-      <MoreHabitPatterns renderTool={renderTool}/>
-      <MoreHabitPatterns renderTool={renderTool} view="areas" label="Care areas"/>
+      <button type="button" onClick={()=>setTool("patterns")}>Habit patterns</button>
+      <button type="button" onClick={()=>setTool("areas")}>Care areas</button>
       <button type="button" onClick={onOpenHistory}>See my activity history</button>
       {onSeasonalSet&&<button type="button" onClick={onSeasonalSet}>See the seasonal set</button>}
     </>:pane==="deep-dive"?<ProgressHabitDive member={member} client={client} owner={owner} today={today} tasks={tasks} onOpenHistory={onOpenHistory} onDraft={onDraft} canDraft={canDraft} currentIntention={currentIntention} onBack={()=>setPane("start")}/>:<>
@@ -136,9 +142,9 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
               <p>{numberOfDays(block.stepDays,"recorded step")} · {numberOfDays(block.restDays,"rest")}</p>
             </article>)}
             </div>
-            <details><summary>Show each week</summary>
+            <section><h3>Each week</h3>
               <ol>{model.blocks.map(block=><li key={block.start}><span>{dates(block)}</span> {numberOfDays(block.stepDays,"recorded step")} · {numberOfDays(block.restDays,"rest")}</li>)}</ol>
-            </details>
+            </section>
           </div>:<p>Nothing to compare yet. A few recorded days don’t tell a weekly story.</p>}
           <p><strong>Tiny vs. full:</strong> Not available. Saved checkmarks don’t distinguish versions.</p>
           <button type="button" onClick={()=>setPane("weekly")}>Back to What helped?</button>
@@ -159,14 +165,4 @@ export function ProgressPlusMember({member,client,owner,today,tasks,onOpenHistor
       <button type="button" onClick={()=>{if(pane==="review"){setPane("weekly");return;}setPane("start");setCount(2);setLoaded(null);}}>{pane==="review"?"Back to What helped?":"Back to trends"}</button>
     </>}
   </section>;
-}
-
-
-// Keep the earlier rhythm tools available without duplicating the new overview by default.
-function MoreHabitPatterns({renderTool,view="habits",label="More habit patterns"}) {
-  const [opened,setOpened]=React.useState(false);
-  return <details className="pl-felt-dive-section" onToggle={event=>{if(event.currentTarget.open)setOpened(true);}}>
-    <summary>{label}</summary>
-    {opened&&<React.Suspense fallback={<p role="status">Opening {label.toLowerCase()}…</p>}>{renderTool?.(view)}</React.Suspense>}
-  </details>;
 }

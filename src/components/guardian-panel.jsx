@@ -425,8 +425,8 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                 <div style={{ marginTop: 14, fontSize: 14, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>Send a note</div>
                 <textarea value={newNote} onChange={(event) => setNewNote(event.target.value)} maxLength={1000} placeholder="How are you doing? I'm proud of your progress…" style={{ width: "100%", boxSizing: "border-box", minHeight: 74, marginTop: 7, padding: 10, borderRadius: 11, border: "1px solid var(--pl-theme-line,#E9DDF6)", color: "var(--pl-theme-ink,#5B4B6B)", resize: "vertical" }} />
                 <button disabled={sendBusy("note")} aria-busy={sendBusy("note")} onClick={() => runSend("note", addSupportNote)} style={{ opacity: sendBusy("note") ? .6 : 1, marginTop: 7, padding: "8px 12px", borderRadius: 10, border: 0, background: "var(--pl-theme-accent,#4C8FE8)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 800, cursor: "pointer" }}>Send note 💛</button>
-                <details style={{ marginTop: 12 }}>
-                <summary style={{ minHeight: 44, cursor: "pointer", fontSize: 14, fontWeight: 800 }}>Suggest a calming activity</summary>
+                <section style={{ marginTop: 12 }}>
+                <h3>Suggest a calming activity</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginTop: 7 }}>
                   {COMFORT_TOOLS.map((tool) => (
                     <button key={tool.id} type="button" onClick={() => suggestComfortTool(tool.id)} style={{ padding: "8px 4px", borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface)", textAlign: "center", cursor: "pointer" }}>
@@ -435,7 +435,7 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                     </button>
                   ))}
                 </div>
-                </details>
+                </section>
                 </>}
 
                 {visibleSupportAction === "reward" && canAddSupportRewards && <>
@@ -486,13 +486,13 @@ export function GuardianPanel({ client, open, onClose, isGuardianAccount, hasOwn
                       {recipient && <small>{recipient.caregiver_email}</small>}
                     </label>
                     <React.Suspense fallback={null}><LazyGuardianOneAsk key={recipient?.id || "none"} recipient={recipient} label={recipient && personLabel(recipient)} busy={sendBusy("request")} send={options => runSend("request", sendGuardianSupportRequest, options)} /></React.Suspense>
-                    <details style={{ marginTop: 8 }}><summary style={{ minHeight: 44, cursor: "pointer", fontWeight: 800 }}>More ways to ask</summary>
+                    <section style={{marginTop:12}}><strong>More ways to ask</strong>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                       {REQUEST_TYPES.map(([value,label]) => <button key={value} type="button" onClick={() => setSupportRequestType(value)} aria-pressed={supportRequestType === value} style={{ padding: "6px 8px", borderRadius: 999, border: supportRequestType === value ? "2px solid #A65DC1" : "1px solid #E3C9EC", background: supportRequestType === value ? "var(--pl-theme-surface-2)" : "var(--pl-theme-surface)", color: "var(--pl-theme-ink,#76558A)", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>{label}</button>)}
                     </div>
                     <details style={{marginTop:8}}><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Add a note or check-in time</summary><label style={{display:"grid",gap:6,fontSize:14,marginTop:10}}>When would a check-in help?<select value={checkInDelay} onChange={event=>setCheckInDelay(event.target.value)} style={{minHeight:44,padding:9,borderRadius:12,border:"1px solid var(--pl-theme-line)",background:"var(--pl-theme-surface)",color:"var(--pl-theme-ink)"}}><option value="0">Now / whenever they can</option><option value="30">Ask them to check on me in 30 minutes</option><option value="60">Ask them to check on me in an hour</option></select></label><p style={{fontSize:13,color:"var(--pl-theme-muted)"}}>This sends your request now with your preferred time. It doesn’t create an automatic reminder.</p>
                     <textarea value={supportRequestText} onChange={(event) => setSupportRequestText(event.target.value)} maxLength={500} placeholder="Optional note — e.g. I'm safe, but I need quiet company instead of advice." aria-label="Support request note" style={{ width: "100%", boxSizing: "border-box", minHeight: 66, marginTop: 8, padding: 9, borderRadius: 9, border: "1px solid var(--pl-theme-line,#E9DDF6)", resize: "vertical" }} />
-                    </details><button type="button" disabled={!recipient || sendBusy("request")} aria-busy={sendBusy("request")} onClick={() => recipient && runSend("request", sendGuardianSupportRequest, {linkId:recipient.id, email:recipient.caregiver_email, delayMinutes:Number(checkInDelay)})} style={{ opacity: sendBusy("request") ? .6 : 1, marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button></details>
+                    </details><button type="button" disabled={!recipient || sendBusy("request")} aria-busy={sendBusy("request")} onClick={() => recipient && runSend("request", sendGuardianSupportRequest, {linkId:recipient.id, email:recipient.caregiver_email, delayMinutes:Number(checkInDelay)})} style={{ opacity: sendBusy("request") ? .6 : 1, marginTop: 8, padding: "8px 11px", borderRadius: 9, border: 0, background: "var(--pl-theme-accent,#A65DC1)", color: "var(--pl-theme-on-accent,#FFFFFF)", fontWeight: 900, fontSize: 14, cursor: "pointer" }}>Send support request</button></section>
                   </div>
                 )}
                 {onSupportPage && taskSuggestions.filter((item) => item.status === "pending").length > 0 && (

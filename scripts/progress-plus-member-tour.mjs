@@ -135,7 +135,7 @@ async function scenario(mode){
     const act=name=>page.getByRole("button",{name,exact:true});
     if(!hasMember){
       const entry=act("Preview Deep Dive, Plus");
-      assert.equal(await entry.evaluate(button=>Boolean(button.compareDocumentPosition(document.querySelector(".pl-glance-month-primary"))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+      assert.equal(await entry.evaluate(button=>Boolean(button.compareDocumentPosition(document.querySelector(".pl-glance-month-primary"))&Node.DOCUMENT_POSITION_PRECEDING)),true);
       await entry.press("Enter");
       const sample=page.getByRole("region",{name:"Deep Dive example"});
       await sample.getByText(/sample data/i).waitFor();
@@ -167,14 +167,15 @@ async function scenario(mode){
       assert.equal(await page.locator(".pl-notebook-tools").count(),0);
       assert.equal(moodReads.length,0,"free users do not read any Story check-in fields");
     }else{
-      await act("Open Deep Dive, Plus").waitFor();
+      await page.getByRole("group",{name:"Progress views"}).getByRole("button",{name:"Habits",exact:true}).waitFor();
       assert.equal(analytics.length,0,"member opt-in comes before extra private reads");
       assert.equal(await act("Preview Deep Dive, Plus").count(),0);
-      await act("Open Deep Dive, Plus").click();
+      await page.getByRole("group",{name:"Progress views"}).getByRole("button",{name:"Habits",exact:true}).click();
       const deepDive=page.getByRole("region",{name:"PlushLife Plus insights"});
       await deepDive.getByRole("heading",{name:"Month to month"}).waitFor();
       await deepDive.getByRole("list",{name:"Days with a saved checkmark by month"}).waitFor();
-      await deepDive.getByText("Based on your habits’ current reminder times, not when you checked them off.").waitFor();
+      if(mode==="sparse")assert.equal(await deepDive.getByRole("heading",{name:"Time of day"}).count(),0);
+      if(mode==="member")await deepDive.getByText("Based on your habits’ current reminder times, not when you checked them off.").waitFor();
       assert.deepEqual(monthAnalytics.sort(),["daily_progress","rest_days"]);
       if(mode==="context"){
         const nav=deepDive.getByRole("group",{name:"Deep Dive tools"});
@@ -212,7 +213,7 @@ async function scenario(mode){
         await p.getByRole("button",{name:"Cancel",exact:true}).filter({visible:true}).first().click();
         await p.getByRole("button",{name:"Discard draft",exact:true}).click();
         await p.goto(base+"?view=progress");
-        await act("Open Deep Dive, Plus").click();
+        await page.getByRole("group",{name:"Progress views"}).getByRole("button",{name:"Habits",exact:true}).click();
         await deepDive.getByRole("group",{name:"Deep Dive tools"}).getByRole("button",{name:"Mood & habits"}).click();
         await panel.getByRole("button",{name:"Turn off check-in insights"}).waitFor();
         await panel.getByRole("combobox",{name:"Habit",exact:true}).selectOption("tour-read");
@@ -221,7 +222,7 @@ async function scenario(mode){
         await panel.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await panel.getByText("6 of 8 days",{exact:true}).count(),0);
         await p.goto(base+"?view=progress");
-        await act("Open Deep Dive, Plus").click();
+        await page.getByRole("group",{name:"Progress views"}).getByRole("button",{name:"Habits",exact:true}).click();
         await deepDive.getByRole("group",{name:"Deep Dive tools"}).getByRole("button",{name:"Mood & habits"}).click();
         await panel.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await panel.getByText("6 of 8 days",{exact:true}).count(),0,"revocation survives reload");
@@ -237,6 +238,7 @@ async function scenario(mode){
         const story=p.getByRole("region",{name:"My Story analytics"});
         await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
         await story.getByText("Try next",{exact:true}).waitFor();
+        await story.getByRole("heading",{name:"By the numbers"}).waitFor();
         await story.getByRole("heading",{name:"Week by week"}).waitFor();
         assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
         assert.equal(moodReads.length,0);
@@ -252,7 +254,7 @@ async function scenario(mode){
         await story.getByText("Try next",{exact:true}).waitFor();
         await story.getByRole("heading",{name:"Week by week"}).waitFor();
         assert.equal(await story.locator(".pl-story-dots [data-day]").count(),56);
-        if(output){await deepDive.getByRole("heading",{name:"Deep Dive"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
+        if(output){await deepDive.getByRole("heading",{name:"Insights"}).evaluate(el=>{el.closest("section").scrollIntoView({block:"start"});document.activeElement?.blur()});await p.screenshot({path:output+"/PlushLife My Story - Compare weeks.png",animations:"disabled"});}
         if(output){
           await story.getByRole("heading",{name:"Habit pairs"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
           await p.screenshot({path:output+"/PlushLife My Story - Habit pairs and check-in choice.png",animations:"disabled"});
@@ -317,10 +319,10 @@ async function scenario(mode){
       if(mode==="member"){
         await deepDive.getByText("Care areas",{exact:true}).press("Enter");
         await deepDive.getByText(/Your rhythm by care area/).waitFor();
-        await deepDive.getByText("Care areas",{exact:true}).press("Enter");
-        await deepDive.getByText("More habit patterns",{exact:true}).press("Enter");
+        await tools.getByRole("button",{name:"Trends"}).press("Enter");
+        await deepDive.getByText("Habit patterns",{exact:true}).press("Enter");
         await deepDive.getByText(/Patterns & this week.s direction/).waitFor();
-        await deepDive.getByText("More habit patterns",{exact:true}).press("Enter");
+        await tools.getByRole("button",{name:"Trends"}).press("Enter");
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
       }
       if(output)await deepDive.screenshot({path:output+"/deep-dive-"+mode+".png"});

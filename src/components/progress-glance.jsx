@@ -192,12 +192,12 @@ export function ProgressGlance({ today = "", history = [], checkIns = [], restDa
     {isOverview&&afterCalendar}
     {isOverview&&afterPrimary}
     {showSummary && part !== "history" && (!isOverview || period==="month") && <div className="pl-felt-progress-summary">
-      <section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
+      {part!=="routines"&&<section className="pl-glance-card pl-glance-rings" aria-label="Days of care" style={{ gridTemplateColumns: `repeat(${Math.max(1, rings.length)},minmax(0,1fr))` }}>
         {isOverview && <h3 className="pl-glance-month-heading">{monthLabel(visibleMonth)}</h3>}
         {rings.length ? rings.map((ring) => <Ring key={ring.id} ring={ring} />)
           : <p className="pl-glance-rings-empty" style={{ gridColumn: "1 / -1", margin: 0, fontWeight: 800 }}>Your first day of care will show up here.</p>}
         <p className="pl-glance-legend" style={{ gridColumn: "1 / -1", justifyContent: "center", margin: "2px 0 0" }}>A finished step or a saved check-in counts as a day of care.</p>
-      </section>
+      </section>}
 
       <section className="pl-glance-routines" aria-label="Your routines">
         <header className="pl-glance-section-head"><h3>Your routines</h3>{totalRoutines > 2 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${totalRoutines}`}</button>}</header>

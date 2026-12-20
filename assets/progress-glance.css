@@ -253,3 +253,25 @@
 }
 #main-content#main-content .pl-glance-day.is-check{outline:1px solid var(--pl-theme-accent);outline-offset:-3px}
 #main-content#main-content .pl-glance-scale{flex-wrap:wrap}
+
+/* Keep the four progress views within a phone's reading width. */
+.pl-progress-switch,.pl-week-browse,.pl-progress-awards {
+  display:grid;gap:4px;align-items:center;padding:4px;border-radius:16px;
+  background:var(--pl-theme-surface);color:var(--pl-theme-ink);
+}
+.pl-progress-switch{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pl-week-browse{grid-template-columns:44px minmax(0,1fr) 44px}
+.pl-week-browse select{display:block;max-width:100%;width:100%;min-height:44px;background:var(--pl-theme-surface);color:inherit;border:1px solid var(--pl-theme-line);border-radius:10px}
+.pl-week-browse label{font-weight:700;font-size:.85rem;min-width:0}
+#main-content .pl-progress-switch button,#main-content .pl-week-browse button {
+  font:inherit;font-weight:800;font-size:clamp(.75rem,3.45vw,.94rem);min-height:44px;min-width:0;
+  border:0;border-radius:12px;background:transparent;color:inherit;padding:4px 1px;cursor:pointer;overflow-wrap:anywhere
+}
+#main-content .pl-progress-switch button[aria-pressed=true]{background:var(--pl-theme-accent);color:var(--pl-theme-on-accent)}
+#main-content .pl-week-browse button{font-size:1.55rem;background:var(--pl-theme-surface-2)}
+.pl-week-browse button:disabled{opacity:.4}
+.pl-progress-awards{padding:14px;gap:8px}
+.pl-progress-notebook .pl-felt-dive-heading h2{margin:0}
+.pl-progress-notebook .pl-toy-week-history h3{margin:12px 0 4px;font-size:1rem}
+@media(max-width:350px){.pl-progress-switch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pl-history-search{width:100%;min-height:44px;box-sizing:border-box;border-radius:12px;background:var(--pl-theme-surface);color:var(--pl-theme-ink);border:1px solid var(--pl-theme-line);font:inherit;padding:8px 10px;margin-top:10px}

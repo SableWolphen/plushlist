@@ -41,8 +41,9 @@ function WeekGoal({goal}) {
   </div>;
 }
 
-export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
+export function WeekSummary({tasks=[],weekDays,history,restDates,joinedAt,today}) {
   const studio=React.useContext(HabitStudioContext);
+  const [query,setQuery]=React.useState("");
   const [anchor,setAnchor]=React.useState("");
   const [offline,setOffline]=React.useState(()=>typeof navigator!=="undefined"&&navigator.onLine===false);
   React.useEffect(()=>{
@@ -54,12 +55,27 @@ export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
   const week=progressWeek({today,anchor:anchor||today,weekDays,history,restDates,joinedAt:localDate(joinedAt),todayKeys});
   if(!week)return null;
   const goals=configuredWeekGoals(studio,week);
+  const names=new Map((tasks||[]).map(task=>[task.task_key,task.task]));
+  const term=query.trim().toLocaleLowerCase();
+  const completed=new Map(week.history.map(row=>[row.progress_date,row.completed_keys.map(key=>names.get(key)).filter(Boolean)]));
+  const shownDays=term
+    ? [...completed].filter(([date,labels])=>[date,calendarDate(date),...labels].some(label=>label.toLocaleLowerCase().includes(term)))
+      .sort(([a],[b])=>b.localeCompare(a)).map(([date])=>({date}))
+    : week.days.filter(day=>day.kind!=="ahead"&&day.kind!=="before");
+  const index=week.weeks.indexOf(week.from);
   const hadCare=week.doneDays>0||week.restDays>0;
   return <section className="pl-toy-week" aria-label="Weekly progress">
     <header>
       <h2>{week.current?"This week":week.from===shiftDate(habitWeekDates(today)[0],-7)?"Last week":"Earlier week"}</h2>
       <p className="pl-toy-week-range" aria-live="polite">{rangeLabel(week.from,week.to)}</p>
     </header>
+    {week.weeks.length>1&&<div className="pl-week-browse">
+      <button type="button" aria-label="Previous week" disabled={index<0||index>=week.weeks.length-1} onClick={()=>{setQuery("");setAnchor(week.weeks[index+1]);}}>‹</button>
+      <label>Week to view <select value={week.from} onChange={event=>{setQuery("");setAnchor(event.target.value);}}>
+        {week.weeks.map((from,index)=><option key={from} value={from}>{index===0?"This week · ":""}{rangeLabel(from,week.weeksEnd[from])}</option>)}
+      </select></label>
+      <button type="button" aria-label="Next week" disabled={index<=0} onClick={()=>{setQuery("");setAnchor(week.weeks[index-1]);}}>›</button>
+    </div>}
     {offline&&<p className="pl-toy-week-range" role="status">Offline · showing records available on this device.</p>}
     {hadCare?<><ol className="pl-toy-week-days" aria-label="Week at a glance">
       {week.days.map(day=><li key={day.date} data-kind={day.kind} aria-current={day.date===today?"date":undefined}>
@@ -73,18 +89,16 @@ export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
       {week.doneDays>0&&<div><strong>{week.doneDays} {week.doneDays===1?"day":"days"}</strong><span>With a completed step · {stepLabel(week.doneSteps)}</span></div>}
       {week.restDays>0&&<div><strong>{week.restDays} {week.restDays===1?"rest day":"rest days"}</strong><span>Rest is shown separately.</span></div>}
     </div></>:<p className="pl-toy-week-empty">{week.current?"Nothing recorded yet. Your completed steps and rest days will show up here.":"No steps or rest days are recorded for this week."}</p>}
-    {goals.length>0&&<WeekGoal goal={goals[0]}/>}
-    {goals.length>1&&<details><summary>More weekly goals</summary>{goals.slice(1).map(goal=><WeekGoal key={goal.key} goal={goal}/>)}</details>}
-    {hadCare&&<details className="pl-toy-week-history">
-      <summary>See history by day</summary>
-      <ul>{week.days.filter(day=>day.kind!=="ahead"&&day.kind!=="before").map(day=><li key={day.date}><time dateTime={day.date}>{calendarDate(day.date)}</time><span>{dayStatus(day)}</span></li>)}</ul>
-    </details>}
-    {week.weeks.length>1&&<details className="pl-toy-week-picker">
-      <summary>Choose another week</summary>
-      <label>Week to view <select value={week.from} onChange={event=>setAnchor(event.target.value)}>
-        {week.weeks.map((from,index)=><option key={from} value={from}>{index===0?"This week · ":""}{rangeLabel(from,week.weeksEnd[from])}</option>)}
-      </select></label>
-      <p>Older weeks use saved steps and rest days, not today’s goal.</p>
-    </details>}
+    {goals.map(goal=><WeekGoal key={goal.key} goal={goal}/>)}
+    {completed.size>0&&<input type="search" className="pl-history-search" aria-label="Search saved activity" placeholder="Search saved tasks or dates" value={query} onChange={event=>setQuery(event.target.value)}/>}
+    {(hadCare||term)&&<section className="pl-toy-week-history">
+      <h3>{term?"Matching days":"Daily activity"}</h3>
+      {term&&!shownDays.length&&<p role="status">No matching activity saved.</p>}
+      <ul>{shownDays.map(day=><li key={day.date}>
+        <time dateTime={day.date}>{calendarDate(day.date)}</time>
+        {!term&&<span>{dayStatus(day)}</span>}
+        {!!completed.get(day.date)?.length&&<small style={{width:"100%",overflowWrap:"anywhere"}}>{completed.get(day.date).join(" · ")}</small>}
+      </li>)}</ul>
+    </section>}
   </section>;
 }

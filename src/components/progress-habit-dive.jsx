@@ -59,9 +59,9 @@ export function ProgressHabitDive({member,client,owner,today,tasks,onOpenHistory
         </div>
         <p>These are counts of recorded days, not a completion rate. No-entry and rest days aren’t counted as misses. The records don’t say when this habit was due.</p>
         {!current.comparable&&<p role="status">{current.fullPeriods?"Too few recorded weeks for a reliable comparison. Check off this habit as you go, or try a shorter range.":"This habit didn’t have a saved starting point across both periods. Try a shorter range or come back after more check-offs."}</p>}
-        <details><summary>Show the weekly counts</summary>
+        <section><h3>Weekly counts</h3>
           <ul>{[...current.previous.weeks,...current.current.weeks].map(block=><li key={block.start}>{periodLabel(block)}: {block.beforeHabit?"Outside this habit’s recorded dates":`${block.habitDays} habit ${block.habitDays===1?"day":"days"} · ${block.recordedDays} days with checks`}</li>)}</ul>
-        </details>
+        </section>
         <details><summary>Time of day and Tiny versions</summary><p>Past checkmarks record a date, not a time of day or which version you did. These patterns aren’t available yet.</p></details>
         <button type="button" aria-expanded={showPrompt} onClick={()=>{if(showPrompt)setNote("");setShowPrompt(v=>!v);}}>Reflect with a note</button>
         {showPrompt&&<section aria-label="Optional reflection note">
