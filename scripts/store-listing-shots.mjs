@@ -24,7 +24,7 @@ const SHOTS = [
   { name: "03-progress", url: "?view=progress", title: "Progress without streak pressure", sub: "A break never erases what you did" },
   { name: "04-plan", url: "?view=week", click: ["Checklist"], title: "Plan habits, tasks and reminders", sub: "Your whole week, gently laid out" },
   { name: "05-care", url: "?view=care", title: "Take a calm moment", sub: "Breathing, grounding and wind-down sounds" },
-  { name: "06-guardian", url: "?view=guardian", scroll: 300, title: "Invite a real person, if you want", sub: "You choose what they see" },
+  { name: "06-guardian", url: "?view=guardian", scroll: 300, hide: "Back to Care", title: "Invite a real person, if you want", sub: "You choose what they see" },
   { name: "07-themes", themes: [false, true], title: "Cozy in light or dark", sub: "Pick a world that feels like you" },
 ];
 
@@ -46,6 +46,9 @@ async function capture(browser, base, url, prefs, file, click, hide, scroll) {
     if (hide) {
       // A card that advertises something not on sale yet stays out of store art.
       await tab.evaluate((text) => {
+        // A plain link or button is hidden by itself; otherwise the outermost card that starts with the text.
+        const link = [...document.querySelectorAll("button, a")].find((el) => el.textContent.trim() === text);
+        if (link) { link.style.visibility = "hidden"; return; }
         for (const el of document.querySelectorAll("section, article, details, div")) {
           if (el.children.length && el.textContent.trim().startsWith(text) && el.getBoundingClientRect().height < 600) { el.style.display = "none"; break; }
         }

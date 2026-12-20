@@ -1,0 +1,39 @@
+name: Play store listing
+
+# Pushing the store-listing-check branch validates the draft listing in a Play
+# edit and then throws the edit away: nothing changes on Google Play.
+# Pushing the store-listing-publish branch commits the same edit, which sends
+# the new name, descriptions, screenshots and feature graphic to Google review.
+# Only push store-listing-publish after the owner approves the draft.
+
+on:
+  push:
+    branches: [store-listing-check, store-listing-publish]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-store-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Play credentials
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not configured; nothing was changed."
+            exit 1
+          fi
+      - run: python -m pip install 'google-auth==2.40.3' 'requests==2.32.4'
+      - name: Update the listing
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          LISTING_MODE: ${{ github.ref_name == 'store-listing-publish' && 'publish' || 'check' }}
+        run: python scripts/publish-play-listing.py
