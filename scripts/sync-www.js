@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const { measureStartup } = require("./startup-budget.cjs");
 // Builds www/ — the Capacitor Android app and Cloudflare static deployment —
 // from the same static source files kept at the repository root.
 
@@ -282,7 +283,7 @@ async function compileAppSource() {
     .filter(([file]) => file.includes("/chunks/") || file.includes("\\chunks\\"))
     .map(([, meta]) => Number(meta.bytes || 0));
   const largestChunkBytes = lazyChunkBytes.length ? Math.max(...lazyChunkBytes) : 0;
-  return { emittedFiles: emittedFiles.length, chunkCount, prefetchCount: prefetchFiles.length, entryBytes, largestChunkBytes };
+  return { emittedFiles: emittedFiles.length, chunkCount, prefetchCount: prefetchFiles.length, entryBytes, largestChunkBytes, metafile: result.metafile };
 }
 
 // The jsDelivr SRI hash pinned on the Supabase CDN tag does not match the
@@ -449,18 +450,6 @@ async function main() {
 
   const bundleStats = await compileAppSource();
 
-  // Stamp the generated artifact so every host / packaged app can be verified
-  // against the exact source commit that produced it.
-  fs.writeFileSync(
-    path.join(WWW, "build-info.json"),
-    JSON.stringify({
-      app: "PlushLife",
-      gitSha: buildSha,
-      generatedAt: new Date().toISOString(),
-      webDir: "www"
-    }, null, 2) + "\n"
-  );
-
   let missingVendorFiles = false;
   for (const { src, dest } of VENDOR_FILES) {
     const from = path.join(ROOT, src);
@@ -493,6 +482,25 @@ async function main() {
       }
     }
   }
+
+  const startup = measureStartup({
+    html: fs.readFileSync(path.join(WWW, "index.html"), "utf8"),
+    outputs: bundleStats.metafile.outputs,
+    normalize: file => path.relative(WWW, outputAbsolutePath(file)).split(path.sep).join("/"),
+    getBytes: file => fs.statSync(path.join(WWW, file)).size
+  });
+  // Stamp the generated artifact so every host / packaged app can be verified
+  // against the exact source commit that produced it.
+  fs.writeFileSync(
+    path.join(WWW, "build-info.json"),
+    JSON.stringify({
+      app: "PlushLife",
+      gitSha: buildSha,
+      generatedAt: new Date().toISOString(),
+      webDir: "www",
+      startup
+    }, null, 2) + "\n"
+  );
 
   console.log(`www/ synced (${copiedFiles} files, ${copiedDirectories} directories, ${VENDOR_FILES.length} vendored scripts, ${bundleStats.emittedFiles} app outputs, ${bundleStats.chunkCount} lazy chunks, ${bundleStats.prefetchCount} idle-prefetch chunks). Build: ${buildSha.slice(0, 12)}.`);
   console.log(`Critical app entry: ${formatKb(bundleStats.entryBytes)}; largest lazy chunk: ${formatKb(bundleStats.largestChunkBytes)}.`);
