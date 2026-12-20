@@ -57,7 +57,7 @@ function PlanRange({ props, month, shownMonth, setShownMonth, onOpenDate }) {
     <div style={{marginTop:3,fontSize:12}}>Small numbers show how many items are planned. Pick a date to see them.</div>
     <div className="pl-calendar-date-controls" style={{display:"flex",justifyContent:"space-between",gap:6,alignItems:"center",marginTop:8}}>
       <button type="button" className="pl-calendar-arrow" aria-label={`Previous ${periodName}`} onClick={()=>move(-1)}>‹</button>
-      <strong aria-live="polite" style={{textAlign:"center",fontSize:13}}>{month ? dateLabel(first,{month:"long",year:"numeric"}) : isCurrent ? "This week" : `${shortDate(first)} – ${shortDate(dates.at(-1))}`}</strong>
+      <strong aria-live="polite" style={{textAlign:"center",fontSize:13}}>{month ? dateLabel(first,{month:"long",year:"numeric"}) : isCurrent ? "This week" : `${shortDate(first)} – ${shortDate(dates[dates.length-1])}`}</strong>
       <button type="button" className="pl-calendar-arrow" aria-label={`Next ${periodName}`} onClick={()=>move(1)}>›</button>
     </div>
     <PlanDates month={month} dates={dates} blanks={month?(new Date(first+"T12:00:00Z").getUTCDay()+6)%7:0} props={props} onOpenDate={onOpenDate}/>

@@ -101,7 +101,7 @@ export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],ch
       capacity:Object.prototype.hasOwnProperty.call(capacity,check?.capacity)?check.capacity:""});
   }
   const periods=[range.blocks.slice(0,weeks),range.blocks.slice(weeks)].map(block=>{
-    const start=block[0].start,end=block.at(-1).end;
+    const start=block[0].start,end=block[block.length-1].end;
     const rows=[...dates.values()].filter(row=>row.date>=start&&row.date<=end);
     return {start,end,rows,days:rows.length,active:rows.filter(row=>row.keys.size>0).length,
       rest:rows.filter(row=>row.rest).length,noProgress:rows.filter(row=>!row.record&&!row.rest).length,

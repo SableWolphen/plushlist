@@ -48,7 +48,7 @@ export function routineHue(key = "") {
 
 export function moodTone(mood) {
   const key=String(mood || "").toLowerCase();
-  return Object.hasOwn(MOOD_TONES,key)?MOOD_TONES[key]:null;
+  return Object.prototype.hasOwnProperty.call(MOOD_TONES,key)?MOOD_TONES[key]:null;
 }
 
 const ENERGY_LABELS = new Map([["empty","Empty"],["low","Low"],["steady","Steady"],["high","High"]]);

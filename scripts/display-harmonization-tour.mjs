@@ -7,6 +7,12 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try {
   for(const width of [320,1030,1240]) {
     const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<480,hasTouch:width<480,serviceWorkers:"block"});
+    // WebView 83 (stock Android 11) does not implement these runtime helpers.
+    await ctx.addInitScript(() => {
+      delete Object.hasOwn;
+      delete Array.prototype.at;
+      delete String.prototype.replaceAll;
+    });
     await returningSession(ctx);
     await keepRealtimeLocal(ctx);
     const data=fixtures({dark_mode:width===1030}), errors=[], payments=[];
@@ -44,6 +50,11 @@ try {
       assert.equal(await navCovered(),false,"Closing restores navigation without leaving it disabled");
     }
     await p.goto(base+"?view=today");
+    assert.deepEqual(await p.evaluate(() => [typeof Object.hasOwn, typeof Array.prototype.at, typeof String.prototype.replaceAll]),
+      ["undefined", "undefined", "undefined"]);
+    await b("Open settings").click();
+    await p.getByRole("region",{name:"Settings",exact:true}).waitFor();
+    await p.keyboard.press("Escape");
     await b("Open My Plush").click();
     const room=p.getByRole("region",{name:"My Plush and Rewards",exact:true});
     const switcher=room.getByRole("navigation",{name:"My Plush and Rewards"});
@@ -63,6 +74,6 @@ try {
     assert.deepEqual(payments,[],"Preview never enters checkout");
     assert.deepEqual(errors,[]);
     await ctx.close();
-    console.log(width+"px: Settings from four routes, non-purchasable Plus, official Play link and Shop back matched.");
+    console.log(width+"px: Legacy helper-free Settings from five routes, non-purchasable Plus, official Play link and Shop back matched.");
   }
 }finally{await browser.close();server.close();}

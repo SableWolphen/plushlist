@@ -9,7 +9,8 @@ export const CHECKIN_MOODS = [
 const primary = new Set(["happy", "calm", "okay", "tired", "stressed", "anxious"]);
 export const MOOD_TONES = Object.fromEntries(CHECKIN_MOODS.map(([id, face, label, color]) => [id, { face, label, color }]));
 export function moodLabel(id) {
-  return Object.hasOwn(MOOD_TONES, id) ? MOOD_TONES[id].label : "";
+  // Android 11 can ship WebView 83, before Object.hasOwn was available.
+  return Object.prototype.hasOwnProperty.call(MOOD_TONES, id) ? MOOD_TONES[id].label : "";
 }
 export function visibleMoodChoices(expanded = false, savedId) {
   return CHECKIN_MOODS.filter(([id]) => expanded || primary.has(id) || id === savedId);

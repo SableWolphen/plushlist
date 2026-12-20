@@ -103,7 +103,8 @@ export function habitDiveChoices(tasks,owner,readHabitType){
     if(row?.user_id!==owner||row.archived_at||typeof row.task_key!=="string"||!row.task_key||!safeLabel(row.task))continue;
     const kind=readHabitType(row);
     if(kind&&kind!=="regular"){
-      const firstPossible=[row.created_at,row.start_date,row.one_time_date].map(value=>habitCivilDate(String(value||"").slice(0,10))).filter(Boolean).sort().at(-1);
+      const possibleDates=[row.created_at,row.start_date,row.one_time_date].map(value=>habitCivilDate(String(value||"").slice(0,10))).filter(Boolean).sort();
+      const firstPossible=possibleDates[possibleDates.length-1];
       choices.set(row.task_key,{key:row.task_key,label:safeLabel(row.task),...(firstPossible?{firstPossible}:{})});
     }
   }
