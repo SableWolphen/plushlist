@@ -973,3 +973,9 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 .pl-day-size-choices h2,.pl-day-size-choices p{margin:0}
 .pl-day-size-choices button{text-align:start;display:grid;gap:2px;padding:8px 10px;min-height:46px;border:1px solid var(--pl-theme-line,#d7b7ce);border-radius:12px;color:var(--pl-theme-ink,#3e254a);background:var(--pl-theme-surface-2,#fffaf7)}
 .pl-day-size-choices button[aria-pressed="true"]{border:2px solid currentColor}
+/* Keep Today’s controls visible without taking another row on common phones. */
+@media (min-width:375px) {
+  .pl-day-size-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.pl-day-size-actions .pl-daily-launch { justify-self:stretch; padding-inline:4px; }
+.pl-day-size-actions .pl-day-support-launch { background:transparent; }
