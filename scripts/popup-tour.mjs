@@ -198,7 +198,15 @@ async function main() {
   async function scenario(name, { at, data, play, warmUp = true, warmAt = at }) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", timezoneId: TIME_ZONE, locale: "en-US" });
     await context.clock.install({ time: new Date(warmUp ? warmAt : at) });
-    await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+    // The Monday scenario intentionally exercises weekly before a genuine
+    // unsuppressed daily prompt; other scenarios focus independent moments.
+    const quietDates = name==="monday-morning" ? [warmAt.slice(0,10)] : [warmAt.slice(0,10),at.slice(0,10)];
+    await context.addInitScript(([key, value, dates])=>{
+      try {
+        localStorage.setItem(key,value);
+        for(const date of dates)localStorage.setItem("plushlife:daily-reflection-prompt:"+JSON.parse(value).user.id+":"+date,"shown");
+      } catch {}
+    },[STORAGE_KEY,JSON.stringify(session()),quietDates]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
     // Answer the live-update socket locally too, so the pretend account never reaches the real project.
     await context.routeWebSocket((url) => url.hostname === SUPABASE_HOST, () => {});
@@ -382,6 +390,10 @@ async function main() {
       await tab.getByRole("dialog",{name:"Look back on last week",exact:true}).waitFor();
       await tab.getByRole("button",{name:"Back to week",exact:true}).click();
       await invite.getByRole("button",{name:"Not now",exact:true}).click();
+      const daily=tab.getByRole("dialog",{name:"How are you feeling today?"});
+      await daily.waitFor({timeout:5000});
+      if(await invite.count())throw new Error("Daily check-in stacked with the weekly invitation");
+      await daily.getByRole("button",{name:"Not now",exact:true}).click();
       for (let i = 1; i <= 3; i += 1) {
         if (!(await closeTop(`close pop-up ${i}`))) break;
         await watch(`after closing pop-up ${i}`, 9000);

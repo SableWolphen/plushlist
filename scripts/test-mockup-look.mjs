@@ -52,7 +52,7 @@ const store = new Map([["plushlife:today-simple:mockup", "false"]]);
 window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
 const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
 assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
-assert.ok(today.includes("Check in · Calm") && today.includes("Change mood"), "Today shows the saved mood and opens its one editor");
+assert.ok(today.includes("Day options · Calm") && today.includes("Daily check-in"), "Today shows the saved mood and opens its one editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
 assert.ok(today.includes("Today’s steps") && today.includes('class="pl-today-steps" open=""') && today.includes("<h2>Next up</h2>"), "default-open Today’s steps keeps the hero");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
@@ -68,7 +68,7 @@ assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes(
 store.set("plushlife:today-simple:mockup", "false");
 let todayTree;
 await act(async () => { todayTree = create(React.createElement(StorybookHome, todayProps)); });
-const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node) === "Change mood")[0];
+const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node).includes("Daily check-in"))[0];
 await act(async () => { await moodButton.props.onClick(); });
 assert.deepEqual(moods, ["open"], "Today opens the canonical editor without writing");
 const rewardsButton = todayTree.root.findAll((node) => node.type === "button" && node.props["aria-label"] === "Open My Plush")[0];
@@ -76,7 +76,7 @@ act(() => rewardsButton.props.onClick());
 assert.equal(rewardsOpened, 1, "My Plush keeps the open callback");
 act(() => todayTree.unmount());
 const withoutMood = renderToStaticMarkup(React.createElement(StorybookHome, { ...todayProps, onOpenMood: undefined }));
-assert.ok(!withoutMood.includes("Change mood"), "without an editor the shortcut stays hidden");
+assert.ok(!withoutMood.includes("Daily check-in"), "without an editor the shortcut stays hidden");
 assert.ok(read("src/app-source.jsx").includes("<MoodCheckIn"), "The canonical editor saves via the existing check-in handler");
 assert.ok(read("src/components/storybook-home.jsx").includes("<ThemeScene decorative focus"), "Today keeps the original mascot");
 

@@ -111,7 +111,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onOpenMood, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onOpenMood, onOpenDayOptions, onOpenRewards, onSendFeedback}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -409,7 +409,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           {!tinyText&&typeof pickEasierSuggestion==="function"&&<button type="button" onClick={()=>selectOption(()=>{setSuggestionKey(next.key);pickEasierSuggestion(next.key);})}>Suggest a tiny step</button>}
         </>}
         {!quietDay&&queue.length>0&&<button type="button" onClick={()=>selectOption(()=>setGuiding(true))}>Help me decide</button>}
-        {typeof selectDayType==="function"&&<small>{savedRest?"Today is a Rest day. Change it under Check in, where every day size lives.":"Need a Rest day? Choose Rest under Check in. It’s the same Rest day as in Settings."}</small>}
+        {typeof selectDayType==="function"&&<small>{savedRest?"Today is a Rest day. Change it under Day options, where every day size lives.":"Need a Rest day? Choose Rest under Day options. It’s the same Rest day as in Settings."}</small>}
         {!quietDay&&optionTask&&<details className="pl-today-task-options">
           <summary>Task or habit options</summary>
           <label>Choose a step<select value={optionTask.key} onChange={event=>setOptionTaskKey(event.target.value)}>
@@ -444,9 +444,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </div>}
     {/* The earned look stays next to the work that earned it, without moving the checklist. */}
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
+    {typeof onOpenMood === "function" && <button type="button" className="pl-daily-launch" style={{order:cardStyle("tasks").order+1}} onClick={onOpenMood}>♡ Daily check-in &amp; journal</button>}
     <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>
-      <summary><span className="pl-quick-check-label">Check in · {moodLabel(mood) || "Mood & energy"}{mood || dayChosen || dayPicked || savedRest ? " · "+dayNames[currentSize]+" day" : ""}</span><span className="pl-quick-check-open" aria-hidden="true">›</span></summary>
-      {typeof onOpenMood === "function" && <button type="button" className="pl-home-extra-link" onClick={onOpenMood}>{moodLabel(mood) ? "Change mood" : "Log my mood"}</button>}
+      <summary><span className="pl-quick-check-label">Day options · {moodLabel(mood) || "Energy & support"}{mood || dayChosen || dayPicked || savedRest ? " · "+dayNames[currentSize]+" day" : ""}</span><span className="pl-quick-check-open" aria-hidden="true">›</span></summary>
+    {typeof onOpenDayOptions === "function" && <button type="button" className="pl-home-extra-link" onClick={onOpenDayOptions}>Energy and support options</button>}
     {typeof selectDayType === "function" && !showDayPicker && <section className="pl3-energy pl3-energy-chosen" aria-label="Today's energy">
       <p>Today feels <strong>{dayNames[currentSize]}</strong></p>
       <button type="button" className="pl3-energy-change" aria-expanded="false" onClick={()=>setDayPickerOpen(true)}>Change</button>
