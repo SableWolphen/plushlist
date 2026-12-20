@@ -105,7 +105,7 @@ function localMap(values, fields, numeric) {
   }));
 }
 
-function readOwnHabits(storage, userId, localPlatform) {
+function readOwnHabits(storage, userId, localPlatform, syncedTaskKeys) {
   try {
     // Never enumerate localStorage and never use the guest or most-recent key.
     if (!storage) throw new ExportStop("local");
@@ -115,7 +115,12 @@ function readOwnHabits(storage, userId, localPlatform) {
     if (raw.length * 2 > MAX_BYTES) throw new ExportStop("large");
     const data = JSON.parse(raw);
     if (!safeRecord(data) || data.version !== 1 || !safeRecord(data.logs)) throw new ExportStop("local");
+    const routine=data.routine;
+    if (routine!==undefined && (!Array.isArray(routine) || routine.length>8 || new Set(routine).size!==routine.length ||
+        !routine.every(key=>typeof key==="string" && key && key===key.trim() && key.length<=120 &&
+          !/[\u0000-\u001f\u007f]/.test(key) && !["__proto__","prototype","constructor"].includes(key)))) throw new ExportStop("local");
     return {source,status:"saved",version:1,
+      ...(routine?.length && routine.every(key=>syncedTaskKeys.has(key)) ? {routine:[...routine]} : {}),
       goals:localMap(data.goals,habitFields,["minimum","stretch"]),
       amount_logs:Object.fromEntries(Object.entries(data.logs).map(([day,logs])=>{
         if (!date(day)) throw new ExportStop("local");
@@ -144,7 +149,7 @@ export async function preparePrivateExport(client, {format, userId, includeHabit
     const records = {};
     for (const table of selected) records[table.key] = await readRows(client,table,context,limit);
     await verifyExportOwner(client,context);
-    const local = format === "json" && includeHabits ? readOwnHabits(storage,userId,localPlatform) : null;
+    const local = format === "json" && includeHabits ? readOwnHabits(storage,userId,localPlatform,new Set(records.tasks.map(task=>task.task_key))) : null;
     const stamp = now().toISOString();
     const content = format === "csv" ? dailyCsv(records) : JSON.stringify({
       exported_at:stamp,

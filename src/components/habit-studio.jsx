@@ -53,7 +53,14 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
     if(!clean){if(!checked||accepted)setMessage('Couldn’t save on this device. Your previous choices are safe.');return false;}
     setState(clean);setMessage('Saved on this device only.');return true;
   };
-  React.useEffect(()=>{setState(readStudio(deviceStorage(),key));setMessage('');const refresh=event=>{if(event.key===key)setState(readStudio(deviceStorage(),key));};window.addEventListener('storage',refresh);return()=>window.removeEventListener('storage',refresh);},[key]);
+  React.useEffect(()=>{
+    const refresh=event=>{if(event.key===key)setState(readStudio(deviceStorage(),key));};
+    const imported=event=>{if(event.detail?.owner===userId)setState(readStudio(deviceStorage(),key));};
+    setState(readStudio(deviceStorage(),key));setMessage('');
+    window.addEventListener('storage',refresh);
+    window.addEventListener('plushlife:habit-transfer',imported);
+    return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('plushlife:habit-transfer',imported);};
+  },[key,userId]);
   const active=tasks.filter(task=>!task.archived_at);
   const saveGoal=(taskKey,value)=>update(current=>{
     const error=validateGoal(value,taskKey,current.goals);

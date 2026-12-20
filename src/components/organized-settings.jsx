@@ -9,6 +9,7 @@ import { SafetyPanel } from "./info-panels.jsx";
 const LazyWidgetSettings = React.lazy(() => import("./widget-settings.jsx").then(module => ({ default: module.WidgetSettings })));
 const LazyInviteFriendCard = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.InviteFriendCard })));
 const LazyPrivateExportPanel = React.lazy(() => import("./private-export-panel.jsx"));
+const LazyHabitTransferPanel = React.lazy(() => import("./habit-transfer-panel.jsx"));
 const LazyAppearanceThemePicker = React.lazy(() => import("./appearance-theme-picker.jsx").then((module) => ({ default: module.AppearanceThemePicker })));
 
 const cardStyle = {
@@ -478,16 +479,17 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
       <SectionTitle icon="🔐" title="Your data stays yours" description="Download a copy, restore supported records, or manage what you keep." />
       <Card>
         <strong>Switching devices?</strong>
-        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Sync first. Habit goals and amounts, routine setups, and room items stay here. This restore tool can’t move them.</p>
+        <p style={{fontSize:12,margin:"5px 0",lineHeight:1.45}}>Sync account records first. Use Import Habit Studio below for goals, amounts, and routines. Room items stay on this device.</p>
         <button type="button" onClick={()=>setSection("account")} style={secondaryButton}>Check account sync</button>
       </Card>
       <Card>{section === "privacy" && <React.Suspense fallback={<p role="status">Opening download options…</p>}><LazyPrivateExportPanel key={user?.id} client={supabaseClient} userId={user?.id} buttonStyle={secondaryButton} /></React.Suspense>}</Card>
+      <Card>{section === "privacy" && <React.Suspense fallback={<p role="status">Opening import options…</p>}><LazyHabitTransferPanel key={user?.id} client={supabaseClient} userId={user?.id} buttonStyle={secondaryButton}/></React.Suspense>}</Card>
       <Card>
         <div style={{ display: "grid", gap: 8 }}>
           <button type="button" onClick={() => restoreFileInputRef.current?.click()} style={{ ...secondaryButton, textAlign: "left" }}>⬆️ Restore from backup</button>
           <input ref={restoreFileInputRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) restoreFromBackup(file); }} />
         </div>
-        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Choose a compatible PlushLife JSON and review it before restoring. It can add or update supported account records, like tasks and progress. It won’t bring back local habits, routines, room items, or Guardian connections.</div>
+        <div style={{ marginTop: 8, color: "var(--pl-theme-muted,#8A7895)", fontSize: 11.5, lineHeight: 1.45 }}>Choose a compatible PlushLife JSON and review it before restoring. It can add or update supported account records, like tasks and progress. This backup restore doesn’t move local habits; use Import Habit Studio above. Room items and Guardian connections are not restored.</div>
       </Card>
       <details className="pl-settings-related"><summary>On-device backup</summary>
       <Card style={{ background: "var(--pl-theme-surface,#F5FBF9)", borderColor: "var(--pl-theme-line,#CFE7DF)" }}>
