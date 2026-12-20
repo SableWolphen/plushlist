@@ -8,7 +8,7 @@ function read(file) {
 const settings = read("src/components/organized-settings.jsx");
 const appearancePicker = read("src/components/appearance-theme-picker.jsx");
 const app = read("src/app-source.jsx");
-const daySize = read("src/components/storybook-home.jsx");
+const daySize = read("src/components/daily-reflection-flow.jsx");
 const mood = read("src/components/mood-check-in.jsx");
 const appearanceMode = read("src/hooks/use-appearance-mode.js");
 const growth = read("assets/growth-loop.js");
@@ -82,12 +82,12 @@ const checks = [
   [settings.includes("onClick={openDailyCheckIn}") && settings.includes("openDailyCheckIn, dailyCheckIn"), "Settings can reopen the unified daily check-in directly"],
   [growth.includes('document.getElementById("plushlife-checkin-trigger")') && growth.includes("openCapacityPicker: openDailyCheckIn"), "legacy capacity API routes into the unified daily check-in"],
   [app.includes('id="plushlife-checkin-trigger"') && app.includes("openDailyCheckIn={() => { setSettingsOpen(false);"), "the app exposes one canonical daily check-in trigger and wires Settings directly"],
-  [daySize.includes("data-plushlife-day-type={id}") && daySize.includes("dayChoices.map"), "all canonical day choices expose a stable selector"],
+  [daySize.includes("data-plushlife-day-type={id}") && daySize.includes("DAY_SIZES.map"), "all canonical day choices expose a stable selector"],
   [growth.includes("choicesByDate: choiceHistoryWith(mode)") || growth.includes("nextStepReasonText"), "growth logic still retains day-mode reasoning support"],
   [!growth.includes('overlay.innerHTML = `<div class="plushlife-growth-checkin-card"'), "growth loop no longer renders a second capacity dialog"],
 
   [app.includes("onSelect={selectCheckInMood}") && mood.includes("visibleMoodChoices(expanded, mood)") && mood.includes("onClick={()=>onSelect(value)}") && mood.includes("aria-pressed={selected}"), "every mood choice has a live selection handler and pressed state"],
-  [daySize.includes("()=>chooseDay(id)") && daySize.includes("aria-pressed={!pendingDaySize&&selectedSize===id}"), "every day-type choice has a live selection handler and pressed state"],
+  [daySize.includes("()=>chooseSize(id)") && daySize.includes("aria-pressed={!pendingDaySize&&daySize===id}"), "every day-type choice has a live selection handler and pressed state"],
   [app.includes('["full", "☀️", "Full"') && app.includes('["soft", "🌤️", "Soft"') && app.includes('["tiny", "🌱", "Tiny"') && app.includes('["recovery", "↺", "Recovery"') && app.includes('["rest", "🌴", "Rest"'), "all five day types remain available"],
 
   [!entitlements.includes("./assets/dark-mode.js"), "dark-mode runtime is not loaded"],

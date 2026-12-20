@@ -103,10 +103,10 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     collection.show(id);
   };
   const origin=collectionOrigin?.owner===userId?collectionOrigin:null;
-  const collectionBack=({Room:"My Plush",Rewards:"Rewards",Shop:"Stitch Shop",Keepsakes:"Memories"})[origin?.tab]||"Memories";
+  const collectionBack=({Room:"My Plush",Rewards:"Rewards",Shop:"Stitch Shop",Keepsakes:"Memories"})[origin?.tab]||(collection.tab==="mascot"?"My Plush":"Memories");
   function returnFromCollection(){
     if(origin?.tab==="Shop"){openShop(origin.item);return;}
-    setTab(["Room","Rewards","Keepsakes"].includes(origin?.tab)?origin.tab:"Keepsakes");
+    setTab(["Room","Rewards","Keepsakes"].includes(origin?.tab)?origin.tab:collection.tab==="mascot"?"Room":"Keepsakes");
   }
   const showOwned=id=>{
     if(roomWearable(id)){
