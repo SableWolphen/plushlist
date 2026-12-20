@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
+import { PLUS_SUMMARY, PLUS_WITHOUT } from "../src/plush-gold.js";
 import { SUPABASE_HOST, answerSupabase, fixtures, keepRealtimeLocal, serveWww, session } from "./screen-tour.mjs";
 
 const EMAIL = "sam@example.invalid";
@@ -144,12 +145,12 @@ export async function authWelcomeTour(browser, base, output) {
         }
         assert.deepEqual(requests,[],"Account entry does not send a network request");
         await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
-        const pricingCopy="Tasks, habits, everyday care, and basic progress don’t require a membership. PlushLife Plus adds Deep Dive, extra outfits, and room décor.";
+        const pricingCopy=PLUS_WITHOUT+" Plus adds "+PLUS_SUMMARY;
         await tab.getByText(pricingCopy,{exact:true}).waitFor();
         const support=await context.newPage();
         await support.goto(base+"support.html");
         await support.getByText("What does PlushLife Plus add?",{exact:true}).click();
-        await support.getByText(pricingCopy,{exact:true}).waitFor();
+        await support.getByText(pricingCopy+" You can preview them before subscribing.",{exact:true}).waitFor();
         await support.close();
         await tab.getByRole("button",{name:"Sign in",exact:true}).click();
         await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();

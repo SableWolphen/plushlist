@@ -1,11 +1,11 @@
-import { PLUSH_GOLD_FEATURES, plusBuyingOpen } from '../plush-gold.js';
+import { PLUSH_GOLD_FEATURES, PLUS_SUMMARY, PLUS_THEME_COPY, PLUS_WITHOUT, plusBuyingOpen } from '../plush-gold.js';
 import { ThemeScene } from './theme-world.jsx';
 // Loaded only when buying is switched on, so the Settings chunk stays small.
 const PlusPurchasePanel=React.lazy(()=>import('./plus-purchase-panel.jsx').then(module=>({default:module.PlusPurchasePanel})));
 
 const tools=[
   {id:'insights',icon:'🌷',title:'Your weekly recap',text:'What went well, what had less room, and one small thing to try.',steps:['Find it in Progress → Deep Dive → My Story','Optional mood and energy comparisons']},
-  {id:'themes',icon:'🎨',title:'Extra themes',text:'Ocean, Autumn, Snow Day, Galaxy and Lemonade.',steps:['Preview any first','Switch back anytime']},
+  {id:'themes',icon:'🎨',title:'Extra themes',text:PLUS_THEME_COPY,steps:['Preview any first','Switch back anytime']},
   {id:'collections',icon:'🧸',title:'Extra outfits & room décor',text:'More ways to dress your plush and decorate its room.',steps:['Find Plus collections in the Stitch Shop','Try items on your plush or in its room before spending Stitches']},
 ];
 
@@ -16,7 +16,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
     <header className="pl-plus-hero">
       <div className="pl-plus-hero-copy">
         <h2>PlushLife <em>Plus</em></h2>
-        <p>A personal weekly recap and a closer look at your routines.</p>
+        <p>{PLUS_SUMMARY}</p>
         <span className="pl-plus-preview-badge">{plusBuyingOpen(user) ? "Plans & benefits" : "Preview · no subscription"}</span>
       </div>
       <ThemeScene focus decorative/>
@@ -52,7 +52,7 @@ export function PlushGoldPreview({ user = null, supabaseClient = null } = {}){
             <p role="status">You can explore Plus without subscribing. No payment needed.</p>
           </div>
         )}
-        <details className="pl-plus-free"><summary>What can I use without Plus?</summary><p>Today, Plan, Tiny versions, basic Care, urgent help, human Guardian support, and your saved Progress history. You keep the items you already own and can export your data without Plus.</p>
+        <details className="pl-plus-free"><summary>What can I use without Plus?</summary><p>{PLUS_WITHOUT} You keep the items you already own and can export your data without Plus.</p>
         </details>
       </>
     )}
