@@ -72,7 +72,7 @@ export function WeekSummary({tasks=[],weekDays,history,restDates,joinedAt,today}
     {week.weeks.length>1&&<div className="pl-week-browse">
       <button type="button" aria-label="Previous week" disabled={index<0||index>=week.weeks.length-1} onClick={()=>{setQuery("");setAnchor(week.weeks[index+1]);}}>‹</button>
       <label>Week to view <select value={week.from} onChange={event=>{setQuery("");setAnchor(event.target.value);}}>
-        {week.weeks.map((from,index)=><option key={from} value={from}>{index===0?"This week · ":""}{rangeLabel(from,week.weeksEnd[from])}</option>)}
+        {week.weeks.map(from=><option key={from} value={from}>{rangeLabel(from,week.weeksEnd[from])}</option>)}
       </select></label>
       <button type="button" aria-label="Next week" disabled={index<=0} onClick={()=>{setQuery("");setAnchor(week.weeks[index-1]);}}>›</button>
     </div>}

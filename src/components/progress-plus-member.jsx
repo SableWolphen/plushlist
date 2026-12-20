@@ -78,13 +78,12 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
       </article>:null}
       {monthly?.months.some(item=>item.days>0)&&<article className="pl-felt-dive-section">
         <h2>Month to month</h2>
-        {monthly&&monthly.months.some(item=>item.days>0)?
           <ul className="pl-felt-month-bars" aria-label="Days with a saved checkmark by month">
             {monthly.months.map(({month,days},i)=><li key={month} data-current={i===4}>
               <strong>{days||"–"}</strong><i style={{height:(days/31*64)+"px"}} aria-hidden="true"/>
               <span>{displayMonth(month)}</span>
             </li>)}
-          </ul>:<p>{monthly?"No saved checkmarks in these months yet.":"See days with a saved checkmark across five months."}</p>}
+          </ul>
         <small>Days with a saved checkmark. The current month is still in progress.</small>
       </article>}
       <article className="pl-felt-dive-section">
@@ -104,10 +103,10 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
       {monthly?.times.some(item=>item.count>0)&&<article className="pl-felt-dive-section">
         <h2>Time of day</h2>
         <p>Based on your habits’ current reminder times, not when you checked them off.</p>
-        {monthly?.times.some(item=>item.count>0)?<ul className="pl-felt-habit-bars">
+        <ul className="pl-felt-habit-bars">
           {monthly.times.map(item=><li key={item.label}><span>{item.label}</span><strong>{item.count}</strong>
             <i aria-hidden="true" style={{width:(item.count/Math.max(...monthly.times.map(entry=>entry.count))*100)+"%"}}/></li>)}
-        </ul>:monthly?<p>No timed habits with saved checkmarks in this range yet.</p>:null}
+        </ul>
       </article>}
       <button type="button" onClick={()=>setPane("weekly")}>Open What helped?</button>
       <button type="button" onClick={()=>setTool("patterns")}>Habit patterns</button>
