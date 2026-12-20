@@ -70,16 +70,39 @@ async function start(links, width, dark=false) {
   return {p,data,writes,button,snap,close};
 }
 try {
+  for (const [width,dark] of [[320,false],[390,true],[768,false],[1440,true]]) {
+    const {p,writes,button,snap,close} = await start([],width,dark);
+    await p.goto(base+"?view=care");
+    const nav=p.getByRole("navigation",{name:"Main navigation"});
+    const desktop=p.getByRole("complementary",{name:"Desktop navigation"});
+    const primary=width>=1100?desktop:nav;
+    const settings=width>=1100?desktop.getByRole("button",{name:"Settings",exact:true}):p.locator(".pl-mobile-settings-link button");
+    await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).waitFor();
+    await settings.click();
+    const guardianRow=p.getByRole("button",{name:/^Guardian Manage people/});
+    await guardianRow.click();
+    await button("Back to Settings").click();
+    await guardianRow.click();
+    await button("Back to Settings").waitFor();
+    await primary.getByRole("button",{name:"Care",exact:true}).click();
+    await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).click();
+    assert.equal(await primary.getByRole("button",{name:"Care",exact:true}).getAttribute("aria-current"),"page");
+    await button("Back to Care").click();
+    await p.getByRole("region",{name:"Guardian support",exact:true}).waitFor();
+    assert.deepEqual(writes,[]);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await close();
+  }
   {
     const {p,writes,button,snap,close} = await start([],320);
     await p.goto(base + "?view=care");
     await p.locator(".pl3-care-people button").click();
     await button("Invite someone").waitFor();
     const nav=p.getByRole("navigation",{name:"Main navigation"});
-    assert.equal(await nav.getByRole("button",{name:"Guardian",exact:true}).getAttribute("aria-current"),"page");
+    assert.equal(await nav.getByRole("button",{name:"Care",exact:true}).getAttribute("aria-current"),"page");
     assert.equal(await p.locator(".pl3-back-to-care").count(),0);
     await nav.getByRole("button",{name:"Care",exact:true}).click();
-    await nav.getByRole("button",{name:"Guardian",exact:true}).click();
+    await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).click();
     await button("Invite someone").waitFor();
     const disclosure=p.locator(".pl-guardian-start summary");
     assert.equal(await disclosure.textContent(),"What can they see?");

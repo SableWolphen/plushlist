@@ -208,7 +208,7 @@ assert.equal(quoteOf([]), undefined);
 
 // ---------- Navigation and stylesheet ----------
 const { MAIN_DESTINATIONS } = await import("../src/navigation.mjs");
-assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", "Care", "Progress", "Guardian"]);
+assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", "Care", "Progress"]);
 for (const { icon } of MAIN_DESTINATIONS) assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `nav icon ${icon} ships`);
 const css = read("assets/plushlife-mockup.css");
 const links = [...read("index.html").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);

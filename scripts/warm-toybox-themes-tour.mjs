@@ -102,7 +102,7 @@ try {
 
         const c=await done.evaluate(e=>{ const s=getComputedStyle(e);return [s.color,s.backgroundColor] });
         assert.ok(contrast(...c)>=4.5,label+' readable primary action '+c.join(' on '));
-        assert.deepEqual(await p.getByRole('navigation',{name:'Main navigation',exact:true}).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
+        assert.deepEqual(await p.getByRole('navigation',{name:'Main navigation',exact:true}).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress']);
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' Today does not spill');
         const show=shots&&['none','garden','meadow','pink','galaxy','ocean'].includes(theme);
         if(show)await p.screenshot({path:path.join(shots,theme+'-'+(dark?'dark':'light')+'-today.png'),animations:'disabled'});
@@ -126,10 +126,12 @@ try {
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' stays inside viewport');
         };
         const nav=p.getByRole('navigation',{name:'Main navigation',exact:true});
-        for(const [tab,heading] of [['Plan','.pl-plan-heading'],['Care','.pl3-care-head'],['Guardian','.pl-calm-relationship-heading']]) {
+        for(const [tab,heading] of [['Plan','.pl-plan-heading'],['Care','.pl3-care-head']]) {
           await nav.getByRole('button',{name:tab,exact:true}).click();
           await testSurface(p.locator(heading));
         }
+        await p.getByRole('region',{name:'Guardian support',exact:true}).getByRole('button',{name:'Open Guardian',exact:true}).click();
+        await testSurface(p.locator('.pl-calm-relationship-heading'));
         if(['none','garden','galaxy'].includes(theme)){
           await nav.getByRole('button',{name:'Today',exact:true}).click();
           await p.getByRole('button',{name:'Open My Plush',exact:true}).click();
@@ -147,7 +149,7 @@ try {
           await testSurface(p.locator('.pl-settings-heading').first());
         }
         assert.deepEqual(errors,[],label+' has no page errors');
-        console.log(label+': all five tabs keep the same Felt materials and selected palette.');
+        console.log(label+': all four tabs and Guardian keep the same Felt materials and selected palette.');
       } finally {await ctx.close();}
     }
   }

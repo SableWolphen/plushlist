@@ -13,7 +13,7 @@ Home, Progress, Care, Calendar, Add / Edit Task, Plush / Rewards, Tasks, Habits,
 - Script-like PlushLife wordmark with pink heart.
 - Compact mobile-first hierarchy and dense-but-breathable card spacing.
 - Soft rounded cards, pale translucent surfaces, low-contrast borders, warm shadows.
-- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress · Guardian**. Guardian opens its own human support workspace. Keep the shortcuts in Care and Settings. Preserve the original mascot and equipped outfits in every theme.
+- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress**. Guardian keeps its own human support workspace under Care, with a route from Settings and invitation links. Preserve the original mascot and equipped outfits in every theme.
 - Date pill and circular settings control in the header.
 - Illustrated/cozy hero treatment before utility content.
 - Pastel gradients, tiny hearts/stars/plants, plush imagery, and friendly iconography.
