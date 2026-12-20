@@ -12,6 +12,7 @@ const {SettingsPanel}=load('src/components/organized-settings.jsx',[
  [/import \{ ToolPanel \}[^;]+;/,'const ToolPanel=({children})=>React.createElement("div",null,children);'],
  [/import \{ PlushGoldPreview \}[^;]+;/,'const PlushGoldPreview=()=>null;'],
  [/import \{ RecommendationSettings \}[^;]+;/,'const RecommendationSettings=()=>React.createElement("p",null,"Suggestion privacy");'],
+ [/import \{ SafetyPanel \}[^;]+;/,'const SafetyPanel=({open})=>open?React.createElement("p",null,"988 Suicide & Crisis Lifeline"):null;'],
  [/const LazyAppearanceThemePicker[^;]+;/,'const LazyAppearanceThemePicker=()=>React.createElement("p",null,"Themes");'],
 ]);
 const props={open:true,user:{id:'cozy',email:'cozy@example.invalid'},preferences:{},period:{date:'2026-10-20'},dailyCheckIn:{},displayNameDraft:'Cozy',comfortItemDraft:'',restDatesSet:new Set(),restRangeDraft:{start:'',end:''},restDates:[],restoreFileInputRef:{current:null},online:true,syncStatus:'ready'};
@@ -58,6 +59,9 @@ openCategory('Privacy & Data');
 assert(homeRow('Recommendations'));
 openCategory('Help & Feedback');
 assert(text().includes('Your feedback'));
+assert(!text().includes('988 Suicide & Crisis Lifeline'),'Crisis resources stay closed until asked for');
+act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Urgent help & crisis resources').props.onClick());
+assert(text().includes('988 Suicide & Crisis Lifeline'),'Help & Feedback opens urgent help and crisis resources');
 openCategory('Account & sync');
 assert(!text().includes('Your feedback'));
 assert(text().includes('Syncs with your account')&&text().includes('Stays on this device'));

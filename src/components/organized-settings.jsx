@@ -4,6 +4,7 @@ import { HomeLayoutEditor } from "./home-layout-editor.jsx";
 import { ToolPanel } from "./shared.jsx";
 import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
+import { SafetyPanel } from "./info-panels.jsx";
 
 const LazyWidgetSettings = React.lazy(() => import("./widget-settings.jsx").then(module => ({ default: module.WidgetSettings })));
 const LazyInviteFriendCard = React.lazy(() => import("./invite-friend-card.jsx").then((module) => ({ default: module.InviteFriendCard })));
@@ -109,6 +110,7 @@ const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(modul
 export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openProgressTools, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, toggleRestToday, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
   const [search, setSearch] = React.useState("");
+  const [safetyOpen, setSafetyOpen] = React.useState(false);
   const settingsTop = React.useRef(null);
   React.useEffect(() => { if (section !== "home") settingsTop.current?.focus(); }, [section]);
   const cozy = React.useContext(CozyComfortContext);
@@ -204,7 +206,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     ["devices", "📱", "Phone widget", "Home-screen widget and phone controls", "widget phone devices"],
     ["rest", "🌴", "Rest & Vacation", "Pause tasks and reminders without losing progress", "rest vacation illness pause"],
     ["privacy", "🔐", "Privacy & Data", "Backup, restore, suggestion privacy & data controls", "privacy data backup restore export delete reflections check-ins"],
-    ["support", "💬", "Help & Feedback", "Send feedback or report something that feels off", "feedback help support bug"],
+    ["support", "💬", "Help & Feedback", "Send feedback or find urgent help resources", "feedback help support bug urgent crisis emergency safety 988 hotline plushsafety"],
     ["gold", "✨", "PlushLife Plus Preview", "Deep Dive, extra outfits, and room décor", "gold premium plus preview subscription intelligence"],
     ["account", "🔑", "Account & sync", "Email, sync, membership & sign out", "account email sync sign out delete account"],
   ];
@@ -523,12 +525,18 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
   const support = (
     <>
       <DetailHeader title="Help & Feedback" onBack={() => setSection("home")} />
+      <Card>
+        <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>NEED HELP RIGHT NOW?</div>
+        <div style={{ marginTop: 4, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>Crisis lines and emergency numbers.</div>
+        <button type="button" onClick={() => setSafetyOpen(true)} style={{ ...secondaryButton, marginTop: 9 }}>Urgent help & crisis resources</button>
+      </Card>
       <SectionTitle icon="💬" title="Tell us what feels off" description="Bug reports and feedback go straight to the person maintaining PlushLife." />
       <Card>
         <textarea aria-label="Your feedback" value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} placeholder="What's going on?" style={{ ...inputStyle, minHeight: 120, resize: "vertical", fontFamily: "inherit" }} />
         <button type="button" onClick={submitFeedback} style={{ ...primaryButton, marginTop: 9 }}>💌 Send feedback</button>
         {feedbackMessage && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{feedbackMessage}</div>}
       </Card>
+      <SafetyPanel open={safetyOpen} onClose={() => setSafetyOpen(false)} />
       <React.Suspense fallback={null}><LazyInviteFriendCard /></React.Suspense>
     </>
   );

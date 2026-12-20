@@ -41,19 +41,82 @@ export function ProfilePanel({ open, onClose, pendingSupportInvites, hasOwnGuard
   );
 }
 
+const safetyActionStyle = {
+  border:"1px solid var(--pl-theme-line,#d9bacd)", borderRadius:11, padding:"8px 12px",
+  minHeight:44, boxSizing:"border-box", background:"var(--pl-theme-surface,#fff9f2)",
+  color:"var(--pl-theme-ink,#4c364b)", font:"inherit", fontWeight:800, display:"inline-flex",
+  alignItems:"center", justifyContent:"center", textAlign:"center", cursor:"pointer",
+};
+
+function SafetyCall({number}) {
+  const [confirm,setConfirm]=React.useState(false);
+  const [ready,setReady]=React.useState(false);
+  const [message,setMessage]=React.useState("");
+  const start=React.useRef(null), cancel=React.useRef(null), returning=React.useRef(false);
+  const launching=React.useRef(false);
+  const android=window.Capacitor?.getPlatform?.()==="android";
+  const confirmationId=React.useId();
+  React.useEffect(()=>{
+    if(!confirm){
+      if(returning.current)start.current?.focus({preventScroll:true});
+      return;
+    }
+    cancel.current?.focus({preventScroll:true});
+    // The second action needs a distinct gesture, not the second half of a
+    // rapid double tap on the first button.
+    const timer=setTimeout(()=>setReady(true),350);
+    return ()=>clearTimeout(timer);
+  },[confirm]);
+  function closeReview(){
+    returning.current=true;
+    setReady(false);
+    setConfirm(false);
+    setMessage("");
+  }
+  async function dial(event){
+    if(!ready || event.detail>1 || launching.current)return;
+    launching.current=true;
+    setMessage("");
+    try{
+      const plugin=window.Capacitor?.Plugins?.PlayExtras;
+      if(typeof plugin?.openSafetyDialer!=="function")throw new Error("Dialer unavailable");
+      await plugin.openSafetyDialer({number});
+      closeReview();
+    }catch{
+      setMessage("Couldn’t open the phone app. You can dial "+number+" directly in your phone app.");
+    }finally{
+      launching.current=false;
+    }
+  }
+  if(!confirm)return <button ref={start} type="button" onClick={()=>setConfirm(true)}
+    style={{...safetyActionStyle,marginTop:6}}>Call {number}</button>;
+  return <div role="group" aria-labelledby={confirmationId} style={{display:"grid",gap:7,marginTop:8}}>
+    <strong id={confirmationId} style={{display:"block"}}>Open the phone app for {number}?</strong>
+    <span style={{lineHeight:1.45}}>This won’t place a call. You’ll need to press Call in your phone app.</span>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+      <button ref={cancel} type="button" style={safetyActionStyle} onClick={closeReview}>Cancel</button>
+      {android?<button type="button" style={safetyActionStyle} disabled={!ready} onClick={dial}>Open phone app</button>:
+        ready?<a href={"tel:"+number} style={safetyActionStyle} onClick={event=>{if(event.detail>1)event.preventDefault();else setTimeout(closeReview,0)}}>Open phone app</a>:
+          <button type="button" style={safetyActionStyle} disabled>Open phone app</button>}
+    </div>
+    {!!message&&<span role="status">{message}</span>}
+  </div>;
+}
+
 export function SafetyPanel({ open, onClose }) {
   if (!open) return null;
   return (
           <ToolPanel title="💙 PlushSafety" onClose={onClose}>
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(76,143,232,.08)" }}>
             <div style={{ fontSize: 12.5, lineHeight: 1.55, color: "var(--pl-theme-ink,#3C5C82)" }}>
-              PlushLife is a gentle self-care tool. It is <strong>not</strong> emergency care, crisis support, or a substitute for professional medical or mental health treatment.
+              PlushLife is a gentle self-care tool. It is <strong style={{ display: "inline" }}>not</strong> emergency care, crisis support, or a substitute for professional medical or mental health treatment.
             </div>
           </div>
 
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface,#FFF5F6)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(196,93,116,.08)" }}>
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#C45D74)" }}>IF YOU OR SOMEONE ELSE IS IN IMMEDIATE DANGER</div>
-            <div style={{ marginTop: 6, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-ink,#6B3040)" }}>Call your local emergency number right away (911 in the US).</div>
+            <div style={{ marginTop: 6, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-ink,#6B3040)" }}>Call your local emergency number right away. In the US, call 911.</div>
+            <SafetyCall number="911"/>
           </div>
 
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
@@ -61,7 +124,8 @@ export function SafetyPanel({ open, onClose }) {
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>988 Suicide & Crisis Lifeline</div>
-                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="tel:988" aria-label="Call 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Call</a> or <a href="sms:988" aria-label="Text 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>text 988</a> — confidential support at no charge, 24/7.</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: "var(--pl-theme-muted,#5F718B)" }}><a href="sms:988" aria-label="Text 988" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>Text 988</a> for confidential support at no charge, 24/7.</div>
+                <SafetyCall number="988"/>
               </div>
               <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
                 <div style={{ fontWeight: 900, color: "var(--pl-theme-muted,#2D6BB5)", fontSize: 13 }}>Crisis Text Line</div>
@@ -73,7 +137,7 @@ export function SafetyPanel({ open, onClose }) {
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>OUTSIDE THE UNITED STATES</div>
             <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: "var(--pl-theme-muted,#5F718B)" }}>
-              findahelpline.com lists confidential crisis lines by country, including no-cost options.
+              <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>findahelpline.com</a> lists confidential crisis lines by country, including no-cost options.
             </div>
           </div>
 
