@@ -748,7 +748,7 @@
     --toy-pocket-depth:0 4px 0 var(--wt-edge),inset 0 0 0 3px var(--wt-tint),inset 0 -6px 8px #20142313;
   }
   #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-felt-theme-patch {
-    display:block;position:absolute;inset:3px 56px auto auto;width:40px;height:40px;
+    display:block;position:absolute;inset:3px 84px auto auto;width:40px;height:40px;
     z-index:-1;pointer-events:none;transform:rotate(12deg);overflow:visible;
     filter:drop-shadow(1px 2px 1px #20102344);
   }
