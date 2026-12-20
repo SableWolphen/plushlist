@@ -913,3 +913,16 @@
     margin-block:0 3px;
   }
 }
+
+/* Keep small task controls legible without depending on glyph fonts. */
+#main-content .pl-task-edit-direct .pl-design-icon {
+  width:18px;height:18px;color:inherit;
+}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl-plan-icon {
+  background:var(--pl-theme-surface-2);
+  color:var(--pl-theme-ink);
+}
+/* Keep volume controls recognizable and consistent with the active toybox theme. */
+#main-content[data-pl-world] input[type="range"] {
+  accent-color:var(--pl-theme-accent,#9a4d72);
+}
