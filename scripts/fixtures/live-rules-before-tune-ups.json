@@ -1,0 +1,1632 @@
+{
+ "columns": {
+  "feedback_messages": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "email",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "message",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "resolved",
+    "type": "boolean",
+    "nullable": "NO"
+   }
+  ],
+  "app_error_logs": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "message",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "stack",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "url",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "support_notes": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "owner_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "caregiver_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "caregiver_name",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "is_read",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "suggested_tool_id",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "recipient_user_id",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "sender_user_id",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "message_type",
+    "type": "text",
+    "nullable": "YES"
+   }
+  ],
+  "weekly_intention_checkins": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "week_start",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "feeling",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "user_presence": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "email",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "last_active_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "daily_check_ins": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "check_date",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "capacity",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "soft_day",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "custom_essentials",
+    "type": "_text",
+    "nullable": "YES"
+   },
+   {
+    "name": "next_step_skip_key",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "mood",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "support_preference",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "note",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "energy",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "day_type",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "context_tags",
+    "type": "_text",
+    "nullable": "NO"
+   }
+  ],
+  "onboarding_events": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "step",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "onboarding_mode",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "event",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "entitlements": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "provider",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "platform",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "product_id",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "original_transaction_reference",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "purchase_token_reference",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "started_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "expires_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "auto_renewing",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "last_verified_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "tracker_schedules": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "day_id",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "label",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "wake",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "morning",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "work",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "workout",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "home",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "entries",
+    "type": "jsonb",
+    "nullable": "NO"
+   }
+  ],
+  "schedule_exceptions": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "start_date",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "end_date",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "entries",
+    "type": "jsonb",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "together_items": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "caregiver_link_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "owner_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_by_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_by_role",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "kind",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "scheduled_for",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "recurrence",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "cozy_done_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "guardian_done_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "timer_minutes",
+    "type": "integer",
+    "nullable": "YES"
+   },
+   {
+    "name": "timer_started_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "timer_started_by",
+    "type": "uuid",
+    "nullable": "YES"
+   }
+  ],
+  "together_item_participation": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "item_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "occurrence_date",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "role",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "joined_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "done_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "tracker_tasks": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "task_key",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "day_id",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "section",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "task",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "detail",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "sort_order",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "is_bonus",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "schedule_type",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "start_date",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "end_date",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "one_time_date",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "why_note",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "soft_label",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "tiny_label",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "estimated_minutes",
+    "type": "integer",
+    "nullable": "YES"
+   },
+   {
+    "name": "essential_on_low_capacity",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "archived_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "archive_reason",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "schedule_days",
+    "type": "_text",
+    "nullable": "NO"
+   },
+   {
+    "name": "reminder_time",
+    "type": "time without time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "paused_since",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "paused_until",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "pause_reason",
+    "type": "text",
+    "nullable": "YES"
+   }
+  ],
+  "user_achievements": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "visit_streak",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "best_visit_streak",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "last_visit_date",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "best_care_streak",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "unlocked_ids",
+    "type": "_text",
+    "nullable": "NO"
+   },
+   {
+    "name": "selected_mascot",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "celebration_sound",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "last_celebrated_date",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "earned_badge_ids",
+    "type": "_text",
+    "nullable": "NO"
+   }
+  ],
+  "rest_days": [
+   {
+    "name": "user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "rest_date",
+    "type": "date",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "cozy_shared_cards": [
+   {
+    "name": "link_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "owner_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "card",
+    "type": "jsonb",
+    "nullable": "NO"
+   },
+   {
+    "name": "active",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "caregiver_links": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "owner_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "caregiver_email",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "label",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "active",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_view_progress",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_send_notes",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_add_rewards",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_suggest_tasks",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "last_viewed_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "can_view_mood",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "accepted_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "care_agreement",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "can_view_tasks",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_view_schedule",
+    "type": "boolean",
+    "nullable": "NO"
+   },
+   {
+    "name": "can_use_together",
+    "type": "boolean",
+    "nullable": "NO"
+   }
+  ],
+  "guardian_agreement_tasks": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "agreement_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "proposed_by",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "assignee_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "due_on",
+    "type": "date",
+    "nullable": "YES"
+   },
+   {
+    "name": "recurrence",
+    "type": "text",
+    "nullable": "YES"
+   },
+   {
+    "name": "recurrence_origin",
+    "type": "uuid",
+    "nullable": "YES"
+   }
+  ],
+  "guardian_agreements": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "caregiver_link_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "owner_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "guardian_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "proposed_by",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "mode",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "expectations",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "boundaries",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "rewards",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "consequences",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "accepted_by",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "accepted_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "revoked_by",
+    "type": "uuid",
+    "nullable": "YES"
+   },
+   {
+    "name": "revoked_at",
+    "type": "timestamp with time zone",
+    "nullable": "YES"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "guardian_behavior_events": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "agreement_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "author_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "guardian_behavior_reviews": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "event_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "actor_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "score",
+    "type": "smallint",
+    "nullable": "NO"
+   },
+   {
+    "name": "reason",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   },
+   {
+    "name": "outcome",
+    "type": "text",
+    "nullable": "NO"
+   }
+  ],
+  "guardian_notebook_revisions": [
+   {
+    "name": "notebook_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "version",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "actor_user_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ],
+  "guardian_shared_notebooks": [
+   {
+    "name": "id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "agreement_id",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "title",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "body",
+    "type": "text",
+    "nullable": "NO"
+   },
+   {
+    "name": "version",
+    "type": "integer",
+    "nullable": "NO"
+   },
+   {
+    "name": "created_by",
+    "type": "uuid",
+    "nullable": "NO"
+   },
+   {
+    "name": "updated_at",
+    "type": "timestamp with time zone",
+    "nullable": "NO"
+   }
+  ]
+ },
+ "policies": [
+  {
+   "table": "app_error_logs",
+   "name": "Admins delete error logs",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "app_error_logs",
+   "name": "Admins read error logs",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "app_error_logs",
+   "name": "Users can insert their own error logs",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "((auth.uid() = user_id) OR (user_id IS NULL))"
+  },
+  {
+   "table": "cozy_shared_cards",
+   "name": "Accepted active Guardian reads selected card",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(active AND (EXISTS ( SELECT 1\n   FROM caregiver_links l\n  WHERE ((l.id = cozy_shared_cards.link_id) AND (l.owner_user_id = cozy_shared_cards.owner_user_id) AND l.active AND (l.accepted_at IS NOT NULL) AND (lower(l.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "cozy_shared_cards",
+   "name": "Cozy manages their shared cards",
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = owner_user_id)",
+   "check": "((( SELECT auth.uid() AS uid) = owner_user_id) AND (EXISTS ( SELECT 1\n   FROM caregiver_links l\n  WHERE ((l.id = cozy_shared_cards.link_id) AND (l.owner_user_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+   "table": "daily_check_ins",
+   "name": "Owners manage their daily check-ins",
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = user_id)",
+   "check": "(auth.uid() = user_id)"
+  },
+  {
+   "table": "entitlements",
+   "name": "Owners read their own entitlements",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "public"
+   ],
+   "using": "(auth.uid() = user_id)",
+   "check": null
+  },
+  {
+   "table": "feedback_messages",
+   "name": "Admins delete feedback",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "feedback_messages",
+   "name": "Admins read feedback",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "feedback_messages",
+   "name": "Admins update feedback",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": "is_app_admin()"
+  },
+  {
+   "table": "feedback_messages",
+   "name": "Users can send feedback",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "((auth.uid() = user_id) OR (user_id IS NULL))"
+  },
+  {
+   "table": "onboarding_events",
+   "name": "Admins read onboarding events",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "onboarding_events",
+   "name": "Users log their own onboarding events",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(auth.uid() = user_id)"
+  },
+  {
+   "table": "rest_days",
+   "name": "Owners manage their own rest days",
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = user_id)",
+   "check": "(auth.uid() = user_id)"
+  },
+  {
+   "table": "rest_days",
+   "name": "Permitted guardians read owners rest days",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = rest_days.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_view_progress AND (lower(link.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text))))))",
+   "check": null
+  },
+  {
+   "table": "schedule_exceptions",
+   "name": "Owners or explicitly permitted guardians read schedule exceptio",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((auth.uid() = user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = schedule_exceptions.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_view_schedule AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "schedule_exceptions",
+   "name": "Users can add their own schedule exceptions",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "schedule_exceptions",
+   "name": "Users can delete their own schedule exceptions",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": null
+  },
+  {
+   "table": "schedule_exceptions",
+   "name": "Users can update their own schedule exceptions",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "support_notes",
+   "name": "Owners and invited adults read notes",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((( SELECT auth.uid() AS uid) = owner_user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = support_notes.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND (lower(link.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "support_notes",
+   "name": "Owners and permitted caretakers add notes",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(((( SELECT auth.uid() AS uid) = owner_user_id) AND (( SELECT auth.uid() AS uid) = caregiver_user_id)) OR ((( SELECT auth.uid() AS uid) = caregiver_user_id) AND (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = support_notes.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_send_notes AND (lower(link.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text))))))))"
+  },
+  {
+   "table": "support_notes",
+   "name": "Owners delete their notes",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = owner_user_id)",
+   "check": null
+  },
+  {
+   "table": "support_notes",
+   "name": "Owners update their notes",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = owner_user_id)",
+   "check": "(auth.uid() = owner_user_id)"
+  },
+  {
+   "table": "together_item_participation",
+   "name": "Together relationship members read participation",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(EXISTS ( SELECT 1\n   FROM together_items item\n  WHERE ((item.id = together_item_participation.item_id) AND ((auth.uid() = item.owner_user_id) OR (EXISTS ( SELECT 1\n           FROM caregiver_links link\n          WHERE ((link.id = item.caregiver_link_id) AND (link.owner_user_id = item.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_use_together AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text))))))))))",
+   "check": null
+  },
+  {
+   "table": "together_items",
+   "name": "Together creators or Cozy delete items",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((auth.uid() = owner_user_id) OR (auth.uid() = created_by_user_id))",
+   "check": null
+  },
+  {
+   "table": "together_items",
+   "name": "Together relationship members create items",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(((auth.uid() = owner_user_id) AND (auth.uid() = created_by_user_id) AND (created_by_role = 'cozy'::text) AND (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.id = together_items.caregiver_link_id) AND (link.owner_user_id = together_items.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_use_together)))) OR ((auth.uid() = created_by_user_id) AND (created_by_role = 'guardian'::text) AND (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.id = together_items.caregiver_link_id) AND (link.owner_user_id = together_items.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_use_together AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text))))))))"
+  },
+  {
+   "table": "together_items",
+   "name": "Together relationship members read items",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((auth.uid() = owner_user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.id = together_items.caregiver_link_id) AND (link.owner_user_id = together_items.owner_user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_use_together AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "tracker_schedules",
+   "name": "Owners add schedules",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "tracker_schedules",
+   "name": "Owners delete schedules",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": null
+  },
+  {
+   "table": "tracker_schedules",
+   "name": "Owners or explicitly permitted guardians read schedules",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((auth.uid() = user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = tracker_schedules.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_view_schedule AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "tracker_schedules",
+   "name": "Owners update schedules",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "tracker_tasks",
+   "name": "Owners add tracker tasks",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "tracker_tasks",
+   "name": "Owners and permitted Guardians read tracker tasks",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((( SELECT auth.uid() AS uid) = user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = tracker_tasks.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND COALESCE(link.can_view_tasks, false) AND (lower(link.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "tracker_tasks",
+   "name": "Owners delete tracker tasks",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": null
+  },
+  {
+   "table": "tracker_tasks",
+   "name": "Owners or explicitly permitted guardians read tracker tasks",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((auth.uid() = user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = tracker_tasks.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_view_tasks AND (lower(link.caregiver_email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "tracker_tasks",
+   "name": "Owners update tracker tasks",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "user_achievements",
+   "name": "Owners and permitted caretakers read achievements",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "((( SELECT auth.uid() AS uid) = user_id) OR (EXISTS ( SELECT 1\n   FROM caregiver_links link\n  WHERE ((link.owner_user_id = user_achievements.user_id) AND link.active AND (link.accepted_at IS NOT NULL) AND link.can_view_progress AND (lower(link.caregiver_email) = lower(COALESCE((( SELECT auth.jwt() AS jwt) ->> 'email'::text), ''::text)))))))",
+   "check": null
+  },
+  {
+   "table": "user_achievements",
+   "name": "Users can create their achievements",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "user_achievements",
+   "name": "Users can delete their achievements",
+   "cmd": "DELETE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": null
+  },
+  {
+   "table": "user_achievements",
+   "name": "Users can read their achievements",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": null
+  },
+  {
+   "table": "user_achievements",
+   "name": "Users can update their achievements",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(( SELECT auth.uid() AS uid) = user_id)",
+   "check": "(( SELECT auth.uid() AS uid) = user_id)"
+  },
+  {
+   "table": "user_presence",
+   "name": "Admins read presence",
+   "cmd": "SELECT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "is_app_admin()",
+   "check": null
+  },
+  {
+   "table": "user_presence",
+   "name": "Owners update their own presence",
+   "cmd": "UPDATE",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = user_id)",
+   "check": "(auth.uid() = user_id)"
+  },
+  {
+   "table": "user_presence",
+   "name": "Owners upsert their own presence",
+   "cmd": "INSERT",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": null,
+   "check": "(auth.uid() = user_id)"
+  },
+  {
+   "table": "weekly_intention_checkins",
+   "name": "Owners manage their weekly checkins",
+   "cmd": "ALL",
+   "permissive": "PERMISSIVE",
+   "roles": [
+    "authenticated"
+   ],
+   "using": "(auth.uid() = user_id)",
+   "check": "(auth.uid() = user_id)"
+  }
+ ]
+}
