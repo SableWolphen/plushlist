@@ -47,6 +47,7 @@ const APP_SHELL = [
   "./assets/figma/icon-shield.svg",
   "./assets/figma/icon-people.svg",
   "./assets/figma/icon-calendar.svg",
+  './assets/figma/icon-edit.svg',
   "./assets/figma/icon-chevron.svg",
   "./assets/figma/icon-companion.svg",
   "./assets/figma/meadow.svg",

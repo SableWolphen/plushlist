@@ -32,7 +32,7 @@ try {
     const button=name=>p.getByRole("button",{name,exact:true}).first();
     try {
       await button("Options").waitFor();
-      await verifyTabBar(p,5);
+      await verifyTabBar(p,4);
       assert.equal(await p.locator(".pl-storybook-check").count(),1);
       const nextLabel=()=>p.locator(".pl-storybook-check").first().getAttribute("aria-label");
       const original=await nextLabel();
