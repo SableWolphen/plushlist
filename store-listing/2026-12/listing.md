@@ -57,7 +57,7 @@ Start with one small step. You can build from there.
 4. 04-plan.png: Plan habits, tasks and reminders
 5. 05-care.png: Take a calm moment
 6. 06-guardian.png: Invite a real person, if you want
-7. 07-worlds.png: Pick a world that feels like you
+7. 07-themes.png: Cozy in light or dark
 
 These replace all 7 current screenshots, including the 2 that show the old purple sign-in page.
 

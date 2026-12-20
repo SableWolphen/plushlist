@@ -20,15 +20,15 @@ const VIEWPORT = { width: 390, height: 720 };
 // Order is the order on Google Play. The first three carry the story.
 const SHOTS = [
   { name: "01-today", url: "?view=today", title: "Start with one small step", sub: "Today shows the next thing you can do" },
-  { name: "02-plush", url: "?view=today", click: ["Open My Plush"], title: "Earn Stitches for your plush", sub: "Dress them up and decorate their room" },
+  { name: "02-plush", url: "?view=today", click: ["Open My Plush"], hide: "What Plus adds", title: "Earn Stitches for your plush", sub: "Dress them up and decorate their room" },
   { name: "03-progress", url: "?view=progress", title: "Progress without streak pressure", sub: "A break never erases what you did" },
-  { name: "04-plan", url: "?view=week", title: "Plan habits, tasks and reminders", sub: "Your whole week, gently laid out" },
+  { name: "04-plan", url: "?view=week", click: ["Checklist"], title: "Plan habits, tasks and reminders", sub: "Your whole week, gently laid out" },
   { name: "05-care", url: "?view=care", title: "Take a calm moment", sub: "Breathing, grounding and wind-down sounds" },
-  { name: "06-guardian", url: "?view=guardian", title: "Invite a real person, if you want", sub: "You choose what they see" },
-  { name: "07-worlds", worlds: ["mint", "peach", "night"], title: "Pick a world that feels like you", sub: "Light or dark, with a home-screen widget" },
+  { name: "06-guardian", url: "?view=guardian", scroll: 300, title: "Invite a real person, if you want", sub: "You choose what they see" },
+  { name: "07-themes", themes: [false, true], title: "Cozy in light or dark", sub: "Pick a world that feels like you" },
 ];
 
-async function capture(browser, base, url, prefs, file, click) {
+async function capture(browser, base, url, prefs, file, click, hide, scroll) {
   const data = fixtures(prefs);
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" });
   try {
@@ -43,6 +43,18 @@ async function capture(browser, base, url, prefs, file, click) {
       await tab.locator(selector).first().click({ timeout: 10000 });
     }
     await tab.waitForTimeout(3000);
+    if (hide) {
+      // A card that advertises something not on sale yet stays out of store art.
+      await tab.evaluate((text) => {
+        for (const el of document.querySelectorAll("section, article, details, div")) {
+          if (el.children.length && el.textContent.trim().startsWith(text) && el.getBoundingClientRect().height < 600) { el.style.display = "none"; break; }
+        }
+      }, hide);
+    }
+    if (scroll) {
+      await tab.evaluate((y) => { const pane = document.querySelector("#main-content"); (pane && pane.scrollHeight > pane.clientHeight ? pane : document.scrollingElement).scrollBy(0, y); }, scroll);
+      await tab.waitForTimeout(600);
+    }
     await tab.screenshot({ path: file });
     console.log("captured", path.basename(file));
   } finally {
@@ -55,21 +67,20 @@ const fontCss = (www) => ["quicksand-bold", "nunito-extrabold", "nunito-bold"].m
 
 function frame(www, shot, images) {
   const phone = (src, cls = "") => `<div class="phone ${cls}"><img src="file://${src}"></div>`;
-  const phones = images.length === 1 ? phone(images[0]) : `<div class="trio">${images.map((s, i) => phone(s, "p" + i)).join("")}</div>`;
+  const phones = images.length === 1 ? phone(images[0]) : `<div class="duo">${images.map((s, i) => phone(s, "p" + i)).join("")}</div>`;
   return `<!doctype html><html><head><style>${fontCss(www)}
   *{box-sizing:border-box;margin:0}
   body{width:1080px;height:1920px;overflow:hidden;background:linear-gradient(170deg,#f7efe6 0%,#f3e4dc 55%,#ecd6d6 100%);font-family:"nunito-bold",sans-serif;color:#4a2e3b;position:relative}
   .dots{position:absolute;inset:0;background-image:radial-gradient(#e3c9c6 2px,transparent 2.5px);background-size:46px 46px;opacity:.45}
   .head{position:absolute;top:120px;left:80px;right:80px;text-align:center}
-  h1{font-family:"quicksand-bold","nunito-extrabold",sans-serif;font-size:84px;line-height:1.08;letter-spacing:-1px}
+  h1{font-family:"quicksand-bold","nunito-extrabold",sans-serif;font-size:80px;line-height:1.08;letter-spacing:-1px;text-wrap:balance}
   p{margin-top:26px;font-size:40px;color:#8a5a6c}
   .phone{position:absolute;left:50%;top:470px;width:740px;transform:translateX(-50%);border-radius:64px;padding:18px;background:#fffaf6;box-shadow:0 30px 70px rgba(110,60,70,.25),0 0 0 3px #ead7cf}
   .phone img{display:block;width:100%;border-radius:48px}
-  .trio .phone{width:420px;top:560px;padding:12px;border-radius:44px}
-  .trio .phone img{border-radius:34px}
-  .trio .p0{left:24%;transform:translateX(-50%) rotate(-6deg)}
-  .trio .p2{left:76%;transform:translateX(-50%) rotate(6deg)}
-  .trio .p1{top:500px;z-index:2}
+  .duo .phone{width:520px;top:520px;padding:14px;border-radius:52px}
+  .duo .phone img{border-radius:40px}
+  .duo .p0{left:31%;transform:translateX(-50%) rotate(-4deg)}
+  .duo .p1{left:69%;top:640px;transform:translateX(-50%) rotate(4deg);z-index:2}
   </style></head><body><div class="dots"></div><div class="head"><h1>${shot.title}</h1><p>${shot.sub}</p></div>${phones}</body></html>`;
 }
 
@@ -79,12 +90,12 @@ function feature(www) {
   *{margin:0;box-sizing:border-box}
   body{width:1024px;height:500px;overflow:hidden;background:linear-gradient(120deg,#f7efe6,#efd9d6);font-family:"nunito-bold",sans-serif;color:#4a2e3b;display:flex;align-items:center;padding:0 70px;position:relative}
   .dots{position:absolute;inset:0;background-image:radial-gradient(#e3c9c6 2px,transparent 2.5px);background-size:40px 40px;opacity:.45}
-  .m{width:400px;height:400px;flex:none;position:relative;border-radius:50%;background:#fffaf6;box-shadow:0 20px 50px rgba(110,60,70,.2);overflow:hidden}
-  .m img{width:150%;height:150%;position:absolute;left:-25%;top:-25%}
+  .m{width:380px;height:380px;flex:none;position:relative;border-radius:50%;background:#fffaf6;box-shadow:0 20px 50px rgba(110,60,70,.2);display:flex;align-items:center;justify-content:center}
+  .m img{width:118%;height:118%;object-fit:contain}
   .t{margin-left:60px;position:relative}
   h1{font-family:"quicksand-bold",sans-serif;font-size:92px;letter-spacing:-1px}
   p{font-size:38px;margin-top:10px;color:#8a5a6c;line-height:1.25}
-  </style></head><body><div class="dots"></div><div class="m"><img src="file://${mascot}"></div><div class="t"><h1>PlushLife</h1><p>A cozy habit tracker<br>for gentle, real-life days</p></div></body></html>`;
+  </style></head><body><div class="dots"></div><div class="m"><img src="file://${mascot}"></div><div class="t"><h1>PlushLife</h1><p>A cozy habit tracker<br>for gentle days</p></div></body></html>`;
 }
 
 async function render(browser, html, file, size) {
@@ -111,15 +122,15 @@ async function main() {
     for (const shot of SHOTS) {
       const images = [];
       try {
-        if (shot.worlds) {
-          for (const world of shot.worlds) {
-            const file = path.join(RAW, `${shot.name}-${world}.png`);
-            await capture(browser, base, "?view=today", { appearance_theme: world, dark_mode: world === "night" }, file);
+        if (shot.themes) {
+          for (const dark of shot.themes) {
+            const file = path.join(RAW, `${shot.name}-${dark ? "dark" : "light"}.png`);
+            await capture(browser, base, "?view=today", { appearance_theme: null, dark_mode: dark }, file);
             images.push(file);
           }
         } else {
           const file = path.join(RAW, `${shot.name}.png`);
-          await capture(browser, base, shot.url, { appearance_theme: null, dark_mode: false }, file, shot.click);
+          await capture(browser, base, shot.url, { appearance_theme: null, dark_mode: false }, file, shot.click, shot.hide, shot.scroll);
           images.push(file);
         }
         await render(browser, frame(www, shot, images), path.join(OUT, `${shot.name}.png`), { width: 1080, height: 1920 });
