@@ -984,3 +984,10 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 .pl-today-block .pl-storybook-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-inline-size:0}
 .pl-today-block .pl-storybook-task-copy{flex:1 1 6rem;min-inline-size:0;overflow-wrap:anywhere}
 .pl-today-block .pl-daily-launch{margin-top:6px}
+.pl-today-blocks [data-list-next="true"] .pl-storybook-check { font-size:12px; line-height:1.15; }
+/* Keep Today’s controls visible without taking another row on common phones. */
+@media (min-width:375px) {
+  .pl-day-size-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+.pl-day-size-actions .pl-daily-launch { justify-self:stretch; padding-inline:4px; }
+.pl-day-size-actions .pl-day-support-launch { background:transparent; }

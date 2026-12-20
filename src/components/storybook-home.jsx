@@ -352,6 +352,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <div className="pl-day-size-actions">
         {typeof onOpenMood === "function" && <button type="button" className="pl-daily-launch" onClick={onOpenMood}>Daily check-in</button>}
         {typeof selectDayType === "function" && <button type="button" ref={daySizeButton} className="pl-daily-launch pl-day-size-launch" aria-expanded={dayPickerOpen} aria-controls="pl-day-size-choices" onClick={()=>setDayPickerOpen(open=>!open)}>Day size · {pendingDaySize ? "Save incomplete" : (dayNames[selectedSize] || "Full")}</button>}
+        {typeof onOpenDayOptions === "function" && <button type="button" className="pl-daily-launch pl-day-support-launch" onClick={onOpenDayOptions}>Energy and support</button>}
       </div>
       {pendingDaySize && <div role="status"><p>Today’s plan and Rest history may not match. Retry to finish saving.</p><button type="button" className="pl-daily-launch" disabled={dayBusy} onClick={()=>chooseDay(pendingDaySize)}>Retry saving day size</button></div>}
       {dayPickerOpen && <div className="pl-day-size-choices" id="pl-day-size-choices" role="group" aria-label="Choose your day size">
@@ -360,7 +361,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         <p>Rest counts in your history, without a penalty.</p>
         {dayMessage && <p role="alert">{dayMessage}</p>}
       </div>}
-      {typeof onOpenDayOptions === "function" && <button type="button" className="pl-home-extra-link" onClick={onOpenDayOptions}>Energy and support</button>}
     </section>
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
@@ -420,7 +420,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
                 const title=crossed?(recent.displayLabel||row.label):highlighted&&tinyOn?tinyText:row.label;
                 return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined} data-focused-step={highlighted||undefined} data-crossed-step={crossed||undefined} className={highlighted?"pl3-row-next":undefined} ref={highlighted?heroRef:undefined}>
                   <span className="pl-toybox-row-check">
-                    <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}><span aria-hidden="true">{row.done?"✓":""}</span></button>
+                    <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}><span aria-hidden="true">{row.done?"✓":highlighted?"Done":""}</span></button>
                   </span>
                   <span className="pl-storybook-task-copy">
                     <span className={row.done?"pl-storybook-complete":"pl-storybook-task-title"}>{title}</span>

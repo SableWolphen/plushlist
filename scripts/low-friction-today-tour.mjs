@@ -95,7 +95,7 @@ try{
     await people.waitFor();
     await button(people,'Open Guardian').click();
     await p.getByRole('heading',{name:'Your Guardians',exact:true}).waitFor();
-    assert.equal(await button(nav(p),'Care').getAttribute('aria-current'),'page');
+    assert.equal(await button(nav(p),'Guardian').getAttribute('aria-current'),'page');
     await stableTabs(p);
     await button(nav(p),'Today').click();
     await button(p,'Open settings').click();

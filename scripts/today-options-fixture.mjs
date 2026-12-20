@@ -8,6 +8,12 @@ export async function todayOptions(page) {
 export async function expandToday(page,open=true) {
   const region=page.getByRole('region',{name:"Today's checklist"});
   await region.waitFor();
+  const blocks=region.locator(".pl-today-blocks");
+  if(await blocks.isVisible()) {
+    const toggle=blocks.getByRole("button",{name:open?"Show all":"Show fewer",exact:true});
+    if(await toggle.isVisible())await toggle.click();
+    return true;
+  }
   const disclosure=region.locator('.pl-today-steps');
   const separate=region.getByRole('button',{name:open?/Show all \d+ tasks here/:'Show fewer tasks'});
   if(!await disclosure.isVisible()&&!await separate.isVisible()){

@@ -100,7 +100,18 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
       peekTop:rect(document.querySelector("[data-pl-personal-schedule-peek]")).top, checklistTop:rect(section).top};
   });
   assert.equal(stats.rowCount,7);
-  if(width===390)assert.equal(stats.visible,7,JSON.stringify(stats));
+  // The full grouped list can scroll below the fold; each scheduled step
+  // must still be reachable above the fixed navigation bar.
+  const grouped=check.locator(".pl-today-blocks");
+  if(width===390 && await grouped.isVisible()){
+    assert.deepEqual((await grouped.getByRole("heading",{level:3}).allTextContents()).map(t=>t.trim().split(" ").at(-1)),["Afternoon","Morning","Evening","Anytime"]);
+    const rows=grouped.locator(".pl-today-step-list > li[data-habit-kind]");
+    for(const row of await rows.all()){
+      await row.scrollIntoViewIfNeeded();
+      assert.ok(await row.evaluate(el=>{const r=el.getBoundingClientRect();const bar=document.querySelector(".pl-app-bottom-nav").getBoundingClientRect();return r.top>=0&&r.bottom<=(bar.height&&bar.top>0?bar.top:innerHeight);}));
+    }
+    await p.evaluate(()=>{for(let element=document.querySelector(".pl-storybook-banner");element;element=element.parentElement)element.scrollTop=0;});
+  }else if(width===390)assert.equal(stats.visible,7,JSON.stringify(stats));
   assert.ok(stats.peekTop<stats.checklistTop);
   if(width===390 && !dark) {
     const value=await geometry(p,"[data-pl-personal-schedule-peek]");
