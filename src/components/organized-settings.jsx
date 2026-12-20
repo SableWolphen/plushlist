@@ -2,6 +2,7 @@ import { syncPresentation } from "../sync-presentation.mjs";
 import { CozyComfortContext } from "./cozy-space.jsx";
 import { HomeLayoutEditor } from "./home-layout-editor.jsx";
 import { ToolPanel } from "./shared.jsx";
+import { PLUS_SUMMARY } from "../plush-gold.js";
 import { PlushGoldPreview } from "./plush-gold-preview.jsx";
 import { RecommendationSettings } from "./recommendation-settings.jsx";
 import { SafetyPanel } from "./info-panels.jsx";
@@ -207,7 +208,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
     ["rest", "🌴", "Rest & Vacation", "Pause tasks and reminders without losing progress", "rest vacation illness pause"],
     ["privacy", "🔐", "Privacy & Data", "Backup, restore, suggestion privacy & data controls", "privacy data backup restore export delete reflections check-ins"],
     ["support", "💬", "Help & Feedback", "Send feedback or find urgent help resources", "feedback help support bug urgent crisis emergency safety 988 hotline plushsafety"],
-    ["gold", "✨", "PlushLife Plus Preview", "Deep Dive, extra outfits, and room décor", "gold premium plus preview subscription intelligence"],
+    ["gold", "✨", "PlushLife Plus Preview", PLUS_SUMMARY, "gold premium plus preview subscription intelligence"],
     ["account", "🔑", "Account & sync", "Email, sync, membership & sign out", "account email sync sign out delete account"],
   ];
 

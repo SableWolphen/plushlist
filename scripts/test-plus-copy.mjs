@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PLUS_SUMMARY, PLUS_THEME_COPY, PLUS_THEME_IDS, PLUS_THEME_NAMES, PLUS_WITHOUT, PLUSH_GOLD_FEATURES} from '../src/plush-gold.js';
+const read = (name) => readFileSync(new URL('../'+name,import.meta.url),'utf8');
+assert.deepEqual(Object.keys(PLUS_THEME_NAMES),PLUS_THEME_IDS);
+for(const id of PLUS_THEME_IDS)assert.ok(PLUS_THEME_COPY.includes(PLUS_THEME_NAMES[id]));
+for(const f of ['plus-plans-sheet','plush-gold-preview','organized-settings'])assert.match(read('src/components/'+f+'.jsx'),/PLUS_SUMMARY/);
+assert.ok(read('support.html').includes(PLUS_WITHOUT));
+assert.ok(read('support.html').includes(PLUS_SUMMARY));
+assert.ok(read('legal.html').includes(PLUS_SUMMARY.slice(0,-1)));
+assert.doesNotMatch(read('legal.html'),/and Guardian extras/);
+assert.equal(PLUSH_GOLD_FEATURES.guardian_extras.status,'reserved');
+assert.equal(PLUSH_GOLD_FEATURES.guardian_together.tier,'free');

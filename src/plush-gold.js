@@ -43,6 +43,11 @@ export const PLUSH_GOLD_FEATURES = Object.freeze({
 // these keeps it: founding members keep Plus.
 export const PLUS_THEME_IDS = Object.freeze(["ocean", "autumn", "snow", "galaxy", "lemonade"]);
 
+// Shared benefits copy only; purchase and entitlement checks still use their own rules.
+export const PLUS_SUMMARY = "Deep Dive, extra themes, outfits and room décor.";
+export const PLUS_WITHOUT = "Tasks, habits, everyday care, urgent help, human Guardian support, journals and saved Progress stay available without Plus.";
+export const PLUS_THEME_NAMES = Object.freeze({ocean: "Ocean", autumn: "Autumn", snow: "Snow Day", galaxy: "Galaxy", lemonade: "Lemonade"});
+export const PLUS_THEME_COPY = PLUS_THEME_IDS.slice(0, -1).map(id => PLUS_THEME_NAMES[id]).join(", ") + " and " + PLUS_THEME_NAMES[PLUS_THEME_IDS[PLUS_THEME_IDS.length - 1]] + ".";
 export function isPlusTheme(themeId) {
   return PLUS_THEME_IDS.includes(themeId);
 }
