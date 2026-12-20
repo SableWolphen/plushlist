@@ -183,7 +183,7 @@ try {
       const roomNav=tab.getByRole("navigation",{name:"My Plush and Rewards"});
       assert.deepEqual(await roomNav.locator("button").allTextContents(),["My Plush","Rewards"]);
       await roomNav.getByRole("button",{name:"Rewards"}).click();
-      await click("Shop with Stitches");
+      await click("Stitch Shop");
       await heading("Stitch Shop");
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       await click("Spend time together");

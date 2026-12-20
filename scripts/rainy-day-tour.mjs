@@ -26,7 +26,7 @@ const wallpaper=(p,scope=".rainy-day")=>p.locator(scope).locator('pattern path[f
 const reach=async p=>{
   await button(p,"Open My Plush").click();
   await button(hub(p).getByRole("navigation",{name:"My Plush and Rewards",exact:true}),"Rewards").click();
-  await button(hub(p),"Shop with Stitches").click();
+  await button(hub(p),"Stitch Shop").click();
   await hub(p).getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
 };
 const stable=async target=>target.waitFor({state:"visible"});

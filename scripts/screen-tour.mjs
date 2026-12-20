@@ -139,9 +139,13 @@ export async function answerSupabase(route, data) {
     const single = (request.headers().accept || "").includes("vnd.pgrst.object");
     if (method === "GET" || method === "HEAD") {
       // A maybeSingle daily read must not receive three weeks of history.
-      const day = url.searchParams.get("progress_date");
-      const rows = table === "daily_progress" && day?.startsWith("eq.")
-        ? (data[table] || []).filter(row => row.progress_date === day.slice(3))
+      // Real PostgREST returns at most one row here (the table's primary key
+      // is the person and the date). Answering with every day made the app
+      // show "Couldn’t load your saved check-in" on this pretend account only.
+      const dayColumn = {daily_progress:"progress_date", daily_check_ins:"check_date"}[table];
+      const day = dayColumn && url.searchParams.get(dayColumn);
+      const rows = day?.startsWith("eq.")
+        ? (data[table] || []).filter(row => row[dayColumn] === day.slice(3))
         : data[table] || [];
       return single ? (rows[0] ? json(rows[0]) : json({ message: "no rows" }, 406)) : json(rows);
     }
@@ -465,7 +469,7 @@ async function main() {
           await room.waitFor({timeout:10000});
           assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
-          await room.getByRole("button", {name:"Shop with Stitches", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Stitch Shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"For the room", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Preview Fern", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy for 25 Stitches", exact:true}).click({timeout:5000});

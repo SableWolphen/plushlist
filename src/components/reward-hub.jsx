@@ -81,7 +81,8 @@ export function RewardHub({collection,goal,openShop}) {
           {ready && goal && <Goal room={room} goal={goal}/>}
         </section>
         <div className="rh-shop-entry">
-          <RewardLink title="Shop with Stitches" art="✧" action={()=>openShop(starter?.[0])} describedBy={starter?starterHintId:undefined}/>
+          <RewardLink title="Stitch Shop" art="✧" action={()=>openShop(starter?.[0])} describedBy={starter?starterHintId:undefined}/>
+          <p className="rh-same-place">The same shop and outfits as in My Plush. There’s only one of each.</p>
           {starter&&<p id={starterHintId}><strong>{starter[1]} · {starter[3]} Stitches</strong><br/>
             <span>{balance>=starter[3]?"You have enough to get it. Try it on first.":(starter[3]-balance)+" more Stitches to go. You can still try it on."}</span></p>}
         </div>
@@ -89,7 +90,7 @@ export function RewardHub({collection,goal,openShop}) {
       </div>
       <section className="tb-doors" aria-label="Earn or spend Stitches">
         <small className="tb-eyebrow">IN THIS SPACE</small>
-        <RewardLink title="Outfit progress" hint="See your next earned look" art="✿" action={()=>collection.show("mascot")}/>
+        <RewardLink title="Dress up" hint="Your outfits and the next one you’ll earn" art="✿" action={()=>collection.show("mascot")}/>
         <div className="rh-today">
           {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
         </div>

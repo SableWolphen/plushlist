@@ -89,7 +89,7 @@ export async function rewardTour(browser,base,out) {
         await rewardOnly();
         // Main shopping action is immediately after the balance, before the
         // free daily charm. Opening the starter preview spends nothing.
-        const shopEntry=btn("Shop with Stitches");
+        const shopEntry=btn("Stitch Shop");
         assert.equal(await shopEntry.count(),1);
         assert.ok(await shopEntry.evaluate(button=>
           button.closest(".rh-shop-entry").previousElementSibling?.matches(".rh-wallet")&&
@@ -128,7 +128,7 @@ export async function rewardTour(browser,base,out) {
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
         await tab.getByText("You have enough to get it. Try it on first.",{exact:true}).waitFor();
-        await click("Shop with Stitches");
+        await click("Stitch Shop");
         await btn("Preview Daisy Snap").waitFor();
         assert.equal(await btn("Preview Daisy Snap").getAttribute("aria-pressed"),"true");
         await click("Buy for 25 Stitches");
@@ -208,7 +208,7 @@ export async function rewardTour(browser,base,out) {
       } else if(mode==="blocked"){
         await hub();
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
-        await click("Shop with Stitches");
+        await click("Stitch Shop");
         await click("For the room");
         assert.equal(await btn(/Buy for|Spend \d+ stitches/).count(),0);
         assert.equal(await tab.evaluate(key=>localStorage.getItem(key),key),"{");
@@ -254,7 +254,7 @@ export async function rewardTour(browser,base,out) {
         await tab.locator('.tr-scene [role="img"][aria-label^="Moonlight"]').waitFor();
         await rewards();
         await rewardOnly();
-        await click("Shop with Stitches");
+        await click("Stitch Shop");
         await click("For the room");
         if(!await btn("Preview Fern").isVisible())await click("All");
         await click("Preview Fern");

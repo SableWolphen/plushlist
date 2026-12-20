@@ -15,7 +15,8 @@ const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
 assert.ok(page.includes("<StorybookHome ") && page.includes(" world={babyMode"),"Real Home must render storyboard");
 assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
-assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"]]') && source.includes('setLocalRest(true)}>Rest day'),"The energy picker and single Today Rest action stay reachable");
+assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["recovery","Recovery"],["full","Full"],["rest","Rest"]]'),"Every day size, Rest included, lives in one Today picker");
+assert.ok(!source.includes('setLocalRest')&&!source.includes('todayRestKey'),"Today has no separate this-device-only Rest view");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
  assert.ok(source.includes(mode+":"),"World "+mode+" must have unique copy");
  assert.ok(css.includes('data-pl-world="'+mode+'"'),"World "+mode+" must have page atmosphere rules");
@@ -120,7 +121,7 @@ assert(!dailyMarkup.includes('More options ↓'),'Today capture avoids another s
 const pickProps={userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType:'soft',selectDayType:()=>true,pickEasierSuggestion:()=>{},toggle:()=>{}};
 const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProps));
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
-for(const label of ['Tiny','Soft','Full']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
+for(const label of ['Tiny','Soft','Recovery','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Day size missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
 assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
 assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
