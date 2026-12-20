@@ -47,13 +47,13 @@ export function SafetyPanel({ open, onClose }) {
           <ToolPanel title="💙 PlushSafety" onClose={onClose}>
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface,#F7FBFF)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(76,143,232,.08)" }}>
             <div style={{ fontSize: 12.5, lineHeight: 1.55, color: "var(--pl-theme-ink,#3C5C82)" }}>
-              PlushLife is a gentle self-care tool. It is <strong>not</strong> emergency care, crisis support, or a substitute for professional medical or mental health treatment.
+              PlushLife is a gentle self-care tool. It is <strong style={{ display: "inline" }}>not</strong> emergency care, crisis support, or a substitute for professional medical or mental health treatment.
             </div>
           </div>
 
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "var(--pl-theme-surface,#FFF5F6)", border: "1px solid var(--pl-theme-line,#E9DDF6)", boxShadow: "0 8px 22px rgba(196,93,116,.08)" }}>
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#C45D74)" }}>IF YOU OR SOMEONE ELSE IS IN IMMEDIATE DANGER</div>
-            <div style={{ marginTop: 6, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-ink,#6B3040)" }}>Call your local emergency number right away (911 in the US).</div>
+            <div style={{ marginTop: 6, fontSize: 13, fontWeight: 800, color: "var(--pl-theme-ink,#6B3040)" }}>Call your local emergency number right away (<a href="tel:911" aria-label="Call 911" style={{ color: "inherit", textDecoration: "underline" }}>911</a> in the US).</div>
           </div>
 
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
@@ -73,7 +73,7 @@ export function SafetyPanel({ open, onClose }) {
           <div style={{ marginBottom: 18, padding: 16, borderRadius: 18, background: "rgba(255,255,255,0.82)", border: "1px solid var(--pl-theme-line,#E9DDF6)" }}>
             <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-muted,#4C8FE8)" }}>OUTSIDE THE UNITED STATES</div>
             <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: "var(--pl-theme-muted,#5F718B)" }}>
-              findahelpline.com lists confidential crisis lines by country, including no-cost options.
+              <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--pl-theme-ink,#2D6BB5)", fontWeight: 800, textDecoration: "underline" }}>findahelpline.com</a> lists confidential crisis lines by country, including no-cost options.
             </div>
           </div>
 

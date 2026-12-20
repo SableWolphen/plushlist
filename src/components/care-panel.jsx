@@ -1,4 +1,4 @@
-import { CareDoor, UrgentHelp } from "./wellness-guide.jsx";
+import { CareDoor } from "./wellness-guide.jsx";
 import {CalmLink} from "./room-context.jsx";
 import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
@@ -249,7 +249,6 @@ function OpenCarePanel(props) {
       {section === "quick" && typeof props.setCheckInPopupOpen === "function" && <button type="button" className="pl-care-daily-check" onClick={()=>props.setCheckInPopupOpen(true)}>
         <span><strong>Log my mood</strong><small>Save a private check-in</small></span><span aria-hidden="true">›</span>
       </button>}
-      <UrgentHelp/>
       {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
         <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
         <h2>Breathe with me</h2>
