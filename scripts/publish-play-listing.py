@@ -2,7 +2,8 @@
 
 Reads store-listing/2026-12/listing.md and the PNG files beside it, then in one
 Play edit: sets the app name, short and full description (en-US), replaces the
-phone screenshots and the feature graphic, and validates the edit.
+phone screenshots and the feature graphic, removes the old tablet screenshots
+(they show the retired purple sign-in page), and validates the edit.
 
 LISTING_MODE=check  validates and then deletes the edit, so nothing changes.
 LISTING_MODE=publish commits the edit, which sends the listing to Google review.
@@ -73,11 +74,15 @@ def main():
         before = call(session, "GET", f"{base}/listings/{LANG}")
         print("Current name:", before.get("title"))
         print("Current short description:", before.get("shortDescription"))
-        current = call(session, "GET", f"{base}/listings/{LANG}/phoneScreenshots").get("images", [])
-        print("Current phone screenshots:", len(current))
+        for kind in ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "featureGraphic", "promoGraphic", "tvBanner"):
+            images = call(session, "GET", f"{base}/listings/{LANG}/{kind}").get("images", [])
+            print(f"Current {kind}:", len(images))
         if before.get("video"):
             listing["video"] = before["video"]
         call(session, "PUT", f"{base}/listings/{LANG}", json=listing)
+        for kind in ("sevenInchScreenshots", "tenInchScreenshots"):
+            call(session, "DELETE", f"{base}/listings/{LANG}/{kind}")
+            print("Removed old", kind)
         for kind, names in (("phoneScreenshots", SCREENSHOTS), ("featureGraphic", ["feature-graphic"])):
             call(session, "DELETE", f"{base}/listings/{LANG}/{kind}")
             for name in names:
