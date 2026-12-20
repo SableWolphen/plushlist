@@ -1,3 +1,4 @@
+const { startupFailures } = require("./startup-budget.cjs");
 const fs = require("fs");
 const path = require("path");
 
@@ -36,7 +37,8 @@ const chunks = fs.existsSync(CHUNKS)
   : [];
 const largest = chunks.sort((a, b) => b.bytes - a.bytes)[0] || { name: "none", bytes: 0 };
 
-const failures = [];
+const {startup} = JSON.parse(fs.readFileSync(path.join(ROOT, "www", "build-info.json"), "utf8"));
+const failures = startupFailures(startup);
 if (entryBytes > MAX_ENTRY_BYTES) failures.push(`critical app entry ${kb(entryBytes)} exceeds ${kb(MAX_ENTRY_BYTES)}`);
 for (const chunk of chunks) {
   const limit = chunkBudget(chunk.name);
@@ -49,3 +51,4 @@ if (failures.length) {
 }
 
 console.log(`Performance budget passed: entry ${kb(entryBytes)} / ${kb(MAX_ENTRY_BYTES)}, largest lazy chunk ${kb(largest.bytes)} / ${kb(chunkBudget(largest.name))}.`);
+console.log("Startup: " + startup.javascript.count + " JavaScript files / " + kb(startup.javascript.bytes) + ", " + startup.stylesheet.count + " stylesheets / " + kb(startup.stylesheet.bytes) + " (raw).");

@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {measureStartup,startupFailures}=require('./startup-budget.cjs');
+const edge=(path,kind='import-statement')=>({path,kind});
+const outputs={'a.js':{imports:[edge('b.js'),edge('later.js','dynamic-import')]},'b.js':{imports:[edge('a.js'),edge('c.js')]}};
+const files=new Map([['a.js',4],['b.js',6],['c.js',8],['theme.css',2]]);
+const args={html:'<link rel="stylesheet" href="./theme.css"><script src="./a.js"></script><script src="./c.js"></script>',outputs,normalize:x=>x,getBytes(file){if(!files.has(file))throw Error('missing '+file);return files.get(file);}};
+assert.deepEqual(measureStartup(args),{javascript:{count:3,bytes:18},stylesheet:{count:1,bytes:2}});
+assert.throws(()=>measureStartup({...args,outputs:{...outputs,'a.js':{imports:[edge('unknown.js')]}}}),/missing unknown.js/);
+assert.deepEqual(startupFailures({javascript:{count:58,bytes:1470000},stylesheet:{count:1,bytes:675000}}),[]);
+assert.equal(startupFailures({javascript:{count:58,bytes:1470001},stylesheet:{count:1,bytes:675001}}).length,2);
+assert.equal(startupFailures({}).length,2);

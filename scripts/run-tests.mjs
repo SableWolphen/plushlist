@@ -128,6 +128,7 @@ const TESTS = [
   "test-backup-recovery.js",
   "test-release-readiness.js",
   "test-release-quality-gate.cjs",
+  "test-startup-budget.js",
   "test-plus-copy.mjs",
   "test-store-readiness.js",
   "test-auth-theme-readiness.js",
