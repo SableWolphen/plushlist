@@ -1,10 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { acceptsComebackEmail, comebackTransportEnabled } from "../_shared/comeback-delivery.mjs";
 import nodemailer from "npm:nodemailer@6.9.15";
 
 // Gentle comeback emails, sent once a day by the cron job
 // plushlist-comeback-emails. Candidates come from
 // public.plushlife_gmail_comeback_candidates(): one email after 2 days away
-// and one after 7, never more, and only when the person has not opted out.
+// and one after 7, never more. Explicit email opt-in is checked before sending.
 //
 // Needs the Vault secret plushlife_gmail_app_password (a Google app password
 // for plushlife.app@gmail.com). Without it this answers "not configured"
@@ -13,6 +14,7 @@ import nodemailer from "npm:nodemailer@6.9.15";
 // Written in the plush's voice (Dec 2026). No task names, moods or anything
 // private ever goes in an email.
 
+const COMEBACK_EMAIL_TRANSPORT = Deno.env.get("COMEBACK_EMAIL_TRANSPORT") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const CRON_SECRET = Deno.env.get("COMEBACK_EMAIL_CRON_SECRET") || Deno.env.get("CRON_SECRET") || "";
@@ -73,6 +75,12 @@ function textFor(stage: string, unsubscribeUrl: string) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
   if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "Unauthorized" }, 401);
+  if (!comebackTransportEnabled(COMEBACK_EMAIL_TRANSPORT, "gmail")) {
+    return json({ ok: true, paused: true, processed: 0 });
+  }
+
+  const dryRun = new URL(req.url).searchParams.get("dry_run") === "1";
+  if (dryRun) return json({ ok: true, dry_run: true, processed: 0 });
 
   const { data: rawPassword, error: passError } = await admin.rpc("plushlife_get_gmail_app_password");
   const appPassword = String(rawPassword || "").replace(/\s+/g, "");
@@ -94,8 +102,15 @@ Deno.serve(async (req) => {
   const results: Array<Record<string, unknown>> = [];
   for (const row of rows) {
     try {
+      // The candidate snapshot may be old. Respect a consent withdrawal or
+      // address change before delivering to the selected address.
+      const { data: fresh, error: lookupError } = await admin.auth.admin.getUserById(row.user_id);
+      if (lookupError || !acceptsComebackEmail(fresh?.user) || fresh.user.email !== row.email) continue;
       const stage = String(row.stage);
       const unsubscribeUrl = String(row.unsubscribe_url || "");
+      if (!unsubscribeUrl) continue;
+      const freshState = fresh.user.app_metadata?.comeback_email_state || {};
+      if (freshState.activity_key === row.activity_key && freshState[`sent_${stage}`]) continue;
       const info = await transporter.sendMail({
         from: `PlushLife <${GMAIL_USER}>`,
         to: String(row.email),
@@ -111,7 +126,7 @@ Deno.serve(async (req) => {
       if (markError) throw new Error(`Sent but failed to mark state: ${markError.message}`);
       results.push({ stage, sent: true });
     } catch (error) {
-      results.push({ stage: row.stage, sent: false, error: String((error as Error)?.message || error) });
+      results.push({ stage: row.stage, sent: false, error: "Processing failed." });
     }
   }
   const sent = results.filter((r) => r.sent).length;

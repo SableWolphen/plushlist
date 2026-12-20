@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { acceptsComebackEmail, comebackTransportEnabled } from "../_shared/comeback-delivery.mjs";
 
+const COMEBACK_EMAIL_TRANSPORT = Deno.env.get("COMEBACK_EMAIL_TRANSPORT") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const ENV_RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") || "";
@@ -151,13 +153,18 @@ async function sendViaResend(apiKey: string, to: string, stage: string, lastVisi
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "POST required" }, 405);
   if (!CRON_SECRET || request.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "Unauthorized" }, 401);
+  if (!comebackTransportEnabled(COMEBACK_EMAIL_TRANSPORT, "resend")) {
+    return json({ ok: true, paused: true, processed: 0 });
+  }
+
+  const dryRun = new URL(request.url).searchParams.get("dry_run") === "1";
+  if (dryRun) return json({ ok: true, dry_run: true, processed: 0 });
 
   let resendApiKey = "";
   try { resendApiKey = await getResendApiKey(); }
   catch (_error) { return json({ ok: false, configured: false, processed: 0, error: "Email service unavailable." }, 500); }
   if (!resendApiKey || !EMAIL_FROM) return json({ ok: true, configured: false, processed: 0, message: "Comeback email provider is not configured yet." });
 
-  const dryRun = new URL(request.url).searchParams.get("dry_run") === "1";
   const now = Date.now();
   const results: any[] = [];
   let page = 1;
@@ -170,7 +177,7 @@ Deno.serve(async (request) => {
 
     for (const user of users) {
       try {
-        if (!user.email || !user.email_confirmed_at || user.app_metadata?.comeback_email_opt_out === true) continue;
+        if (!acceptsComebackEmail(user)) continue;
         const lastVisit = await lastVisitForUser(user);
         const lastVisitMs = new Date(lastVisit).getTime();
         if (!Number.isFinite(lastVisitMs)) continue;
@@ -185,19 +192,24 @@ Deno.serve(async (request) => {
         const sig = await signUnsubscribe(user.id);
         const unsubscribeUrl = sig ? `${SUPABASE_URL}/functions/v1/unsubscribe-comeback-email?uid=${encodeURIComponent(user.id)}&sig=${encodeURIComponent(sig)}` : "";
 
-        if (!dryRun) {
-          const sent = await sendViaResend(resendApiKey, user.email, stage, lastVisit, unsubscribeUrl);
-          const nextState = { ...(state || {}), activity_key: activityKey, [`sent_${stage}`]: new Date().toISOString(), last_message_id: sent?.id || null };
-          await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...(user.app_metadata || {}), comeback_email_state: nextState } });
-        }
-        results.push({ user_id: user.id, stage, days_away: daysAway, dry_run: dryRun });
+        if (!unsubscribeUrl) continue;
+        const { data: fresh, error: lookupError } = await admin.auth.admin.getUserById(user.id);
+        if (lookupError || !acceptsComebackEmail(fresh?.user) || fresh.user.email !== user.email) continue;
+        const freshState = fresh.user.app_metadata?.comeback_email_state || {};
+        if (freshState.activity_key === activityKey && freshState[`sent_${stage}`]) continue;
+        const sent = await sendViaResend(resendApiKey, user.email, stage, lastVisit, unsubscribeUrl);
+        const nextState = { ...freshState, activity_key: activityKey, [`sent_${stage}`]: new Date().toISOString(), last_message_id: sent?.id || null };
+        const { error: markError } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { comeback_email_state: nextState } });
+        if (markError) throw markError;
+        results.push({ stage, days_away: daysAway, sent: true });
       } catch (error) {
-        results.push({ user_id: user.id, error: "Processing failed." });
+        results.push({ sent: false, error: "Processing failed." });
       }
     }
     if (users.length < 100) break;
     page += 1;
   }
 
-  return json({ ok: true, configured: true, dry_run: dryRun, processed: results.length, results });
+  const sent = results.filter((row) => row.sent).length;
+  return json({ ok: true, configured: true, processed: results.length, sent, failed: results.length - sent });
 });
