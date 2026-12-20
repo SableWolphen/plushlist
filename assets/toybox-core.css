@@ -879,3 +879,18 @@
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell :is(.pl-mockup-breathe-art,.pl3-care-people-icon) .pl-design-icon {
   background-color:currentColor!important;color:inherit!important;opacity:1!important;
 }
+
+/* A large system font or long task title must not widen the whole Today grid.
+   Keep the single mobile track shrinkable before any card measures its text. */
+@media (max-width:759px){
+  #main-content#main-content.pl-calm-shell :is([data-toybox-home],[data-toybox-home] .pl-home-extras-content,[data-toybox-home] .pl-home-extra-tools-body){
+    grid-template-columns:minmax(0,1fr);
+  }
+  #main-content#main-content.pl-calm-shell [data-toybox-home] :is(.pl-home-extras-content,.pl-home-extra-tools-body,.pl-gentle-tools),
+  #main-content#main-content.pl-calm-shell [data-toybox-home] > *{
+    min-inline-size:0;
+  }
+  #main-content#main-content.pl-calm-shell [data-toybox-home] :is(.pl-storybook-greeting,.pl-storybook-task-title,.pl-task-segments button){
+    overflow-wrap:anywhere;
+  }
+}
