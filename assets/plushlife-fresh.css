@@ -110,8 +110,8 @@
 
 /* Plan: week days as lifted chips; today is filled with the theme colour. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button{border:0!important;border-radius:16px!important;background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;box-shadow:var(--plf-shadow)!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-current="date"],.is-today,[aria-pressed="true"]) :is(span,strong){color:var(--pl-theme-on-accent,#fff)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-pressed="true"]){background:var(--pl-theme-accent)!important;color:var(--pl-theme-on-accent,#fff)!important;box-shadow:0 8px 18px color-mix(in srgb,var(--pl-theme-accent) 35%,transparent)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button:is([aria-pressed="true"]) :is(span,strong){color:var(--pl-theme-on-accent,#fff)!important}
 
 /* Care: theme tints in place of the fixed pinks. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-care-shell :is(.pl-care-card,.pl-care-memory)::before{background:radial-gradient(circle,color-mix(in srgb,var(--pl-theme-accent-2) 30%,transparent),transparent 70%)!important}
@@ -243,7 +243,7 @@
 
 /* Version 4 of the design: all light, and every colour comes from the chosen theme (the classic look is lavender, white and deep purple). */
 /* Page: a soft wash of the theme colour at the top that fades into the page. */
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"]{background:linear-gradient(180deg,var(--pl-theme-surface-2) 0,var(--pl-theme-bg) 300px) no-repeat,var(--pl-theme-bg)!important}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"]{background:radial-gradient(ellipse 100% 520px at 50% 0,var(--pl-theme-surface-2),transparent),var(--pl-theme-bg)!important}
 /* Cards: white, very round, with a thin theme-coloured edge and a soft shadow. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="false"] :is(.pl-storybook-today,.pl-storybook-moods,.pl3-week-summary,.pl3-care-people,.pl-care-card,.pl-care-memory,.pl-growth-card,.pl-design-card,.pl-task-composer,.pl-glance-card,.pl-care-tonight,.pl3-next){border:0!important;border-radius:26px!important;background:var(--pl-theme-surface)!important;box-shadow:0 0 0 1px var(--pl-theme-line),0 8px 22px color-mix(in srgb,var(--pl-theme-ink) 6%,transparent)!important}
 /* Headings: larger and friendlier. */
@@ -377,12 +377,12 @@ html:has(#main-content[data-pl-world]),body:has(#main-content[data-pl-world]){ba
   border-radius:14px!important;
   box-shadow:none!important;
 }
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button.is-today:not([aria-current="date"]):not([aria-pressed="true"]) {
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button.is-today:not([aria-pressed="true"]) {
   background:var(--pl-theme-surface)!important;
   color:var(--pl-theme-ink)!important;
   box-shadow:inset 0 0 0 2px var(--pl-theme-accent)!important;
 }
-#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button.is-today:not([aria-current="date"]):not([aria-pressed="true"]) :is(span,strong) {
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl3-week button.is-today:not([aria-pressed="true"]) :is(span,strong) {
   color:var(--pl-theme-ink)!important;
 }
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-task-title {

@@ -83,7 +83,7 @@ export function evaluatePlaySubscription(purchase, { expectedAccountHash, now = 
   // A cancelled subscription keeps its paid days until the expiry time, so
   // it stays "active" (not renewing) until then instead of losing access the
   // moment someone taps Cancel.
-  if (status === "cancelled" && expiresMs !== null && expiresMs > now) status = "active";
+  if (status === "cancelled" && expiresMs !== null) status = expiresMs > now ? "active" : "expired";
   if ((status === "active" || status === "in_grace_period") && (expiresMs === null || expiresMs <= now)) status = "expired";
 
   const basePlanId = String(item.offerDetails?.basePlanId || "");
@@ -112,4 +112,19 @@ export function evaluatePlaySubscription(purchase, { expectedAccountHash, now = 
 // is obviously not one before it is put in a URL or the database.
 export function isPlausiblePurchaseToken(token) {
   return typeof token === "string" && token.length >= 20 && token.length <= 4096 && /^[A-Za-z0-9._\-:]+$/.test(token);
+}
+
+
+// A definitive Play 410 cannot grant entitlement. Only an existing Play
+// Plus row past its stored expiry is eligible for this settlement. Unexpected
+// errors, malformed data, and still-paid rows stay untouched.
+export function terminalPlayExpiryFields(row, status, reason, now = Date.now()) {
+  if (status !== 410 || !["subscriptionExpired", "subscriptionNoLongerAvailable", "purchaseTokenNoLongerValid"].includes(reason)) return null;
+  if (row?.provider !== "google_play" || (row.product_id !== PLUS_PRODUCT_ID &&
+      !String(row.product_id || "").startsWith(PLUS_PRODUCT_ID + ":")) ||
+      !["active", "in_grace_period", "on_hold", "cancelled"].includes(row.status)) return null;
+  const expiry = parseTime(row.expires_at);
+  if (expiry === null || expiry > now) return null;
+  const stamp = new Date(now).toISOString();
+  return { status: "expired", auto_renewing: false, last_verified_at: stamp, updated_at: stamp };
 }

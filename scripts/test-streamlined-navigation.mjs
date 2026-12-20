@@ -45,17 +45,20 @@ const picked = [];
 const withWeek = scope.module.exports.PlanNavigation({ view: "today", onSelect: () => {}, onEditSchedule: () => {}, selectedDate: "2026-10-28", today: "2026-11-01", onPickDate: date => picked.push(date) });
 const dayButtons = nodes(withWeek).filter(node => node.type === "button" && node.props["aria-current"] !== undefined || (node.type === "button" && /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /.test(node.props["aria-label"] || "")));
 assert.equal(dayButtons.length, 7, "Plan shows a seven-day strip");
-assert.equal(nodes(withWeek).filter(node => node.type === "button" && node.props["aria-pressed"]).length, 1, "Day buttons do not count as Plan views");
+assert.equal(nodes(withWeek).filter(node => node.type === "button" && node.props["aria-pressed"] && !node.props["data-day-timing"]).length, 1, "Exactly one Plan view is selected");
 dayButtons.find(node => node.props["aria-label"].startsWith("Sun 1")).props.onClick();
 assert.deepEqual(picked, ["2026-11-01"], "Tapping a day opens that day");
 console.log("Streamlined navigation passed: Plan selection, routes, schedule editing, Guardian landing and invitations.");
 
 
 const separateDates = nodes(scope.module.exports.PlanNavigation({ view: "today", onSelect: () => {}, onEditSchedule: () => {}, selectedDate: "2026-10-28", today: "2026-11-01", onPickDate: () => {} })).filter(node => node.type === "button");
-assert.equal(separateDates.filter(node => node.props["aria-current"] === "date").length, 1, "Exactly one date is selected");
+assert.equal(separateDates.filter(node => node.props["aria-current"] === "date").length, 1, "Exactly one date is today");
+assert.equal(separateDates.find(node => node.props["data-day-timing"] === "past" && node.props["aria-pressed"]).props["aria-label"], "Wed 28, past");
 const actualToday = separateDates.find(node => node.props.className === "is-today");
 assert.ok(actualToday, "The real current day remains identifiable");
-assert.equal(actualToday.props["aria-current"], undefined, "Today is not selected when browsing another date");
+assert.equal(actualToday.props["aria-current"], "date");
+assert.equal(actualToday.props["aria-pressed"], false, "Today is not selected when browsing another date");
+assert.equal(planWeek("2026-10-28", "2026-10-28")[3].timing, "upcoming");
 assert.match(actualToday.props["aria-label"], /today/);
 
 const weekControls = nodes(withWeek).filter(node => node.type === "button");

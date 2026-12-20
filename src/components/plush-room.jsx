@@ -86,6 +86,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const [notice,setNotice]=React.useState("");
   const [shopStart,setShopStart]=React.useState(null);
   const [shopOrigin,setShopOrigin]=React.useState("Rewards");
+  const shopBackLabel=shopOrigin==="Room"?"My Plush":"Rewards";
   function openShop(item=null){
     if(tab==="Room"||tab==="Rewards")setShopOrigin(tab);
     else if(tab!=="Collection"&&tab!==RAINY_DAY_PREVIEW.tab)setShopOrigin("Rewards");
@@ -309,7 +310,8 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
   const intro=birthday?"Happy birthday! Let’s have a little dance.":anniversary?"It’s our PlushLife anniversary!":stats.dates.length===0?"Welcome home. I’m glad you’re here.":tucked?"All tucked in. Sweet dreams.":saved.affirmation||voices[voice];
   const stage=tab==="Room";
   const world=["World","Dream","Workshop","Camp"].includes(tab);
-  const rewards=["Rewards","Shop","Workshop",RAINY_DAY_PREVIEW.tab].includes(tab);
+  const isShopView=tab==="Shop"||tab===RAINY_DAY_PREVIEW.tab;
+  const rewards=["Rewards","Workshop"].includes(tab)||(isShopView&&shopOrigin!=="Room");
   const blankets=tab==="Collection" && collection.tab==="mascot"?ownedBlankets(saved):[];
   const panel=React.useRef(null);
   const failure=React.useRef(null);
@@ -375,7 +377,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
       <button type="button" aria-pressed={rewards} onClick={()=>setTab("Rewards")}>Rewards</button>
     </nav>
     {stage&&<>
-      <PlushPlayroom balance={balance} failed={failed} greeting={effect==="hug"}
+      <PlushPlayroom greeting={effect==="hug"}
         scene={sceneArt(saved,sceneController.scene?{atmosphere:sceneController.scene,applied:true}:null)}
         actions={{dress:()=>showCollection("mascot"),decor:requestDecorate,light:()=>setTab("Room scenes"),
           shop:()=>openShop(),memories:()=>setTab("Keepsakes"),plus:()=>setRoomPlans(true)}}>
@@ -548,7 +550,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     {tab===RAINY_DAY_PREVIEW.tab&&<React.Suspense fallback={<p role="status">Opening season preview…</p>}><RainyDayCollection roomCanRead={!failed}
       renderOutfit={()=> <WardrobePlush rainyDayPreview/>} renderRoom={rainyDay=>sceneArt(saved,{rainyDay})}
       onShop={()=>openShop()} onProgress={()=>go("progress")}/></React.Suspense>}
-    {tab==="Shop" && <React.Suspense fallback={<p role="status">Opening Stitch Shop…</p>}><RewardShop {...{pieces,wearables,ownedLooks,goal,showOwned,shopStart}} backLabel={shopOrigin==="Room"?"My Plush":"Rewards"} onBack={()=>setTab(shopOrigin)} renderRoom={selection=>sceneArt(saved,selection)} renderPlush={showWearPreview} roomLayout={saved.layout[slot]||{}} onBuy={()=>{
+    {tab==="Shop" && <React.Suspense fallback={<p role="status">Opening Stitch Shop…</p>}><RewardShop {...{pieces,wearables,ownedLooks,goal,showOwned,shopStart}} backLabel={shopBackLabel} onBack={()=>setTab(shopOrigin)} renderRoom={selection=>sceneArt(saved,selection)} renderPlush={showWearPreview} roomLayout={saved.layout[slot]||{}} onBuy={()=>{
       if(saved.sound && canChime())chime();
     }}/></React.Suspense>}
     {tab==="Journey"&&<>

@@ -21,12 +21,13 @@ function shiftDate(date, days) {
 export function planWeek(selectedDate, today) {
   const anchor = isoDate(selectedDate) || isoDate(today);
   if (!anchor) return [];
+  const current = isoDate(today);
   const weekday = new Date(anchor + "T12:00:00").getDay();
   const monday = shiftDate(anchor, weekday === 0 ? -6 : 1 - weekday);
   return Array.from({ length: 7 }, (_, index) => {
     const date = shiftDate(monday, index);
     const day = new Date(date + "T12:00:00");
-    return { date, name: DAY_NAMES[day.getDay()], number: day.getDate(), selected: date === anchor, today: date === isoDate(today) };
+    return { date, name: DAY_NAMES[day.getDay()], number: day.getDate(), selected: date === anchor, today: date === current, timing: !current ? undefined : date === current ? "today" : date < current ? "past" : "upcoming" };
   });
 }
 
@@ -43,8 +44,8 @@ export function PlanNavigation({ view, onSelect, onEditSchedule, selectedDate, t
     )}</nav>
     {view === "today" && week.length > 0 && <div className="pl-plan-week-controls" role="group" aria-label="Change week"><button type="button" aria-label="Previous week" onClick={() => onPickDate(shiftDate(anchor, -7))}>‹</button><button type="button" disabled={!isoDate(today) || anchor === isoDate(today)} onClick={() => onPickDate(isoDate(today))}>{anchor === isoDate(today) ? "This week" : "Back to today"}</button><button type="button" aria-label="Next week" onClick={() => onPickDate(shiftDate(anchor, 7))}>›</button></div>}
     {view === "today" && week.length > 0 && <div className="pl3-week" role="group" aria-label="Pick a day">{week.map(day =>
-      <button key={day.date} type="button" aria-current={day.selected ? "date" : undefined} aria-label={`${day.name} ${day.number}${day.today ? ", today" : ""}`} className={day.today ? "is-today" : undefined} onClick={() => onPickDate(day.date)}>
-        <span aria-hidden="true"><span className="garden-short">{day.name.charAt(0)}</span><span className="garden-long">{day.name}</span></span><strong>{day.number}</strong>
+      <button key={day.date} type="button" aria-current={day.today ? "date" : undefined} aria-pressed={day.selected} aria-label={`${day.name} ${day.number}${day.timing ? ", " + day.timing : ""}`} data-day-timing={day.timing} className={day.today ? "is-today" : undefined} onClick={() => onPickDate(day.date)}>
+        <span aria-hidden="true">{day.today ? <span className="pl-week-today-word">Today</span> : <><span className="garden-short">{day.name.charAt(0)}</span><span className="garden-long">{day.name}</span></>}</span><strong>{day.number}</strong>
       </button>
     )}</div>}
   </section>;

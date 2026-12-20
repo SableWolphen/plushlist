@@ -108,10 +108,49 @@ All of these, in one reviewed change:
 `test-plush-billing.js` and `test-product-quality.js` check that the first two
 are off, so turning them on also means updating those checks on purpose.
 
+## Past-expiry repair vs. real-time Play notifications
+
+The signed-in app can recheck a cached Play Plus row after its recorded expiry
+when the account opens or returns to the foreground. It uses the existing
+`verify-play-subscription` Edge Function and passes only `action: "refresh_expired"`.
+The server authenticates the caller, preserves the purchase/tester gates, and
+uses that account’s stored Play references. The client never reads, sends, or
+receives the stored token on this path. This does not launch checkout, restore,
+create a row, or acknowledge a purchase. The app continues to deny Plus after
+the stored expiry unless verification confirms valid access under the existing
+rules. If verification is unreachable, the cached row is not rewritten just
+because a device clock says it lapsed.
+
+This is **not** a real-time notification receiver. Closing the app can still
+leave the ledger stale until the next eligible return. For server-side updates
+with nobody logged in:
+
+1. Confirm the existing Play Console app currently has an RTDN topic and a
+   consumer. If not, create a private Pub/Sub topic in the approved Google
+   Cloud project, grant topic-level publish permission to
+   `google-play-developer-notifications@system.gserviceaccount.com`, and bind
+   that topic under Play Console > Monetize with Play > Monetization setup >
+   Real-time developer notifications. Do not change public billing switches.
+2. Deploy a separate, authenticated worker with subscription-only IAM
+   permissions (private pull, or authenticated push with verified Google OIDC
+   issuer, audience, service account and verified email). The user-session
+   verifier is not a Pub/Sub endpoint. Never use a public unauthenticated
+   webhook or log raw tokens.
+3. Validate event/package and deduplicate deliveries. Use the purchase
+   reference only to locate an existing authorized owner and query the
+   [Play subscriptionsv2 API](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2/get);
+   do not grant or revoke from the event label alone. Apply the existing
+   ownership, test-mode and timestamp rules. Verify delivery/permissions
+   with Play Console’s test notification and use an approved no-charge
+   license tester for expiry and restore before any public launch.
+
+See Google’s [RTDN setup](https://developer.android.com/google/play/billing/getting-ready),
+[subscription lifecycle](https://developer.android.com/google/play/billing/lifecycle/subscriptions)
+and [authenticated Pub/Sub push](https://docs.cloud.google.com/pubsub/docs/authenticate-push-subscriptions).
+Cloud/Play IAM, authenticated receiver deployment, and a real tester expiry
+are separate steps; they are not completed by merging the app code.
+
 ## Later
 
-- Google Play real-time developer notifications (Pub/Sub) so renewals and
-  refunds update without the app asking. Today the app rechecks through
-  Restore and the server's `refresh` action.
 - Apple StoreKit, using the same `BillingProvider` shape and the same
   `entitlements` table.

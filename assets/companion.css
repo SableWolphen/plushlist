@@ -236,7 +236,7 @@
 .toybox-plush .tb-heading,.toybox-plush .tb-stage,.toybox-plush .tb-stage-main,.toybox-plush .tb-doors {display:grid;min-width:0;gap:10px}
 .toybox-plush .tb-heading {gap:4px;color:var(--tb-ink)}
 .toybox-plush .tb-heading > small,.toybox-plush .tb-doors > .tb-eyebrow,.toybox-plush .rh-top small {font-size:12px;font-weight:900;letter-spacing:.12em}
-#main-content#main-content#main-content[data-pl-world] .toybox-plush .tb-heading h1 {font:750 clamp(29px,5vw,42px)/1.04 Georgia,serif!important;letter-spacing:-.035em}
+#main-content#main-content#main-content[data-pl-world] .toybox-plush .tb-heading h1 {font:750 clamp(29px,5vw,42px)/1.04 Quicksand,Nunito,system-ui,sans-serif!important;letter-spacing:-.035em}
 .toybox-plush .tb-heading :is(h1,p),.toybox-plush .tb-room-note,.toybox-plush .tb-layout p {margin:0}
 .toybox-plush .tb-heading p {color:inherit;font-size:15px;font-weight:600;max-width:65ch}
 .toybox-plush .tb-doors {border:1px dashed var(--tb-line);border-radius:16px;padding:10px;background:var(--tb-tint);align-self:start;gap:4px}

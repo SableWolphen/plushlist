@@ -15,7 +15,7 @@ const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
 assert.ok(page.includes("<StorybookHome ") && page.includes(" world={babyMode"),"Real Home must render storyboard");
 assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
-assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"]]'),"Soft / Tiny / Rest modes must remain reachable");
+assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["full","Full"]]') && source.includes('setLocalRest(true)}>Rest day'),"The energy picker and single Today Rest action stay reachable");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
  assert.ok(source.includes(mode+":"),"World "+mode+" must have unique copy");
  assert.ok(css.includes('data-pl-world="'+mode+'"'),"World "+mode+" must have page atmosphere rules");
@@ -23,7 +23,7 @@ for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
 assert.ok(source.includes("<ThemeScene decorative focus"),"Use the actual repository mascot instead of introducing a rabbit image");
 assert.ok(theme.includes('const mascotWorld = "soft"'),"Mascot identity remains locked");
 assert.ok(source.includes("toggle?.(row.key,period?.date,!row.done,true)")&&source.includes("viewDone[row.key]"),"Checkmarks must use saved task state");
-assert.ok(source.includes('aria-label="How are you feeling today?"')&&source.includes("Journal and weekly reflection in Progress"));
+assert.ok(source.includes("onClick={onOpenMood}")&&source.includes("Journal and weekly reflection in Progress"));
 assert.ok(source.includes('startFocusTimer({minutes:2'),"A task’s optional timer remains available");
 assert.ok(source.includes("goToDashboard?.(\"week\")"),"Date button must open real calendar");
 assert.ok(!source.includes('src="data:'),"Never inline simulated task screenshots");
@@ -120,7 +120,7 @@ assert(!dailyMarkup.includes('More options ↓'),'Today capture avoids another s
 const pickProps={userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType:'soft',selectDayType:()=>true,pickEasierSuggestion:()=>{},toggle:()=>{}};
 const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProps));
 assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
-for(const label of ['Tiny','Soft','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
+for(const label of ['Tiny','Soft','Full']) assert(pickMarkup.includes('>'+label+'</button>'),'Energy option missing: '+label);
 assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
 assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
 assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');

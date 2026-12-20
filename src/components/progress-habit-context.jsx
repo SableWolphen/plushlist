@@ -7,15 +7,15 @@ const dateLabel=d=>format.format(new Date(d+"T00:00:00Z"));
 const moods={happy:"🙂",tired:"😴",calm:"🍃",sad:"☁️"};
 const contexts=[["mood","Mood"],["energy","Energy"],["pair","Other habits"]];
 
-export function ProgressHabitContext({member,client,owner,today,joinedAt,tasks=[],onIntention}){
+export function ProgressHabitContext({member,client,owner,today,joinedAt,tasks=[],onIntention,moodOptIn=false,onMoodAccess,permissionMessage}){
   const [habitKey,setHabit]=React.useState(""),[pairKey,setPair]=React.useState("");
   const [weeks,setWeeks]=React.useState(4),[mode,setMode]=React.useState("mood");
-  const [consent,setConsent]=React.useState(false),[first,setFirst]=React.useState(""),[second,setSecond]=React.useState("");
+  const [first,setFirst]=React.useState(""),[second,setSecond]=React.useState("");
   const [payload,setPayload]=React.useState(null),[retry,setRetry]=React.useState(0);
   const [showAll,setShowAll]=React.useState(false);
   const checkInMode=mode!=="pair";
-  const permitted=mode==="pair"||consent;
-  const readCheckIns=consent&&checkInMode;
+  const permitted=mode==="pair"||moodOptIn;
+  const readCheckIns=moodOptIn&&checkInMode;
   const scope=JSON.stringify([owner,today,weeks,readCheckIns]);
   React.useEffect(()=>{
     if(!member||!owner||!client||!permitted)return;
@@ -74,7 +74,8 @@ export function ProgressHabitContext({member,client,owner,today,joinedAt,tasks=[
       </div>
       {mode==="pair"&&pair&&<label>Compare with<select value={pair.key} onChange={e=>{setPair(e.target.value);setShowAll(false);}}>{other.map(row=><option key={row.key} value={row.key}>{row.label}</option>)}</select></label>}
     </article>
-    {!habit?<p>Add a habit to use this view.</p>:!permitted?<article className="pl-felt-dive-section"><h3>Use your check-ins?</h3><p>Optional, this visit only. No journal text.</p><button type="button" onClick={()=>setConsent(true)}>Use my check-ins this visit</button></article>:
+    {permissionMessage&&<p role="status">{permissionMessage}</p>}
+    {!habit?<p>Add a habit to use this view.</p>:!permitted?<article className="pl-felt-dive-section"><h3>Use your check-ins?</h3><p>Optional. Remembered for your account on this device. Turn it off here anytime. No journal text.</p><button type="button" onClick={()=>onMoodAccess?.(true)}>Use my check-ins</button></article>:
     mode==="pair"&&!pair?<p>Add another habit to compare.</p>:!stored?<p role="status">Loading your comparison…</p>:stored.error||!result?<article className="pl-felt-dive-section"><p role="status">Couldn’t load your comparison.</p><button type="button" onClick={()=>{setPayload(null);setRetry(n=>n+1);}}>Try again</button></article>:<>
     <article className="pl-felt-dive-section">
       <div className="phc-heading"><h3>{habit.label} by {label.toLowerCase()}</h3>{result.ready&&<small>{result.total} matching days</small>}</div>
@@ -109,6 +110,6 @@ export function ProgressHabitContext({member,client,owner,today,joinedAt,tasks=[
       {onIntention&&<button type="button" onClick={()=>onIntention(suggestion)}>Save as my intention</button>}
     </article>}
     </>}
-    {readCheckIns&&<button type="button" onClick={()=>{setPayload(null);setShowAll(false);setConsent(false);}}>Turn off check-in insights</button>}
+    {readCheckIns&&<button type="button" onClick={()=>{setPayload(null);setShowAll(false);onMoodAccess?.(false);}}>Turn off check-in insights</button>}
   </section>;
 }

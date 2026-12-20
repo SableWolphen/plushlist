@@ -115,10 +115,11 @@ try{
     const highlights=list(p).locator("li[data-list-next=true]");
     assert.equal(await highlights.count(),1);
     assert.match(await highlights.innerText(),/Brush my teeth.*Next up/s);
-    assert.deepEqual(await highlights.getByRole("button").allTextContents(),[""],"only the row checkmark is actionable");
+    assert.equal(await highlights.getByRole("button").count(),0,"Next up owns its only Done control; its list row is a marker");
     assert.equal(await list(p).getByRole("progressbar").count(),0);
     assert.equal(await list(p).getByRole("link").count(),0);
-    await fit(p,b(list(p),"Done in list: "+label));
+    await fit(p,b(next(p),"Done: "+label));
+    assert.equal(await check(p).getByRole("button",{name:"Done: "+label,exact:true}).count(),1);
     const tiny=b(next(p),"Tiny version");
     await tiny.press("Enter");
     await highlights.getByText("Rinse your mouth",{exact:true}).waitFor();
@@ -139,6 +140,22 @@ try{
     await p.keyboard.press("Escape");await dlg.waitFor({state:"hidden"});
     await reveal.click();assert.equal(await list(p).evaluate(node=>node.open),false,"a temporary collapse is allowed");
     await load();assert.equal(await list(p).evaluate(node=>node.open),true,"saved default overrides the previous temporary collapse");
+    if(width===390){
+      const dayTools=p.locator("details.pl-extra-today").first();
+      await dayTools.locator("summary").first().click();
+      assert.equal(await dayTools.getByRole("heading",{name:"Help me start",exact:true}).count(),0);
+      await todayOptions(p);
+      await b(dlg,"Help me decide").press("Enter");
+      const guide=p.getByRole("dialog",{name:"Help me decide",exact:true});
+      await guide.getByRole("button",{name:"Low energy",exact:true}).press("Enter");
+      await guide.getByRole("button",{name:"Try two minutes",exact:true}).waitFor();
+      await guide.getByRole("button",{name:"I started",exact:true}).press("Enter");
+      await guide.getByText("Saved on this device only.",{exact:true}).waitFor();
+      await guide.getByRole("button",{name:"Reschedule",exact:true}).press("Enter");
+      await guide.getByText(/move to tomorrow \([A-Z][a-z]+/).waitFor();
+      assert.doesNotMatch(await guide.innerText(),/OpenAI|20\d\d-[01]\d-[0-3]\d/);
+      await guide.getByRole("button",{name:"Close",exact:true}).press("Enter");
+    }
     await todayOptions(p);
     await b(dlg,"Rest day").press("Enter");
     await check(p).getByRole("heading",{name:"Today is for rest",exact:true}).waitFor();

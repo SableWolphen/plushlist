@@ -2,6 +2,7 @@
 // docs/module-split-plan.md).
 const { useState } = React;
 const publicSignupLabel = "Create account";
+const playStore = "https://play.google.com/store/apps/details?id=com.PlushLife";
 const landingMainId = "landing-main-content";
 
 // The interactive demo, extracted as a local helper so it renders immediately
@@ -25,7 +26,7 @@ function LandingDemo({ colors, headingRef, onStart }) {
   return (
     <section id="landing-demo" className="landing-detail-section" aria-labelledby="landing-demo-title" style={{ padding: "10px 20px 44px", display: "grid", justifyItems: "center" }}>
       <div style={{ textAlign: "center", marginBottom: 14 }}>
-        <h2 id="landing-demo-title" ref={headingRef} tabIndex={-1} style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 24, fontWeight: 800, margin: 0 }}>Try a tiny PlushLife <span aria-hidden="true">💛</span></h2>
+        <h2 id="landing-demo-title" ref={headingRef} tabIndex={-1} style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: 24, fontWeight: 800, margin: 0 }}>Try a tiny PlushLife <span aria-hidden="true">💛</span></h2>
         <div style={{ marginTop: 3, color: colors.soft, fontSize: 13.5 }}>Tap the sample tasks. This demo doesn’t save anything.</div>
       </div>
       <div style={{ width: "min(100%, 390px)", background: "#FFFFFFEE", borderRadius: 32, padding: 14, boxSizing: "border-box", boxShadow: "0 22px 55px -22px rgba(90,50,110,.3)", border: `1px solid ${colors.line}` }}>
@@ -39,7 +40,7 @@ function LandingDemo({ colors, headingRef, onStart }) {
               <div style={{ fontSize: 9, letterSpacing: ".18em", color: colors.soft, fontWeight: 800 }}>DEMO DAILY LIST</div>
               <div style={{ fontSize: 18, fontWeight: 900, marginTop: 3 }}>A gentle little day ✨</div>
             </div>
-            <div style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 19, fontWeight: 800, color: colors.orchid }}>{demoPercent}%</div>
+            <div style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: 19, fontWeight: 800, color: colors.orchid }}>{demoPercent}%</div>
           </div>
           <div role="progressbar" aria-label="Demo progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={demoPercent} style={{ height: 10, background: "white", borderRadius: 6, overflow: "hidden", margin: "11px 0 13px", border: `1px solid ${colors.line}` }}>
             <div style={{ height: "100%", width: `${demoPercent}%`, background: `linear-gradient(90deg,${colors.orchid},${colors.mint})`, transition: "width .3s ease" }}/>
@@ -65,7 +66,7 @@ function LandingDemo({ colors, headingRef, onStart }) {
               <small>Demo tasks won’t carry over to your account.</small>
               <div className="landing-demo-links">
                 <button type="button" onClick={resetDemo}>Try it again</button>
-                <a href="https://play.google.com/store/apps/details?id=com.PlushLife">Get it on Google Play</a>
+                <a href={playStore}>Get it on Google Play</a>
               </div>
             </div>
           )}
@@ -96,6 +97,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
   const demoHeading = React.useRef(null);
   const [create, setCreate] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
   const [codeAddress, setCodeAddress] = useState("");
   const [revealed, setRevealed] = useState(false);
@@ -111,6 +113,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     setCreate(creating);
     setShowPasswordField(passwordMode);
     setCodeStep(false);
+    setPasswordRecovery(false);
     setPassword("");
     setRevealed(false);
     setOtpCode("");
@@ -142,7 +145,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       if (showPasswordField) await signInWithPassword();
       else if (codeStep && !resend) await verifySignInCode();
       else {
-        const result = await sendSignInLink(create || native);
+        const result = await sendSignInLink(create || (native && !passwordRecovery));
         if (result === true || result === "rate-limited") {
           setCodeAddress(email.trim().toLowerCase());
           setOtpCode("");
@@ -163,7 +166,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     <div className="plushlife-landing-root" data-auth-focus={!showWelcome} style={{ minHeight: "100vh", background: colors.bg, backgroundImage: "radial-gradient(circle at 6% 8%, #FCE1F3 0%, transparent 38%), radial-gradient(circle at 96% 4%, #D8F3EC 0%, transparent 38%), radial-gradient(circle at 90% 92%, #FDF0D6 0%, transparent 42%)", color: colors.plum, fontFamily: "'Nunito','Segoe UI',sans-serif" }}>
       <link rel="stylesheet" href="./assets/login-redesign.css" />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap');
+
         @keyframes plushBob { 0%,100% { transform:translateY(0) rotate(-1.5deg) } 50% { transform:translateY(-10px) rotate(1.5deg) } }
         @keyframes checkPop { 0% { transform:scale(1) } 40% { transform:scale(1.35) rotate(-8deg) } 70% { transform:scale(0.92) rotate(4deg) } 100% { transform:scale(1) rotate(0) } }
         .plush-feature-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:22px }
@@ -180,7 +183,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
         .landing-demo-plush[data-awake="true"] {background:#FFF0CE;border-color:#DBA85E}
         .landing-demo-plush[data-awake="true"] img {opacity:1;animation:checkPop .44s ease-out}
         .landing-demo-finish {display:grid;justify-items:center;gap:6px;padding:12px;margin-top:10px;text-align:center;border:1px solid #DFC5DE;border-radius:14px;background:#FFF8EF;color:#543D59}
-        .landing-demo-finish strong {font-family:'Baloo 2',sans-serif;font-size:22px;line-height:1.2}
+        .landing-demo-finish strong {font-family:Quicksand,Nunito,sans-serif;font-size:22px;line-height:1.2}
         .landing-demo-finish small {line-height:1.35}
         .landing-demo-next {width:100%;min-height:44px;padding:8px 12px;border:1px solid #663A72;border-radius:14px;background:#784687;color:white;font:inherit;font-weight:900;cursor:pointer}
         .landing-demo-links {display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
@@ -209,11 +212,12 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           <div className="pl-auth-stamp" aria-hidden="true">
             <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
           </div>
-          <h1 ref={welcomeHeading} tabIndex={-1}>Small steps. Cozy days.</h1>
-          <p>Plan your day, build gentle habits, and dress up your Plush along the way.</p>
+          <h1 ref={welcomeHeading} tabIndex={-1}>A cozy habit and routine tracker</h1>
+          <p>Plan your day, check off small steps, and dress up your Plush along the way.</p>
         </div>
         <section className="landing-auth-card pl-welcome-auth pl-landing-start-actions" aria-label="Start using PlushLife">
-          <button type="button" className="auth-action" onClick={tryDemo}>Try the demo</button>
+          <a className="auth-action pl-landing-play" href={playStore}>Get it on Google Play</a>
+          <button type="button" className="pl-landing-get-started" onClick={tryDemo}>Try the demo</button>
           <p>No account needed. Nothing is saved.</p>
           <button type="button" className="pl-landing-get-started" onClick={() => openAccount(true)}>{publicSignupLabel}</button>
           <div className="pl-landing-returning">Already have an account? <button type="button" className="auth-back" onClick={() => openAccount(false)}>Sign in</button></div>
@@ -226,7 +230,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           </div>
           <div className="pl-auth-kicker">PlushLife account</div>
           <h1 id="landing-auth-title" ref={authHeading} tabIndex={-1}>{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
-          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Create an account with Google or an email code." : "Sign in to your own cozy corner."}</p>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Create an account with Google or an email code." : passwordRecovery ? "Use an email code to sign in to your existing account." : "Sign in to your own cozy corner."}</p>
         </div>
         <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>
@@ -263,8 +267,9 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
             <button className="auth-back" type="button" disabled={codeCooldown > 0 || busy} onClick={e=>submitAuth(e,true)}>{codeCooldown > 0 ? `Send again in ${codeCooldown}s` : "Send another code"}</button>
           </div> : !create && <button className="auth-back" type="button" disabled={busy} onClick={()=>{
             resetStep(false,!showPasswordField);
+            if(showPasswordField)setPasswordRecovery(true);
             requestAnimationFrame(()=> (!showPasswordField && email ? passwordField : emailField).current?.focus());
-          }}>{showPasswordField ? "Use an email code instead" : "Use a password instead"}</button>}
+          }}>{showPasswordField ? "Forgot password? Get a code instead" : "Use a password instead"}</button>}
           <div className="pl-auth-privacy">Guardian invite? Use the email your friend entered.</div>
           {!native && <button className="auth-back" type="button" disabled={busy} onClick={returnToWelcome}>Back to PlushLife</button>}
         </section>
@@ -273,17 +278,18 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
         <a href="./legal.html#privacy">Privacy</a><a href="./legal.html#terms">Terms</a><a href="./support.html">Get support</a>
       </nav>}
 
+      {!native && <>
       <LandingDemo colors={colors} headingRef={demoHeading} onStart={() => openAccount(true)} />
 
       <section id="landing-difference" className="landing-detail-section" aria-labelledby="landing-difference-title" style={{ padding: "26px 20px 22px", maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
-        <h2 id="landing-difference-title" style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "7px 0 9px" }}>Small steps still count.</h2>
+        <h2 id="landing-difference-title" style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "7px 0 9px" }}>Small steps still count.</h2>
         <p style={{ color: colors.soft, fontSize: 15.5, margin: "0 auto", lineHeight: 1.6 }}>Do the tiny version or take a rest day. Missing a day doesn’t erase your progress.</p>
       </section>
 
       <section className="landing-detail-section" aria-labelledby="landing-devices-title" style={{ padding: "46px 20px 54px", maxWidth: 920, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 28 }}>
           <div style={{ color: colors.orchid, fontSize: 11, fontWeight: 900, letterSpacing: ".13em" }}>PLUSHLIFE THROUGHOUT YOUR DAY</div>
-          <h2 id="landing-devices-title" style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "7px 0 9px" }}>The full picture on your phone. Gentle help on your wrist.</h2>
+          <h2 id="landing-devices-title" style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "7px 0 9px" }}>The full picture on your phone. Gentle help on your wrist.</h2>
           <p style={{ color: colors.soft, fontSize: 15.5, maxWidth: 650, margin: "0 auto", lineHeight: 1.6 }}>Plan and reflect in the PlushLife app, then use the Amazfit companion for quick check-ins, Tiny Steps, Focus, and PlushRescue when reaching for your phone feels like too much.</p>
         </div>
         <div className="landing-device-stage">
@@ -294,39 +300,39 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
 
       <section id="landing-features" className="landing-detail-section" style={{ padding: "20px 28px 80px", maxWidth: 1080, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
+          <h2 style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
           <p style={{ color: colors.soft, fontSize: 16 }}>Tasks, habits, everyday care, and basic progress don’t require a membership. PlushLife Plus adds Deep Dive, extra outfits, and room décor.</p>
         </div>
         <div className="plush-feature-grid">
           {[
             ["💛","Guardians","Invite someone you trust","Ask a friend to check in or send encouragement. Choose what each person can see, then pause or remove access anytime."],
             ["🌤️","Flexible routines","A plan that meets you where you are","Choose a Full, Soft, Tiny, or Recovery Day. Smaller versions of habits mean caring for yourself still counts when energy is low."],
-            ["🛟","Care tools","Support for the moment you’re in","Open quick grounding tools, calming care, sleep support, and guided PlushPaths when everything feels like too much."],
+            ["♡","Care tools","Support for the moment you’re in","Open quick grounding tools, calming care, sleep support, and guided PlushPaths when everything feels like too much."],
             ["📓","Check-ins + journal","Understand your days gently","Notice moods, energy, wins, and hard moments in one private place. Look back for useful patterns without judgment or diagnosis."],
             ["📅","Schedule + Progress","Turn intentions into a doable day","Bring routines, habits, self-care, and workouts together. See what’s next and look back at what you’ve done."],
             ["🎯","Focus Mode","One calm step at a time","When a full list feels overwhelming, Focus Mode shows just the next step—larger, quieter, and easier to begin."],
           ].map(([icon,tag,title,text]) => (
             <div className="landing-feature-card" key={title} style={{ background: "white", border: `1px solid ${colors.line}`, borderRadius: 24, padding: "27px 26px", boxShadow: "0 12px 30px -18px rgba(90,50,110,.2)" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><span aria-hidden="true" style={{ fontSize: 34 }}>{icon}</span><span className="landing-feature-tag">{tag}</span></div><h3 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 20, margin: "14px 0 10px" }}>{title}</h3><p style={{ color: colors.soft, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{text}</p>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><span aria-hidden="true" style={{ fontSize: 34 }}>{icon}</span><span className="landing-feature-tag">{tag}</span></div><h3 style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: 20, margin: "14px 0 10px" }}>{title}</h3><p style={{ color: colors.soft, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{text}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section id="landing-how" className="landing-detail-section" style={{ textAlign: "center", padding: "0 28px 38px", maxWidth: 680, margin: "0 auto" }}>
-        <h2 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 26, margin: "0 0 6px" }}>Start with one habit</h2>
+        <h2 style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: 26, margin: "0 0 6px" }}>Start with one habit</h2>
         <p style={{ color: colors.soft, fontSize: 15, margin: "0 auto", lineHeight: 1.6 }}>Add something you already do, like brushing your teeth. Check it off the next time you do it.</p>
       </section>
 
       <section className="landing-detail-section" style={{ padding: "0 28px 70px", maxWidth: 900, margin: "0 auto" }}>
         <div style={{ background: "var(--pl-theme-surface)", borderRadius: 28, padding: "36px 30px", textAlign: "center" }}>
           <div style={{ fontSize: 32 }}>🔒</div>
-          <h3 style={{ fontFamily: "'Baloo 2',sans-serif", fontSize: 22, margin: "10px 0 8px", color: colors.plum }}>We will never sell your data. Ever.</h3>
+          <h3 style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: 22, margin: "10px 0 8px", color: colors.plum }}>We will never sell your data. Ever.</h3>
           <p style={{ color: colors.soft, fontSize: 15, lineHeight: 1.6, maxWidth: 560, margin: "0 auto" }}>No ads. No data brokers. No "anonymized insights" quietly sold to anyone. Your habits, moods, and reflections are not a product — they're yours, and you can download or delete them anytime.</p>
         </div>
       </section>
       <footer className="plushlife-landing-footer" style={{ padding: "42px 28px", textAlign: "center", borderTop: `1px solid ${colors.line}`, color: colors.soft, fontSize: 13.5 }}>
-          <div style={{ fontFamily: "'Baloo 2',sans-serif", fontWeight: 900, color: colors.plum }}>PlushLife—care that fits today.</div>
+          <div style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontWeight: 900, color: colors.plum }}>PlushLife—care that fits today.</div>
         <div style={{ marginTop: 10 }}>© 2026 Sable Johnston · PlushLife™ · All rights reserved.</div>
         <div style={{ marginTop: 6 }}>
           <a href="./legal.html#privacy" style={{ color: colors.orchid }}>Privacy</a>
@@ -338,6 +344,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           <a href="./support.html" style={{ color: colors.orchid }}>Get support</a>
         </div>
       </footer>
+      </>}
     </div>
   );
 }

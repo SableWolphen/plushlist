@@ -8,7 +8,7 @@ export function TaskEditSheet({taskKey,draft,update,today,tomorrow,selectedDate,
   const [timingOpen,setTimingOpen]=useState(false);
   const [natural,setNatural]=useState("");
   const [review,setReview]=useState(null);
-  const dialog=useRef(null),field=useRef(null);
+  const dialog=useRef(null),titleRef=useRef(null);
   const kind=draft.habit_type||"regular";
   const timing=editorTimingFromTask(draft);
 
@@ -18,13 +18,17 @@ export function TaskEditSheet({taskKey,draft,update,today,tomorrow,selectedDate,
     const viewport=window.visualViewport;
     if (!node) return;
     const fit=()=>{
-      node.style.setProperty("--pl-task-visible-height", (viewport?.height||window.innerHeight)+"px");
-      node.style.setProperty("--pl-task-visible-top", (viewport?.offsetTop||0)+"px");
+      const height=viewport?.height||window.innerHeight;
+      const width=viewport?.width||window.innerWidth;
+      node.style.setProperty("--pl-task-visible-height", Math.floor(height)+"px");
+      node.style.setProperty("--pl-task-visible-width", Math.floor(width)+"px");
+      node.style.setProperty("--pl-task-visible-left", Math.max(0,viewport?.offsetLeft||0)+"px");
+      node.style.setProperty("--pl-task-visible-top", Math.max(0,viewport?.offsetTop||0)+"px");
     };
     fit();
     viewport?.addEventListener("resize",fit);viewport?.addEventListener("scroll",fit);window.addEventListener("resize",fit);
     if (!node.open) node.showModal();
-    field.current?.focus({preventScroll:true});
+    titleRef.current?.focus({preventScroll:true});
     return ()=>{
       viewport?.removeEventListener("resize",fit);viewport?.removeEventListener("scroll",fit);window.removeEventListener("resize",fit);
       if(node.open)node.close();
@@ -55,12 +59,12 @@ export function TaskEditSheet({taskKey,draft,update,today,tomorrow,selectedDate,
     onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onKeyDown={e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();if(!busy)onClose();}}}>
     <div className="pl-task-edit-paper">
       <header className="pl-task-edit-head">
-        <h2 id="pl-task-edit-title">{kind==="regular"?"Edit task":"Edit habit"}</h2>
+        <h2 id="pl-task-edit-title" ref={titleRef} tabIndex={-1} autoFocus>{kind==="regular"?"Edit task":"Edit habit"}</h2>
         <button type="button" className="pl-task-edit-close" aria-label="Close task editor" onClick={onClose} disabled={busy}>×</button>
       </header>
       <div className="pl-task-edit-scroll">
         <label className="pl-task-title-field">{kind==="regular"?"Task name":"Habit name"}
-          <input value={draft.task||""} ref={field} onChange={e=>update({task:e.target.value})} disabled={busy}
+          <input value={draft.task||""} onChange={e=>update({task:e.target.value})} disabled={busy}
             maxLength={240} aria-label="Task name" enterKeyHint="done"/>
         </label>
         <TaskTypePicker kind={kind} onChange={next=>update({habit_type:next})} disabled={busy||timingOpen}/>

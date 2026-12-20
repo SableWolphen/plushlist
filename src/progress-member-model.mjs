@@ -102,16 +102,23 @@ export function habitDiveChoices(tasks,owner,readHabitType){
   for(const row of Array.isArray(tasks)?tasks:[]){
     if(row?.user_id!==owner||row.archived_at||typeof row.task_key!=="string"||!row.task_key||!safeLabel(row.task))continue;
     const kind=readHabitType(row);
-    if(kind&&kind!=="regular")choices.set(row.task_key,{key:row.task_key,label:safeLabel(row.task)});
+    if(kind&&kind!=="regular"){
+      const firstPossible=[row.created_at,row.start_date,row.one_time_date].map(value=>habitCivilDate(String(value||"").slice(0,10))).filter(Boolean).sort().at(-1);
+      choices.set(row.task_key,{key:row.task_key,label:safeLabel(row.task),...(firstPossible?{firstPossible}:{})});
+    }
   }
   return [...choices.values()].sort((a,b)=>a.label.localeCompare(b.label)||a.key.localeCompare(b.key));
 }
 
-export function summarizeHabitDive({today,owner,count=2,key,history=[],rest=[]}={}){
+export function summarizeHabitDive({today,owner,count=2,key,firstPossible,history=[],rest=[]}={}){
   if(!owner||!key||!HABIT_DIVE_WEEK_COUNTS.includes(count))return null;
   const range=completedWeekRange(today,count*2);
   if(!range)return null;
-  const valid=date=>habitCivilDate(date)&&date>=range.start&&date<=range.end;
+  // Old definitions can lack creation metadata. An actual checkmark is the
+  // earliest point at which the habit definitely existed; never infer earlier misses.
+  const evidence=history.filter(row=>row?.user_id===owner&&habitCivilDate(row.progress_date)&&row.progress_date<=today&&Array.isArray(row.completed_keys)&&row.completed_keys.includes(key)).map(row=>row.progress_date).sort()[0];
+  const began=habitCivilDate(firstPossible)||evidence||null;
+  const valid=date=>began&&habitCivilDate(date)&&date>=range.start&&date<=range.end&&date>=began;
   const restDays=new Set(rest.filter(row=>row?.user_id===owner&&valid(row.rest_date)).map(row=>row.rest_date));
   const logged=new Map();
   for(const row of history){
@@ -133,16 +140,16 @@ export function summarizeHabitDive({today,owner,count=2,key,history=[],rest=[]}=
       habitDays+=habit;
       recordedDays+=recorded;
       if(recorded)activeWeeks++;
-      return {...block,habitDays:habit,recordedDays:recorded};
+      return {...block,habitDays:habit,recordedDays:recorded,beforeHabit:!began||block.end<began};
     });
-    return {start,end,habitDays,recordedDays,activeWeeks,restDays:rest,weeks};
+    return {start,end,habitDays,recordedDays,activeWeeks,restDays:rest,weeks,outside:!began||end<began,partial:!!began&&start<began&&end>=began};
   };
   const previous=period(range.blocks.slice(0,count));
   const current=period(range.blocks.slice(count));
-  const comparable=[previous,current].every(group=>group.recordedDays>=Math.max(3,Math.ceil(count/2))&&group.activeWeeks>=Math.ceil(count/2));
+  const comparable=!!began&&began<=range.start&&[previous,current].every(group=>group.recordedDays>=Math.max(3,Math.ceil(count/2))&&group.activeWeeks>=Math.ceil(count/2));
   // The longer view requires observations in at least half of each 12-week
   // period, not merely an account old enough to have those dates.
-  return {previous,current,comparable};
+  return {previous,current,comparable,began,fullPeriods:!!began&&began<=range.start};
 }
 
 // Recent month cards count known checkmarks, not a percentage of goals.

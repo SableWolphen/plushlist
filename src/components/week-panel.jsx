@@ -28,7 +28,8 @@ export function WeekPanel(props) {
         .pl-calendar-cozy button{border-radius:10px!important}@media(max-width:520px){.pl-calendar-cozy{gap:8px}.pl-calendar-cozy>section,.pl-calendar-cozy details{padding:11px!important}.pl-calendar-cozy [role="tab"]{font-size:12px!important}.pl-calendar-cozy .pl-calendar-day{min-height:62px!important;padding:5px 2px!important}.pl-calendar-cozy .pl-day-task-row{min-height:50px!important;padding:8px 10px!important}}
       `}</style>
       <PurposeCalendarViews {...props} />
-      <button type="button" className="pl-calendar-journal-link" onClick={props.openTodayJournal}>📝 Open today's PlushJournal</button>
+      {props.weekCardIndex===2&&props.dayViewDate<=props.period.date&&
+        <button type="button" className="pl-calendar-journal-link" onClick={()=>props.openJournalOnDate?.(props.dayViewDate)}>{props.dayViewDate===props.period.date?"Open today’s journal":"Open this day’s journal"}</button>}
       <button type="button" onClick={props.onOpenProgress}>See history in Progress</button>
       <CalendarHistory {...props} />
       <details className="pl-calendar-gentle-tools" onToggle={(event) => { if (event.currentTarget.open) setToolsOpened(true); }}>

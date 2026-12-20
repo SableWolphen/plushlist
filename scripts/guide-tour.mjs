@@ -87,10 +87,10 @@ try {
       assert.equal(await button("Memories & scrapbook").count(),0);
       await button("Weekly reflection").click();
       await p.getByRole("heading",{name:"My weekly review",exact:true}).waitFor();
-      await button("Review in my intention").click();
+      await button(/^(My weekly intention|Write my intention)$/).click();
       const field=p.getByRole("textbox",{name:"Weekly intention",exact:true});
-      const initial=await field.inputValue();
-      assert.ok(initial);
+      const initial="Give mornings some room.";
+      await field.fill(initial);
       await p.getByText("Help me plan my week",{exact:true}).click();
       await button("Suggest on this device").click();
       await button("Add to my draft").click();

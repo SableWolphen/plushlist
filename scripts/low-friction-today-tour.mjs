@@ -54,7 +54,7 @@ try{
       assert.equal(await shell.getAttribute('data-pl-dark'),'false');
       assert.equal(await banner.locator('svg:has(#pl-toybox-sunrise)').count(),1);
       assert.equal(await banner.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(247, 207, 172)');
-      assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Georgia/i);
+      assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/i);
     }
     const next=list(p).locator('[data-focused-step=true]');
     const tiny=button(next,'Tiny version');

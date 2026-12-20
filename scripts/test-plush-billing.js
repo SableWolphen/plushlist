@@ -80,6 +80,35 @@ const billing = require("../assets/plush-billing.js");
   assert.equal(result.restoredCount, 1);
   assert.equal(calls.filter((c) => c.name === "verify-play-subscription").length, 1);
 
+  // A lapsed cache is rechecked once across concurrent reads; never sends
+  // the user's token, exposes other owners, or starts native billing.
+  const old = {provider:"google_play",product_id:"plushlife_plus:plus-yearly",status:"active",expires_at:"2001-01-01T00:00:00Z"};
+  const fresh = {...old,expires_at:"2300-01-01T00:00:00Z"};
+  let refreshed = false, checks = 0;
+  const selectedOwners = [];
+  const lapsedClient = {
+    from(table) {
+      assert.equal(table,"entitlements");
+      return {
+        select(fields) {assert.ok(!fields.includes("purchase_token"));return this;},
+        eq(field,value) {assert.equal(field,"user_id");selectedOwners.push(value);this.owner=value;return this;},
+        order(){return this;},
+        async limit(){return {data:[this.owner==="someone-else"?fresh:refreshed?{...old,status:"expired"}:old]};},
+      };
+    },
+    functions:{async invoke(name,{body}){assert.equal(name,"verify-play-subscription");assert.deepEqual(body,{action:"refresh_expired"});checks++;await new Promise(resolve=>setTimeout(resolve,5));refreshed=true;return {data:{ok:true}};}},
+  };
+  const [first,second] = await Promise.all([provider.getSubscriptionStatus(on({supabase:lapsedClient})),provider.getSubscriptionStatus(on({supabase:lapsedClient}))]);
+  assert.equal(checks,1);
+  assert.equal(first[0].status,"expired");
+  assert.equal(second[0].status,"expired");
+  assert.ok(selectedOwners.every(owner=>owner==="user-123"));
+  await provider.getSubscriptionStatus(on({userId:"someone-else",supabase:lapsedClient}));
+  assert.equal(checks,1,"valid cache is not refreshed");
+  const unsuccessful={...lapsedClient,functions:{async invoke(){throw new Error("offline");}}};
+  refreshed=false;
+  assert.deepEqual(await provider.getSubscriptionStatus(on({supabase:unsuccessful})),[old],"transient API error keeps the prior cache available; expiry policy rejects it");
+
   // Web (no native plugin): buying is not offered.
   await assert.rejects(() => provider.getProducts({ enabled: true }), /Android app/);
 

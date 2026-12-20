@@ -19,7 +19,7 @@ export function WeeklyReview({write,inline=false}) {
     <p>{r.suggestion}</p>
 
     <div className="pl-guide-options">
-      <button type="button" onClick={()=>write(r.suggestion)}>Review in my intention</button>
+      {!inline&&write&&<button type="button" onClick={()=>write(r.suggestion)}>Review in my intention</button>}
       <button type="button" onClick={()=>{dismiss(r.start);update({dismissedReview:r.start})}}>Dismiss this week</button>
     </div>
   </Wrapper>;

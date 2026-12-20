@@ -1,3 +1,4 @@
+import { MissedOneTimeTasks } from "./missed-one-time-tasks.jsx";
 import { HabitGoalCaption, HabitStudio } from "./habit-studio.jsx";
 import { ToyboxRoutine } from "./toybox-routine.jsx";
 // The "Change my tasks" ToolPanel — module split phase 7, seventh
@@ -51,7 +52,7 @@ function pausedLabel(task) {
   return task?.paused_until ? `⏸ Paused until ${friendlyDate(task.paused_until)}` : "⏸ Paused";
 }
 
-export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine, plusTemplates }) {
+export function TasksPanel({ open, onClose, inline = false, initialView = "today", viewRequest = 0, rows = [], viewDone = {}, toggle, newTaskDay, setNewTaskDay, taskSectionsForDay, setNewTaskSection, setNewTaskCustomSection, starterPackId, setStarterPackId, trackerTasks, setStarterPackMessage, addStarterPack, starterPackMessage, importOpen, setImportOpen, newTaskSection, importText, setImportText, importTasksFromText, importMessage, selectedProgressDate, taskSearchQuery, setTaskSearchQuery, isTaskPausedOnDate, period, startPointerTaskDrag, movePointerTaskDrag, endPointerTaskDrag, cancelPointerTaskDrag, moveTaskToSection, startEditingTask, resumeTrackerTask, pauseTrackerTask, archiveTrackerTask, setPendingTaskDelete, showArchivedTasks, setShowArchivedTasks, restoreArchivedTask, quickAddTrackerTask, quickAddMessage, onOpenSchedule, moveTrackerTask, onStartRoutine, plusTemplates, missedOwner, missedClient }) {
   const [taskView, setTaskView] = React.useState("today");
   const [showAllToday, setShowAllToday] = React.useState(false);
   const [showDoneToday, setShowDoneToday] = React.useState(false);
@@ -177,6 +178,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               })()}
             </section>
             {taskView==="habits"&&<HabitStudio compact toolsOnly onEditHabit={startEditingTask}/> }
+            {taskView==="later"&&missedOwner&&<MissedOneTimeTasks key={missedOwner} client={missedClient} owner={missedOwner} tasks={trackerTasks} today={period?.date} editTask={startEditingTask}/>}
             {!inline && <div className="pl-edit-shortcuts pl-edit-shortcuts-tasks" role="group" aria-label="Manage tasks and schedule">
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
               <button type="button" ref={templatesButton} onClick={showTemplates}>Templates</button>

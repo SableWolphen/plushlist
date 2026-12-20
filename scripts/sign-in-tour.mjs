@@ -50,7 +50,7 @@ async function test(path,width,height,mode) {
       if(process.argv[3]) await p.screenshot({path:process.argv[3]+"/"+(path?"login":"home")+"-"+width+"-"+stage+".png"});
     };
     if (!path && mode!=="native") {
-      await p.getByRole("heading",{name:"Small steps. Cozy days.",exact:true}).waitFor();
+      await p.getByRole("heading",{name:"A cozy habit and routine tracker",exact:true}).waitFor();
       await p.getByRole("button",{name:"Sign in",exact:true}).click();
     }
     await btn("Sign in").waitFor();

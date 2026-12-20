@@ -18,7 +18,7 @@ vm.runInNewContext('{'+manager+'\nopenTaskManager("daily");}',context);
 assert.equal(changes.NewTaskDay,'daily');
 const worker = fs.readFileSync('service-worker.js','utf8');
 for(const directory of ['figma','fonts'])for(const name of fs.readdirSync('assets/'+directory)){
-  if(name.endsWith('.txt'))continue;
+  if(name.endsWith('.txt') || (directory==='fonts' && name.endsWith('.ttf') && fs.existsSync('assets/fonts/'+name.replace(/\.ttf$/,'.woff2'))))continue;
   const path='assets/'+directory+'/'+name;
   assert.ok(worker.includes('./'+path),path+' must be available offline');
   const buffer=fs.readFileSync(path);
