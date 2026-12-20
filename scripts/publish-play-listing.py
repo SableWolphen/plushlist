@@ -71,6 +71,8 @@ def main():
     edit = call(session, "POST", API, json={})["id"]
     base, upload = f"{API}/{edit}", f"{UPLOAD}/{edit}"
     try:
+        probe = session.post(f"{base}:validate", timeout=60)
+        print("Validate before any change:", probe.status_code)
         before = call(session, "GET", f"{base}/listings/{LANG}")
         print("Current name:", before.get("title"))
         print("Current short description:", before.get("shortDescription"))
@@ -102,7 +104,7 @@ def main():
     finally:
         if edit:
             session.delete(base, timeout=60)
-            print("Check only: edit deleted, nothing changed on Google Play.")
+            print("Edit deleted without committing: nothing changed on Google Play.")
 
     if mode == "publish":
         check = call(session, "POST", API, json={})["id"]
