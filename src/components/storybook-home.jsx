@@ -470,6 +470,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </details>
     {returnHook && !quietDay && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
     {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
+    <div style={{order:actionsOrder+4}}>{moreForToday}</div>
     <details className="pl-extra-today pl-home-extras" key={"tools:"+userId+period?.date+simpleToday} style={{order:actionsOrder+5}}>
       <summary>Day tools</summary>
       <div className="pl-day-tools-content">
@@ -479,7 +480,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
     </section>}
     <button type="button" className="pl-home-extra-link" onClick={()=>goToDashboard?.("progress")}>Journal and weekly reflection in Progress</button>
-    {moreForToday}
       </div>
     </details>
     <footer className="pl-storybook-simplicity pl-storybook-footer" style={{order:(companion.home.order.length + 3)*10}}>

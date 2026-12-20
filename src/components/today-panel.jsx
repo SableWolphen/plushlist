@@ -30,8 +30,7 @@ function recordNextStepChoice(row, action, date, accountId) {
   } catch (_error) { /* silent: localStorage quota or parse failure — next-step feedback is best-effort enrichment */ }
 }
 
-// "More for today" is already a drawer, so its extra tools sit directly inside it
-// (no drawer-in-a-drawer). Habit Studio lives on Plan › Habits and Progress.
+// Daily actions stay visible below the checklist.
 export function TodayPanel(props) {
   const cozyStep=useCozyNextStep(props.rows,props.viewDone,props.dailyCheckIn?.day_type || 'full');
   const [smartNextStepHidden, setSmartNextStepHidden] = React.useState(false);

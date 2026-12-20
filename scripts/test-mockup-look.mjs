@@ -154,7 +154,7 @@ const weekly = renderToStaticMarkup(React.createElement(WeekSummary, {today:prog
 assert.ok(weekly.includes("<h2>This week</h2>"), "One dedicated weekly summary");
 assert.ok(weekly.includes('data-kind="done" aria-current="date"'), "today is marked");
 assert.ok(weekly.includes('data-kind="empty"') && weekly.includes("No completed step recorded"), "No entry is neutral and described without relying on color");
-assert.ok(!progress.includes("My achievements") && !progress.includes("First Step"), "achievements stay in Memories until deliberately opened");
+assert.ok(!progress.includes("My achievements") && progress.includes("First Step") && progress.includes("Milestones"), "recent badges appear without duplicating the full collection");
 assert.ok(!progress.includes("My Plush &amp; Rewards") && !progress.includes("Memories &amp; scrapbook"), "Companion extras stay in My Plush instead of repeating on the Progress hub.");
 const withCareHistory = renderToStaticMarkup(React.createElement(ProgressPanel, { ...progressProps, careHistory: {checkInHistoryStatus:"ready"} }));
 assert.ok(withCareHistory.includes("<span>Care history</span>") && !withCareHistory.includes("Your saved check-ins will appear here."), "Private care history is linked directly without mounting on the overview.");

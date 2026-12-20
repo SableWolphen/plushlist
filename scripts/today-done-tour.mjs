@@ -46,6 +46,11 @@ try {
     assert.equal(await drawer.count(),1);
     assert.equal(await drawer.locator(":scope > details.pl-home-extras").count(),0);
     assert.equal(await drawer.evaluate(el=>el.open),false);
+    const daily=page.getByRole("group",{name:"Daily tools"});
+    await button("Evening closeout",daily).press("Enter");
+    await page.getByLabel("Something that counted today").waitFor();
+    await button("Reset my day",daily).press("Enter");
+    await page.getByRole("heading",{name:"My day got interrupted"}).waitFor();
     await drawer.locator(":scope > summary").press("Enter");
     for (const unwanted of [/^Comfort me$/i,/^Invite a Guardian$/i,/^Ask my Guardian$/i,/^Visit your Plush/,/^Today’s schedule/]) {
       assert.equal(await drawer.getByText(unwanted).count(),0);
@@ -56,6 +61,7 @@ try {
     assert.ok(hit && hit.width>=44 && hit.height>=44);
     await route.press("Enter");
     await button("My journal",tab).press("Enter");
+    await button("Write in today’s journal",tab).press("Enter");
     await tab.getByText(/Private journal ·/).waitFor();
     await tab.goto(base+"?view=progress");
     await button("Weekly reflection",tab).press("Enter");

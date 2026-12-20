@@ -183,7 +183,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               <button type="button" onClick={onOpenSchedule}>📅 Edit schedule</button>
               <button type="button" ref={templatesButton} onClick={showTemplates}>Templates</button>
             </div>}
-            <details className="pl-design-card pl-plan-more pl-task-management"><summary>Manage saved tasks & archives</summary>
+            <section className="pl-design-card pl-task-management"><h3>Manage saved tasks & archives</h3>
           <div className="pl-plan-box pl-plan-box-saved">
             <div style={{ fontSize: 13, fontWeight: 900, color: "var(--pl-theme-ink,#318C79)" }}>MANAGE MY {(newTaskDay === "daily" ? "EVERY DAY" : DAYS.find((day) => day.id === newTaskDay)?.label || newTaskDay.toUpperCase())} TASKS</div>
             <input value={taskSearchQuery} onChange={(event) => setTaskSearchQuery(event.target.value)} placeholder="🔎 Search all your tasks by name…" aria-label="Search tasks" style={{ width: "100%", boxSizing: "border-box", marginTop: 8, padding: 9, borderRadius: 10, border: "1px solid var(--pl-theme-line,#E9DDF6)" }} />
@@ -311,7 +311,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
               </div>
             )}
           </div>
-            </details>
+            </section>
             </>}
             {templatesOpen && <section className="pl-design-card pl-plan-templates" aria-labelledby="pl-plan-templates-heading">
               <button type="button" className="pl-template-link" onClick={hideTemplates}>‹ Back to Plan</button>

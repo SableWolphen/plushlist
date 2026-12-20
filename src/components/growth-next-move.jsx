@@ -89,6 +89,14 @@ export function GrowthNextMove() {
 
   const move = React.useMemo(() => chooseMove(state), [state]);
   const summary = React.useMemo(() => learningSummary(state), [state]);
+  const pastMoves = React.useMemo(() => {
+    const seen = new Set([move?.title]);
+    return [...history].reverse().filter(item => {
+      if (!item?.title || seen.has(item.title)) return false;
+      seen.add(item.title);
+      return true;
+    }).slice(0, 5);
+  }, [history, move]);
   const recentChange = React.useMemo(() => changeSinceYesterday(history), [history]);
 
   React.useEffect(() => {
@@ -130,6 +138,6 @@ export function GrowthNextMove() {
       <div style={{ marginTop: 8, paddingTop: 7, borderTop: "1px solid var(--pl-theme-line)", fontSize: 10.5, lineHeight: 1.4, color: "var(--pl-theme-ink)" }}><strong>Still learning:</strong> {summary.unsure}</div>
     </section>
 
-    {history.length > 1 && <details style={{ marginBottom: 12, padding: "9px 12px", borderRadius: 14, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}><summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer", color: "var(--pl-theme-ink)", fontSize: 11.2, fontWeight: 900 }}>🧭 What PlushLife changed and why</summary><div style={{ display: "grid", gap: 7, marginTop: 5 }}>{history.slice(-5).reverse().map((item, index) => <div key={`${item.at}-${index}`} style={{ padding: "8px 9px", borderRadius: 10, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)" }}><div style={{ fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink)" }}>{item.title}</div><div style={{ marginTop: 2, fontSize: 10.3, lineHeight: 1.4, color: "var(--pl-theme-ink)" }}>{item.reason || item.text}</div></div>)}</div></details>}
+    {pastMoves.length > 0 && <details style={{ marginBottom: 12, padding: "9px 12px", borderRadius: 14, border: "1px solid var(--pl-theme-line)", background: "var(--pl-theme-surface)" }}><summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer", color: "var(--pl-theme-ink)", fontSize: 11.2, fontWeight: 900 }}>🧭 What PlushLife changed and why</summary><div style={{ display: "grid", gap: 7, marginTop: 5 }}>{pastMoves.map((item, index) => <div key={`${item.at}-${index}`} style={{ padding: "8px 9px", borderRadius: 10, background: "var(--pl-theme-surface)", border: "1px solid var(--pl-theme-line)" }}><div style={{ fontSize: 11, fontWeight: 900, color: "var(--pl-theme-ink)" }}>{item.title}</div><div style={{ marginTop: 2, fontSize: 10.3, lineHeight: 1.4, color: "var(--pl-theme-ink)" }}>{item.reason || item.text}</div></div>)}</div></details>}
   </>;
 }

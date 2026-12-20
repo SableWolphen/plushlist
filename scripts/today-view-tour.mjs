@@ -82,7 +82,7 @@ async function open(width,{serverRest=false,rangeRest=false}={}){
     return answerSupabase(route,owner);
   });
   const p=await ctx.newPage();p.on("pageerror",error=>errors.push(error.message));p.setDefaultTimeout(9000);
-  const load=async()=>{await p.goto(origin+"?view=today",{waitUntil:"networkidle"});await check(p).waitFor();};
+  const load=async()=>{await p.goto(origin+"?view=today",{waitUntil:"load"});await check(p).waitFor();};
   const switchTo=async(owner)=>{
     id=owner;
     await p.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[STORAGE_KEY,userSession(owner)]);
@@ -150,7 +150,7 @@ try{
       await guide.getByRole("button",{name:"Low energy",exact:true}).press("Enter");
       await guide.getByRole("button",{name:"Try two minutes",exact:true}).waitFor();
       await guide.getByRole("button",{name:"I started",exact:true}).press("Enter");
-      await guide.getByText("Saved on this device only.",{exact:true}).waitFor();
+      await guide.getByText("Saved.",{exact:true}).waitFor();
       await guide.getByRole("button",{name:"Reschedule",exact:true}).press("Enter");
       await guide.getByText(/move to tomorrow \([A-Z][a-z]+/).waitFor();
       assert.doesNotMatch(await guide.innerText(),/OpenAI|20\d\d-[01]\d-[0-3]\d/);

@@ -163,9 +163,9 @@ function PlushLab({ props }) {
 }
 
 export function GoldStoryExperience(props) {
-  return <><GoldStoryView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab key={props.user?.id} props={props} /></details></>;
+  return <><GoldStoryView {...props} /><section className="pl-design-card"><h3>Try a small change</h3><PlushLab key={props.user?.id} props={props} /></section></>;
 }
 
 export function GoldSpacesExperience(props) {
-  return <><GoldSpacesView {...props} /><details className="pl-design-card"><summary style={{minHeight:44,cursor:"pointer",fontWeight:800}}>Try a small change</summary><PlushLab key={props.user?.id} props={props} /></details></>;
+  return <><GoldSpacesView {...props} /><section className="pl-design-card"><h3>Try a small change</h3><PlushLab key={props.user?.id} props={props} /></section></>;
 }

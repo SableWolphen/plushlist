@@ -180,21 +180,21 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
       </div>
     </section>
     <WeekDots periods={model.periods}/>
-    <details className="pl-felt-dive-section pl-story-method">
-      <summary>See the numbers <span aria-hidden="true">›</span></summary>
+    <section className="pl-felt-dive-section">
+      <h3>By the numbers</h3>
       <div className="pl-story-grid"><strong>Days</strong>{model.periods.map((period,i)=><span key={period.start}><strong>{i?"Recent":"Earlier"}</strong><br/>{periodLabel(period)}</span>)}</div>
       {(moodOptIn?[...metrics,["checkIns","Saved check-ins"],["noCheckIns","Days without check-ins"]]:metrics).map(([key,name])=>
         <div className="pl-story-grid" key={key}><span>{name}</span>{model.periods.map(period=><strong key={period.start}>{period.days?period[key]:"–"}</strong>)}</div>)}
       {model.compareAvailable?<><h3>Biggest habit changes</h3>{model.best.length?<ul>{model.best.map(item=><li key={item.key}><span>{item.label}</span><strong>{item.earlier} → {item.recent} checked days</strong></li>)}</ul>:<p>No saved checkmarks for active habits in these weeks.</p>}</>:
         <p>Not enough logged days to compare yet.</p>}
-    </details>
-    <section className="pl-felt-dive-section">
+    </section>
+    {habit&&alongside&&<section className="pl-felt-dive-section">
       <h3>Habit pairs</h3>
       <p className="pl-story-helper">Checkmarks on the same day.</p>
       {habit?<label>Choose a habit<select value={habit.key} onChange={event=>setHabitChoice(event.target.value)}>{habits.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label>:<p>Add an active habit to explore this view.</p>}
       {habit&&alongside?<div className="pl-story-picks"><label>Compare alongside<select value={alongside.key} onChange={event=>setAlongsideChoice(event.target.value)}>{others.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
         <CountPair groups={model.pairing} labels={["With paired habit","Without paired habit"]} habitLabel={habit.label}/></div>:habit?<p>Add a second active habit to compare.</p>:null}
-    </section>
+    </section>}
     <section className="pl-felt-dive-section">
       <h3>Mood, energy &amp; capacity</h3>
       {permissionMessage&&<p role="status">{permissionMessage}</p>}

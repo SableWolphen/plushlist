@@ -52,6 +52,14 @@ try{
 
     assert.equal(await notebook.getByRole("region",{name:"Your routines",exact:true}).count(),0,"Goals and routines belong on Plan, not a duplicate Progress panel");
     assert.equal(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible(),false);
+    const views=notebook.getByRole("group",{name:"Progress views"});
+    for(const [name,region] of [["Habits","Your routines"],["Wellness","Your private history"],["History","Weekly progress"],["Overview","Mood and care calendar"]]){
+      await views.getByRole("button",{name,exact:true}).press("Enter");
+      await notebook.getByRole("region",{name:region,exact:true}).waitFor();
+      assert.equal(await notebook.locator("details details").count(),0);
+      assert.equal(await notebook.getByRole("region",{name:"PlushLife Plus insights"}).count(),0);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    }
     const destinations=notebook.getByRole("group",{name:"Progress tools"});
     assert.deepEqual(await destinations.getByRole("button").allTextContents().then(labels=>labels.map(label=>label.replace("›",""))),["Activity history","Care history","My journal","Weekly reflection"]);
     assert.equal(await notebook.getByRole("region",{name:"Your private history"}).count(),0,"private history is not mounted on the overview");
@@ -90,7 +98,7 @@ try{
     await back();
     const entry=notebook.getByRole("button",{name:"Preview Deep Dive, Plus",exact:true});
     const overview=notebook.locator(".pl-progress-overview");
-    assert.equal(await overview.locator(".pl-progress-dive-entry + .pl-glance .pl-glance-month-primary").count(),1,"one Deep Dive entry sits directly above the month");
+    assert.equal(await overview.locator(".pl-glance .pl-glance-month-primary").count(),1,"calendar stays visible on Overview");
     assert.equal(await notebook.getByRole("button",{name:"Memories & scrapbook",exact:true}).count(),0);
     assert.equal(await notebook.getByRole("button",{name:"Explore Plus",exact:true}).count(),0,"the overview only has one Plus doorway");
     if(output){

@@ -71,8 +71,7 @@ function buildTakeaways(props) {
 }
 
 function CompactGrowthOverview(props) {
-  const [monthlyOpen, setMonthlyOpen] = React.useState(false);
-  const [insightsOpen, setInsightsOpen] = React.useState(false);
+  const insightsOpen = props.open && !!props.hideNavigation;
   const [morePatterns, setMorePatterns] = React.useState(false);
   const goldInsights = hasGoldFeature("advanced_growth_insights");
   const highlights = props.weeklyHighlights || {};
@@ -138,9 +137,7 @@ function CompactGrowthOverview(props) {
       </section>}
 
 
-      {/* What PlushLife noticed and the week's direction share one tap-to-open row, so Progress opens on your numbers. */}
-      <details className="pl-growth-card pl-growth-fold" style={{ padding: 0, overflow: "hidden" }}>
-        <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", cursor: "pointer", fontWeight: 900, color: "var(--pl-theme-ink,#5C4067)" }}>🧸 Patterns & this week's direction</summary>
+      <h3>Patterns & this week’s direction</h3>
         <div className="pl-growth-fold-body" style={{ display: "grid", gap: 10, padding: "0 10px 10px" }}>
       <section className="pl-growth-card">
         <div className="pl-growth-kicker">🧸 WHAT PLUSHLIFE NOTICED</div>
@@ -168,13 +165,9 @@ function CompactGrowthOverview(props) {
         {!props.weeklyIntentionsLoaded && <p role="status">{props.weeklyIntentionMessage || "Loading your intention…"}</p>}
       </section>
         </div>
-      </details>
 
-      <details onToggle={(event) => setMonthlyOpen(event.currentTarget.open)} className="pl-growth-card" style={{ padding: 0, overflow: "hidden" }}>
-        <summary style={{ minHeight: 48, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", listStyle: "none", color: "var(--pl-theme-ink,#7E568A)", fontSize: 11.2, fontWeight: 900 }}>
-          <span>🗓️ {props.monthExtras ? "This month, habits & memories" : "A peek at this month"}</span>
-          <span>{monthlyOpen ? "Hide" : "Open"} ▾</span>
-        </summary>
+      <section className="pl-growth-card">
+        <h3>This month</h3>
         <div style={{ padding: "0 14px 14px" }}>
           <div className="pl-growth-copy">
             {props.monthOverMonthDelta == null
@@ -188,18 +181,15 @@ function CompactGrowthOverview(props) {
           {goldInsights && (
             <div style={{ marginTop: 10 }}>
               <React.Suspense fallback={<InsightToolsFallback />}><GrowthNextMove /></React.Suspense>
-              <details onToggle={(event) => setInsightsOpen(event.currentTarget.open)} style={{ marginTop: 8, borderRadius: 16, border: "1px solid var(--pl-theme-line,#E9DDF6)", background: "var(--pl-theme-surface,#FFF9FD)", overflow: "hidden" }}>
-                <summary style={{ minHeight: 44, padding: "10px 12px", cursor: "pointer", color: "var(--pl-theme-ink,#7B5684)", fontWeight: 900, listStyle: "none", fontSize: 10.7 }}>✨ More things PlushLife noticed</summary>
                 <div style={{ padding: "0 10px 10px" }}>
                   <React.Suspense fallback={<InsightToolsFallback />}><HabitHealth weeklyOverallPct={props.weeklyOverallPct} weeklyEssentialPct={props.weeklyEssentialPct} caringDays={props.caringDays} weekOverWeekDelta={props.weekOverWeekDelta} preferences={props.preferences} goToDashboard={props.goToDashboard} openTaskManager={props.openTaskManager} /></React.Suspense>
                   {insightsOpen && <React.Suspense fallback={<InsightToolsFallback />}><LazyWhatWorksForMe open={props.open} openTaskManager={props.openTaskManager} /><LazyResilienceProgress open={props.open} /></React.Suspense>}
                 </div>
-              </details>
             </div>
           )}
-          {monthlyOpen && props.monthExtras}
+          {props.monthExtras}
         </div>
-      </details>
+      </section>
     </div>
   );
 }
