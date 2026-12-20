@@ -314,9 +314,8 @@ export async function narrowTodayFit(browser, base) {
         body {-webkit-text-size-adjust:140%}
       ` });
       const main = page.locator("#main-content");
-      const banner = page.locator(".pl-storybook-banner");
-      const closeout = page.getByRole("button", {name: "Evening closeout", exact: true});
-      const gratitude = page.getByRole("button", {name: "Dismiss evening check-in for today"});
+      const banner = main.locator(".pl-storybook-banner");
+      const checkIn = main.getByRole("button", {name: "Daily check-in", exact: true});
       const capture = page.locator(".pl-storybook-capture > summary");
       const inside = async (control) => {
         await control.waitFor({state:"visible"});
@@ -330,8 +329,18 @@ export async function narrowTodayFit(browser, base) {
           fit.content <= fit.pane + 1, `${width}px clipped: ${JSON.stringify(fit)}`);
       };
       await inside(banner);
-      await inside(closeout);
-      await inside(gratitude);
+      await inside(checkIn);
+      assert.equal(await main.getByRole("button", {name:"Evening closeout", exact:true}).count(), 0,
+        "The legacy Day tools must not return on Today");
+      assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "evening");
+      await inside(main.getByText(data.tracker_tasks[1].task, {exact:true}));
+      await checkIn.click();
+      const dialog = page.getByRole("dialog", {name:"How are you feeling today?"});
+      const daySize = dialog.getByRole("button", {name:/^Day size/});
+      await inside(daySize);
+      await daySize.click();
+      await inside(dialog.getByRole("group", {name:"Choose your day size"}));
+      await dialog.getByRole("button", {name:"Not now", exact:true}).click();
       await capture.click();
       const input = page.getByRole("textbox", { name: "Quickly add a task" });
       await input.fill("A task on a narrow phone");
