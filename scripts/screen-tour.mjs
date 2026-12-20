@@ -81,14 +81,14 @@ export function fixtures(prefs) {
 
 // These walks exercise the pages after the weekly greeting. The fixed-clock
 // popup and PlushWorld tours exercise the actual first open and dismissal.
-export async function returningSession(context) {
-  await context.addInitScript(([key,value])=>{
+export async function returningSession(context, fixtureDate = null) {
+  await context.addInitScript(([key,value,fixtureDate])=>{
     localStorage.setItem(key,value);
-    const now=new Date();
+    const now=fixtureDate ? new Date(fixtureDate+"T12:00:00") : new Date();
     const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
     localStorage.setItem("plushlife:daily-reflection-prompt:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"shown");
     localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
-  },[STORAGE_KEY,JSON.stringify(session())]);
+  },[STORAGE_KEY,JSON.stringify(session()),fixtureDate]);
 }
 
 export async function verifyTabBar(tab, count) {
