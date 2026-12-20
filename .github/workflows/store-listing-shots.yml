@@ -1,0 +1,43 @@
+name: Store listing artwork
+
+# Makes the Google Play screenshots and feature graphic from the current app
+# and saves them on the branch that ran it. Nothing is sent to Google Play.
+
+on:
+  push:
+    branches: [store-listing-dec-2026]
+    paths:
+      - scripts/store-listing-shots.mjs
+      - .github/workflows/store-listing-shots.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run web:sync
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Make the artwork
+        run: node scripts/store-listing-shots.mjs www store-listing/2026-12
+      - name: Save it on this branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store-listing
+          git diff --cached --quiet && exit 0
+          git commit -m "Store listing artwork from ${GITHUB_SHA::7}"
+          git push
