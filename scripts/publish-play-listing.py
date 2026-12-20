@@ -74,7 +74,7 @@ def main():
         before = call(session, "GET", f"{base}/listings/{LANG}")
         print("Current name:", before.get("title"))
         print("Current short description:", before.get("shortDescription"))
-        for kind in ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "featureGraphic", "promoGraphic", "tvBanner"):
+        for kind in ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "featureGraphic"):
             images = call(session, "GET", f"{base}/listings/{LANG}/{kind}").get("images", [])
             print(f"Current {kind}:", len(images))
         if before.get("video"):

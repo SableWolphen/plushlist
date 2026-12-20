@@ -59,7 +59,7 @@ Start with one small step. You can build from there.
 6. 06-guardian.png: Invite a real person, if you want
 7. 07-themes.png: Cozy in light or dark
 
-These replace all 7 current screenshots, including the 2 that show the old purple sign-in page.
+These replace the 5 current phone screenshots. The 2 tablet screenshots, which show the old purple sign-in page, are removed.
 
 ## Feature graphic (1024 x 500)
 
