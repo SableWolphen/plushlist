@@ -525,16 +525,16 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
   const support = (
     <>
       <DetailHeader title="Help & Feedback" onBack={() => setSection("home")} />
+      <Card>
+        <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>NEED HELP RIGHT NOW?</div>
+        <div style={{ marginTop: 4, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>Crisis lines and emergency numbers.</div>
+        <button type="button" onClick={() => setSafetyOpen(true)} style={{ ...secondaryButton, marginTop: 9 }}>Urgent help & crisis resources</button>
+      </Card>
       <SectionTitle icon="💬" title="Tell us what feels off" description="Bug reports and feedback go straight to the person maintaining PlushLife." />
       <Card>
         <textarea aria-label="Your feedback" value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} placeholder="What's going on?" style={{ ...inputStyle, minHeight: 120, resize: "vertical", fontFamily: "inherit" }} />
         <button type="button" onClick={submitFeedback} style={{ ...primaryButton, marginTop: 9 }}>💌 Send feedback</button>
         {feedbackMessage && <div role="status" style={{ marginTop: 7, color: "var(--pl-theme-ink,#755D82)", fontSize: 11.5 }}>{feedbackMessage}</div>}
-      </Card>
-      <Card>
-        <div style={{ fontSize: 12, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>NEED HELP RIGHT NOW?</div>
-        <div style={{ marginTop: 4, fontSize: 11.5, lineHeight: 1.45, color: "var(--pl-theme-muted,#8A7895)" }}>Crisis lines and emergency numbers. Always free.</div>
-        <button type="button" onClick={() => setSafetyOpen(true)} style={{ ...secondaryButton, marginTop: 9 }}>Urgent help & crisis resources</button>
       </Card>
       <SafetyPanel open={safetyOpen} onClose={() => setSafetyOpen(false)} />
       <React.Suspense fallback={null}><LazyInviteFriendCard /></React.Suspense>

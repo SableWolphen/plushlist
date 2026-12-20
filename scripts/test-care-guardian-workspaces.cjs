@@ -43,7 +43,7 @@ act(()=>button(care,'Sleep').props.onClick());
 assert(text(care).includes('Wind down'),'Sleep tools appear directly');
 assert(!text(care).includes('Log my mood'));
 assert(!button(care,'Start breathing'));
-assert(!button(care,'Urgent help & crisis resources'),'Urgent help lives in Settings → Help & Feedback, not on Care');
+assert(button(care,'Urgent help & crisis resources'));
 act(()=>care.root.findAllByType('button').find(n=>n.children.includes('Wind down')).props.onClick());
 assert.equal(started.at(-1),'sleep');
 act(()=>button(care,'Daily paths').props.onClick());

@@ -2,6 +2,7 @@ package com.PlushLife;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -49,6 +50,26 @@ public class PlayExtrasPlugin extends Plugin {
         } catch (Throwable error) {
             call.reject("Rating sheet unavailable");
         }
+    }
+
+    // Open Android's dialer with a fixed support number. This never calls
+    // the number and does not require a calling permission.
+    @PluginMethod
+    public void openSafetyDialer(PluginCall call) {
+        final Activity activity = getActivity();
+        final String number = call.getString("number", "");
+        if (activity == null || !("911".equals(number) || "988".equals(number))) {
+            call.reject("Phone app unavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)));
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Phone app unavailable");
+            }
+        });
     }
 
     @PluginMethod

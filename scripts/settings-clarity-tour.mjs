@@ -32,6 +32,18 @@ try {
     const button=name=>page.getByRole("button",{name,exact:typeof name==="string"});
     await page.goto(origin+"?view=today");
     await button("Open settings").first().click();
+    await button(/Help & Feedback/).click();
+    const urgent=button("Urgent help & crisis resources");
+    await urgent.waitFor();
+    const aboveFeedback=await urgent.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector("textarea[aria-label='Your feedback']"))&Node.DOCUMENT_POSITION_FOLLOWING));
+    assert.ok(aboveFeedback,"Urgent help is before the feedback form");
+    await urgent.click();
+    const crisis=page.getByRole("dialog",{name:"💙 PlushSafety"});
+    await crisis.getByRole("button",{name:"Call 911",exact:true}).waitFor();
+    assert.equal(await crisis.locator("a[href^='tel:']").count(),0);
+    await crisis.getByRole("button",{name:"Close 💙 PlushSafety",exact:true}).click();
+    await crisis.waitFor({state:"hidden"});
+    await button("Back to settings").click();
     await button(/Text & accessibility/).click();
     await page.getByText("Larger text",{exact:true}).waitFor();
     await button("Back to settings").click();

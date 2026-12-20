@@ -8,7 +8,7 @@ const server=await serveWww();
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try{
  for(const [width,dark] of [[320,false],[390,true],[1240,false]]){
-  const data=fixtures({dark_mode:dark}); const writes=[],errors=[];
+  const data=fixtures({dark_mode:dark,large_text:width===320}); const writes=[],errors=[];
   const native=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,serviceWorkers:"block"});
   await returningSession(native);
   await keepRealtimeLocal(native);
@@ -58,10 +58,65 @@ try{
   await page.getByText("A soft place to start",{exact:true}).waitFor();
   await b("Browse all exercises").press("Enter");
   await page.locator("h3:focus").filter({hasText:"Calming exercises"}).waitFor();
+  // Real resources UI with a web protocol interceptor or a fake Android
+  // dialer bridge. Nothing here can reach a phone or emergency service.
+  await page.evaluate(pretendAndroid=>{
+    window.__urgentIntentTest=[];
+    if(pretendAndroid){
+      const cap=window.Capacitor||{};
+      window.Capacitor={...cap,getPlatform:()=>"android",Plugins:{...cap.Plugins,
+        PlayExtras:{openSafetyDialer:async ({number})=>{
+          window.__urgentIntentTest.push("dial:"+number);
+          if(number==="988")throw new Error("No dialer available in synthetic fixture");
+        }}
+      }};
+    }
+    document.addEventListener("click",e=>{
+      const link=e.target.closest("a");
+      const href=link?.getAttribute("href")||"";
+      if(/^(tel|sms):/.test(href)){e.preventDefault();window.__urgentIntentTest.push(href);}
+    },true);
+  },dark);
+  const intents=()=>page.evaluate(()=>window.__urgentIntentTest);
   await b("Urgent help & crisis resources").press("Enter");
-  await page.getByRole("link",{name:"Call 988",exact:true}).waitFor();
+  const emergency=page.getByRole("dialog",{name:"💙 PlushSafety"});
+  await emergency.waitFor();
+  const phone=()=>emergency.getByRole(dark?"button":"link",{name:"Open phone app",exact:true});
+  const assertStart=async()=>{
+    assert.equal(await emergency.locator("a[href^='tel:']").count(),0);
+    await emergency.getByRole("button",{name:"Call 911",exact:true}).waitFor();
+  };
+  await assertStart();
+  assert.deepEqual(await intents(),[]);
+  await b("Call 911").press("Enter");
+  const confirmation=emergency.getByRole("group",{name:"Open the phone app for 911?"});
+  await confirmation.waitFor();
+  assert.ok(await confirmation.getByText(/won’t place a call/).isVisible());
+  await confirmation.locator("button:focus").filter({hasText:"Cancel"}).waitFor();
+  assert.deepEqual(await intents(),[]);
+  await confirmation.getByRole("button",{name:"Cancel",exact:true}).press("Enter");
+  await assertStart();
+  assert.deepEqual(await intents(),[]);
+  await b("Call 911").click();
+  if(!dark) await phone().waitFor();
+  await phone().click();
+  await assertStart();
+  assert.deepEqual(await intents(),[dark?"dial:911":"tel:911"]);
+  await b("Call 988").click();
+  if(!dark) await phone().waitFor();
+  await phone().click();
+  assert.deepEqual(await intents(),dark?["dial:911","dial:988"]:["tel:911","tel:988"]);
+  if(dark){
+    await confirmation.waitFor({state:"hidden"});
+    await emergency.getByRole("status").getByText(/Couldn’t open the phone app/).waitFor();
+    assert.equal(await emergency.locator("a[href^='tel:']").count(),0,"Native failure never falls back to an external call link");
+  }
+  assert.equal(await emergency.locator("a[href='https://findahelpline.com']").count(),1);
   await b("Close 💙 PlushSafety").press("Enter");
-  await page.getByRole("link",{name:"Call 988",exact:true}).waitFor({state:"hidden"});
+  await emergency.waitFor({state:"hidden"});
+  await b("Urgent help & crisis resources").press("Enter");
+  await assertStart();
+  await b("Close 💙 PlushSafety").press("Enter");
   await b("Focus timer").press("Enter");
   await page.getByRole("dialog",{name:"Gentle timer"}).waitFor();
   await b("Close timer").press("Enter");
