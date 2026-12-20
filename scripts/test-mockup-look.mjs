@@ -60,7 +60,7 @@ assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their 
 assert.ok(!today.includes("Comfort me"), "Care stays in its own tab, not a duplicate card");
 assert.equal((today.match(/aria-label="Open My Plush"/g)||[]).length,1,"My Plush has one clear entry");
 assert.ok(today.includes("Open your cozy room"), "My Plush explains where it goes");
-assert.ok(today.includes(">Day tools</summary>"), "one plain label for the optional drawer");
+assert.ok(!today.includes(">Day tools</summary>") && today.includes("Journal and weekly reflection in Progress"), "removes the drawer and keeps the Progress link");
 assert.ok(!today.includes("Keep Today simple"), "the old duplicate view switch is gone");
 store.set("plushlife:today-simple:mockup", "true");
 store.set("plushlife:today-view:mockup:mode", "step");

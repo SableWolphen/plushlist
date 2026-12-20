@@ -36,7 +36,7 @@ assert(main.includes('aria-label="Optional human Guardian"') && main.includes("g
 assert(main.includes('setGuardianArea("support")') && main.includes('["together","'),"Human invitations, permissions and Together remain reachable");
 assert(main.includes('className="pl-human-guardian-rewards"'),"Human Guardian rewards remain accessible");
 assert(main.includes('Time together') && app.includes('openTaskManager(period.date, "today")'),"Tasks remain in Plan and shared routines remain in Together");
-assert(home.includes('goToDashboard?.("guardian")'),"Home should route to one Guardian interface");
+assert(home.includes('onReviewGuardianInvitations') && app.includes('onReviewGuardianInvitations={reviewGuardianInvitations}') && fs.readFileSync('src/navigation.mjs','utf8').includes('guardian'),"Invitations and the dedicated tab lead to the one human Guardian interface");
 const { buildSync } = await import("esbuild");
 buildSync({entryPoints:["src/components/guardian-panel.jsx","src/app-source.jsx","src/worker.js"],bundle:true,write:false,outdir:"out",format:"esm",platform:"browser",target:"es2022",loader:{".jsx":"jsx"}});
 console.log("Guardian is human-only: accepted people only, no automatic Guardian, no AI route, and the app still builds.");
