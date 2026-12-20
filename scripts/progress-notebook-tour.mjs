@@ -75,6 +75,8 @@ try{
     await reflect.getByRole("heading",{name:"Weekly reflection",level:1}).waitFor();
     await reflect.getByRole("heading",{name:"My weekly review"}).waitFor();
     await back();
+    await destinations.getByRole("button",{name:"Weekly reflection",exact:true}).waitFor();
+    assert.ok(await destinations.getByRole("button",{name:"Weekly reflection",exact:true}).evaluate(el=>document.activeElement===el),"Back restores the original Progress link before the next keypress");
     await open("My journal");
     const journal=dest("My journal");
     await journal.getByRole("tab",{name:/^Journals/}).and(journal.locator("[aria-selected=true]")).waitFor();

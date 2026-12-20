@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -25,8 +26,7 @@ const painted=(p,scope=".rainy-day")=>p.locator(scope).locator(`use[href$="#${RA
 const wallpaper=(p,scope=".rainy-day")=>p.locator(scope).locator('pattern path[fill="#52787a"]');
 const reach=async p=>{
   await button(p,"Open My Plush").click();
-  await button(hub(p).getByRole("navigation",{name:"My Plush and Rewards",exact:true}),"Rewards").click();
-  await button(hub(p),"Shop with Stitches").click();
+  await button(hub(p),"Stitch Shop").click();
   await hub(p).getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
 };
 const stable=async target=>target.waitFor({state:"visible"});
@@ -35,6 +35,7 @@ async function open(width,date=openDate){
   const data=fixtures({dark_mode:width===320,appearance_theme:width===320?"ocean":null,reduced_motion:true});
   data.daily_progress=[];
   data.daily_check_ins=[];
+  await seedDailyReflectionSeen(ctx,{owners:[USER_ID],timezone:data.app_preferences[0].timezone,clock:date});
   const account=session(),expiry=Math.floor(Date.parse("2028-01-01")/1000);
   const bits=account.access_token.split(".");
   bits[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(bits[1],"base64url")),exp:expiry})).toString("base64url");
@@ -183,8 +184,8 @@ try{
     }
     await button(hub(p).getByRole("navigation",{name:"My Plush and Rewards",exact:true}),"My Plush").click();
     await hub(p).getByRole("heading",{name:"My Plush",exact:true}).waitFor();
-    assert.equal(await p.locator('use[href$="#wardrobe-scarf-front"]').count(),1);
-    assert.equal(await p.locator('use[href$="#wardrobe-beanie-front"]').count(),1);
+    assert.equal(await p.locator('.tb-playroom-stage use[href$="#wardrobe-scarf-front"]').count(),1);
+    assert.equal(await p.locator('.tb-playroom-stage use[href$="#wardrobe-beanie-front"]').count(),1);
     assert.equal(await painted(p, ".tr-scene").count(),0);
     assert.equal(await wallpaper(p, ".tr-scene").count(),0);
     assert.equal(await roomRecord(p),before);

@@ -110,6 +110,7 @@ try{
     await fit(p,reveal);await fit(p,b(check(p),"Options"));
     if(width<700)await verifyTabBar(p,4);
     await reveal.press("Enter");
+    await p.locator(".pl-today-steps[open]").waitFor();
     assert.equal(await list(p).evaluate(node=>node.open),true);
     assert.equal(await next(p).count(),1,"opening steps never hides or duplicates the hero");
     const highlights=list(p).locator("li[data-list-next=true]");
@@ -126,7 +127,7 @@ try{
     await shot(p,`steps-tiny-${width}`);
     assert.equal(filtered(writes).length,0);
     const dlg=await todayOptions(p);
-    for(const name of ["2 min timer","Skip for now","Help me decide","Rest day","Single step","List + Next up"])await fit(p,b(dlg,name));
+    for(const name of ["2 min timer","Skip for now","Help me decide","Quiet view on this device","Single step","List + Next up"])await fit(p,b(dlg,name));
     await b(dlg,"Skip for now").press("Enter");
     await dlg.waitFor({state:"hidden"});
     assert.equal(await next(p).getByText(label,{exact:true}).count(),0);
@@ -157,12 +158,12 @@ try{
       await guide.getByRole("button",{name:"Close",exact:true}).press("Enter");
     }
     await todayOptions(p);
-    await b(dlg,"Rest day").press("Enter");
-    await check(p).getByRole("heading",{name:"Today is for rest",exact:true}).waitFor();
+    await b(dlg,"Quiet view on this device").press("Enter");
+    await check(p).getByRole("heading",{name:"Quiet view",exact:true}).waitFor();
     assert.equal(await list(p).count(),0);
     assert.equal(await p.evaluate(()=>!!localStorage.getItem(Object.keys(localStorage).find(k=>k.endsWith(":rest-date")))),true);
     await shot(p,`rest-today-${width}`);
-    await load();await check(p).getByRole("heading",{name:"Today is for rest",exact:true}).waitFor();
+    await load();await check(p).getByRole("heading",{name:"Quiet view",exact:true}).waitFor();
     assert.equal(filtered(writes).length,0,"temporary rest has no writes of any planned or executed activity");
     if(width===390){
       await switchTo(USER_B);assert.equal(await list(p).evaluate(node=>node.open),false,"same-device second account does not pick up first account's default");
@@ -236,8 +237,8 @@ try{
     await check(p).getByRole("heading",{name:"Today is for rest",exact:true}).waitFor();
     const options=await todayOptions(p);
     assert.equal(await b(options,"Resume today").count(),0);
-    assert.equal(await b(options,"Rest day").count(),0);
-    await options.getByText("This date already has a saved Rest day.",{exact:false}).waitFor();
+    assert.equal(await b(options,"Quiet view on this device").count(),0);
+    await options.getByText("Today is a saved Rest day.",{exact:false}).waitFor();
     assert.equal(filtered(writes).length,0);assert.deepEqual(errors,[]);
     await ctx.close();
   }

@@ -963,3 +963,8 @@
 .pl-daily-prompt-list{display:grid;gap:4px;max-height:220px;overflow:auto;}
 html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:#41234e80;z-index:99998;}
 .pl-daily-launch{min-height:44px;justify-self:start;padding:8px 12px;border-radius:12px;border:1px solid var(--pl-theme-line,#ddbed0);background:var(--pl-theme-surface,#fff6ee);color:var(--pl-theme-ink,#3e254a);font:inherit;font-weight:800;max-inline-size:100%;overflow-wrap:anywhere;}
+
+#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot.pl-today-dress {cursor:pointer;pointer-events:auto;border:0;}
+.pl-today-dress > * {pointer-events:none;}
+.pl-day-size-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.pl-day-size-choices p {grid-column:1/-1;}

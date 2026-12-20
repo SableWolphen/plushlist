@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 import {expandToday,todayOptions} from "./today-options-fixture.mjs";
 // Run after web:sync with the same Playwright dependency as screen-tour.mjs.
 // Local fixtures only. Exercise the shipped lazy chunks with no real account.
@@ -57,25 +58,42 @@ try {
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
       await verifyTabBar(tab,4);
       await shot("today");
+      await btn("Dress up Plush").click();
+      await heading("Outfits");
+      await tab.getByRole("region",{name:"Room outfits",exact:true}).waitFor();
+      await btn(/My Plush/).filter({hasText:"‹"}).click();
+      await tab.getByRole("button",{name:"Today",exact:true}).click();
+      await btn("Open My Plush").waitFor();
       if(!dark){
-        const change=()=>tab.locator(".pl3-energy-change").click();
-        await tab.locator(".pl-quick-check > summary").click();
-        await click("Tiny");
+        const change=async()=>{
+          await btn("Daily check-in").click();
+          await btn(/^Day size ·/).click();
+        };
+        const close=async size=>{
+          await btn("Day size · "+size).waitFor();
+          await btn("Close daily check-in").click();
+        };
+        await change();
+        await tab.locator("[data-plushlife-day-type=tiny]").click();
+        await close("Tiny");
         await heading("Tiny Day complete");
         assert.equal(await tab.locator(".pl-storybook-check").count(),0);
         await expandToday(tab);
         assert.equal(await tab.locator(".pl-storybook-check").count(),5);
         await expandToday(tab,false);
         await change();
-        await click("Soft");
+        await tab.locator("[data-plushlife-day-type=soft]").click();
+        await close("Soft");
         await tab.getByText("1 of 2",{exact:true}).waitFor();
         await change();
-        await click("Rest");
+        await tab.locator("[data-plushlife-day-type=rest]").click();
+        await close("Rest");
         await heading("Today is for rest");
         assert.equal(await tab.locator(".pl-storybook-check").count(),0);
         assert.ok(Object.values((await room()).days).some(d=>d.rest));
         await change();
-        await click("Full");
+        await tab.locator("[data-plushlife-day-type=full]").click();
+        await close("Full");
         await tab.getByText("1 of 5",{exact:true}).waitFor();
       }
       await todayOptions(tab);
@@ -182,8 +200,7 @@ try {
       await shot("room");
       const roomNav=tab.getByRole("navigation",{name:"My Plush and Rewards"});
       assert.deepEqual(await roomNav.locator("button").allTextContents(),["My Plush","Rewards"]);
-      await roomNav.getByRole("button",{name:"Rewards"}).click();
-      await click("Shop with Stitches");
+      await click("Stitch Shop");
       await heading("Stitch Shop");
       await roomNav.getByRole("button",{name:"My Plush"}).click();
       await click("Spend time together");
@@ -286,6 +303,7 @@ try {
     {user_id:USER_ID,week_start:"2026-12-14",body:current}
   ];
   await context.clock.install({time:new Date("2026-12-14T10:00:00-06:00")});
+  await seedDailyReflectionSeen(context,{owners:[USER_ID],timezone:"America/Chicago",clock:"2026-12-14T10:00:00-06:00"});
   await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
   await keepRealtimeLocal(context);
   let failSave=true;

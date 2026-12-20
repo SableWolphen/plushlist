@@ -16,7 +16,6 @@ import { StopQuestion } from "./gentle-asks.jsx";
 import { DayGuideStartContext } from "./gentle-day-tools.jsx";
 import { SeeYouTomorrow } from "./see-you-tomorrow.jsx";
 
-import { moodLabel } from "../mood-catalog.mjs";
 
 const THEME_COPY = {
   none:{tag:"",detail:"Your space, at your own pace.",ending:"A little care counts.",symbol:""},
@@ -111,7 +110,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, selectDayType, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onOpenMood, onOpenDayOptions, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -160,7 +159,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       setView({...currentView,rest:rest?period.date:""});
       setViewMessage("");
       setOptions(false);
-    } catch(_error) { setViewMessage("This device couldn’t save the Rest view. Your plan is unchanged."); }
+    } catch(_error) { setViewMessage("This device couldn’t save Quiet view. Your plan is unchanged."); }
   };
   React.useEffect(()=>{
     const refresh=event=>{
@@ -238,17 +237,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     try { document.documentElement.dataset.plushGentle = simpleToday ? "true" : "false"; }
     catch (_error) { /* Optional presentation preference. */ }
   }, [simpleToday]);
-  const [dayBusy, setDayBusy] = React.useState(false);
   const rowTime = (row) => {
     const clock = String(row?.sourceTask?.reminder_time || "").slice(0, 5);
     return /^([01]\d|2[0-3]):[0-5]\d$/.test(clock) ? (window.PlushLifeSchedule?.formatTime12?.(clock) || clock) : "";
   };
-  const [dayMessage, setDayMessage] = React.useState("");
   // Once today's energy is picked, the picker folds into one quiet line.
-  const [dayPickerOpen, setDayPickerOpen] = React.useState(false);
-  const [dayPicked, setDayPicked] = React.useState(false);
-  React.useEffect(() => { setDayPicked(false); }, [userId, period?.date]);
-  React.useEffect(() => { setSkipped([]); setRestartSwaps([]); setDayMessage(""); setDayPickerOpen(false); setOptions(false); setOptionTaskKey(""); setTinyKey(""); setSuggestionKey(""); }, [userId, period?.date, dayType]);
+  React.useEffect(() => { setSkipped([]); setRestartSwaps([]); setOptions(false); setOptionTaskKey(""); setTinyKey(""); setSuggestionKey(""); }, [userId, period?.date]);
   const cardStyle=id=>({order:(companion.home.order.indexOf(id)+1)*10,display:companion.home.hidden.includes(id)?"none":undefined});
   const context=React.useContext(ThemeWorldContext);
   const nursery=world === "baby" || world === "baby-night";
@@ -288,17 +282,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const optionTask=ordered.find(row=>row.key===optionTaskKey)||next||ordered[0];
   const receiptAmount=!room?.failed&&Number.isSafeInteger(room?.receipt?.total)&&room.receipt.total>0?room.receipt.total:0;
   const selectOption=action=>{setOptions(false);action();};
-  const chooseDay=async(value)=>{
-    if (dayBusy || typeof selectDayType !== "function") return;
-    // Tapping the day that is already set just confirms it and folds the picker.
-    if (value === dayType || (value === "soft" && dayType === "recovery")) { if (value==="rest") room?.rest(); setDayPicked(true); setDayPickerOpen(false); setDayMessage(""); return; }
-    setDayBusy(true); setDayMessage("");
-    try { const saved=await selectDayType(value); if (saved === false) setDayMessage("Couldn’t save that. Your day is unchanged."); else {setDayPicked(true);if(value==="rest")room?.rest();} }
-    catch(_error){ setDayMessage("Couldn’t save that. Your day is unchanged."); }
-    finally { setDayBusy(false); }
-  };
-  const dayNames={tiny:"Tiny",soft:"Soft",recovery:"Soft",full:"Full",rest:"Rest"};
-  const showDayPicker=!(dayChosen || dayPicked) || dayPickerOpen || !!dayMessage;
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
   const accountSync = syncPresentation(online,syncStatus,lastSyncedAt);
@@ -308,28 +291,31 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     focusCapture.current=false;
     captureRef.current?.querySelector("input")?.focus();
   },[captureOpen,captureScope]);
+  const dayNames={tiny:"Tiny",soft:"Soft",recovery:"Recovery",full:"Full"};
+  const mascotArt = <React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={quietDay}/></React.Suspense>;
   return <DayGuideStartContext.Provider value={startHost}><div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world} data-toybox-home="true" data-toybox-garden={toyboxGarden || undefined}>
 
     <header className="pl-storybook-banner">
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
       <FeltThemePatch world={world}/>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
-      <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true"><React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={quietDay}/></React.Suspense></div>
+      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}>{mascotArt}</button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}>Settings</button>
       {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
+    {typeof onOpenMood === "function" && <button type="button" className="pl-daily-launch" style={{order:cardStyle("tasks").order}} onClick={onOpenMood}>Daily check-in</button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
-        <h2>{quietDay?"Today is for rest":showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
+        <h2>{quietDay?(restingHere?"Quiet view":"Today is for rest"):showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
         <div className="pl3-list-tools">
           {!quietDay&&total>0&&<span className="pl3-count" aria-label={`${completed} of ${total} done`}>{completed} of {total}</span>}
           <button type="button" className="pl-today-options-button" ref={optionsFocusRef} aria-haspopup="dialog" onClick={()=>{setOptionTaskKey("");setOptions(true);}}>Options</button>
         </div>
       </div>
       {!quietDay && total > 0 && <progress className="garden-done" aria-label="Today's completed steps" max={total} value={completed}/>}
-      {quietDay?<p className="pl3-list-note">{restingHere?"Rest view is on for today. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
+      {quietDay?<p className="pl3-list-note">{restingHere?"Quiet view is on for today. Your tasks, progress, and reminders haven’t changed.":"Your tasks are safe. You can come back when you are ready."}</p>:shortDay&&reached?<p className="pl3-list-note">That’s enough for today. You can still see your full list below.</p>:dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.</p>:total&&["soft","recovery"].includes(dayType)?<p className="pl3-list-note">{total===1?"One gentle step at a time.":"Just two gentle steps to focus on."}</p>:null}
       {restingHere&&<button className="pl-today-resume" type="button" onClick={event=>{setLocalRest(false);if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Resume today</button>}
       {!showingHandoff && restartNext && <div className="pl3-list-note pl-gentle-restart-copy">
         <span>Welcome back. One small step is enough.</span>
@@ -413,9 +399,9 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           {!tinyText&&typeof pickEasierSuggestion==="function"&&<button type="button" onClick={()=>selectOption(()=>{setSuggestionKey(next.key);pickEasierSuggestion(next.key);})}>Suggest a tiny step</button>}
         </>}
         {!quietDay&&queue.length>0&&<button type="button" onClick={()=>selectOption(()=>setGuiding(true))}>Help me decide</button>}
-        {userId&&!savedRest&&!restingHere&&<><button type="button" onClick={()=>setLocalRest(true)}>Rest day</button>
+        {userId&&!savedRest&&!restingHere&&<><button type="button" onClick={()=>setLocalRest(true)}>Quiet view on this device</button>
           <small>On this device for today only. Doesn’t change your plan, reminders, or progress.</small></>}
-        {savedRest&&<small>This date already has a saved Rest day. Manage saved Rest days in Settings.</small>}
+        {savedRest&&<small>Today is a saved Rest day. To change it, use Day size.</small>}
         {userId&&<fieldset className="pl-today-view-switch">
           <legend>Default Today view</legend>
           <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={currentView.mode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
@@ -455,20 +441,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     </div>}
     {/* The earned look stays next to the work that earned it, without moving the checklist. */}
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
-    {typeof onOpenMood === "function" && <button type="button" className="pl-daily-launch" style={{order:cardStyle("tasks").order+1}} onClick={onOpenMood}>♡ Daily check-in &amp; journal</button>}
-    <details key={userId+":"+period?.date+":"+simpleToday} className="pl-quick-check" open={!simpleToday} style={{order:cardStyle("tasks").order+1}}>
-      <summary>Day options · {moodLabel(mood) || "Energy & support"}{mood || dayChosen || dayPicked ? " · "+(dayNames[dayType] || "Full")+" day" : ""}</summary>
-    {typeof onOpenDayOptions === "function" && <button type="button" className="pl-home-extra-link" onClick={onOpenDayOptions}>Energy and support options</button>}
-    {typeof selectDayType === "function" && !showDayPicker && <section className="pl3-energy pl3-energy-chosen" aria-label="Today's energy">
-      <p>Today feels <strong>{dayNames[dayType] || "Full"}</strong></p>
-      <button type="button" className="pl3-energy-change" aria-expanded="false" onClick={()=>setDayPickerOpen(true)}>Change</button>
-    </section>}
-    {typeof selectDayType === "function" && showDayPicker && <section className="pl3-energy" aria-label="How much do you have today?">
-      <p>How much do you have today?</p>
-      <div className="pl3-energy-options">{[["tiny","Tiny"],["soft","Soft"],["full","Full"]].map(([value,label])=><button key={value} type="button" aria-pressed={(dayType === "recovery" ? "soft" : dayType) === value} disabled={dayBusy} onClick={()=>chooseDay(value)}>{label}</button>)}</div>
-      {dayMessage && <p className="pl3-energy-message" role="status">{dayMessage}</p>}
-    </section>}
-    </details>
     {returnHook && !quietDay && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
     {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
     <div style={{order:actionsOrder+4}}>{moreForToday}</div>
