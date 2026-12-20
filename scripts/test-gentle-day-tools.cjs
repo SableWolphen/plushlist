@@ -33,6 +33,7 @@ const button = label=>tree.root.findAllByType('button').find(node=>node.children
   assert.equal(nextLocalDate('2026-03-08'),'2026-03-09');
   await act(async()=>{tree=create(render(props));});
   assert.equal(button('A little energy'),undefined,'Day type is chosen in the Home day-mode picker, not a second picker here');
+  await act(async()=>{button('Reset my day').props.onClick();});
   await act(async()=>{await button('Start fresh from now').props.onClick();});
   assert.equal(type,'soft');
   await act(async()=>{button('I did some').props.onClick();});
@@ -42,6 +43,7 @@ const button = label=>tree.root.findAllByType('button').find(node=>node.children
   await act(async()=>{button('I started').props.onClick();});
   assert.equal(button('I did some').props['aria-pressed'],true,'Failed save keeps the previous state');
   fail=false;
+  await act(async()=>{button('Evening closeout').props.onClick();});
   const checkbox=tree.root.findAllByType('input').find(node=>node.props.type==='checkbox');
   await act(async()=>{checkbox.props.onChange({target:{checked:true}});});
   await act(async()=>{button('Keep for tomorrow').props.onClick();});
