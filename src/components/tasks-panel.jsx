@@ -154,7 +154,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                     </button>
                     {row.sourceTask && (
                       <div className="pl-task-row-actions">
-                        {!row.later && <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><span aria-hidden="true">✎</span></button>}
+                        {!row.later && <button type="button" className="pl-task-edit-direct" aria-label={`Edit ${row.label || "Untitled task"}`} title="Edit" onClick={() => startEditingTask(row.sourceTask)}><DesignIcon name="edit" /></button>}
                         <details className="pl-plan-relative">
                         <summary className="pl-task-edit" aria-label={`More options for ${row.label || "Untitled task"}`}>⋯</summary>
                         <div className="pl-plan-menu">

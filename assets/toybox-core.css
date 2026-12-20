@@ -509,7 +509,7 @@
 }
 /* Existing mobile rules specify four fixed columns. */
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav.pl-app-bottom-nav {
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
   gap:2px!important;padding-inline:4px!important;
 }
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] nav.pl-app-bottom-nav .pl-app-nav-btn {
@@ -878,4 +878,51 @@
 }
 #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell :is(.pl-mockup-breathe-art,.pl3-care-people-icon) .pl-design-icon {
   background-color:currentColor!important;color:inherit!important;opacity:1!important;
+}
+
+/* Warm Toybox responsive shell: use the existing theme materials and real app destinations. */
+@media(min-width:1100px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world]{
+    padding-left:264px!important;padding-right:32px!important;
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-desktop-navigation{
+    position:fixed!important;left:18px!important;top:18px!important;bottom:18px!important;
+    width:224px!important;box-sizing:border-box;padding:24px 16px!important;overflow-y:auto;
+    border:1px solid var(--pl-theme-line);border-radius:24px;
+    background:var(--felt-weave),var(--pl-theme-surface);
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-desktop-navigation button{
+    color:var(--pl-theme-ink);min-height:46px;
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-desktop-navigation button[aria-current=page]{
+    color:var(--pl-theme-ink);background:var(--pl-theme-surface-2);
+    box-shadow:inset 3px 0 var(--pl-theme-accent);
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .plushlife-app-column{
+    max-width:1120px!important;
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] :is(.pl-unified-page-shell,.pl-page-heading){
+    max-width:1120px;
+  }
+}
+@media(max-width:767px){
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-unified-page-hero{
+    min-height:0!important;margin-top:0!important;margin-bottom:4px!important;
+  }
+  #main-content#main-content#main-content.pl-calm-shell[data-pl-world] .pl-mobile-settings-link{
+    margin-block:0 3px;
+  }
+}
+
+/* Keep small task controls legible without depending on glyph fonts. */
+#main-content .pl-task-edit-direct .pl-design-icon {
+  width:18px;height:18px;color:inherit;
+}
+#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark="true"] .pl-plan-icon {
+  background:var(--pl-theme-surface-2);
+  color:var(--pl-theme-ink);
+}
+/* Keep volume controls recognizable and consistent with the active toybox theme. */
+#main-content[data-pl-world] input[type="range"] {
+  accent-color:var(--pl-theme-accent,#9a4d72);
 }

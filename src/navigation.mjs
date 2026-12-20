@@ -3,14 +3,13 @@ export const MAIN_DESTINATIONS = [
   { id: "tasks", label: "Plan", icon: "calendar" },
   { id: "care", label: "Care", icon: "care" },
   { id: "progress", label: "Progress", icon: "progress" },
-  { id: "guardian", label: "Guardian", icon: "people" },
 ];
 
 export const PLAN_VIEWS = [["today", "Checklist"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
 
-// Calendar lives under Plan; Guardian is its own primary workspace.
+// Calendar and human Guardian remain independent screens, under Plan and Care respectively.
 export function mainDestination(dashboard) {
-  return dashboard === "week" ? "tasks" : dashboard;
+  return dashboard === "week" ? "tasks" : dashboard === "guardian" ? "care" : dashboard;
 }
 
 export function adjacentDestination(dashboard, direction) {

@@ -55,7 +55,7 @@ try {
       await btn("Open My Plush").waitFor();
       assert.equal(await btn("Explore PlushWorld").count(),0);
       await tab.locator('#main-content[data-pl-dark="'+dark+'"]').waitFor();
-      await verifyTabBar(tab,5);
+      await verifyTabBar(tab,4);
       await shot("today");
       if(!dark){
         const change=()=>tab.locator(".pl3-energy-change").click();
