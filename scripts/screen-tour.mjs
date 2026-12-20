@@ -282,6 +282,66 @@ async function firstDay(browser, base) {
   }
 }
 
+// The app scrolls inside #main-content on phones. Checking only document
+// width misses a wide grid whose controls are silently clipped by that pane.
+export async function narrowTodayFit(browser, base) {
+  for (const [width, height, dark] of [[320, 490, false], [360, 600, true]]) {
+    const context = await browser.newContext({ viewport: { width, height },
+      isMobile: true, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
+    try {
+      const data = fixtures({ dark_mode: dark });
+      data.tracker_tasks[1].task = "Pack Supercalifragilisticexpialidocious materials for tomorrow";
+      await returningSession(context);
+      await keepRealtimeLocal(context);
+      await context.route("**/*", (route) => {
+        const url = route.request().url();
+        if (url.startsWith(base)) return route.continue();
+        return new URL(url).hostname === SUPABASE_HOST ? answerSupabase(route, data) : route.abort();
+      });
+      const page = await context.newPage();
+      const evening = new Date();
+      evening.setHours(20, 0, 0, 0);
+      await page.clock.setFixedTime(evening);
+      await page.goto(base + "?view=today");
+      await page.addStyleTag({ content: `
+        html {font-size:140%;--safe-area-inset-top:24px;--safe-area-inset-bottom:30px;
+          --safe-area-inset-left:12px;--safe-area-inset-right:12px}
+        body {-webkit-text-size-adjust:140%}
+      ` });
+      const main = page.locator("#main-content");
+      const banner = page.locator(".pl-storybook-banner");
+      const closeout = page.getByRole("button", {name: "Evening closeout", exact: true});
+      const gratitude = page.getByRole("button", {name: "Dismiss evening check-in for today"});
+      const capture = page.locator(".pl-storybook-capture > summary");
+      const inside = async (control) => {
+        await control.waitFor({state:"visible"});
+        const fit = await control.evaluate(el => {
+          const { left, right } = el.getBoundingClientRect();
+          const pane = document.querySelector("#main-content");
+          return { left, right, viewport: document.documentElement.clientWidth,
+            pane: pane.clientWidth, content: pane.scrollWidth };
+        });
+        assert.ok(fit.left >= 0 && fit.right <= fit.viewport + 1 &&
+          fit.content <= fit.pane + 1, `${width}px clipped: ${JSON.stringify(fit)}`);
+      };
+      await inside(banner);
+      await inside(closeout);
+      await inside(gratitude);
+      await capture.click();
+      const input = page.getByRole("textbox", { name: "Quickly add a task" });
+      await input.fill("A task on a narrow phone");
+      // Simulate the height left by the soft keyboard and ensure Add is
+      // still reachable without the pane shifting horizontally.
+      await page.setViewportSize({ width, height: 300 });
+      const add = page.locator(".pl-storybook-capture").getByRole("button", {name:"Add task", exact:true});
+      await inside(add);
+      await add.click({trial:true});
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function main() {
   if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -290,6 +350,13 @@ async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const problems = [];
   const report = [];
+  try {
+    await narrowTodayFit(browser, base);
+    console.log("Narrow Today, larger text, and short keyboard viewport passed.");
+  } catch (error) {
+    console.error(error);
+    problems.push("Narrow phone layout: " + error.message);
+  }
   try {
     await firstDay(browser, base);
     console.log("First-day task, reload, completion and Guardian privacy preview passed.");

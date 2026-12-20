@@ -126,10 +126,12 @@ try {
           assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' stays inside viewport');
         };
         const nav=p.getByRole('navigation',{name:'Main navigation',exact:true});
-        for(const [tab,heading] of [['Plan','.pl-plan-heading'],['Care','.pl3-care-head'],['Guardian','.pl-calm-relationship-heading']]) {
+        for(const [tab,heading] of [['Plan','.pl-plan-heading'],['Care','.pl3-care-head']]) {
           await nav.getByRole('button',{name:tab,exact:true}).click();
           await testSurface(p.locator(heading));
         }
+        await p.getByRole('region',{name:'Guardian support',exact:true}).getByRole('button',{name:'Open Guardian',exact:true}).click();
+        await testSurface(p.locator('.pl-calm-relationship-heading'));
         if(['none','garden','galaxy'].includes(theme)){
           await nav.getByRole('button',{name:'Today',exact:true}).click();
           await p.getByRole('button',{name:'Open My Plush',exact:true}).click();
