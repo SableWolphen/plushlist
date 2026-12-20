@@ -15,7 +15,7 @@ const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
 assert.ok(page.includes("<StorybookHome ") && page.includes(" world={babyMode"),"Real Home must render storyboard");
 assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
-assert.ok(source.includes("dayChoices.map") && source.includes("Quiet view on this device"), "Today separates saved Day size from the existing local view");
+assert.ok(!source.includes("pl-day-size-tools") && source.includes("Quiet view on this device"), "Today separates saved Day size from the existing local view");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
  assert.ok(source.includes(mode+":"),"World "+mode+" must have unique copy");
  assert.ok(css.includes('data-pl-world="'+mode+'"'),"World "+mode+" must have page atmosphere rules");
@@ -119,7 +119,7 @@ assert(!dailyMarkup.includes('More options ↓'),'Today capture avoids another s
 // Simplified Today: energy picker, one "Next up" card, then the checklist.
 const pickProps={userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType:'soft',selectDayType:()=>true,pickEasierSuggestion:()=>{},toggle:()=>{}};
 const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProps));
-assert(pickMarkup.includes('Day size · ')&&pickMarkup.includes('Soft'),'Home leads with the current day size');
+assert(!pickMarkup.includes('Day size · '),'Day size is not on the Today page');
 assert(!pickMarkup.includes('data-plushlife-day-type'),'Picker opens only on demand');
 assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
 assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
