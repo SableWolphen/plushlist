@@ -4,7 +4,7 @@ import {PLUS_SUMMARY, PLUS_THEME_COPY, PLUS_THEME_IDS, PLUS_THEME_NAMES, PLUS_WI
 const read = (name) => readFileSync(new URL('../'+name,import.meta.url),'utf8');
 assert.deepEqual(Object.keys(PLUS_THEME_NAMES),PLUS_THEME_IDS);
 for(const id of PLUS_THEME_IDS)assert.ok(PLUS_THEME_COPY.includes(PLUS_THEME_NAMES[id]));
-for(const f of ['plus-plans-sheet','plush-gold-preview','organized-settings'])assert.match(read('src/components/'+f+'.jsx'),/PLUS_SUMMARY/);
+for(const f of ['plus-plans-sheet','plush-gold-preview','organized-settings','landing'])assert.match(read('src/components/'+f+'.jsx'),/PLUS_SUMMARY/);
 assert.ok(read('support.html').includes(PLUS_WITHOUT));
 assert.ok(read('support.html').includes(PLUS_SUMMARY));
 assert.ok(read('legal.html').includes(PLUS_SUMMARY.slice(0,-1)));

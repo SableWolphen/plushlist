@@ -95,8 +95,10 @@ try{
   await emergency.waitFor();
   const phone=()=>emergency.getByRole(dark?"button":"link",{name:"Open phone app",exact:true});
   const assertStart=async()=>{
-    assert.equal(await emergency.locator("a[href^='tel:']").count(),0);
+    // The web link schedules confirmation teardown after forwarding the
+    // browser's default dialer click. Wait for that real UI transition first.
     await emergency.getByRole("button",{name:"Call 911",exact:true}).waitFor();
+    assert.equal(await emergency.locator("a[href^='tel:']").count(),0);
   };
   await assertStart();
   assert.deepEqual(await intents(),[]);

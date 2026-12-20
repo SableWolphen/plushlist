@@ -1,3 +1,4 @@
+import { PLUS_SUMMARY, PLUS_WITHOUT } from "../plush-gold.js";
 // The signed-out marketing/landing page — module split phase 6 (see
 // docs/module-split-plan.md).
 const { useState } = React;
@@ -301,7 +302,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
       <section id="landing-features" className="landing-detail-section" style={{ padding: "20px 28px 80px", maxWidth: 1080, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 44 }}>
           <h2 style={{ fontFamily: "Quicksand,Nunito,sans-serif", fontSize: "clamp(28px,4vw,38px)", margin: "0 0 10px" }}>Everything soft, in one place</h2>
-          <p style={{ color: colors.soft, fontSize: 16 }}>Tasks, habits, everyday care, and basic progress don’t require a membership. PlushLife Plus adds Deep Dive, extra outfits, and room décor.</p>
+          <p style={{ color: colors.soft, fontSize: 16 }}>{PLUS_WITHOUT} Plus adds {PLUS_SUMMARY}</p>
         </div>
         <div className="plush-feature-grid">
           {[
