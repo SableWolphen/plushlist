@@ -81,13 +81,14 @@ export function fixtures(prefs) {
 
 // These walks exercise the pages after the weekly greeting. The fixed-clock
 // popup and PlushWorld tours exercise the actual first open and dismissal.
-export async function returningSession(context) {
-  await context.addInitScript(([key,value])=>{
+export async function returningSession(context, fixtureDate = null) {
+  await context.addInitScript(([key,value,fixtureDate])=>{
     localStorage.setItem(key,value);
-    const now=new Date();
+    const now=fixtureDate ? new Date(fixtureDate+"T12:00:00") : new Date();
     const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
+    localStorage.setItem("plushlife:daily-reflection-prompt:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"shown");
     localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
-  },[STORAGE_KEY,JSON.stringify(session())]);
+  },[STORAGE_KEY,JSON.stringify(session()),fixtureDate]);
 }
 
 export async function verifyTabBar(tab, count) {
@@ -138,11 +139,15 @@ export async function answerSupabase(route, data) {
     const table = url.pathname.split("/")[3];
     const single = (request.headers().accept || "").includes("vnd.pgrst.object");
     if (method === "GET" || method === "HEAD") {
-      // A maybeSingle daily read must not receive three weeks of history.
-      const day = url.searchParams.get("progress_date");
-      const rows = table === "daily_progress" && day?.startsWith("eq.")
-        ? (data[table] || []).filter(row => row.progress_date === day.slice(3))
-        : data[table] || [];
+      // Supabase maybeSingle now requests JSON arrays. Apply exact filters
+      // before returning rows so an empty day loads, rather than failing
+      // cardinality when a fake account has several historical check-ins.
+      const dateField = {daily_progress:"progress_date",daily_check_ins:"check_date",private_notes:"note_date"}[table];
+      const day = dateField && url.searchParams.get(dateField);
+      const owner = url.searchParams.get("user_id");
+      const rows = (data[table] || []).filter(row =>
+        (!day?.startsWith("eq.") || row[dateField] === day.slice(3)) &&
+        (!owner?.startsWith("eq.") || !row.user_id || row.user_id === owner.slice(3)));
       return single ? (rows[0] ? json(rows[0]) : json({ message: "no rows" }, 406)) : json(rows);
     }
     let body = [];

@@ -29,7 +29,7 @@ export async function progressWeekTour(browser,base,out) {
         [localDate(-2)]:{"tour-walk":{amount:11,minimum:true,unit:"minutes"}},
         [localDate(-1)]:{"tour-walk":{amount:3.5,minimum:false,unit:"minutes"}},
         [localDate(0)]:{"tour-walk":{amount:5,minimum:false,lighter:true,unit:"minutes"}}}};
-    await returningSession(context);
+    await returningSession(context,friday.toISOString().slice(0,10));
     if(!empty)await context.addInitScript(([key,value])=>{
       if(localStorage.getItem(key)===null)localStorage.setItem(key,value);
     },[key,JSON.stringify(studio)]);

@@ -44,6 +44,7 @@ async function device(browser,base,first,{desktop=false,width=390,reducedMotion=
     const owner=sessionStorage.getItem("first-minute-test-owner")||start;
     localStorage.setItem(tokenKey,JSON.stringify(all[owner]));
     const now=new Date();
+    localStorage.setItem("plushlife:daily-reflection-prompt:"+owner+":"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"shown");
     const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
     localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
     Object.defineProperty(Navigator.prototype,"onLine",{get:()=>sessionStorage.getItem("first-minute-test-offline")!=="1",configurable:true});
