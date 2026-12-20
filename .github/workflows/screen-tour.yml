@@ -53,6 +53,9 @@ jobs:
       - name: Test daily check-in and private journal on a narrow phone
         run: node scripts/daily-reflection-tour.mjs www
 
+      - name: Check grouped Today at phone size
+        run: node scripts/today-blocks-tour.mjs www
+
       - name: Check Felt Playset in every light and dark theme
         run: node scripts/warm-toybox-themes-tour.mjs www
 

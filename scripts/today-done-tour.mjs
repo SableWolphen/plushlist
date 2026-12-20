@@ -34,7 +34,10 @@ try {
     await tab.goto(base+"?view=today");
     const page=tab.locator(".pl-storybook");await page.waitFor();
     const button=(name, scope=tab)=>scope.getByRole("button",{name,exact:true});
-    if(full)await page.locator(".pl-today-steps > summary").press("Enter");
+    if(full){
+      const reveal=page.getByRole("button",{name:"Show today’s list",exact:true});
+      if(await reveal.count())await reveal.press("Enter");
+    }
     await page.getByRole("heading",{name:done?"Today · all done":"Next up",exact:true}).waitFor();
     if(done){
       await page.getByRole("heading",{name:"See you tomorrow 💜",exact:true}).waitFor();
@@ -44,22 +47,11 @@ try {
       assert.equal(await page.locator(".pl3-return").count(),0);
       await page.getByRole("button",{name:/^Done: /}).first().waitFor();
     }
-    const drawer=page.locator("details.pl-extra-today.pl-home-extras");
-    assert.equal(await drawer.count(),1);
-    assert.equal(await drawer.locator(":scope > details.pl-home-extras").count(),0);
-    assert.equal(await drawer.evaluate(el=>el.open),false);
-    const daily=page.getByRole("group",{name:"Daily tools"});
-    await button("Evening closeout",daily).press("Enter");
-    await page.getByLabel("Something that counted today").waitFor();
-    await button("Reset my day",daily).press("Enter");
-    await page.getByRole("heading",{name:"My day got interrupted"}).waitFor();
-    await drawer.locator(":scope > summary").press("Enter");
-    for (const unwanted of [/^Comfort me$/i,/^Invite a Guardian$/i,/^Ask my Guardian$/i,/^Visit your Plush/,/^Today’s schedule/]) {
-      assert.equal(await drawer.getByText(unwanted).count(),0);
-    }
+    assert.equal(await page.getByText("Day tools",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("group",{name:"Daily tools"}).count(),0);
     assert.equal(await page.getByRole("progressbar",{name:/Progress toward/}).count(),0);
     assert.equal(await page.locator(".pl-first-minute-support").count(),0,"Old accounts are not prompted as a first win");
-    const route=button("Journal and weekly reflection in Progress",drawer);const hit=await route.boundingBox();
+    const route=button("Journal and weekly reflection in Progress",page);const hit=await route.boundingBox();
     assert.ok(hit && hit.width>=44 && hit.height>=44);
     await route.press("Enter");
     await button("My journal",tab).press("Enter");

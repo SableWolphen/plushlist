@@ -70,7 +70,7 @@ async function start(links, width, dark=false) {
   return {p,data,writes,button,snap,close};
 }
 try {
-  for (const [width,dark] of [[320,false],[390,true],[768,false],[1440,true]]) {
+  for (const [width,dark] of [[320,false],[360,true],[390,true],[768,false],[1440,true]]) {
     const {p,writes,button,snap,close} = await start([],width,dark);
     await p.goto(base+"?view=care");
     const nav=p.getByRole("navigation",{name:"Main navigation"});
@@ -86,7 +86,41 @@ try {
     await button("Back to Settings").waitFor();
     await primary.getByRole("button",{name:"Care",exact:true}).click();
     await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).click();
-    assert.equal(await primary.getByRole("button",{name:"Care",exact:true}).getAttribute("aria-current"),"page");
+    assert.equal(await primary.getByRole("button",{name:"Guardian",exact:true}).getAttribute("aria-current"),"page");
+    await button("Back to Care").click();
+    await p.getByRole("region",{name:"Guardian support",exact:true}).waitFor();
+    if(width<=360)await p.evaluate(()=>{
+      const root=document.getElementById("main-content");
+      root.style.setProperty("--pl-safe-left","13px");
+      root.style.setProperty("--pl-safe-right","13px");
+      root.style.setProperty("--pl-safe-bottom","16px");
+      document.documentElement.style.webkitTextSizeAdjust="140%";
+    });
+    const destination=primary.getByRole("button",{name:"Guardian",exact:true});
+    if(width<1100){
+      const labels=await nav.locator(":scope > button").allTextContents();
+      assert.deepEqual(labels,["Today","Plan","Care","Progress","Guardian"]);
+      for(const button of await nav.locator(":scope > button").all()){
+        const metrics=await button.evaluate(el=>{
+          const rect=el.getBoundingClientRect(),label=el.querySelector("span:last-child");
+          return {x:rect.x,w:rect.width,h:rect.height,right:rect.right,screen:innerWidth,clip:label.scrollWidth>label.clientWidth};
+        });
+        assert.ok(metrics.x>=0&&metrics.right<=metrics.screen&&metrics.w>=44&&metrics.h>=44&&!metrics.clip,JSON.stringify(metrics));
+      }
+    }
+    await destination.click();
+    await button("Invite someone").waitFor();
+    assert.equal(await destination.getAttribute("aria-current"),"page");
+    if(width<=360){
+      await button("Invite someone").click();
+      const input=p.getByRole("textbox",{name:"Guardian email address"});
+      await input.fill("long-but-valid-synthetic-guardian-address@example.invalid");
+      await p.setViewportSize({width,height:385});
+      await input.focus();
+      await button("Review invitation").click({trial:true});
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await p.setViewportSize({width,height:720});
+    }
     await button("Back to Care").click();
     await p.getByRole("region",{name:"Guardian support",exact:true}).waitFor();
     assert.deepEqual(writes,[]);
@@ -99,7 +133,7 @@ try {
     await p.locator(".pl3-care-people button").click();
     await button("Invite someone").waitFor();
     const nav=p.getByRole("navigation",{name:"Main navigation"});
-    assert.equal(await nav.getByRole("button",{name:"Care",exact:true}).getAttribute("aria-current"),"page");
+    assert.equal(await nav.getByRole("button",{name:"Guardian",exact:true}).getAttribute("aria-current"),"page");
     assert.equal(await p.locator(".pl3-back-to-care").count(),0);
     await nav.getByRole("button",{name:"Care",exact:true}).click();
     await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).click();

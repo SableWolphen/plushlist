@@ -231,8 +231,8 @@ try {
   assert.equal(await weekly.count(),0);
   await enter(look,"Close preview");assert.deepEqual(alice.writes,[]);
   await p.goto(base+"?view=today");await ready(p);
-  const more=p.locator("details.pl-extra-today.pl-home-extras > summary");assert.equal(await more.count(),1);
-  await more.press("Enter");await enter(p,"Journal and weekly reflection in Progress");
+  assert.equal(await p.getByText("Day tools",{exact:true}).count(),0);
+  await enter(p,"Journal and weekly reflection in Progress");
   await enter(p,"Weekly reflection");await enter(p,"Open guided reflection");
   const legacy=p.locator("#plushlife-weekly-reflection-ready");
   await legacy.waitFor();await enter(legacy,"Not now");

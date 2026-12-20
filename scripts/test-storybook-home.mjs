@@ -50,7 +50,7 @@ assert.ok(source.includes("pl-storybook-world-win"), "Completed days celebrate i
 assert.ok(!source.includes("weeklyCozyStory"), "Today doesn’t duplicate the activity recap");
 assert.ok(source.includes("Journal and weekly reflection in Progress"), "Today links to the existing weekly reflection");
 assert.ok(app.includes("dailyCheckInHistory={dailyCheckInHistory}"), "Weekly story must only use the signed-in Cozy check-ins");
-assert.ok(source.includes('!quietDay&&available>0&&<details'), "Rest days must show no pressured task list");
+assert.ok(source.includes('!quietDay&&!focusOnly&&<div'), "Rest days must show no pressured task list");
 assert.ok(source.includes('dayType==="tiny"?<p className="pl3-list-note">One small step is enough for today.'), "Tiny days must show just one suggested task");
 assert.ok(source.includes('total&&["soft","recovery"].includes(dayType)'), "Soft days need at most two suggestions");
 assert.ok(source.includes('Your tasks are safe. You can come back when you are ready.'), "Rest day must be reassuring instead of an empty-task prompt");
@@ -94,14 +94,14 @@ const compactHome=homeMarkup(tasks,"full");
 assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true">Done<\/span>/);
 assert.match(compactHome, /<h2>Next up<\/h2>/);
 assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span>/);
-assert.match(compactHome, /pl-today-options-button[^>]*>Options.*Today’s steps.*pl-today-toolbar[^>]*>.*Quick add/s);
+assert.match(compactHome, /pl-today-options-button[^>]*>Options.*pl-today-blocks.*pl-today-toolbar[^>]*>.*Quick add/s);
 for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
   assert.ok(full.includes(count+" of "+count+" done"));
   assert.ok(full.includes("Day complete") && full.includes("Options"));
   assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,0,'Completed short days keep the optional list closed');
-  assert.ok(full.includes('Today’s steps'),'Completed tasks stay reviewable through the disclosure');
+  assert.ok(full.includes('Show today’s list'),'Completed tasks stay reviewable from the low-energy view');
   assert.ok(!full.includes("2 min timer"));
   assert.ok(home({}).includes("Next up"),"undo restores a start, with no phantom completion");
 }

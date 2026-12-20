@@ -52,7 +52,7 @@ const checks = [
   [shared.includes("PanelErrorBoundary") && shared.includes("Your saved data was not changed"), "tool panels recover locally instead of taking down the whole app"],
   [read("src/components/storybook-home.jsx").includes('className="pl3-row-next-label"') && !today.includes('className="pl-storybook-plush-drawer"'), "Today keeps primary summary cards compact"],
   [today.includes('className="pl-reference-home-overview"') && today.includes("pl-reference-progress") && today.includes("pl-reference-quick-grid"), "Home follows the reference hierarchy with progress, journal, and four quick actions"],
-  [today.includes("pl-reference-next") && today.includes("nextRows") && read("src/components/storybook-home.jsx").includes(">Day tools</summary>") && !today.includes("homeDisplayGroups(homeLayout).map"), "Home has one Next up region and optional Day tools"],
+  [today.includes("pl-reference-next") && today.includes("nextRows") && !read("src/components/storybook-home.jsx").includes(">Day tools</summary>") && !today.includes("homeDisplayGroups(homeLayout).map"), "Home has one Next up region without a Day tools drawer"],
   [app.includes('id="plushlife-checkin-trigger"') && app.includes('style={{ display: "none" }}') && read("src/components/storybook-home.jsx").includes("onClick={onOpenMood}") && read("src/components/daily-reflection-flow.jsx").includes("data-plushlife-day-type") && !app.includes("pl-home-day-mode-note"), "Home removes the duplicate check-in banner while keeping check-in and non-Full-day controls reachable"],
   [finalMobile.includes("UX walkthrough hardening · 2026-10-04") && finalMobile.includes(".pl-reference-next-row") && finalMobile.includes("padding-bottom:calc(148px + var(--pl-safe-bottom,0px))"), "whole-app UX audit hardens Next up, safe areas, and fixed-nav clearance"],
   [finalMobile.includes("Android Home viewport-fit regression · 2026-10-05") && finalMobile.includes("grid-template-columns:24px minmax(0,1fr) 58px!important") && finalMobile.includes("width:min(390px,calc(100% - 20px))!important") && finalMobile.includes(".pl-home-extras:not([open])>div"), "Android Home stays inside the viewport, clears the fixed nav, and collapses More for today cleanly"],
@@ -97,10 +97,10 @@ const checks = [
   [read("src/components/guardian-panel.jsx").includes("shared with you</summary>") && read("src/components/guardian-panel.jsx").includes('aria-label="Ways to help"'), "Guardian keeps private detail optional and support actions directly reachable"],
   [app.includes("function PopupCloseButton") && app.includes('label="Close delete task"') && fs.readFileSync("src/components/task-edit-sheet.jsx","utf8").includes('aria-label="Close task editor"') && app.includes("<WeeklyKickoff ") && kickoff.includes('aria-label="Close weekly check-in"') && kickoff.includes("onClick={close}") && kickoff.includes("el.showModal()"), "app popups expose visible close buttons"],
   [(app.match(/MAIN_DESTINATIONS.map/g)||[]).length === 2 && read('src/navigation.mjs').includes('label: "Plan"'), "Desktop and bottom navigation share the same destinations"],
-  [ui.includes("Shared navigation layout lock") && ui.includes("grid-template-columns:repeat(4,minmax(0,1fr))") && ui.includes(".pl-header-add-button"), "every theme shares the same four-destination bottom navigation geometry"],
+  [ui.includes("Shared navigation layout lock") && ui.includes("grid-template-columns:repeat(5,minmax(0,1fr))") && ui.includes(".pl-header-add-button"), "every theme shares the same five-destination bottom navigation geometry"],
   [read("src/components/guardian-panel.jsx").includes("pl-guardian-action-switcher") && read("src/components/guardian-panel.jsx").includes("supportAction"), "Guardian support tools switch in place instead of stacking every form"],
   [guardianPanel.indexOf('aria-label="Guardian views"') < guardianPanel.indexOf("LazyGuardianAgreements embedded"), "Guardian role switching stays above relationship data"],
-  [finalMobile.includes("padding-bottom:148px!important") && finalMobile.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"), "final mobile layer reserves bottom-nav clearance and keeps four equal nav lanes"],
+  [finalMobile.includes("padding-bottom:148px!important") && finalMobile.includes("grid-template-columns:repeat(5,minmax(0,1fr))!important"), "final mobile layer reserves bottom-nav clearance and keeps five equal nav lanes"],
   [finalMobile.includes("#main-content .pl-inline-tool{") && finalMobile.includes("padding-bottom:148px!important"), "inline Tasks and Plush pages also clear the fixed bottom navigation"],
   [finalMobile.includes(".pl-home-hero>.pl-mascot-pat{") && finalMobile.includes("position:relative!important") && finalMobile.includes(".pl-home-hero>.pl-companion-copy{"), "final mobile override cannot reintroduce absolute Home mascot/text overlap"],
   [finalMobile.includes(".classic-sync-strip") && finalMobile.includes(".plushlife-app-header") && finalMobile.includes("display:none!important"), "final mobile override keeps duplicate global chrome suppressed"],
@@ -124,9 +124,9 @@ checks.push(
 
 const storybookSource = read("src/components/storybook-home.jsx");
 checks.push(
-  [storybookSource.includes("Single step") && storybookSource.includes("List + Next up") && storybookSource.includes("aria-pressed={currentView.mode===mode}"), "Today offers a reversible default view"],
+  [storybookSource.includes("Single step") && storybookSource.includes("List + Next up") && storybookSource.includes("aria-pressed={defaultViewMode===mode}"), "Today offers a reversible default view"],
   [read("src/today-view.mjs").includes("encodeURIComponent(owner)") && storybookSource.includes("window.localStorage.setItem(key,mode)"), "Today view preference is saved per account"],
-  [storybookSource.includes('!quietDay&&available>0&&<details'), "Rest days remain free of task disclosure"],
+  [storybookSource.includes('!quietDay&&!focusOnly&&<div'), "Rest days remain free of task disclosure"],
   [read("assets/toybox-core.css").includes(".pl-today-view-switch div button"), "Today view controls inherit the option sheet’s phone-sized minimum targets"]
 );
 

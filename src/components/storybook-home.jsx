@@ -1,3 +1,4 @@
+import { todayPeriod, todayBlockList } from "../today-blocks.mjs";
 import { FeltThemePatch } from "./felt-theme-patch.jsx";
 import { readTodayView, todayViewKey, todayRestKey } from "../today-view.mjs";
 import { syncPresentation } from "../sync-presentation.mjs";
@@ -110,7 +111,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, moreForToday=null, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -256,6 +257,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const nowMinutes=now.getHours()*60+now.getMinutes();
   const ordered=storybookRows(rows,viewDone,rows.length,nowMinutes,true,lingerKeys);
   const pending=ordered.filter(r=>!r.done);
+  const sourcePosition = new Map(rows.map((row,index)=>[row?.key,index]));
+  const orderedForBlocks = [...ordered].sort((a,b)=>sourcePosition.get(a.key)-sourcePosition.get(b.key));
   const smart=pending.find(r=>r.key===nextStepTask?.key);
   const suggested=smart?[smart,...pending.filter(row=>row!==smart)]:pending;
   const byKey=new Map(pending.map(row=>[row.key,row]));
@@ -286,7 +289,33 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const kindnessHidden=companion.home.hidden.includes("kindness");
   const accountSync = syncPresentation(online,syncStatus,lastSyncedAt);
   const captureOpen=activeCaptureChoice??(!quietDay && available===0);
+  const blocksRef = React.useRef(null);
+  const [blockPeriod, setBlockPeriod] = React.useState(()=>todayPeriod(new Date().getHours()));
+  const [anytimeScope, setAnytimeScope] = React.useState("");
+  const anytimeExpanded = anytimeScope===captureScope;
   React.useEffect(()=>{
+    if(typeof document==="undefined" || typeof window==="undefined") return;
+    const refresh = () => {
+      if (document.visibilityState === "hidden" || options) return;
+      // Keep the focused row and group in the same place during interaction.
+      if (blocksRef.current?.contains(document.activeElement) || captureRef.current?.contains(document.activeElement) || document.activeElement?.closest?.("dialog,[role=dialog],form")) return;
+      setBlockPeriod(todayPeriod(new Date().getHours()));
+    };
+    const id=setInterval(refresh,15000);
+    if(typeof window.addEventListener === "function")window.addEventListener("focus",refresh);
+    if(typeof document.addEventListener === "function")document.addEventListener("visibilitychange",refresh);
+    refresh();
+    return ()=>{
+      clearInterval(id);
+      if(typeof window.removeEventListener === "function")window.removeEventListener("focus",refresh);
+      if(typeof document.removeEventListener === "function")document.removeEventListener("visibilitychange",refresh);
+    };
+  },[captureScope,options,captureOpen]);
+  let explicitFocus = false;
+  try { explicitFocus=window.localStorage.getItem(todayViewKey(userId))==="step"; } catch {}
+  const defaultViewMode = explicitFocus || (currentView.mode!=="list" && ["tiny","soft","recovery"].includes(dayType)) ? "step" : "list";
+  const focusOnly = !expanded && defaultViewMode==="step";
+  React.useLayoutEffect(()=>{
     if(!focusCapture.current||!captureOpen)return;
     focusCapture.current=false;
     captureRef.current?.querySelector("input")?.focus();
@@ -322,7 +351,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         {restartQueue.length>1 && <button type="button" className="pl-home-extra-link" onClick={()=>setRestartSwaps(keys=>[...keys.filter(key=>restartByKey.has(key)&&key!==restartNext.key),restartNext.key])}>Swap</button>}
         <button type="button" className="pl-home-extra-link" onClick={event=>{onDismissRestart?.();if(event.detail===0)requestAnimationFrame(()=>optionsFocusRef.current?.focus({preventScroll:true}));}}>Dismiss</button>
       </div>}
-      {showingHandoff?<ul className="pl-storybook-list pl-today-hero pl-today-crossed" aria-label="Finished step">
+      {focusOnly&&(showingHandoff?<ul className="pl-storybook-list pl-today-hero pl-today-crossed" aria-label="Finished step">
         <li key={undoRow.key} data-habit-kind={undoRow.habitType} data-crossed-step="true" className="pl3-row-next">
           <span className="pl-today-crossed-check" aria-hidden="true">✓</span>
           <span className="pl-storybook-task-copy">
@@ -344,40 +373,50 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           </span>
           {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(restartNext?(tinyOn?next.key:""):(tinyOn?"":next.key))}>Tiny version</button>}
         </li>
-      </ul>:!quietDay&&!total?<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>:null}
+      </ul>:null)}
+      {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>}
       {undoRow&&<div className="pl-finish-line pl-today-receipt" ref={completionFocusRef}>
         <div role="status"><strong>✓ {recent.advance&&!showingHandoff?"Step done":undoRow.label+" done"}</strong>{receiptAmount>0&&<small>{receiptAmount} Stitches earned today</small>}</div>
         {!quietDay&&<button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>(heroRef.current?.querySelector("button")??optionsFocusRef.current)?.focus({preventScroll:true}));}}>Undo</button>}
       </div>}
-      {!quietDay&&available>0&&<details className="pl-today-steps" open={expanded}>
-        <summary onClick={event=>{event.preventDefault();setExpanded(!expanded);}}>
-          <strong>Today’s steps</strong><small>{available} {available===1?"item":"items"}</small><span aria-hidden="true">›</span>
-        </summary>
-        {expanded&&<ul className="pl-storybook-list pl-today-step-list">
-          {ordered.map(row=>{
-            const highlighted=!showingHandoff&&row.key===next?.key;
-            const title=highlighted&&tinyOn?tinyText:row.label;
-            return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined}>
-              <span className="pl-toybox-row-check">{highlighted
-                ? <span className="pl-storybook-check pl-today-current-marker" aria-hidden="true">›</span>
-                : <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}>
-                  <span aria-hidden="true">{row.done?"✓":""}</span>
-                </button>}</span>
-              <span className="pl-storybook-task-copy">
-                <span className={row.done?"pl-storybook-complete":"pl-storybook-task-title"}>{title}</span>
-                {highlighted&&<span className="pl3-row-next-label">Next up</span>}
-                <HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/>
-                {row.habitType!=="regular"&&<HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}
-              </span>
-              {rowTime(row)&&<span className="pl-mockup-row-time">{rowTime(row)}</span>}
-            </li>;
-          })}
-        </ul>}
-        {expanded&&userId&&<fieldset className="pl-today-view-switch pl-today-view-inline">
+      {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
+      {!quietDay&&!focusOnly&&<div className="pl-today-blocks" ref={blocksRef}>
+        {activeListChoice===true&&defaultViewMode==="step"&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(false)}>Back to single step</button>}
+        {todayBlockList(orderedForBlocks,blockPeriod,anytimeExpanded,[receiptKey],next?.key).map(group=>{
+          const labels={morning:"Morning",afternoon:"Afternoon",evening:"Evening",anytime:"Anytime"};
+          const icons={morning:"☀️",afternoon:"⛅",evening:"🌙",anytime:"✨"};
+          return <section key={group.id} className="pl-today-block" aria-label={labels[group.id]} data-today-block={group.id} data-today-current={group.id===blockPeriod||undefined}>
+            <h3><span aria-hidden="true">{icons[group.id]}</span> {labels[group.id]}</h3>
+            {group.rows.length>0 ? <ul className="pl-storybook-list pl-today-step-list">
+              {group.rows.map(row=>{
+                const highlighted=!showingHandoff&&row.key===next?.key;
+                const crossed=showingHandoff&&row.key===receiptKey;
+                const title=crossed?(recent.displayLabel||row.label):highlighted&&tinyOn?tinyText:row.label;
+                return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined} data-focused-step={highlighted||undefined} data-crossed-step={crossed||undefined} className={highlighted?"pl3-row-next":undefined} ref={highlighted?heroRef:undefined}>
+                  <span className="pl-toybox-row-check">
+                    <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}><span aria-hidden="true">{row.done?"✓":highlighted?"Done":""}</span></button>
+                  </span>
+                  <span className="pl-storybook-task-copy">
+                    <span className={row.done?"pl-storybook-complete":"pl-storybook-task-title"}>{title}</span>
+                    {highlighted&&<span className="pl3-row-next-label">Next up</span>}
+                    {highlighted&&tinyOn&&<small className="pl3-tiny-explain">Tiny version of {row.label}. Uses the same checkmark.</small>}
+                    <HabitTypeIcon task={row.sourceTask} habitType={row.habitType}/>
+                    {row.habitType!=="regular"&&<HabitGoalCaption taskKey={row.key} fallbackGoal={row.goal}/>}
+                    {highlighted&&smallerText&&<span className="pl3-next-smaller"><strong>Suggested tiny step:</strong> {smallerText}</span>}
+                  </span>
+                  {rowTime(row)&&<span className="pl-mockup-row-time">{rowTime(row)}</span>}
+                  {highlighted&&!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(restartNext?(tinyOn?next.key:""):(tinyOn?"":next.key))}>Tiny version</button>}
+                </li>;
+              })}
+            </ul> : <p className="pl3-list-note">{group.total?"No unfinished steps.":"Nothing planned."}</p>}
+            {group.id==="anytime"&&(group.total>group.rows.length||anytimeExpanded)&&<button type="button" className="pl-daily-launch" aria-expanded={anytimeExpanded} onClick={()=>setAnytimeScope(anytimeExpanded?"":captureScope)}>{anytimeExpanded?"Show fewer":"Show all"}</button>}
+          </section>;
+        })}
+        {userId&&<fieldset className="pl-today-view-switch pl-today-view-inline">
           <legend>Each day, start Today with</legend>
-          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={currentView.mode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
+          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={defaultViewMode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
         </fieldset>}
-      </details>}
+      </div>}
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
       <div className="pl-today-toolbar">
@@ -405,7 +444,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         {!quietDay&&queue.length>0&&<button type="button" onClick={()=>selectOption(()=>setGuiding(true))}>Help me decide</button>}
         {userId&&!savedRest&&!restingHere&&<><button type="button" onClick={()=>setLocalRest(true)}>Quiet view on this device</button>
           <small>On this device for today only. Doesn’t change your plan, reminders, or progress.</small></>}
-        {savedRest&&<small>Today is a saved Rest day. To change it, use Day size.</small>}
+        {savedRest&&<small>Today is a saved Rest day. Change it in Daily check-in.</small>}
         {!quietDay&&optionTask&&<details className="pl-today-task-options">
           <summary>Task or habit options</summary>
           <label>Choose a step<select value={optionTask.key} onChange={event=>setOptionTaskKey(event.target.value)}>
@@ -442,18 +481,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     {returnHook && !quietDay && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
     {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
-    <div style={{order:actionsOrder+4}}>{moreForToday}</div>
-    <details className="pl-extra-today pl-home-extras" key={"tools:"+userId+period?.date+simpleToday} style={{order:actionsOrder+5}}>
-      <summary>Day tools</summary>
-      <div className="pl-day-tools-content">
-    {room && <StopQuestion userId={userId} accountStart={room.accountStart} today={room.today} onSend={onSendFeedback}/>}
-    {world === "baby-night" && <button type="button" className="pl-storybook-bedtime" onClick={()=>goToDashboard?.("guardian")}>🌙 Ready for my bedtime routine? <span aria-hidden="true">›</span></button>}
-    {!reached && tomorrowPreviewRows.length > 0 && <section className="pl-storybook-tomorrow">
-      <button type="button" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>
-    </section>}
-    <button type="button" className="pl-home-extra-link" onClick={()=>goToDashboard?.("progress")}>Journal and weekly reflection in Progress</button>
-      </div>
-    </details>
+    <div className="pl-today-footer-links" style={{order:actionsOrder+5}}>
+      {!reached && tomorrowPreviewRows.length > 0 && <button type="button" className="pl-home-extra-link" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>}
+      <button type="button" className="pl-home-extra-link" onClick={()=>goToDashboard?.("progress")}>Journal and weekly reflection in Progress</button>
+    </div>
     <footer className="pl-storybook-simplicity pl-storybook-footer" style={{order:(companion.home.order.length + 3)*10}}>
       {!kindnessHidden && <p className="pl-storybook-kind-note">{copy.ending} ♡</p>}
     </footer>

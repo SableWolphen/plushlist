@@ -54,18 +54,20 @@ const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps
 assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
 assert.ok(today.includes("Daily check-in"), "Today opens its one mood editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
-assert.ok(today.includes("Today’s steps") && today.includes('class="pl-today-steps" open=""') && today.includes("<h2>Next up</h2>"), "default-open Today’s steps keeps the hero");
+assert.ok(today.includes("pl-today-blocks") && !today.includes("pl-today-hero") && today.includes("pl3-row-next-label"), "Grouped Today highlights Next up without a separate hero");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
 assert.ok(!today.includes("Comfort me"), "Care stays in its own tab, not a duplicate card");
 assert.equal((today.match(/aria-label="Open My Plush"/g)||[]).length,1,"My Plush has one clear entry");
 assert.ok(today.includes("Open your cozy room"), "My Plush explains where it goes");
-assert.ok(today.includes(">Day tools</summary>"), "one plain label for the optional drawer");
+assert.ok(!today.includes(">Day tools</summary>") && today.includes("Journal and weekly reflection in Progress"), "removes the drawer and keeps the Progress link");
 assert.ok(!today.includes("Keep Today simple"), "the old duplicate view switch is gone");
 store.set("plushlife:today-simple:mockup", "true");
+store.set("plushlife:today-view:mockup:mode", "step");
 const simple = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
 assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes("<h2>Next up</h2>") && simple.includes(">1 of 3</span>"), "the simpler Today keeps the hero and count while the list is collapsed");
 store.set("plushlife:today-simple:mockup", "false");
+store.delete("plushlife:today-view:mockup:mode");
 let todayTree;
 await act(async () => { todayTree = create(React.createElement(StorybookHome, todayProps)); });
 const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node).includes("Daily check-in"))[0];
@@ -208,7 +210,7 @@ assert.equal(quoteOf([]), undefined);
 
 // ---------- Navigation and stylesheet ----------
 const { MAIN_DESTINATIONS } = await import("../src/navigation.mjs");
-assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", "Care", "Progress"]);
+assert.deepEqual(MAIN_DESTINATIONS.map((item) => item.label), ["Today", "Plan", "Care", "Progress", "Guardian"]);
 for (const { icon } of MAIN_DESTINATIONS) assert.ok(fs.existsSync(new URL(`../assets/figma/icon-${icon}.svg`, import.meta.url)), `nav icon ${icon} ships`);
 const css = read("assets/plushlife-mockup.css");
 const links = [...read("index.html").matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]);

@@ -48,6 +48,12 @@ try {
         await p.goto(base+'?view=today');
         const label=theme+(dark?' dark':' light');
         const banner=p.locator('.pl-storybook-banner');
+        const highlight=p.locator('[data-toybox-home] [data-list-next=true]');
+        const listDone=highlight.getByRole('button',{name:/^Done:/});
+        await listDone.waitFor();
+        const listTarget=await listDone.boundingBox();
+        assert.ok(listTarget && listTarget.height>=44 && listTarget.width>=44,label+' keeps a full tap target in the grouped list');
+        await p.getByRole('button',{name:'Single step',exact:true}).click();
         const hero=p.locator('[data-toybox-home] .pl-today-hero > li[data-focused-step=true]');
         const done=hero.getByRole('button',{name:/^Done:/});
         await done.waitFor();
@@ -102,7 +108,7 @@ try {
 
         const c=await done.evaluate(e=>{ const s=getComputedStyle(e);return [s.color,s.backgroundColor] });
         assert.ok(contrast(...c)>=4.5,label+' readable primary action '+c.join(' on '));
-        assert.deepEqual(await p.getByRole('navigation',{name:'Main navigation',exact:true}).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress']);
+        assert.deepEqual(await p.getByRole('navigation',{name:'Main navigation',exact:true}).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' Today does not spill');
         const show=shots&&['none','garden','meadow','pink','galaxy','ocean'].includes(theme);
         if(show)await p.screenshot({path:path.join(shots,theme+'-'+(dark?'dark':'light')+'-today.png'),animations:'disabled'});
@@ -150,7 +156,7 @@ try {
           await testSurface(p.locator('.pl-settings-heading').first());
         }
         assert.deepEqual(errors,[],label+' has no page errors');
-        console.log(label+': all four tabs and Guardian keep the same Felt materials and selected palette.');
+        console.log(label+': all five tabs keep the same Felt materials and selected palette.');
       } finally {await ctx.close();}
     }
   }
