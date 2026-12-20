@@ -29,6 +29,6 @@ export function ToyboxHabitAmount({taskKey}) {
     </form>
     {receipt&&<button type="button" onClick={()=>{const changed=studio.undoEntry(receipt);setReceipt(null);setStatus(changed?'Latest log undone.':'This log changed since saving. The newer entry stays.');amount.current?.focus();}}>Undo this log</button>}
     <p role="status" aria-live="polite">{status}</p>
-    <p>Private on this device. Not shared with a Guardian.</p>
+    <p>Private to you. Not shared with a Guardian.</p>
   </details>;
 }

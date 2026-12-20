@@ -1,5 +1,9 @@
 import {syncPresentation} from "./sync-presentation.mjs";
 import { findGuardianOneAsk } from "./guardian-one-ask.mjs";
+import { startAccountStateSync } from "./account-state-sync.mjs";
+// Back up device-saved data (rewards, room, outfits, Habit Studio, Plus extras)
+// to the account and bring it back on a new device.
+if (typeof window !== "undefined" && typeof fetch === "function" && !window.__PLUSHLIFE_TEST__) startAccountStateSync();
 import { onboardingSensoryPatch } from "./onboarding-sensory.mjs";
 import { RoomProvider, MyPlushButton } from "./components/room-context.jsx";
 import { TaskEditSheet } from "./components/task-edit-sheet.jsx";

@@ -88,7 +88,7 @@ try {
     assert.equal(await target.inputValue(),"legacy","Upgrade does not silently change a rolling goal");
     await target.selectOption("3");
     await goalCard.getByRole("button",{name:"Save goal or cue",exact:true}).click();
-    await goalCard.getByText("Saved on this device only.",{exact:true}).waitFor();
+    await goalCard.getByText("Saved.",{exact:true}).waitFor();
     const upgradedGoal=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).goals["tour-walk"],storeKey);
     assert.deepEqual([upgradedGoal.weeklyMode,upgradedGoal.weeklySince,upgradedGoal.weeklyTarget],["calendar",today,3]);
     await goalCard.getByRole("button",{name:"Cancel",exact:true}).click();

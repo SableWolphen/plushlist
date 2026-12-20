@@ -87,7 +87,7 @@ async function scenario(mode){
     const mixer=p.getByRole("region",{name:"Mix soundscapes"});
     if(hasMember){
       await mixer.getByRole("button",{name:"Save mix"}).click();
-      await mixer.getByText("Mix saved on this device.").waitFor();
+      await mixer.getByText("Mix saved.").waitFor();
       await mixer.getByRole("slider",{name:"Soft rain volume"}).press("ArrowRight");
       await mixer.getByRole("button",{name:"Load saved mix"}).click();
       assert.equal(await mixer.getByRole("slider",{name:"Soft rain volume"}).inputValue(),"45");
@@ -109,7 +109,7 @@ async function scenario(mode){
       await packs.getByRole("textbox",{name:"Pack name"}).fill("My verified test pack");
       await packs.getByRole("textbox",{name:"Step 1 Tiny version (optional)"}).fill("A tiny first test");
       await packs.getByRole("button",{name:"Save pack"}).click();
-      await packs.getByText("Pack saved on this device.").waitFor();
+      await packs.getByText("Pack saved.").waitFor();
       await packs.getByRole("button",{name:"Start checklist"}).click();
       await packs.getByRole("checkbox",{name:"Use Tiny versions"}).check();
       await packs.getByRole("checkbox",{name:"A tiny first test"}).check();

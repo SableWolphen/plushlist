@@ -73,7 +73,7 @@ function Mixer({owner,onPlay}){
     </label>)}
     <div style={taps}>
       {playing?<Btn onClick={()=>{stop();setStatus("Mix stopped.");}}>Stop mix</Btn>:<Btn onClick={play} disabled={!Object.values(levels).some(Boolean)}>Play mix</Btn>}
-      <Btn disabled={!Object.values(levels).some(Boolean)} onClick={()=>{if(writeDepth(safeStore,owner,"mix",levels)){setSaved(levelsFor(levels));setStatus("Mix saved on this device.");}else setStatus("Couldn’t save the mix on this device.");}}>Save mix</Btn>
+      <Btn disabled={!Object.values(levels).some(Boolean)} onClick={()=>{if(writeDepth(safeStore,owner,"mix",levels)){setSaved(levelsFor(levels));setStatus("Mix saved.");}else setStatus("Couldn’t save the mix on this device.");}}>Save mix</Btn>
       {hasSaved&&<Btn onClick={()=>{setLevels(saved);active.current?.update(saved);setStatus("Saved mix loaded.");}}>Load saved mix</Btn>}
     </div>
     <p role="status">{status}</p>
@@ -93,11 +93,11 @@ function RoutinePacks({owner}){
   const openEditor=()=>{setDraft({name:current.name,steps:current.steps.map(step=>({...step}))});setStatus("");};
   const change=(index,key,value)=>setDraft({...draft,steps:draft.steps.map((step,i)=>i===index?{...step,[key]:value}:step)});
   return <section aria-label="Editable routine packs" style={panelStyle}>
-    <p>Use a pack as a checklist or make it yours. Packs save on this device. They don’t add tasks or reminders to your plan.</p>
+    <p>Use a pack as a checklist or make it yours. Packs are saved to your account. They don’t add tasks or reminders to your plan.</p>
     {run?<><h3>{run.name}</h3><label><input type="checkbox" checked={tiny} onChange={e=>setTiny(e.target.checked)}/> Use Tiny versions</label>
       {run.steps.map((step,index)=><label key={index} style={{display:"flex",gap:8,alignItems:"center",minHeight:44}}><input type="checkbox" checked={!!done[index]} onChange={e=>setDone({...done,[index]:e.target.checked})}/>{(tiny&&step.tiny)||step.full}</label>)}
       <Btn onClick={()=>{setRun(null);setStatus("Checklist closed. Your tasks and reminders didn’t change.");}}>Close checklist</Btn>
-    </>:draft?<form onSubmit={e=>{e.preventDefault();const cleaned=cleanPack(draft.name,draft.steps);if(!cleaned){setStatus("Name the pack and give it at least one step.");return;}const next={...saved,[pack]:cleaned};if(writeDepth(safeStore,owner,"packs",next)){setSaved(next);setDraft(null);setStatus("Pack saved on this device.");}else setStatus("Couldn’t save the pack on this device.");}}>
+    </>:draft?<form onSubmit={e=>{e.preventDefault();const cleaned=cleanPack(draft.name,draft.steps);if(!cleaned){setStatus("Name the pack and give it at least one step.");return;}const next={...saved,[pack]:cleaned};if(writeDepth(safeStore,owner,"packs",next)){setSaved(next);setDraft(null);setStatus("Pack saved.");}else setStatus("Couldn’t save the pack on this device.");}}>
         <label>Pack name<input value={draft.name} maxLength={60} onChange={e=>setDraft({...draft,name:e.target.value})} style={inputStyle}/></label>
         {draft.steps.map((step,i)=><fieldset key={i} style={{marginBlock:8,border:"1px solid var(--pl-theme-line)",minWidth:0}}><legend>Step {i+1}</legend>
           <label>Step {i+1} name<input value={step.full} maxLength={100} onChange={e=>change(i,"full",e.target.value)} style={inputStyle}/></label>

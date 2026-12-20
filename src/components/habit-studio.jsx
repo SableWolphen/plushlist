@@ -51,7 +51,7 @@ export function HabitStudioProvider({userId,tasks=[],rows=[],done={},history=[],
     let checked=false,accepted=false;
     const clean=updateStudio(deviceStorage(),key,value=>{checked=true;const next=change(value);accepted=!!next;return next;});
     if(!clean){if(!checked||accepted)setMessage('Couldn’t save on this device. Your previous choices are safe.');return false;}
-    setState(clean);setMessage('Saved on this device only.');return true;
+    setState(clean);setMessage('Saved.');return true;
   };
   React.useEffect(()=>{setState(readStudio(deviceStorage(),key));setMessage('');const refresh=event=>{if(event.key===key)setState(readStudio(deviceStorage(),key));};window.addEventListener('storage',refresh);return()=>window.removeEventListener('storage',refresh);},[key]);
   const active=tasks.filter(task=>!task.archived_at);

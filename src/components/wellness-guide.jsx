@@ -83,7 +83,7 @@ export function CareGuide({room,compact=false}){
     </article>}
     {view==="rate"&&<div className="pw-section"><h3>Was this helpful?</h3>
       {rated?<p>You already answered for this practice today.</p>:<>
-        <p>Optional and private on this device. Either answer earns the same credit.</p>
+        <p>Optional and private. Either answer earns the same credit.</p>
         <div className="pw-row"><button type="button" onClick={()=>rate("yes")}>Yes</button><button type="button" onClick={()=>rate("no")}>Not today</button></div>
       </>}
       <button type="button" onClick={()=>rate("skip")}>{rated?"Continue":"Skip"}</button>

@@ -105,7 +105,7 @@ try{
       assert.equal(await read(p,roomSceneKey(A)),"golden");
       const checks=trace.length;
       await button(panel(p),"Use this scene").press("Enter");
-      await panel(p).getByText("Rainy window saved on this device.",{exact:true}).waitFor();
+      await panel(p).getByText("Rainy window saved.",{exact:true}).waitFor();
       assert.equal(trace.length,checks+1,"saving must fetch fresh entitlement");
       assert.equal(await read(p,roomSceneKey(A)),"rainy");
       assert.equal(await read(p,roomKey(A)),baseRoom);

@@ -64,7 +64,7 @@ act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Urgent 
 assert(text().includes('988 Suicide & Crisis Lifeline'),'Help & Feedback opens urgent help and crisis resources');
 openCategory('Account & sync');
 assert(!text().includes('Your feedback'));
-assert(text().includes('Syncs with your account')&&text().includes('Stays on this device'));
+assert(text().includes('Syncs with your account')&&text().includes('Also saved to your account'));
 let sessionCalls=0;
 act(()=>tree.update(React.createElement(SettingsPanel,{...props,signOutOtherDevices:()=>{sessionCalls++;}})));
 const settingsButton=label=>tree.root.findAllByType('button').find(n=>n.children.join('')===label);
