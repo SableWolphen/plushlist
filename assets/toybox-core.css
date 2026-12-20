@@ -980,3 +980,21 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 .pl-today-block .pl-storybook-task-copy{flex:1 1 6rem;min-inline-size:0;overflow-wrap:anywhere}
 .pl-today-block .pl-daily-launch{margin-top:6px}
 .pl-today-blocks [data-list-next="true"] .pl-storybook-check { font-size:12px; line-height:1.15; }
+
+/* Smaller Settings button (gear icon, still a 44px tap target) and the
+   default Today view choice inside the steps list. */
+#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-banner {
+  grid-template-columns:minmax(0,1fr) var(--toybox-mascot-size,48px) 44px!important;
+}
+#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-banner .pl-storybook-settings {
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;box-shadow:none!important;color:var(--pl-theme-ink)!important;
+}
+#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-settings .pl-storybook-settings-icon {
+  display:block;width:22px!important;height:22px!important;background:currentColor!important;
+  mask-size:contain;mask-repeat:no-repeat;mask-position:center;
+  -webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;
+  opacity:.82;
+}
+#main-content [data-toybox-home] .pl-today-view-inline {margin:8px 4px 2px}

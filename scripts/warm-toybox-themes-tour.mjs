@@ -53,9 +53,7 @@ try {
         await listDone.waitFor();
         const listTarget=await listDone.boundingBox();
         assert.ok(listTarget && listTarget.height>=44 && listTarget.width>=44,label+' keeps a full tap target in the grouped list');
-        await p.getByRole('button',{name:'Options',exact:true}).click();
         await p.getByRole('button',{name:'Single step',exact:true}).click();
-        await p.keyboard.press('Escape');
         const hero=p.locator('[data-toybox-home] .pl-today-hero > li[data-focused-step=true]');
         const done=hero.getByRole('button',{name:/^Done:/});
         await done.waitFor();

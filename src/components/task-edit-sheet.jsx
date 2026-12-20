@@ -32,7 +32,8 @@ export function TaskEditSheet({taskKey,draft,update,today,tomorrow,selectedDate,
     return ()=>{
       viewport?.removeEventListener("resize",fit);viewport?.removeEventListener("scroll",fit);window.removeEventListener("resize",fit);
       if(node.open)node.close();
-      requestAnimationFrame(()=>previous?.isConnected&&previous.focus({preventScroll:true}));
+      // Restore before the next keyboard action can move focus.
+      if(previous?.isConnected)previous.focus({preventScroll:true});
     };
   },[]);
 

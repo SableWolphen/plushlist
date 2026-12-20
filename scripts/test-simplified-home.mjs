@@ -14,7 +14,7 @@ const progress = fs.readFileSync("src/components/progress-panel-core.jsx", "utf8
 buildSync({ entryPoints: ["src/components/today-panel-core.jsx", "src/components/organized-settings.jsx", "src/components/care-panel.jsx", "src/components/progress-panel-core.jsx", "src/components/tasks-panel.jsx"], bundle: true, write: false, outdir: "out", format: "esm", platform: "browser", target: "es2022", loader: { ".jsx": "jsx" } });
 
 assert(home.includes('aria-label="Today\'s checklist"'), "The actual Home checklist remains primary");
-assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-extra-today pl-home-extras"'), "Show tasks before extras");
+assert(home.indexOf('className="pl-storybook-today"') < home.indexOf('className="pl-today-footer-links"'), "Show tasks before extras");
 assert(home.includes("onClick={onOpenMood}"), "Direct check-in stays on Today");
 assert.equal((home.match(/Journal and weekly reflection in Progress/g)||[]).length,1,"Journal and reflection have one Today link");
 assert(!home.includes("<GuardianNudge") && !home.includes("pl-first-minute-support") && home.includes('guardianInviteCount>0'), "Only real incoming invitations may appear on Today");
@@ -25,7 +25,7 @@ assert(home.includes("habitTypeForRow(row)"), "Habit identity must remain visibl
 assert(!home.includes('className="pl-storybook-support"'), "Home should not duplicate Guardian settings");
 assert(home.includes('onReviewGuardianInvitations'), "Home preserves real invitation review without a promo");
 assert(home.includes("View tomorrow\'s tasks") && home.includes("Journal and weekly reflection in Progress"), "Tomorrow plan and weekly reflection remain available without extra cards");
-assert.equal((home.match(/className="pl-extra-today pl-home-extras"/g)||[]).length,1,"Only one all-tools hub should remain");
+assert.equal((home.match(/className="pl-extra-today pl-home-extras"/g)||[]).length,0,"Day tools no longer appears on Today");
 assert.equal((today.match(/className="pl-storybook-planning"/g)||[]).length,0,"More for today no longer repeats the planning cards");
 assert(app.includes('<PlanNavigation view='), "Tasks and Calendar share Plan navigation");
 assert(tasks.includes("groupByTimeOfDay(displayRows)") && tasks.includes('className="pl3-time-group"'), "Plan groups the day into Morning, Afternoon, Evening and Anytime");
