@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 // Run after web:sync. The real entry is served locally with synthetic signed-in data.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -17,6 +18,7 @@ try {
     data.daily_check_ins.unshift({user_id:USER_ID,check_date:date,day_type:"full",energy:"medium",mood:"calm",capacity:"medium"});
     data.private_notes=[{user_id:USER_ID,body:"A synthetic journal entry",prompt:"What mattered?",note_date:date}];
     await returningSession(ctx);await keepRealtimeLocal(ctx);
+    await seedDailyReflectionSeen(ctx,{owners:[USER_ID],timezone:"America/Chicago",clock:date+"T17:00:00Z"});
     const requests=[];
     await ctx.route("**/*",route=>{
       const request=route.request(),url=new URL(request.url());
@@ -71,7 +73,9 @@ try {
     await tab.goto(base+"?view=today");
     await tab.locator("button.tr-link").press("Enter");
     await tab.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
-    await tab.getByRole("button",{name:/^Dress up/}).press("Enter");
+    assert.equal(await tab.getByRole("button",{name:/^Outfit progress/}).count(),0);
+    await button("My Plush",tab.getByRole("navigation",{name:"My Plush and Rewards"})).press("Enter");
+    await button("Dress up",tab).press("Enter");
     await tab.getByRole("heading",{name:"Next unlock",exact:true}).waitFor();
     const progress=tab.getByRole("progressbar",{name:/^Progress toward /});
     assert.equal(await progress.count(),1);
@@ -84,7 +88,7 @@ try {
     await tab.goto(base+"?view=care");
     await tab.getByRole("button",{name:"Sleep",exact:true}).waitFor();
     await ctx.close();
-    console.log(width+"px "+(done?"all done":"steps pending")+": 1 drawer, retained journal/reflection, no Today reward bar or Guardian promo, actual Dress up from Rewards, Plan/Care reachable.");
+    console.log(width+"px "+(done?"all done":"steps pending")+": 1 drawer, retained journal/reflection, no Today reward bar or Guardian promo, wardrobe reachable from My Plush, Plan/Care reachable.");
   }
 }finally {
   await browser.close();

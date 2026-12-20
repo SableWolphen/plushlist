@@ -1,7 +1,7 @@
 import { RoomContext } from "./companion-contexts.js";
 import { BADGE_STITCHES } from "../room-model.mjs";
 import {availableInShop, seasonalLabel, shopDate} from "../stitch-shop-rules.mjs";
-import {MORE_WEARABLE_ITEMS,SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
+import {SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
 import { CharmShelf } from "./keepsakes.jsx";
 
 const earnLabels={
@@ -53,24 +53,16 @@ export function Goal({goal,room}) {
   </div>;
 }
 
-// This is an ordinary evergreen wearable, not a membership reward. Look up
-// its name and cost rather than letting the entry hint drift from the catalog.
-const starterId="wardrobe-stitch-daisy-snap";
-const starterWearable=MORE_WEARABLE_ITEMS.find(([id])=>id===starterId);
-
-export function RewardHub({collection,goal,openShop}) {
+export function RewardHub({collection,goal,openMemories}) {
   const room=React.useContext(RoomContext);
-  const starterHintId=React.useId();
-  const {receipt,failed,balance,saved}=room;
+  const {receipt,failed,balance}=room;
   const ready=!failed && Number.isSafeInteger(balance) && balance>=0;
-  const starter=ready&&!goal&&(saved.spent??0)===0&&!saved.owned.includes(starterId)&&
-    starterWearable&&!SHOP_DETAILS[starterId]?.plusCollection&&!seasonalLabel(starterId,SHOP_DETAILS[starterId])?starterWearable:null;
   const first=!receipt.total;
   const didCheck=!!receipt.credits.hello;
   const allSteps=receipt.credits.steps>=50;
   return <div className="rh-home">
-    <header className="tb-heading"><small>EARN · CLAIM · SPEND</small><h1>Rewards</h1>
-      <p>Stitches are points, not money. Spend them only if you want to.</p>
+    <header className="tb-heading"><small>STITCHES · MILESTONES</small><h1>Rewards</h1>
+      <p>See what you’ve earned. Spend Stitches in My Plush.</p>
     </header>
     <div className="tb-stage">
       <div className="tb-stage-main">
@@ -80,17 +72,11 @@ export function RewardHub({collection,goal,openShop}) {
           </div>
           {ready && goal && <Goal room={room} goal={goal}/>}
         </section>
-        <div className="rh-shop-entry">
-          <RewardLink title="Stitch Shop" art="✧" action={()=>openShop(starter?.[0])} describedBy={starter?starterHintId:undefined}/>
-          <p className="rh-same-place">The same shop and outfits as in My Plush. There’s only one of each.</p>
-          {starter&&<p id={starterHintId}><strong>{starter[1]} · {starter[3]} Stitches</strong><br/>
-            <span>{balance>=starter[3]?"You have enough to get it. Try it on first.":(starter[3]-balance)+" more Stitches to go. You can still try it on."}</span></p>}
-        </div>
         <CharmShelf/>
       </div>
-      <section className="tb-doors" aria-label="Earn or spend Stitches">
+      <section className="tb-doors" aria-label="Stitches and milestones">
         <small className="tb-eyebrow">IN THIS SPACE</small>
-        <RewardLink title="Dress up" hint="Your outfits and the next one you’ll earn" art="✿" action={()=>collection.show("mascot")}/>
+        <RewardLink title="Memories" hint="See badges, keepsakes and little wins" art="♡" action={openMemories}/>
         <div className="rh-today">
           {ready?<Breakdown room={room}/>:<p>Your earnings will show here when your balance becomes available.</p>}
         </div>

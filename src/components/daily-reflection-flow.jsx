@@ -1,3 +1,4 @@
+import { RoomContext } from "./room-context.jsx";
 import { CHECKIN_MOODS } from "../mood-catalog.mjs";
 import { reflectionPrompts } from "../reflection-prompts.mjs";
 
@@ -15,7 +16,12 @@ export function PromptChoices({ kind, date, prompt, choose }) {
   </>;
 }
 
-export function DailyReflectionFlow({date, mood, onMood, moodReady, moodError, retryMood, loadJournal, draft, setDraft, savedPrompt, existingNote, saveJournal, close}) {
+const DAY_SIZES = [["full","Full"],["soft","Soft"],["tiny","Tiny"],["recovery","Recovery"],["rest","Rest"]];
+
+export function DailyReflectionFlow({date, daySize, pendingDaySize, onDaySize, mood, onMood, moodReady, moodError, retryMood, loadJournal, draft, setDraft, savedPrompt, existingNote, saveJournal, close}) {
+  const room=React.useContext(RoomContext);
+  const [sizesOpen,setSizesOpen]=React.useState(false);
+  const sizeButton=React.useRef(null);
   const dialog=React.useRef(null);
   const [step,setStep]=React.useState("mood");
   const [selected,setSelected]=React.useState(null);
@@ -57,6 +63,20 @@ export function DailyReflectionFlow({date, mood, onMood, moodReady, moodError, r
       if(mounted.current){setError("Something didn’t save. Try again.");if(step!=="mood")setStep("journalError");}
     } finally {pending.current=false;if(mounted.current)setBusy(false);}
   }
+  async function chooseSize(value) {
+    if(pending.current||!moodReady||!onDaySize)return;
+    pending.current=true;setBusy(true);setError("");
+    try {
+      const saved=await onDaySize(value);
+      if(!mounted.current)return;
+      if(saved){
+        if(value==="rest")room?.rest();
+        setSizesOpen(false);
+        requestAnimationFrame(()=>sizeButton.current?.focus({preventScroll:true}));
+      } else setError("Couldn’t finish saving your day size.");
+    } catch {if(mounted.current)setError("Couldn’t finish saving your day size.");}
+    finally {pending.current=false;if(mounted.current)setBusy(false);}
+  }
   async function save() {
     if(pending.current||!draft.trim())return;
     pending.current=true;setBusy(true);setError("");
@@ -76,6 +96,14 @@ export function DailyReflectionFlow({date, mood, onMood, moodReady, moodError, r
       </div>
       {moodError&&<button type="button" onClick={retryMood} disabled={busy}>Retry loading your mood</button>}
       <button type="button" className="pl-daily-link" aria-expanded={more} onClick={()=>setMore(!more)}>{more?"Fewer feelings":"More feelings"}</button>
+      {onDaySize&&<>
+        <button type="button" ref={sizeButton} className="pl-daily-link" aria-expanded={sizesOpen} aria-controls={sizesOpen?"pl-daily-day-sizes":undefined} disabled={busy||!moodReady} onClick={()=>setSizesOpen(open=>!open)}>Day size · {pendingDaySize?"Save incomplete":DAY_SIZES.find(([id])=>id===daySize)?.[1]||"Full"}</button>
+        {pendingDaySize&&<div role="status"><p>Today’s plan and Rest history may not match.</p><button type="button" className="pl-daily-link" disabled={busy||!moodReady} onClick={()=>chooseSize(pendingDaySize)}>Retry saving day size</button></div>}
+        {sizesOpen&&<div id="pl-daily-day-sizes" className="pl-day-size-choices" role="group" aria-label="Choose your day size">
+          {DAY_SIZES.map(([id,label])=><button key={id} type="button" data-plushlife-day-type={id} aria-pressed={!pendingDaySize&&daySize===id} disabled={busy} onClick={()=>chooseSize(id)}>{label}</button>)}
+          <p>Rest counts without a penalty.</p>
+        </div>}
+      </>}
       <button type="button" className="pl-daily-main" disabled={busy||!moodReady||!(selected||mood)} onClick={()=>next(true)}>Continue</button>
       <button type="button" className="pl-daily-link" disabled={busy} onClick={()=>next(false)}>Skip mood</button>
       <button type="button" className="pl-daily-link" disabled={busy} onClick={close}>Not now</button>

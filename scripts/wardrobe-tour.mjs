@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 // Built product journey with synthetic sessions; production network is blocked.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -49,6 +50,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
     if(!rich||id===B){data.daily_progress=[];data.daily_check_ins=[];}return data;
   };
   const data={[A]:mk(A),[B]:mk(B)};
+  await seedDailyReflectionSeen(context,{owners:[A,B],timezone:data[A].app_preferences[0].timezone,clock:opt.time});
   const records={[A]:rich?(allOwned?{...prior,owned:[...new Set([...prior.owned,...ROOM_WEARABLES.map(x=>x[0])])]}:prior):poor,[B]:other};
   if(opt.fresh)delete records[A];
   if(opt.saved)records[A]=opt.saved;
@@ -80,7 +82,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
   const newPage=async()=>{const p=await context.newPage();p.setDefaultTimeout(13000);if(opt.time)await p.clock.install({time:new Date(opt.time)});p.on("pageerror",e=>errors.push(e.message));await p.goto(base+"?view=today");await button(p,"Open My Plush").waitFor();return p;};
   return {context,newPage,errors,writes,entitlementReads,access:value=>{access=value}};
 }
-async function shop(p){await button(p,"Open My Plush").click();await button(nav(p),"Rewards").click();await button(p,"Stitch Shop").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
+async function shop(p){await button(p,"Open My Plush").click();await button(p,"Stitch Shop").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
 async function dress(p){await button(nav(p),"My Plush").click();await button(p,"Dress up").click();await closet(p).waitFor();}
 async function tap(e){const r=await e.boundingBox();assert.ok(r&&r.width>=44&&r.height>=44,`Target size: ${JSON.stringify(r)}`);}
 async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));}
@@ -166,10 +168,8 @@ try{
   await button(storyPage,"‹ Memories").click();
   await storyPage.getByRole("heading",{name:"Memories",exact:true}).waitFor();
   await button(nav(storyPage),"Rewards").click();
-  await region(storyPage,"My Plush and Rewards").getByRole("button",{name:/^Dress up/}).click();
-  await closet(storyPage).waitFor();
-  await button(storyPage,"‹ Rewards").click();
-  await storyPage.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
+  assert.equal(await button(storyPage,"Outfit progress").count(),0);
+  assert.equal(await button(storyPage,"Stitch Shop").count(),0);
   await dress(storyPage);
   await note.getByText("Part of your collection.",{exact:true}).waitFor();
   await button(closet(storyPage),"Mint pajamas").click();
@@ -338,7 +338,7 @@ try{
   await button(p,"Open My Plush").click();await p.locator(".tr-shell").waitFor();
   assert.equal(await p.locator(".tr-scene [data-room-position]").count(),0);
   assert.equal((await record(p)).roomStyle,"bare");
-  await button(nav(p),"Rewards").click();await button(p,"Stitch Shop").click();await button(p,"For the room").click();
+  await button(p,"Stitch Shop").click();await button(p,"For the room").click();
   const before=await record(p);
   await trigger(p,"Night light").click();
   const initial=await p.locator('.ss-stage [title="Night light"]').getAttribute("data-room-position");

@@ -964,9 +964,13 @@
 html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:#41234e80;z-index:99998;}
 .pl-daily-launch{min-height:44px;justify-self:start;padding:8px 12px;border-radius:12px;border:1px solid var(--pl-theme-line,#ddbed0);background:var(--pl-theme-surface,#fff6ee);color:var(--pl-theme-ink,#3e254a);font:inherit;font-weight:800;max-inline-size:100%;overflow-wrap:anywhere;}
 
-/* Today clean-up (Dec 2026): a smaller Settings button, a Check in row that
-   reads as tappable, one picker for every day size, and the default view
-   choice inside the steps list. */
+#main-content .pl3-home .pl-storybook-banner .pl-storybook-mascot.pl-today-dress {cursor:pointer;pointer-events:auto;border:0;}
+.pl-today-dress > * {pointer-events:none;}
+.pl-day-size-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.pl-day-size-choices p {grid-column:1/-1;}
+
+/* Smaller Settings button (gear icon, still a 44px tap target) and the
+   default Today view choice inside the steps list. */
 #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-banner {
   grid-template-columns:minmax(0,1fr) var(--toybox-mascot-size,48px) 44px!important;
 }
@@ -981,22 +985,4 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   -webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;
   opacity:.82;
 }
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-quick-check > summary {
-  display:flex!important;align-items:center;justify-content:space-between;gap:10px;list-style:none;
-  min-height:48px;margin:6px 0;padding:6px 8px 6px 14px;border:1px solid var(--pl-theme-line);border-radius:14px;
-  background:var(--pl-theme-surface-2,var(--pl-theme-surface));color:var(--pl-theme-ink);cursor:pointer;
-}
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-quick-check > summary::-webkit-details-marker {display:none}
-#main-content [data-toybox-home] .pl-quick-check-label {min-width:0;overflow-wrap:anywhere}
-#main-content [data-toybox-home] .pl-quick-check-open {
-  flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
-  background:var(--pl-theme-surface);color:var(--pl-theme-ink);font-size:20px;line-height:1;transition:transform .2s ease;
-}
-#main-content [data-toybox-home] .pl-quick-check[open] .pl-quick-check-open {transform:rotate(90deg)}
-@media (prefers-reduced-motion:reduce){#main-content [data-toybox-home] .pl-quick-check-open{transition:none}}
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl3-energy-options.pl3-day-sizes {
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-}
-#main-content [data-toybox-home] .pl3-energy-hint {display:block;font-size:12px;color:var(--pl-theme-muted)}
 #main-content [data-toybox-home] .pl-today-view-inline {margin:8px 4px 2px}
-#main-content .rh-same-place {margin:0;font-size:12px;color:var(--pl-theme-muted)}

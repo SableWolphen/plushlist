@@ -15,8 +15,7 @@ const build=buildSync({entryPoints:["src/components/storybook-home.jsx"],bundle:
 assert.ok(build.outputFiles?.[0]?.text.includes("Good morning, Cozy!"),"Storyboard JSX must bundle");
 assert.ok(page.includes("<StorybookHome ") && page.includes(" world={babyMode"),"Real Home must render storyboard");
 assert.ok(page.includes("<CozyDayHome focusOnly userId="),"Adaptive Focus must remain reachable");
-assert.ok(source.includes('[["tiny","Tiny"],["soft","Soft"],["recovery","Recovery"],["full","Full"],["rest","Rest"]]'),"Every day size, Rest included, lives in one Today picker");
-assert.ok(!source.includes('setLocalRest')&&!source.includes('todayRestKey'),"Today has no separate this-device-only Rest view");
+assert.ok(!source.includes("pl-day-size-tools") && source.includes("Quiet view on this device"), "Today separates saved Day size from the existing local view");
 for(const mode of ["baby","dino","soft","meadow","strawberry","twilight"]) {
  assert.ok(source.includes(mode+":"),"World "+mode+" must have unique copy");
  assert.ok(css.includes('data-pl-world="'+mode+'"'),"World "+mode+" must have page atmosphere rules");
@@ -120,9 +119,8 @@ assert(!dailyMarkup.includes('More options ↓'),'Today capture avoids another s
 // Simplified Today: energy picker, one "Next up" card, then the checklist.
 const pickProps={userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType:'soft',selectDayType:()=>true,pickEasierSuggestion:()=>{},toggle:()=>{}};
 const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProps));
-assert(pickMarkup.includes('How much do you have today?'),'Home leads with the energy picker');
-for(const label of ['Tiny','Soft','Recovery','Full','Rest']) assert(pickMarkup.includes('>'+label+'</button>'),'Day size missing: '+label);
-assert(/aria-pressed="true"[^>]*>Soft</.test(pickMarkup),'The current day type is shown as selected');
+assert(!pickMarkup.includes('Day size · '),'Day size is not on the Today page');
+assert(!pickMarkup.includes('data-plushlife-day-type'),'Picker opens only on demand');
 assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
 assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
 assert(!renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:tasks.slice(0,1)})).includes(">Tiny version</button>"), "No pretend saved Tiny version is offered for an unconfigured task");
@@ -132,5 +130,5 @@ const smallerMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...p
 assert(smallerMarkup.includes('>Tiny version</button>')&&!smallerMarkup.includes('Just open the app')&&!smallerMarkup.includes('2 min timer'),'Saved Tiny is offered explicitly while recommendations and timers stay out of the way');
 const restMarkup=renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,dayType:'rest'}));
 assert(pickMarkup.includes('pl3-row-next') && !restMarkup.includes('pl3-row-next'),'Rest days show no Next up nudge');
-assert(!dailyMarkup.includes('How much do you have today?'),'Without a way to save, the energy picker stays hidden');
+assert(!dailyMarkup.includes('Day size · '),'Without a way to save, the energy picker stays hidden');
 console.log('Today hub passed: energy picker, Next up, inline task list, retained completions, compact capture and schedule.');

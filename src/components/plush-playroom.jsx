@@ -7,7 +7,8 @@ const toolItems=[
   ["light","Lighting","decor-little-lamp"],
 ];
 
-export function PlushPlayroom({scene,greeting,actions,children}){
+export function PlushPlayroom({scene,greeting,actions,starter,balance,children}){
+  const starterHintId=React.useId();
   return <>
     <header className="tb-heading tb-playroom-heading">
       <div><small>YOUR COMPANION</small><h1>My Plush</h1></div>
@@ -25,7 +26,9 @@ export function PlushPlayroom({scene,greeting,actions,children}){
       </div>
     </section>
     <section className="tb-playroom-destinations" aria-label="In this space">
-      <RewardLink title="Stitch Shop" art="✧" action={actions.shop}/>
+      <RewardLink title="Stitch Shop" art="✧" action={actions.shop} describedBy={starter ? starterHintId : undefined}/>
+      {starter&&<p id={starterHintId} className="rh-shop-entry"><strong>{starter[1]} · {starter[3]} Stitches</strong><br/>
+        <span>{balance>=starter[3]?"You have enough to get it. Try it on first.":(starter[3]-balance)+" more Stitches to go. You can still try it on."}</span></p>}
       <RewardLink title="Memories" art="♡" action={actions.memories}/>
     </section>
     <section className="rh-group tb-playroom-benefit" aria-labelledby="tb-playroom-plus">

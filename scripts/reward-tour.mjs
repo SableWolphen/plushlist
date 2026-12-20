@@ -81,19 +81,17 @@ export async function rewardTour(browser,base,out) {
       if(mode==="new"){
         await hub();
         await btn("Check in · +25 stitches").waitFor();
-        await myPlush();
         await room.getByRole("button",{name:/^Memories/}).click();
+        await room.getByRole("heading",{name:"Memories",exact:true}).waitFor();
         await noLegacy();
         assert.equal(await btn("Unwrap charm").count(),0);
-        await rewards();
+        await click("‹ Rewards");
         await rewardOnly();
-        // Main shopping action is immediately after the balance, before the
-        // free daily charm. Opening the starter preview spends nothing.
+        assert.equal(await btn("Stitch Shop").count(),0);
+        assert.equal(await btn("Outfit progress").count(),0);
+        await myPlush();
         const shopEntry=btn("Stitch Shop");
         assert.equal(await shopEntry.count(),1);
-        assert.ok(await shopEntry.evaluate(button=>
-          button.closest(".rh-shop-entry").previousElementSibling?.matches(".rh-wallet")&&
-          button.closest(".rh-shop-entry").nextElementSibling?.textContent.includes("Daily charm")));
         await tab.getByText("Daisy Snap · 25 Stitches",{exact:true}).waitFor();
         await tab.getByText("25 more Stitches to go. You can still try it on.",{exact:true}).waitFor();
         const beforePreview=await saved();
@@ -108,8 +106,9 @@ export async function rewardTour(browser,base,out) {
         await click("Expand preview");
         await tab.getByRole("dialog",{name:"Expanded shop preview"}).waitFor();
         await click("Close preview");
-        await click("‹ Rewards");
+        await click("‹ My Plush");
         assert.deepEqual(await saved(),beforePreview);
+        await rewards();
         await click("Unwrap charm");
         await tab.getByText(/Today’s charm is already yours/).waitFor();
         assert.equal((await saved()).charms.length,1);
@@ -127,6 +126,7 @@ export async function rewardTour(browser,base,out) {
         assert.match(breakdown,/First activity\s*\+20/);
         assert.match(breakdown,/Completed steps\s*\+10/);
         await shot("receipt");
+        await myPlush();
         await tab.getByText("You have enough to get it. Try it on first.",{exact:true}).waitFor();
         await click("Stitch Shop");
         await btn("Preview Daisy Snap").waitFor();
@@ -208,6 +208,7 @@ export async function rewardTour(browser,base,out) {
       } else if(mode==="blocked"){
         await hub();
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
+        await myPlush();
         await click("Stitch Shop");
         await click("For the room");
         assert.equal(await btn(/Buy for|Spend \d+ stitches/).count(),0);
@@ -254,6 +255,7 @@ export async function rewardTour(browser,base,out) {
         await tab.locator('.tr-scene [role="img"][aria-label^="Moonlight"]').waitFor();
         await rewards();
         await rewardOnly();
+        await myPlush();
         await click("Stitch Shop");
         await click("For the room");
         if(!await btn("Preview Fern").isVisible())await click("All");

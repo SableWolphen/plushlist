@@ -94,6 +94,8 @@ export function ProgressPanel(props) {
   const detailTitle=React.useRef(null);
   const deepDiveButton=React.useRef(null);
   const returnFocus=React.useRef(null);
+  const restoreFocus=React.useRef(false);
+  const progressToolButtons=React.useRef({});
   const [page,setPage]=React.useState(null);
   const section=page?.owner===ownerKey?page.section:"overview";
   const [deepDive,setDeepDive]=React.useState(null);
@@ -105,15 +107,20 @@ export function ProgressPanel(props) {
   };
   const previewOpen=destinationKey==="preview";
   const scrollTop=()=>{document.getElementById("main-content")?.scrollTo({top:0});window.scrollTo(0,0);};
-  const openDestination=(key,source)=>{returnFocus.current=source;setDestination({owner:ownerKey,key});};
+  const openDestination=(key,source)=>{returnFocus.current={owner:ownerKey,key:progressToolButtons.current[key]===source?key:null,source};setDestination({owner:ownerKey,key});};
   const closeDestination=()=>{
+    restoreFocus.current=true;
     setDestination(null);
-    requestAnimationFrame(()=>{
-      const source=returnFocus.current;
-      (source?.isConnected ? source : deepDiveButton.current||mainTitle.current)?.focus();
-      returnFocus.current=null;
-    });
   };
+  React.useLayoutEffect(()=>{
+    if(destinationKey||!restoreFocus.current)return;
+    restoreFocus.current=false;
+    const previous=returnFocus.current;
+    returnFocus.current=null;
+    if(!props.open||previous?.owner!==ownerKey)return;
+    const source=previous.source?.isConnected?previous.source:previous.key?progressToolButtons.current[previous.key]:null;
+    (source||deepDiveButton.current||mainTitle.current)?.focus();
+  },[destinationKey,ownerKey,props.open]);
   const [plusTool,plusTitle]=section==="wellness"?["context","Mood & habits"]:
     section==="habits"?["habits","Habit trends"]:["story","Weekly recap"];
   const openDive=event=>{
@@ -143,7 +150,7 @@ export function ProgressPanel(props) {
     ["reflection","Weekly reflection","journal"],
   ];
   const progressLinks=<div className="pl-progress-destinations" role="group" aria-label="Progress tools">
-    {destinations.map(([key,label,icon])=><button className="pl-progress-destination" key={key} type="button" onClick={event=>openDestination(key,event.currentTarget)}>
+    {destinations.map(([key,label,icon])=><button className="pl-progress-destination" key={key} type="button" ref={node=>{progressToolButtons.current[key]=node;}} onClick={event=>openDestination(key,event.currentTarget)}>
       <DesignIcon name={icon}/><span>{label}</span><span aria-hidden="true">›</span>
     </button>)}
 

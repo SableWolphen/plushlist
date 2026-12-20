@@ -52,7 +52,7 @@ const store = new Map([["plushlife:today-simple:mockup", "false"]]);
 window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
 const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
 assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
-assert.ok(today.includes("Day options · Calm") && today.includes("Daily check-in"), "Today shows the saved mood and opens its one editor");
+assert.ok(today.includes("Daily check-in"), "Today opens its one mood editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
 assert.ok(today.includes("Today’s steps") && today.includes('class="pl-today-steps" open=""') && today.includes("<h2>Next up</h2>"), "default-open Today’s steps keeps the hero");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");

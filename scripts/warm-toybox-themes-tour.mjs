@@ -140,6 +140,7 @@ try {
           const doors=room.getByRole('navigation',{name:'My Plush and Rewards'});
           await doors.getByRole('button',{name:'Rewards',exact:true}).click();
           await testSurface(room.locator('.rh-wallet'));
+          await doors.getByRole('button',{name:'My Plush',exact:true}).click();
           await room.getByRole('button',{name:'Stitch Shop',exact:true}).click();
           await testSurface(room.locator('.ss-stage'));
           await p.goto(base+'?view=today');
