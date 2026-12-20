@@ -65,7 +65,7 @@ async function openScreen(browser, base, look, phone, page) {
     await tab.locator(selector).first().click({ timeout: 10000 });
   }
   await tab.waitForTimeout(2000);
-  await verifyTabBar(tab,5);
+  await verifyTabBar(tab,4);
   return { context, tab, errors };
 }
 

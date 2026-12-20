@@ -79,7 +79,7 @@ const furniture=async p=>{
 try{
   for(const width of [320,390,1240]){
     const {ctx,p,errors,trace,mode,startup}=await open(width,{member:width!==320,legacy:width===390});
-    if(width<600)await verifyTabBar(p,5);
+    if(width<600)await verifyTabBar(p,4);
     const baseRoom=await read(p,roomKey(A));
     if(width===320){
       assert.equal(await weather(p,"golden").count(),0);
