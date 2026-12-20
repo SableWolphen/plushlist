@@ -300,7 +300,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <FeltThemePatch world={world}/>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
       {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}>{mascotArt}</button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
-      <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}>Settings</button>
+      <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear" className="pl-storybook-settings-icon"/></button>
       {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
@@ -373,6 +373,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             </li>;
           })}
         </ul>}
+        {expanded&&userId&&<fieldset className="pl-today-view-switch pl-today-view-inline">
+          <legend>Each day, start Today with</legend>
+          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={currentView.mode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
+        </fieldset>}
       </details>}
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
@@ -402,11 +406,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         {userId&&!savedRest&&!restingHere&&<><button type="button" onClick={()=>setLocalRest(true)}>Quiet view on this device</button>
           <small>On this device for today only. Doesn’t change your plan, reminders, or progress.</small></>}
         {savedRest&&<small>Today is a saved Rest day. To change it, use Day size.</small>}
-        {userId&&<fieldset className="pl-today-view-switch">
-          <legend>Default Today view</legend>
-          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={currentView.mode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
-          <small>Remembered for your account.</small>
-        </fieldset>}
         {!quietDay&&optionTask&&<details className="pl-today-task-options">
           <summary>Task or habit options</summary>
           <label>Choose a step<select value={optionTask.key} onChange={event=>setOptionTaskKey(event.target.value)}>

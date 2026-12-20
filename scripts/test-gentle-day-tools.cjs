@@ -16,14 +16,14 @@ let fail = false;
 window.localStorage = {getItem:key=>entries.get(key),setItem:(key,value)=>{if(fail)throw Error('full');entries.set(key,value);}};
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),'gentle-day-'));
 esbuild.buildSync({entryPoints:['src/components/gentle-day-tools.jsx','src/gentle-day.js','src/components/focus-timer.jsx','src/components/mascot.jsx'],outdir:temp,bundle:true,platform:'node',format:'cjs',outExtension:{'.js':'.cjs'}});
-const {DayGuideStartContext,GentleDayTools} = require(path.join(temp,'components/gentle-day-tools.cjs'));
+const {DayGuideStartContext,GentleDayTools,dayToolsForHour} = require(path.join(temp,'components/gentle-day-tools.cjs'));
 const {smallerStep,nextLocalDate} = require(path.join(temp,'gentle-day.cjs'));
 const {PlushMascot} = require(path.join(temp,'components/mascot.cjs'));
 const {startFocusTimer} = require(path.join(temp,'components/focus-timer.cjs'));
 const date = '2026-10-01';
 const rows = [{key:'clean',label:'Clean my room'},{key:'email',label:'Write an email'}];
 let type,tree;
-const props = {userId:'cozy-a',date,rows,onDayType:async value=>{type=value;return true;}};
+const props = {userId:'cozy-a',date,rows,hour:17,onDayType:async value=>{type=value;return true;}};
 const render=props=>React.createElement(DayGuideStartContext.Provider,{value:{}},React.createElement(GentleDayTools,props));
 const button = label=>tree.root.findAllByType('button').find(node=>node.children.join('')===label);
 (async()=>{
@@ -32,6 +32,17 @@ const button = label=>tree.root.findAllByType('button').find(node=>node.children
   assert.equal(nextLocalDate('2026-12-31'),'2027-01-01');
   assert.equal(nextLocalDate('2026-03-08'),'2026-03-09');
   await act(async()=>{tree=create(render(props));});
+  const toolIds=hour=>dayToolsForHour(hour).map(([id])=>id);
+  assert.deepEqual(toolIds(9),['reset'],'Morning shows Reset my day only');
+  assert.deepEqual(toolIds(17),['reset','close'],'Late afternoon offers both');
+  assert.deepEqual(toolIds(21),['close'],'Evening shows Evening closeout only');
+  assert.deepEqual(toolIds(1),['close'],'After midnight is still evening');
+  let timed;
+  await act(async()=>{timed=create(render({...props,hour:9}));});
+  assert.equal(timed.root.findAllByType('button').some(node=>node.children.join('')==='Evening closeout'),false,'No Evening closeout in the morning');
+  await act(async()=>{timed.update(render({...props,hour:21}));});
+  assert.equal(timed.root.findAllByType('button').some(node=>node.children.join('')==='Reset my day'),false,'No Reset my day at night');
+  timed.unmount();
   assert.equal(button('A little energy'),undefined,'Day type is chosen in the Home day-mode picker, not a second picker here');
   await act(async()=>{button('Reset my day').props.onClick();});
   await act(async()=>{await button('Start fresh from now').props.onClick();});
@@ -68,5 +79,5 @@ const button = label=>tree.root.findAllByType('button').find(node=>node.children
       mascot.unmount();
     }
   }
-  console.log('Gentle day tools passed: smaller steps, day selection, partial progress, failed storage, tomorrow intentions, account isolation, and task timer.');
+  console.log('Gentle day tools passed: time-of-day tools, smaller steps, day selection, partial progress, failed storage, tomorrow intentions, account isolation, and task timer.');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>fs.rmSync(temp,{recursive:true,force:true}));
