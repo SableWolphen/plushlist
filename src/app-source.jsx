@@ -6900,11 +6900,16 @@ function GlowUpTracker() {
   // Respect the existing queue rather than stacking the daily and weekly sheets.
   useEffect(()=>{
     if (!user?.id || reminderPrefsOwner!==user.id || !preferences.onboarding_complete || dashboard !== "today" || isHistoricalView || inlineUtilityOpen || popupBlockingModalOpen || manageTasks || autoPopupToShow) return;
+    // Monday’s weekly welcome keeps its place even when preferences load
+    // before the profile/weekly data. A failed weekly read must not lock
+    // someone out of their daily check-in.
+    if (new Date(period.date+"T12:00:00").getDay()===1 && !isWeeklyKickoffDone(period.weekStart,user.id) &&
+        (welcomeTracker?.owner!==user.id || (canOpenWeekLookBack && !weeklyIntentionMessage))) return;
     const seenKey="plushlife:daily-reflection-prompt:" + checkInScope;
     if (dailyFlowSeen.current.has(checkInScope)) return;
     try { if(window.localStorage.getItem(seenKey)==="shown")return; } catch {}
     openDailyReflection();
-  },[checkInScope,reminderPrefsOwner,preferences.onboarding_complete,dashboard,isHistoricalView,inlineUtilityOpen,popupBlockingModalOpen,manageTasks,autoPopupToShow,weeklyIntentionsLoaded,weeklyKickoffPending]);
+  },[checkInScope,reminderPrefsOwner,preferences.onboarding_complete,dashboard,isHistoricalView,inlineUtilityOpen,popupBlockingModalOpen,manageTasks,autoPopupToShow,weeklyIntentionsLoaded,weeklyKickoffPending,weeklyIntentionMessage,welcomeTracker?.owner,canOpenWeekLookBack,period.weekStart]);
   useEffect(()=>{ setDailyFlowScope(scope=>dashboard === "today" && !collectionOpen && scope === checkInScope ? scope : ""); },[checkInScope,dashboard,collectionOpen]);
 
   // In-page moments (finished day and check-in) render at the top
