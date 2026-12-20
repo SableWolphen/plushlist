@@ -26,12 +26,12 @@ console.log('Room daily caps, replay, week boundaries, friendship and year rollo
 
 import {weeklyDates, validDate, stickerFor, stickerSet, summarize, friendship} from "../src/companion-journey.mjs";
 import {COZY_DESTINATIONS, MAIN_DESTINATIONS, cozyNeighbor} from "../src/navigation.mjs";
-assert.deepEqual(COZY_DESTINATIONS.map(d=>d.id),["today","tasks","care","progress"]);
-assert.equal(MAIN_DESTINATIONS.at(-1).id,"progress");
+assert.deepEqual(COZY_DESTINATIONS.map(d=>d.id),["today","tasks","care","progress","guardian"]);
+assert.equal(MAIN_DESTINATIONS.at(-1).id,"guardian");
 assert.equal(cozyNeighbor("week",1),"care");
 assert.equal(cozyNeighbor("plush",1),"tasks");
-assert.equal(cozyNeighbor("progress",1),"progress");
-assert.equal(cozyNeighbor("guardian",-1),"tasks");
+assert.equal(cozyNeighbor("progress",1),"guardian");
+assert.equal(cozyNeighbor("guardian",-1),"progress");
 assert.equal(weeklyDates("2027-01-01")[0],"2026-12-28");
 assert.equal(weeklyDates("2027-01-01")[6],"2027-01-03");
 assert.equal(validDate("2024-02-29"),true);

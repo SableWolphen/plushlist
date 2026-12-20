@@ -13,7 +13,7 @@ Home, Progress, Care, Calendar, Add / Edit Task, Plush / Rewards, Tasks, Habits,
 - Script-like PlushLife wordmark with pink heart.
 - Compact mobile-first hierarchy and dense-but-breathable card spacing.
 - Soft rounded cards, pale translucent surfaces, low-contrast borders, warm shadows.
-- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress**. Guardian keeps its own human support workspace under Care, with a route from Settings and invitation links. Preserve the original mascot and equipped outfits in every theme.
+- Theme-aware rounded bottom navigation: **Today · Plan · Care · Progress · Guardian**. Guardian opens its own human support workspace. Care, Settings and invitation links still reach the same workspace. Preserve the original mascot and equipped outfits in every theme.
 - Date pill and circular settings control in the header.
 - Illustrated/cozy hero treatment before utility content.
 - Pastel gradients, tiny hearts/stars/plants, plush imagery, and friendly iconography.
@@ -50,7 +50,7 @@ Do not redesign or reorder the approved hierarchy without an explicit product re
 
 ## Streamlined navigation
 
-Today, Plan, Care and Progress are always available. Guardian joins the bottom bar for Guardian accounts, connections and invitations. Anyone can reach Guardian from Care.
+Today, Plan, Care, Progress and Guardian are always available to signed-in users. Guardian access stays optional and sharing requires the existing consent flow.
 
 - **Today** shows one suggested task in Simple Today. Start opens a two-minute timer. Done marks the task complete and offers Undo. Skip for now rotates the unfinished suggestions on this screen. It leaves due dates and reminders alone. Show all includes completed tasks and keeps short-day goals intact. Rest days stay quiet.
 - **Plan** groups tasks and habits for the selected day. The plus opens one composer below the date. One-time tasks default to that day. Habits, Later, Calendar and Edit schedule remain available.

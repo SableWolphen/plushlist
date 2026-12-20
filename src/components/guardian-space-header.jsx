@@ -70,8 +70,9 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
       {!caretaker && <GuardianLetter/>}
       {!loading && !caretaker && !hasPeople && !connected && <section className="pl-design-card pl-guardian-start" aria-label="Invite someone">
         <h2>Invite a Guardian</h2>
-        <GuardianInvitePrivacy/>
+        <p>Invite someone you trust. Nothing is shared unless you choose to share it.</p>
         <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
+        <GuardianInvitePrivacy/>
       </section>}
       {children}
       {!caretaker && connected && quote && <section className="pl-guardian-welcome"><h2>Latest encouragement</h2><blockquote>{quote}</blockquote></section>}

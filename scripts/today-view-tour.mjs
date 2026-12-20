@@ -108,7 +108,7 @@ try{
     await b(next(p),"Done: "+label).waitFor();
     assert.equal(await list(p).evaluate(node=>node.open),false);
     await fit(p,reveal);await fit(p,b(check(p),"Options"));
-    if(width<700)await verifyTabBar(p,4);
+    if(width<700)await verifyTabBar(p,5);
     await reveal.press("Enter");
     await p.locator(".pl-today-steps[open]").waitFor();
     assert.equal(await list(p).evaluate(node=>node.open),true);

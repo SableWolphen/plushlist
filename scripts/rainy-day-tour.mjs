@@ -102,7 +102,7 @@ try{
   }
   for(const width of [320,390,1240]){
     const {ctx,p,errors,writes,progressBodies}=await open(width);
-    if(width<600)await verifyTabBar(p,4);
+    if(width<600)await verifyTabBar(p,5);
     await reach(p);
     const before=await roomRecord(p);
     const beforeWrites=writes.slice(),beforeProgress=progressBodies.length;
