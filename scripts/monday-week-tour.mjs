@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 // Real app + native dialog, synthetic accounts and owner-scoped local HTTP only.
 // Usage: node scripts/monday-week-tour.mjs www [screen output]
 import assert from "node:assert/strict";
@@ -41,6 +42,7 @@ async function device({width=390,clock=MON,timezone="America/Chicago",entry="tod
  const ctx=await browser.newContext({viewport:{width,height:880},timezoneId:timezone,isMobile:width<600,hasTouch:width<600,
   reducedMotion:width===320?"reduce":"no-preference",serviceWorkers:"block"});
  const day=inTime.format(new Date(clock));
+ await seedDailyReflectionSeen(ctx,{owners:[USER_ID,B],timezone,clock,extraDays:2});
  const errors=[], external=[];
  for(const who of Object.values(users)){
    const data=fixtures({timezone,last_seen_changelog:"",dark_mode:width===320,weekly_intention_intro_seen:true,onboarding_complete:true});

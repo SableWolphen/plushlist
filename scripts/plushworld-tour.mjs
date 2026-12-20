@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 import {expandToday,todayOptions} from "./today-options-fixture.mjs";
 // Run after web:sync with the same Playwright dependency as screen-tour.mjs.
 // Local fixtures only. Exercise the shipped lazy chunks with no real account.
@@ -285,6 +286,7 @@ try {
     {user_id:USER_ID,week_start:"2026-12-14",body:current}
   ];
   await context.clock.install({time:new Date("2026-12-14T10:00:00-06:00")});
+  await seedDailyReflectionSeen(context,{owners:[USER_ID],timezone:"America/Chicago",clock:"2026-12-14T10:00:00-06:00"});
   await context.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(session())]);
   await keepRealtimeLocal(context);
   let failSave=true;

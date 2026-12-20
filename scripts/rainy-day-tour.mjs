@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -34,6 +35,7 @@ async function open(width,date=openDate){
   const data=fixtures({dark_mode:width===320,appearance_theme:width===320?"ocean":null,reduced_motion:true});
   data.daily_progress=[];
   data.daily_check_ins=[];
+  await seedDailyReflectionSeen(ctx,{owners:[USER_ID],timezone:data.app_preferences[0].timezone,clock:date});
   const account=session(),expiry=Math.floor(Date.parse("2028-01-01")/1000);
   const bits=account.access_token.split(".");
   bits[1]=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(bits[1],"base64url")),exp:expiry})).toString("base64url");

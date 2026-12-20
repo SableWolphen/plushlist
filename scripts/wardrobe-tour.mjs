@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 // Built product journey with synthetic sessions; production network is blocked.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -49,6 +50,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
     if(!rich||id===B){data.daily_progress=[];data.daily_check_ins=[];}return data;
   };
   const data={[A]:mk(A),[B]:mk(B)};
+  await seedDailyReflectionSeen(context,{owners:[A,B],timezone:data[A].app_preferences[0].timezone,clock:opt.time});
   const records={[A]:rich?(allOwned?{...prior,owned:[...new Set([...prior.owned,...ROOM_WEARABLES.map(x=>x[0])])]}:prior):poor,[B]:other};
   if(opt.fresh)delete records[A];
   if(opt.saved)records[A]=opt.saved;

@@ -1,3 +1,4 @@
+import {seedDailyReflectionSeen} from "./daily-reflection-fixture.mjs";
 // Run after web:sync. The real entry is served locally with synthetic signed-in data.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -17,6 +18,7 @@ try {
     data.daily_check_ins.unshift({user_id:USER_ID,check_date:date,day_type:"full",energy:"medium",mood:"calm",capacity:"medium"});
     data.private_notes=[{user_id:USER_ID,body:"A synthetic journal entry",prompt:"What mattered?",note_date:date}];
     await returningSession(ctx);await keepRealtimeLocal(ctx);
+    await seedDailyReflectionSeen(ctx,{owners:[USER_ID],timezone:"America/Chicago",clock:date+"T17:00:00Z"});
     const requests=[];
     await ctx.route("**/*",route=>{
       const request=route.request(),url=new URL(request.url());
