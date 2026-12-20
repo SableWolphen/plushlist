@@ -198,7 +198,7 @@ async function main() {
   async function scenario(name, { at, data, play, warmUp = true, warmAt = at }) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", timezoneId: TIME_ZONE, locale: "en-US" });
     await context.clock.install({ time: new Date(warmUp ? warmAt : at) });
-    await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
+    await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); const now=new Date(); const localDay=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10);localStorage.setItem("plushlife:daily-reflection-prompt:"+JSON.parse(value).user.id+":"+localDay,"shown"); } catch (_error) {} }, [STORAGE_KEY, JSON.stringify(session())]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
     // Answer the live-update socket locally too, so the pretend account never reaches the real project.
     await context.routeWebSocket((url) => url.hostname === SUPABASE_HOST, () => {});

@@ -51,7 +51,8 @@ try {
     await summary.filter({hasText:"Tired"}).waitFor();
     if (!await quickCheck.evaluate(el=>el.open)) await summary.press("Enter");
     assert.equal(await page.locator(".pl-checkin-moods").count(),0,"Today has no second editor");
-    await b(quickCheck,"Change mood").press("Enter");
+    await page.goto(base+"?view=care");
+    await b(page,"Log my mood Save a private check-in").click();
     const editor=page.getByRole("region",{name:"How are you feeling today?",exact:true});
     const close=()=>b(page.getByRole("region",{name:"How are you today?",exact:true}),"Close").click();
     await editor.getByText("Saved mood: Tired",{exact:true}).waitFor();
@@ -69,6 +70,7 @@ try {
     assert.equal(await b(editor,"Okay").getAttribute("aria-pressed"),"true");
     assert.ok(changes.every(row=>row.user_id===USER_ID && row.check_date===date && row.mood==="okay"));
     await close();
+    await page.goto(base+"?view=today");
     await summary.filter({hasText:"Okay"}).waitFor();
     failLoad=width===1240;
     await page.goto(base+"?view=care");

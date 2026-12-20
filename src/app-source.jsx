@@ -59,6 +59,8 @@ import { PlushMascot, AppLoadingScreen } from "./components/mascot.jsx";
 const LazyLandingPage = React.lazy(() => import("./components/landing.jsx").then((module) => ({ default: module.LandingPage })));
 import { ProfilePanel, SafetyPanel, HelpPanel, CalmPanel } from "./components/info-panels.jsx";
 import { CHECKIN_MOODS, moodLabel } from "./mood-catalog.mjs";
+import { DailyReflectionFlow } from "./components/daily-reflection-flow.jsx";
+import { reflectionPrompts } from "./reflection-prompts.mjs";
 import { MoodCheckIn } from "./components/mood-check-in.jsx";
 import { MoodViewer, CarePathViewer, SleepToolViewer, JournalReflectionViewer, DailyJournalPanel } from "./components/viewer-panels.jsx";
 import { ScheduleEditorPanel } from "./components/schedule-editor-panel.jsx";
@@ -1162,12 +1164,16 @@ function GlowUpTracker() {
   const [restRangeDraft, setRestRangeDraft] = useState({ start: "", end: "" });
   const [essentialsPickerOpen, setEssentialsPickerOpen] = useState(false);
   const [checkInPopupOpen, setCheckInPopupOpen] = useState(false);
+  const [dayOptionsOnly,setDayOptionsOnly]=useState(false);
+  const [dailyFlowScope,setDailyFlowScope] = useState("");
+  const dailyFlowSeen=React.useRef(new Set());
   useInlinePageFocus(checkInPopupOpen ? "checkin" : whatsChangedOpen ? "updates" : settingsOpen ? "settings" : journalQuickOpen ? "journal" : null, () => {
     if (checkInPopupOpen) { setCheckInPopupOpen(false); setCheckInPopupDismissedToday(true); }
     else if (whatsChangedOpen) setWhatsChangedOpen(false);
     else if (settingsOpen) setSettingsOpen(false);
     else setJournalQuickOpen(false);
   });
+  useEffect(()=>{if(!checkInPopupOpen)setDayOptionsOnly(false);},[checkInPopupOpen]);
   const [checkInSaving, setCheckInSaving] = useState(false);
   const [checkInMoodError, setCheckInMoodError] = useState("");
   const checkInSavingRef = React.useRef(null);
@@ -2904,6 +2910,7 @@ function GlowUpTracker() {
       }),
     });
     if (!okay && checkInScopeRef.current === checkInScope) setCheckInMoodError("Couldn’t save your mood. Try again. Your previous check-in is unchanged.");
+    return okay;
   };
 
   const loadWeeklyKickoffFeeling = async () => {
@@ -2971,8 +2978,8 @@ function GlowUpTracker() {
     return () => { alive = false; };
   }, [user, reflectionViewerDate]);
 
-  const savePrivateNote = async () => {
-    if (!user) return;
+  const savePrivateNote = async (chosenPrompt, combinedScope = "") => {
+    if (!user || (combinedScope && (checkInScopeRef.current !== combinedScope || combinedScope !== user.id+":"+journalQuickOpenDate))) return;
     const text=String(privateNoteDraft||"").trim();
     if (!text) {
       setPrivateNoteMessage("Write something before saving. Nothing was changed.");
@@ -2983,15 +2990,17 @@ function GlowUpTracker() {
       setPrivateNoteMessage("Reflections unlock on that day.");
       return;
     }
+    const journalPromptToSave = typeof chosenPrompt === "string" && reflectionPrompts("daily",journalQuickOpenDate).includes(chosenPrompt) ? chosenPrompt : journalSuggestedPrompt;
     setPrivateNoteMessage("Saving privately…");
-    const { error } = await supabase.from("private_notes").upsert({
+    let error;
+    try { ({error} = await supabase.from("private_notes").upsert({
       user_id: user.id,
       note_date: journalQuickOpenDate,
       body: text,
       prompt: journalPromptToSave,
       updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id,note_date" });
-    if (currentAccountIdRef.current!==owner) return;
+    }, { onConflict: "user_id,note_date" })); } catch (saveError) { error=saveError; }
+    if (currentAccountIdRef.current!==owner || (combinedScope && checkInScopeRef.current!==combinedScope)) return;
     if (error) {
       setPrivateNoteMessage("Couldn't save your private reflection.");
       return;
@@ -3005,6 +3014,7 @@ function GlowUpTracker() {
     });
     setPrivateNoteEditing(false);
     setPrivateNoteMessage("");
+    return true;
   };
 
   // Evening "one good thing" (Home card) — appends privately to today's
@@ -5267,12 +5277,12 @@ function GlowUpTracker() {
     setFocusSuggestionKey(null);
   };
   const reflectionPrompt = reflectionPromptForDay(day.id, selectedProgressDate, day.reflect);
-  const journalQuickPrompt = reflectionPromptForDay(dayIdForDate(journalQuickOpenDate), journalQuickOpenDate, "What would you like to reflect on?");
+  const journalQuickPrompt = reflectionPrompts("daily",journalQuickOpenDate)[0] || "What would you like to reflect on?";
   const journalDisplayedPrompt = privateNotePrompt || journalQuickPrompt;
-  const journalPromptToSave = privateNotePrompt || journalQuickPrompt;
+  const journalSuggestedPrompt = privateNotePrompt || journalQuickPrompt;
   const journalOpenSequence = React.useRef(0);
   const [journalLoadFailed, setJournalLoadFailed] = useState(false);
-  const openJournalOnDate = async (date) => {
+  const openJournalOnDate = async (date, combined = false) => {
     if (!user || !/^\d{4}-\d{2}-\d{2}$/.test(date || "") || date > period.date) return;
     const ownerId=user.id;
     const request=++journalOpenSequence.current;
@@ -5280,7 +5290,7 @@ function GlowUpTracker() {
     try {
       ({data,error}=await supabase.from("private_notes").select("body, prompt").eq("user_id",ownerId).eq("note_date",date).maybeSingle());
     } catch (readError) { error=readError; }
-    if(currentAccountIdRef.current!==ownerId || request!==journalOpenSequence.current) return;
+    if(currentAccountIdRef.current!==ownerId || request!==journalOpenSequence.current || (combined && checkInScopeRef.current!==ownerId+":"+date)) return;
     const body=error?"":data?.body||"";
     setPrivateNote(body);
     setPrivateNotePrompt(error?"":data?.prompt||"");
@@ -5290,7 +5300,8 @@ function GlowUpTracker() {
     setPrivateNoteMessage(error?"Couldn’t load this private note. Close it and try again.":"");
     setPrivateNoteEditing(false);
     setDailyJournalPromptOpen(false);
-    setJournalQuickOpen(true);
+    if (!combined) setJournalQuickOpen(true);
+    return !error;
   };
   const openJournalForSelectedDate = () => openJournalOnDate(selectedProgressDate);
   const openTodayJournal = async () => { await openJournalOnDate(period.date); };
@@ -6859,14 +6870,16 @@ function GlowUpTracker() {
   // Only one automatic sheet/card at a time. Stitches stay in Rewards and
   // the routine result instead of interrupting this queue or covering a list.
   const popupBlockingModalOpen = !!(editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen || manageSchedule);
+  const dailyFlowOpen = !!user?.id && dailyFlowScope === checkInScope && dashboard === "today" && !collectionOpen;
   const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
   // The automatic invitation belongs to Today. Progress can open the same
   // editor directly, even after this week's invitation has been dismissed.
-  const weeklyKickoffOpen = weeklyIntentionsLoaded && !inlineUtilityOpen && !popupBlockingModalOpen && !manageTasks
+  const weeklyKickoffOpen = weeklyIntentionsLoaded && !dailyFlowOpen && !inlineUtilityOpen && !popupBlockingModalOpen && !manageTasks
     && (weeklyIntentionEditing || (weeklyKickoffPending && dashboard === "today" && canOpenWeekLookBack && !isHistoricalView));
   const autoPopupToShow = (() => {
     if (onboardingStep > 0) return "onboarding";
     if (checkInPopupOpen) return "check_in";
+    if (dailyFlowOpen) return "daily_reflection";
     if (dailyJournalPromptOpen) return "daily_journal";
     if (weeklyKickoffOpen) return "weekly_kickoff";
     if (introIntentionOpen) return "intro_intention";
@@ -6877,6 +6890,22 @@ function GlowUpTracker() {
     if (popupBlockingModalOpen) return "busy";
     return null;
   })();
+
+  const openDailyReflection = () => {
+    if (!user?.id || dashboard !== "today" || isHistoricalView) return;
+    dailyFlowSeen.current.add(checkInScope);
+    try { window.localStorage.setItem("plushlife:daily-reflection-prompt:" + checkInScope,"shown"); } catch {}
+    setDailyFlowScope(checkInScope);
+  };
+  // Respect the existing queue rather than stacking the daily and weekly sheets.
+  useEffect(()=>{
+    if (!user?.id || reminderPrefsOwner!==user.id || !preferences.onboarding_complete || dashboard !== "today" || isHistoricalView || inlineUtilityOpen || popupBlockingModalOpen || manageTasks || autoPopupToShow) return;
+    const seenKey="plushlife:daily-reflection-prompt:" + checkInScope;
+    if (dailyFlowSeen.current.has(checkInScope)) return;
+    try { if(window.localStorage.getItem(seenKey)==="shown")return; } catch {}
+    openDailyReflection();
+  },[checkInScope,reminderPrefsOwner,preferences.onboarding_complete,dashboard,isHistoricalView,inlineUtilityOpen,popupBlockingModalOpen,manageTasks,autoPopupToShow,weeklyIntentionsLoaded,weeklyKickoffPending]);
+  useEffect(()=>{ setDailyFlowScope(scope=>dashboard === "today" && !collectionOpen && scope === checkInScope ? scope : ""); },[checkInScope,dashboard,collectionOpen]);
 
   // In-page moments (finished day and check-in) render at the top
   // of the page; bring them into view so they never wait unseen below the fold.
@@ -7776,20 +7805,26 @@ function GlowUpTracker() {
             </button>
           </div>
         )}
+      {autoPopupToShow === "daily_reflection" && <DailyReflectionFlow key={checkInScope} date={period.date}
+        mood={dailyCheckInLoaded ? dailyCheckIn.mood : ""} moodReady={dailyCheckInLoaded}
+        moodError={checkInLoadErrorScope === checkInScope} retryMood={()=>setCheckInLoadRetry(count=>count+1)}
+        onMood={value=>dailyCheckInLoaded && moodLabel(value) ? saveDailyCheckIn({mood:value}) : false}
+        loadJournal={()=>openJournalOnDate(period.date,true)} draft={privateNoteDraft} setDraft={setPrivateNoteDraft}
+        savedPrompt={privateNotePrompt} existingNote={privateNote} saveJournal={prompt=>savePrivateNote(prompt,checkInScope)} close={()=>setDailyFlowScope("")}/>}
       {autoPopupToShow === "check_in" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="checkin-popup-title" tabIndex={-1}>
           <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 520px)", maxHeight: "min(88vh,760px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
                 <div style={{ fontSize: 11, letterSpacing: "0.14em", color: "#A65DC1", fontWeight: 900 }}>{babyMode ? `🍼 ${babyCaregiverName.toUpperCase()} CHECK-IN` : "🎯 TODAY'S CHECK-IN"}</div>
-                <div id="checkin-popup-title" style={{ marginTop: 4, fontSize: 19, fontWeight: 900, color: "#75428C" }}>{babyMode ? "How does my little self feel?" : "How are you today?"}</div>
+                <div id="checkin-popup-title" style={{ marginTop: 4, fontSize: 19, fontWeight: 900, color: "#75428C" }}>{dayOptionsOnly ? "Energy and support options" : babyMode ? "How does my little self feel?" : "How are you today?"}</div>
                 {babyMode && <div style={{ marginTop: 5, color: "#8C6B9E", fontSize: 11.5, lineHeight: 1.45 }}>Pick one feeling. We’ll shape today.</div>}
                 {babyMode && trackerProfile?.comfort_item_name?.trim() && <div style={{ marginTop: 6, padding: "6px 8px", borderRadius: 9, background: "#FFF8E8", color: "#806536", fontSize: 10.5, fontWeight: 800 }}>🧸 Is {trackerProfile.comfort_item_name.trim()} nearby?</div>}
               </div>
               <button type="button" onClick={() => { setCheckInPopupOpen(false); setCheckInPopupDismissedToday(true); }} aria-label="Close" style={{ padding: "4px 8px", borderRadius: 8, border: "1px solid #D9B8E8", background: "white", color: "#8E4EAA", fontWeight: 900, cursor: "pointer", flexShrink: 0 }}>✕</button>
             </div>
-            <MoodCheckIn key={checkInScope} mood={dailyCheckInLoaded ? dailyCheckIn.mood : ""} onSelect={selectCheckInMood} busy={checkInSaving} error={checkInMoodError} loaded={dailyCheckInLoaded} loadFailed={checkInLoadErrorScope === checkInScope} onRetry={() => setCheckInLoadRetry(count=>count+1)} />
-            {dailyCheckIn.mood && dailyCheckIn.capacity && (
+            {!dayOptionsOnly && <MoodCheckIn key={checkInScope} mood={dailyCheckInLoaded ? dailyCheckIn.mood : ""} onSelect={selectCheckInMood} busy={checkInSaving} error={checkInMoodError} loaded={dailyCheckInLoaded} loadFailed={checkInLoadErrorScope === checkInScope} onRetry={() => setCheckInLoadRetry(count=>count+1)} />}
+            {!dayOptionsOnly && dailyCheckIn.mood && dailyCheckIn.capacity && (
               <div style={{ marginTop: 9, padding: "8px 10px", borderRadius: 10, background: "#F7ECFB", color: "#6B5A7D", fontSize: 11.5, lineHeight: 1.4 }}>
                 {babyMode ? `${babyCaregiverName}'s gentle guess` : "PlushLife's gentle guess"}: <strong>{DAY_TYPES.find(([value]) => value === dailyCheckIn.day_type)?.[2] || "Full"} Day</strong> · {CAPACITY_LABELS[dailyCheckIn.capacity]} capacity · {ENERGY_LEVELS.find(([value]) => value === dailyCheckIn.energy)?.[2] || "Steady"} energy
               </div>
@@ -7860,7 +7895,7 @@ function GlowUpTracker() {
               </div>
             )}
             </>}
-            <button type="button" disabled={!dailyCheckInLoaded || checkInSaving || !dailyCheckIn.mood} onClick={() => { setCheckInPopupOpen(false); setCheckInPopupDismissedToday(true); }} style={{ marginTop: 16, width: "100%", padding: "10px 14px", borderRadius: 12, border: 0, background: dailyCheckIn.mood ? "#A65DC1" : "#D8C8E2", color: "white", fontWeight: 900, cursor: dailyCheckIn.mood ? "pointer" : "not-allowed" }}>{dailyCheckIn.mood ? (babyMode ? "All done for now 🍼" : "Looks good") : "Choose the closest feeling"}</button>
+            <button type="button" disabled={!dailyCheckInLoaded || checkInSaving || (!dayOptionsOnly && !dailyCheckIn.mood)} onClick={() => { setCheckInPopupOpen(false); setCheckInPopupDismissedToday(true); }} style={{ marginTop: 16, width: "100%", padding: "10px 14px", borderRadius: 12, border: 0, background: dailyCheckIn.mood ? "#A65DC1" : "#D8C8E2", color: "white", fontWeight: 900, cursor: dailyCheckIn.mood ? "pointer" : "not-allowed" }}>{dailyCheckIn.mood ? (babyMode ? "All done for now 🍼" : "Looks good") : "Choose the closest feeling"}</button>
           </div>
         </div>
       )}
@@ -8057,7 +8092,7 @@ function GlowUpTracker() {
         <GuardianPanel key={user.id+":"+guardianInviteReview} client={supabase} guardianLinksReady={guardianLinksReady} onRetryGuardian={() => loadSupportData(user)} onOpenTasks={() => openTaskManager(period.date,"today")} open={user && !collectionOpen && dashboard === "guardian"} onClose={leaveGuardian} backLabel={guardianReturnTo.current === "settings" ? "Back to Settings" : "Back to Care"} isGuardianAccount={isGuardianAccount} hasOwnGuardian={hasOwnGuardian} supportViewMode={supportViewMode} setSupportViewMode={setSupportViewMode} isSupportAdult={isSupportAdult} selectedSupportName={selectedSupportName} guardianSupportRequests={guardianSupportRequests} supportOwnerId={supportOwnerId} updateGuardianSupportRequest={updateGuardianSupportRequest} pendingSupportInvites={pendingSupportInvites} supportPeople={supportPeople} acceptSupportInvitation={acceptSupportInvitation} declineSupportInvitation={declineSupportInvitation} canUseCaretakerDashboard={canUseCaretakerDashboard} invitedSupportLinks={invitedSupportLinks} loadSupportOwner={loadSupportOwner} loadSupportData={loadSupportData} user={user} supportAchievements={supportAchievements} period={period} ownerIsRestingToday={ownerIsRestingToday} restDatesSet={restDatesSet} todayRequiredDone={todayRequiredDone} supportProgress={supportProgress} activeSupportLink={activeSupportLink} canViewSupportProgress={canViewSupportProgress} canViewSupportTasks={canViewSupportTasks} canViewSupportSchedule={canViewSupportSchedule} canViewSupportMood={canViewSupportMood} supportTrackerTasks={supportTrackerTasks} supportSchedules={supportSchedules} supportScheduleExceptions={supportScheduleExceptions} supportMoodSummary={supportMoodSummary} supportProgressView={supportProgressView} setSupportProgressView={setSupportProgressView} supportTodayDayLabel={supportTodayDayLabel} supportProgressReady={supportProgressReady} supportProgressLoading={supportProgressLoading} supportDailyEssentialCount={supportDailyEssentialCount} supportScheduledTodayCount={supportScheduledTodayCount} displayedSupportPercent={displayedSupportPercent} displayedSupportCompleted={displayedSupportCompleted} displayedSupportPossible={displayedSupportPossible} supportDailyEssentialCompleted={supportDailyEssentialCompleted} supportDailyEssentialKeys={supportDailyEssentialKeys} supportScheduledTodayCompleted={supportScheduledTodayCompleted} supportScheduledTodayKeys={supportScheduledTodayKeys} canSendSupportNotes={canSendSupportNotes} newNote={newNote} setNewNote={setNewNote} addSupportNote={addSupportNote} suggestComfortTool={suggestComfortTool} canAddSupportRewards={canAddSupportRewards} rewardTitle={rewardTitle} setRewardTitle={setRewardTitle} rewardDetails={rewardDetails} setRewardDetails={setRewardDetails} rewardTarget={rewardTarget} setRewardTarget={setRewardTarget} rewardTargetPeriod={rewardTargetPeriod} setRewardTargetPeriod={setRewardTargetPeriod} rewardApprovalRequired={rewardApprovalRequired} setRewardApprovalRequired={setRewardApprovalRequired} addSupportReward={addSupportReward} suggestedTask={suggestedTask} setSuggestedTask={setSuggestedTask} suggestedTaskDay={suggestedTaskDay} setSuggestedTaskDay={setSuggestedTaskDay} submitTaskSuggestion={submitTaskSuggestion} inviteEmail={inviteEmail} setInviteEmail={setInviteEmail} inviteSupportAdult={inviteSupportAdult} ownedSupportLinks={ownedSupportLinks} supportRelationships={supportRelationships} setSupportAdultActive={setSupportAdultActive} removeSupportAdult={removeSupportAdult} updateCaretakerPermission={updateCaretakerPermission} updateCareAgreement={updateCareAgreement} supportRequestType={supportRequestType} setSupportRequestType={setSupportRequestType} supportRequestText={supportRequestText} setSupportRequestText={setSupportRequestText} sendGuardianSupportRequest={sendGuardianSupportRequest} taskSuggestions={taskSuggestions} suggestionSectionsById={suggestionSectionsById} setSuggestionSectionsById={setSuggestionSectionsById} taskSectionsForDay={taskSectionsForDay} decideTaskSuggestion={decideTaskSuggestion} supportMessage={supportMessage} supportRewards={supportRewards} supportWeeklyPercent={supportWeeklyPercent} supportPercent={supportPercent} updateRewardStatus={updateRewardStatus} supportNotes={supportNotes} setComfortToolOpen={setComfortToolOpen} deleteSupportNote={deleteSupportNote} onOpenSettings={() => setSettingsOpen(true)} />
 
         <>
-        <TodayPanel weeklyNote={weeklyIntentionsLoaded ? weeklyIntentionText : null} editWeeklyNote={goWriteWeeklyIntention} guardianInviteCount={visibleGuardianInvites} onReviewGuardianInvitations={reviewGuardianInvitations} onSendFeedback={sendQuickFeedback} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} personalSchedule={todayPersonalSchedule} onOpenCalendarDay={openCalendarDay} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={() => setCheckInPopupOpen(true)} onOpenRewards={() => setCollectionOpen(true)} />
+        <TodayPanel weeklyNote={weeklyIntentionsLoaded ? weeklyIntentionText : null} editWeeklyNote={goWriteWeeklyIntention} guardianInviteCount={visibleGuardianInvites} onReviewGuardianInvitations={reviewGuardianInvitations} onSendFeedback={sendQuickFeedback} displayName={trackerProfile?.display_name || displayNameDraft} returnHook={returnHook} quickAddTrackerTask={quickAddTrackerTask} quickAddMessage={quickAddMessage} onEditTask={startEditingTask} syncStatus={syncStatus} lastSyncedAt={lastSyncedAt} online={online} userId={user.id} rewardMoment={autoPopupToShow === "reward_moment" ? rewardMoment : null} weeklyKickoffShowing={autoPopupToShow === "weekly_kickoff"} onDismissReward={()=>setRewardMoment(null)} onWearReward={outfit=>{if(!unlockedIdSet.has(outfit.id))return;saveMascotCollection({...mascotCollection,unlockedIds:[...unlockedIdSet],selectedId:outfit.id});setRewardMoment(null);}} onCozyReset={startCozyReset} open={!collectionOpen && dashboard === "today"} returnGapDays={returnGapDays} returnBannerDismissed={returnBannerDismissed} setReturnBannerDismissed={setReturnBannerDismissed} voice={voice} setEssentialsPickerOpen={setEssentialsPickerOpen} selectDayType={selectDayType} wellbeingPatternInsight={wellbeingPatternInsight} todayDayId={todayDayId} hardDayBannerDismissed={hardDayBannerDismissed} setHardDayBannerDismissed={setHardDayBannerDismissed} dailyCheckIn={dailyCheckIn} restDatesSet={restDatesSet} period={period} toggleRestToday={toggleRestToday} nextStepTask={nextStepTask} FeatureTip={FeatureTip} day={day} babyMode={babyMode} nextStepHint={nextStepHint} toggle={toggle} pickEasierSuggestion={pickEasierSuggestion} nextStepMoreOpen={nextStepMoreOpen} setNextStepMoreOpen={setNextStepMoreOpen} setNextStepSkipped={setNextStepSkipped} setNextStepDismissedToday={setNextStepDismissedToday} weeklyIntentionEditing={weeklyIntentionEditing} setWeeklyIntentionEditing={setWeeklyIntentionEditing} weeklyIntentionDraft={weeklyIntentionDraft} setWeeklyIntentionDraft={setWeeklyIntentionDraft} weeklyIntentionText={weeklyIntentionText} saveWeeklyIntentionEdit={saveWeeklyIntentionEdit} weeklyIntentionMessage={weeklyIntentionMessage} todayCardIndex={todayCardIndex} setTodayCardIndex={setTodayCardIndex} taskWeekDates={taskWeekDates} selectedProgressDate={selectedProgressDate} selectTaskPreviewDate={selectTaskPreviewDate} isFutureView={isFutureView} selectedTaskDateLabel={selectedTaskDateLabel} todaySwipeStartX={todaySwipeStartX} todaySwipeStartY={todaySwipeStartY} personalSchedule={todayPersonalSchedule} onOpenCalendarDay={openCalendarDay} active={active} rows={rows} viewDone={viewDone} openTaskManager={openTaskManager} todayRequiredDone={todayRequiredDone} todayRequiredKeys={todayRequiredKeys} activityDaysTotal={activityDaysTotal} careDaysTotal={careDaysTotal} babyCaregiverName={babyCaregiverName} trackerProfile={trackerProfile} openJournalForSelectedDate={openJournalForSelectedDate} isHistoricalView={isHistoricalView} focusHelperOpen={focusHelperOpen} setFocusHelperOpen={setFocusHelperOpen} pickRandomFocusTask={pickRandomFocusTask} setFocusSuggestionKey={setFocusSuggestionKey} focusedEssential={focusedEssential} focusChoices={focusChoices} selectedTaskViewIsRest={selectedTaskViewIsRest} pct={pct} requiredDoneCount={requiredDoneCount} requiredRows={requiredRows} preferences={preferences} doneCount={doneCount} focusModeShowAll={focusModeShowAll} setFocusModeShowAll={setFocusModeShowAll} isTaskPausedOnDate={isTaskPausedOnDate} openRow={openRow} setOpenRow={setOpenRow} celebrateKey={celebrateKey} pauseTrackerTask={pauseTrackerTask} resumeTrackerTask={resumeTrackerTask} taskListCollapsed={taskListCollapsed} setTaskListCollapsed={setTaskListCollapsed} recentlyCompletedKeys={recentlyCompletedKeys} moveTaskGroup={moveTaskGroup} startPointerTaskDrag={startPointerTaskDrag} movePointerTaskDrag={movePointerTaskDrag} endPointerTaskDrag={endPointerTaskDrag} cancelPointerTaskDrag={cancelPointerTaskDrag} moveTaskToTomorrow={moveTaskToTomorrow} completedTodayExpanded={completedTodayExpanded} setCompletedTodayExpanded={setCompletedTodayExpanded} tomorrowTasksCount={tomorrowTasksCount} weeklyHistory={weeklyHistory} dailyCheckInHistory={dailyCheckInHistory} tomorrowPreviewRows={tomorrowPreviewRows} tomorrowDateString={tomorrowDateString} selectedOutfit={selectedOutfit} appearanceTheme={appearanceTheme} dinoTheme={dinoTheme} calmQuickOpen={calmQuickOpen} setCalmQuickOpen={setCalmQuickOpen} currentCopingOption={currentCopingOption} reshuffle={reshuffle} setCareSection={setCareSection} goToDashboard={goToDashboard} setProfileOpen={setProfileOpen} setSettingsOpen={setSettingsOpen} openTodayJournal={openTodayJournal} openDailyCheckIn={openDailyReflection} openDayOptions={()=>{setDayOptionsOnly(true);setCheckInPopupOpen(true);}} onOpenRewards={() => setCollectionOpen(true)} />
 
         {dashboard === "week" && <div className="pl-unified-page-content"><WeekPanel userId={user.id} client={supabase} personalSchedule={calendarPersonalSchedule} scheduleForDate={date => personalScheduleForDate(date, personalSchedules, scheduleExceptions, scheduleProjection)} scheduleWeekday={calendarWeekday} onEditPersonalSchedule={() => openWeeklySchedule(dayViewDate)} open={dashboard === "week"} openJournalOnDate={openJournalOnDate} weekCardIndex={weekCardIndex} setWeekCardIndex={setWeekCardIndex} weekSwipeStartX={weekSwipeStartX} weekSwipeStartY={weekSwipeStartY} dailyCheckInHistory={dailyCheckInHistory} setSelectedProgressDate={setSelectedProgressDate} dayCompletionPct={dayCompletionPct} setDayViewDate={setDayViewDate} setReflectionCalendarMonth={setReflectionCalendarMonth} onOpenProgress={() => goToDashboard("progress")} setReflectionViewerDate={setReflectionViewerDate} setCheckInViewerDate={setCheckInViewerDate} reflectionHistory={reflectionHistory} journalHistoryExpanded={journalHistoryExpanded} setJournalHistoryExpanded={setJournalHistoryExpanded} weeklyIntentionHistory={weeklyIntentionHistory} weeklyIntentionHistoryExpanded={weeklyIntentionHistoryExpanded} setWeeklyIntentionHistoryExpanded={setWeeklyIntentionHistoryExpanded} period={period} calendarWeekOffset={calendarWeekOffset} setCalendarWeekOffset={setCalendarWeekOffset} trackerTasks={trackerTasks} dayViewDate={dayViewDate} longHistoryByDate={longHistoryByDate} isTaskPausedOnDate={isTaskPausedOnDate} markPastTasksDone={markPastTasksDone} done={done} toggle={toggle} CHECKIN_MOODS={CHECKIN_MOODS} /></div>}
 

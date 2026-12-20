@@ -1,3 +1,4 @@
+import { PromptChoices } from "./daily-reflection-flow.jsx";
 import { weeklyRatingOptions } from "../week-options.mjs";
 import { ThemeScene } from "./theme-world.jsx";
 
@@ -10,6 +11,7 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
   const field = React.useRef(null);
   const [step, setStep] = React.useState(editing ? "write" : "invite");
   const [fromHub,setFromHub] = React.useState(!editing);
+  const [writingPrompt,setWritingPrompt]=React.useState("");
   const [draft, setDraft] = React.useState(()=>idea && current.length+idea.length+2<=2000 ? [current,idea].filter(Boolean).join("\n\n") : current);
   const [error,setError] = React.useState("");
   const [notice,setNotice] = React.useState("");
@@ -170,7 +172,7 @@ export function WeeklyKickoff({ idea, client, account, previous, current, week, 
           <button type="button" disabled={busy} onClick={back}>Back to week</button>
         </>}
         {writing && <>
-          <p>What would you like to make time for?</p>
+          <PromptChoices kind="weekly" date={week} prompt={writingPrompt} choose={setWritingPrompt}/>
           <textarea ref={field} aria-label="Weekly intention" id="weekly-intention-draft" rows={3} maxLength={2000} placeholder="I’d like to…" value={draft}
             readOnly={busy} onChange={event => { setDraft(event.target.value); setError(""); }}/>
           <button type="button" className="pl-week-action" disabled={busy} onClick={() => submit()}>Save intention</button>

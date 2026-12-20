@@ -129,6 +129,7 @@ const TESTS = [
   "test-release-readiness.js",
   "test-release-quality-gate.cjs",
   "test-startup-budget.js",
+  "test-reflection-prompts.js",
   "test-plus-copy.mjs",
   "test-store-readiness.js",
   "test-auth-theme-readiness.js",
