@@ -131,7 +131,7 @@ const requiredRegressionMarkers = [
   '📮 PLUSHWEEK',
   'What do I want to carry with me this week?',
   'Your daily PlushJournal prompt',
-  "📝 Open today's PlushJournal",
+  "Open this day’s journal",
   'const openTodayJournal = async () => {',
   '{ id: "today", label: "PlushHome"',
   '{ id: "week", label: "PlushCalendar"',

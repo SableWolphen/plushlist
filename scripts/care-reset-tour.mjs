@@ -53,8 +53,20 @@ try{
   await b("A quiet minute").waitFor();
   await b("Guided programs").waitFor();
   if(output)await page.screenshot({path:output+"/care-more-"+width+".png"});
-  assert.ok(await page.locator(".pl-care-feeling").first().isVisible());
-  await page.locator(".pl-care-feeling").first().press("Enter");
+  const allChoices=page.locator(".pl-care-feeling");
+  const calm=b("I feel calm");
+  await calm.waitFor();
+  const firstChoices=await allChoices.allTextContents();
+  await b("More ways I might feel").press("Enter");
+  const expandedChoices=await allChoices.allTextContents();
+  assert.ok(expandedChoices.length>firstChoices.length);
+  assert.deepEqual(expandedChoices.slice(0,firstChoices.length),firstChoices);
+  await b("Show fewer").press("Enter");
+  assert.deepEqual(await allChoices.allTextContents(),firstChoices);
+  assert.ok(!writes.some(x=>/daily_check_ins/.test(x)), "Care recommendations do not record moods");
+  assert.ok(await allChoices.first().isVisible());
+  await calm.press("Enter");
+  assert.equal(await calm.getAttribute("aria-pressed"),"true");
   await page.getByText("A soft place to start",{exact:true}).waitFor();
   await b("Browse all exercises").press("Enter");
   await page.locator("h3:focus").filter({hasText:"Calming exercises"}).waitFor();
@@ -83,8 +95,10 @@ try{
   await emergency.waitFor();
   const phone=()=>emergency.getByRole(dark?"button":"link",{name:"Open phone app",exact:true});
   const assertStart=async()=>{
-    assert.equal(await emergency.locator("a[href^='tel:']").count(),0);
+    // The web link schedules confirmation teardown after forwarding the
+    // browser's default dialer click. Wait for that real UI transition first.
     await emergency.getByRole("button",{name:"Call 911",exact:true}).waitFor();
+    assert.equal(await emergency.locator("a[href^='tel:']").count(),0);
   };
   await assertStart();
   assert.deepEqual(await intents(),[]);

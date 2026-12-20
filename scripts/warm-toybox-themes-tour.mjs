@@ -73,7 +73,7 @@ try {
           await p.emulateMedia({forcedColors:"none"});
         }
 
-        assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Georgia/,label+' has storybook lettering');
+        assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/,label+' has rounded Toybox lettering');
         assert.ok((await banner.boundingBox()).height>=78,label+' has Toybox framing');
         const sky=banner.locator('.pl-storybook-sky');
         if(theme==='none'&&!dark) {

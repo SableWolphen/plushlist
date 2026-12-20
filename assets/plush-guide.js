@@ -50,7 +50,7 @@
       { title:"PlushGuardian", text:"Guardian support is optional. This area is where the connection and its boundaries are managed.", labels:["add a guardian","plushguardian","guardian"] },
       { title:"Privacy stays visible", text:"Review the connection and privacy controls here before changing anything. PlushGuide itself never changes these settings.", labels:["privacy","connection","permission","my guardians"] }
     ]},
-    safety: { icon:"🛟", name:"PlushSafety", profile:true, summary:"Find safety resources and account protections.", what:"PlushSafety gathers safety resources so they are easier to find when you need them.", when:"Use it when you want to review the safety resources available inside PlushLife.", openLabels:["plushsafety","safety"], tour:[
+    safety: { icon:"♡", name:"PlushSafety", profile:true, summary:"Find safety resources and account protections.", what:"PlushSafety gathers safety resources so they are easier to find when you need them.", when:"Use it when you want to review the safety resources available inside PlushLife.", openLabels:["plushsafety","safety"], tour:[
       { title:"PlushSafety", text:"This area gathers safety information and account protections in one place.", labels:["plushsafety","safety"] },
       { title:"Choose the resource you need", text:"The guide only points things out. It will never automatically contact anyone, change an account setting, or trigger a safety action.", labels:["crisis & support resources","resources","privacy"] }
     ]}

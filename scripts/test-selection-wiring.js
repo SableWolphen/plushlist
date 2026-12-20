@@ -8,6 +8,7 @@ function read(file) {
 const settings = read("src/components/organized-settings.jsx");
 const appearancePicker = read("src/components/appearance-theme-picker.jsx");
 const app = read("src/app-source.jsx");
+const mood = read("src/components/mood-check-in.jsx");
 const appearanceMode = read("src/hooks/use-appearance-mode.js");
 const growth = read("assets/growth-loop.js");
 const entitlements = read("assets/entitlements.js");
@@ -84,7 +85,7 @@ const checks = [
   [growth.includes("choicesByDate: choiceHistoryWith(mode)") || growth.includes("nextStepReasonText"), "growth logic still retains day-mode reasoning support"],
   [!growth.includes('overlay.innerHTML = `<div class="plushlife-growth-checkin-card"'), "growth loop no longer renders a second capacity dialog"],
 
-  [app.includes("CHECKIN_MOODS.filter") && app.includes("onClick={() => selectCheckInMood(value)}") && app.includes("aria-pressed={dailyCheckIn.mood === value}"), "every mood choice has a live selection handler and pressed state"],
+  [app.includes("onSelect={selectCheckInMood}") && mood.includes("visibleMoodChoices(expanded, mood)") && mood.includes("onClick={()=>onSelect(value)}") && mood.includes("aria-pressed={selected}"), "every mood choice has a live selection handler and pressed state"],
   [app.includes("DAY_TYPES.map") && app.includes("onClick={() => selectDayType(value)}") && app.includes("aria-pressed={dailyCheckIn.day_type === value}"), "every day-type choice has a live selection handler and pressed state"],
   [app.includes('["full", "☀️", "Full"') && app.includes('["soft", "🌤️", "Soft"') && app.includes('["tiny", "🌱", "Tiny"') && app.includes('["recovery", "↺", "Recovery"') && app.includes('["rest", "🌴", "Rest"'), "all five day types remain available"],
 

@@ -36,6 +36,7 @@ async function scenario(mode){
   const deep=mode.startsWith("dive-");
   const range=completedWeekRange(today,mode==="dive-full"?24:2), read=data.tracker_tasks.find(task=>task.task_key==="tour-read");
   assert.ok(read);
+  if(mode==="dive-full")read.created_at=shift(today,-180)+"T12:00:00Z";
   if(deep||mode==="member")read.detail="[[plushlist-habit:build]]";
   if(mode==="member"){read.reminder_time="08:00:00";originalToday.completed_keys=[read.task_key];}
   data.daily_progress=range.blocks.flatMap(block=>Array.from({length:mode==="sparse"?1:4},(_,i)=>({
@@ -148,10 +149,10 @@ async function scenario(mode){
       await plusShortcut.evaluate(button=>new Promise((resolve,reject)=>requestAnimationFrame(()=>document.activeElement===button?resolve():reject(new Error("Plus sheet did not restore focus")))));
       assert.equal(await act("Open What helped?").count(),0);
       assert.equal(await act("Open Habit Deep Dive").count(),0);
-      await act("Preview Deep Dive").press("Enter");
-      await sample.getByText("Reading showed up more in the morning.",{exact:false}).waitFor();
+      await act("Try a sample week").press("Enter");
+      await sample.getByText("Reading was checked off on 4 days.",{exact:false}).waitFor();
       assert.equal(await sample.getByText("Notice your rhythm",{exact:true}).count(),0);
-      assert.ok((await sample.locator(".pl-felt-dive-expanded").innerText()).trim().split(/\s+/).length <= 25,"sample stays compact");
+      assert.ok((await sample.locator(".pl-felt-dive-expanded").innerText()).trim().split(/\s+/).length <= 47,"sample stays compact");
       if(output&&mode==="normal") await sample.screenshot({path:output+"/PlushLife - Short Plus preview.png",animations:"disabled"});
       assert.equal(await sample.getByRole("button",{name:/Explore Plus|See Plus|About PlushLife Plus/}).count(),1,"the example shares one Plus entry");
       await act("See my activity history").press("Enter");
@@ -179,10 +180,10 @@ async function scenario(mode){
         const nav=deepDive.getByRole("group",{name:"Deep Dive tools"});
         await nav.getByRole("button",{name:"Mood & habits"}).click();
         const panel=deepDive.getByRole("region",{name:"Mood and habit comparison"});
-        await panel.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        await panel.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.deepEqual(moodReads,[]);
         await panel.getByRole("combobox",{name:"Habit",exact:true}).selectOption("tour-read");
-        await panel.getByRole("button",{name:"Use my check-ins this visit"}).click();
+        await panel.getByRole("button",{name:"Use my check-ins"}).click();
         await panel.getByText("6 of 8 days",{exact:true}).waitFor();
         await panel.getByText("3 of 7 days",{exact:true}).waitFor();
         assert.deepEqual(moodReads,["daily_check_ins"],"does not read care, journal, or off-owner check-ins");
@@ -210,9 +211,20 @@ async function scenario(mode){
         assert.ok(!writes.some(url=>url.endsWith("/weekly_intentions")));
         await p.getByRole("button",{name:"Cancel",exact:true}).filter({visible:true}).first().click();
         await p.getByRole("button",{name:"Discard draft",exact:true}).click();
+        await p.goto(base+"?view=progress");
+        await act("Open Deep Dive, Plus").click();
+        await deepDive.getByRole("group",{name:"Deep Dive tools"}).getByRole("button",{name:"Mood & habits"}).click();
+        await panel.getByRole("button",{name:"Turn off check-in insights"}).waitFor();
+        await panel.getByRole("combobox",{name:"Habit",exact:true}).selectOption("tour-read");
+        await panel.getByText("6 of 8 days",{exact:true}).waitFor();
         await panel.getByRole("button",{name:"Turn off check-in insights"}).click();
-        await panel.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        await panel.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await panel.getByText("6 of 8 days",{exact:true}).count(),0);
+        await p.goto(base+"?view=progress");
+        await act("Open Deep Dive, Plus").click();
+        await deepDive.getByRole("group",{name:"Deep Dive tools"}).getByRole("button",{name:"Mood & habits"}).click();
+        await panel.getByRole("button",{name:"Use my check-ins"}).waitFor();
+        assert.equal(await panel.getByText("6 of 8 days",{exact:true}).count(),0,"revocation survives reload");
         assert.ok(!writes.some(url=>url.endsWith("/weekly_intentions")));
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
         assert.deepEqual(errors,[]);
@@ -230,10 +242,10 @@ async function scenario(mode){
         assert.equal(moodReads.length,0);
         const ranges=story.getByRole("group",{name:"My Story date range"});
         await ranges.getByRole("button",{name:"8 weeks"}).click();
-        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        await story.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await ranges.getByRole("button",{name:"8 weeks"}).getAttribute("aria-pressed"),"true");
         await ranges.getByRole("button",{name:"12 weeks"}).click();
-        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        await story.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await ranges.getByRole("button",{name:"12 weeks"}).getAttribute("aria-pressed"),"true");
         await ranges.getByRole("button",{name:"4 weeks"}).click();
         await story.getByRole("heading",{name:"Here’s your week"}).waitFor();
@@ -245,7 +257,7 @@ async function scenario(mode){
           await story.getByRole("heading",{name:"Habit pairs"}).evaluate(el=>el.closest("section").scrollIntoView({block:"start"}));
           await p.screenshot({path:output+"/PlushLife My Story - Habit pairs and check-in choice.png",animations:"disabled"});
         }
-        await story.getByRole("button",{name:"Use my check-ins this visit"}).click();
+        await story.getByRole("button",{name:"Use my check-ins"}).click();
         const energy=story.locator("section").filter({has:p.getByRole("heading",{name:"Habits by energy",exact:true})});
         await energy.getByText("Low energy",{exact:true}).waitFor();
         assert.deepEqual(moodReads.sort(),["care_session_logs","daily_check_ins"]);
@@ -285,7 +297,7 @@ async function scenario(mode){
         await story.getByText(/No entry does not mean you skipped/).waitFor();
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),cardWidth);
         await story.getByRole("button",{name:"Turn off check-in analysis"}).click();
-        await story.getByRole("button",{name:"Use my check-ins this visit"}).waitFor();
+        await story.getByRole("button",{name:"Use my check-ins"}).waitFor();
         assert.equal(await energy.count(),0);
         assert.equal(moodReads.length,2,"turning off analysis makes no new check-in requests");
         assert.deepEqual(errors,[]);
@@ -340,7 +352,7 @@ async function scenario(mode){
           await dive.getByText(/Last 12 complete weeks vs/).waitFor();
           await dive.getByText("24 days checked for this habit",{exact:true}).first().waitFor();
           assert.equal(await dive.getByText("24 days checked for this habit",{exact:true}).count(),2);
-          assert.equal(await dive.getByText("48 days with any saved check · 12 rest",{exact:true}).count(),2);
+          assert.equal(await dive.getByText("48 days with a saved step · 12 rest",{exact:true}).count(),2);
         }
         await dive.getByText("Time of day and Tiny versions",{exact:true}).click();
         await dive.getByText(/Past checkmarks record a date/).waitFor();
@@ -378,15 +390,14 @@ async function scenario(mode){
         const current=page.getByRole("textbox",{name:"Suggested wording"});
         assert.match(await current.inputValue(),/Read a few pages/);
         assert.ok(await current.evaluate(el=>el.readOnly));
-        await act("Open my intention unchanged").press("Enter");
+        await act("Edit my intention").press("Enter");
         const dialog=p.getByRole("dialog",{name:"My weekly intention"});
         await dialog.waitFor();
         assert.equal(await dialog.getByRole("textbox",{name:"Weekly intention"}).inputValue(),saved,"handoff keeps existing wording byte for byte");
         await dialog.getByRole("button",{name:"Cancel",exact:true}).press("Enter");
         await dialog.waitFor({state:"hidden"});
-        await act("Keep my routine").press("Enter");
-        await page.getByRole("heading",{name:"All stays as it was"}).waitFor();
-        await act("Look at another range").press("Enter");
+        await act("Back to What helped?").press("Enter");
+        await act("Compare weeks").press("Enter");
         for(const count of [2,4,8])await act(count+" weeks").press("Enter");
         await page.getByText("Not available. Saved checkmarks don’t distinguish versions.",{exact:false}).waitFor();
         assert.equal(await weeks.getAttribute("aria-pressed"),"true");

@@ -1,7 +1,9 @@
+import { habitWeekDates } from "../habit-studio-week.mjs";
+import { shiftDate } from "../progress-glance-model.mjs";
 import { HabitStudioContext } from "./companion-contexts.js";
 import { progressWeek, configuredWeekGoals } from "../progress-week-model.mjs";
 
-const DAY_SIGNS={done:"✓",rest:"—",empty:"·",ahead:"○",before:"○"};
+const DAY_SIGNS={done:"✓",rest:"—",empty:"·",ahead:"○",before:"▧"};
 const GOAL_STATUS={done:"Goal met",partial:"Partial log",lighter:"Lighter version",rest:"Rest day",empty:"No entry"};
 const dayFormat=(date,style)=>new Intl.DateTimeFormat(undefined,{...style,timeZone:"UTC"}).format(new Date(date+"T00:00:00Z"));
 const weekday=date=>dayFormat(date,{weekday:"short"});
@@ -55,7 +57,7 @@ export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
   const hadCare=week.doneDays>0||week.restDays>0;
   return <section className="pl-toy-week" aria-label="Weekly progress">
     <header>
-      <h2>{week.current?"This week":"Earlier week"}</h2>
+      <h2>{week.current?"This week":week.from===shiftDate(habitWeekDates(today)[0],-7)?"Last week":"Earlier week"}</h2>
       <p className="pl-toy-week-range" aria-live="polite">{rangeLabel(week.from,week.to)}</p>
     </header>
     {offline&&<p className="pl-toy-week-range" role="status">Offline · showing records available on this device.</p>}
@@ -66,7 +68,7 @@ export function WeekSummary({weekDays,history,restDates,joinedAt,today}) {
         </time>
       </li>)}
     </ol>
-    <p className="pl-toy-week-legend"><span>✓ Completed step</span><span>— Rest</span><span>· No entry</span><span>○ Outside recorded dates</span></p>
+    <p className="pl-toy-week-legend"><span>✓ Completed step</span><span>— Rest</span><span>· No entry</span><span>○ Future</span><span>▧ Before you joined</span></p>
     <div className="pl-toy-week-metrics">
       {week.doneDays>0&&<div><strong>{week.doneDays} {week.doneDays===1?"day":"days"}</strong><span>With a completed step · {stepLabel(week.doneSteps)}</span></div>}
       {week.restDays>0&&<div><strong>{week.restDays} {week.restDays===1?"rest day":"rest days"}</strong><span>Rest is shown separately.</span></div>}

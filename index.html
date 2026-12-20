@@ -41,6 +41,9 @@
   :focus-visible { outline: 3px solid #4C8FE8 !important; outline-offset: 3px; }
   .skip-link { position: fixed; left: 12px; top: -60px; z-index: 99999; padding: 10px 14px; border-radius: 10px; background: #5B4B6B; color: white; font: 800 14px system-ui, sans-serif; }
   .skip-link:focus { top: 12px; }
+  #plush-version-notice { position:fixed; z-index:90; inset:auto max(12px,env(safe-area-inset-right)) max(88px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); max-width:460px; margin-inline:auto; padding:12px; border:1px solid #a47367; border-radius:16px; background:#fff6e5; color:#573a30; box-shadow:0 4px 20px #573a3033; font:600 14px/1.4 system-ui,sans-serif; }
+  #plush-version-notice span { display:block; margin:0 0 6px; }
+  #plush-version-notice button { min-height:44px; padding:8px 12px; margin-right:6px; border:1px solid #a47367; border-radius:10px; color:#573a30; background:#fffdfa; cursor:pointer; font:700 13px system-ui,sans-serif; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
@@ -55,15 +58,37 @@
 // retain an entry/chunk graph from a previous APK across app upgrades.
 if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
   window.addEventListener("load", () => {
-    let refreshing = false;
-    // Only reload when a new version replaces an older worker. On a first visit
-    // there is no previous worker, and reloading would download the app twice.
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing || !hadController) return;
-      refreshing = true;
-      window.location.reload();
-    });
+    const readBuild = document.querySelector('meta[name="plushlife-build"]')?.content || "";
+    const verifiedBuild = /^[a-f0-9]{40}$/i.test(readBuild);
+    let didReload = false;
+
+    // A new controller is not proof that this document is out of date.
+    // Never reload an open app automatically: the person could be writing,
+    // editing a task, or waiting for a save to finish.
+    const showUpdateNotice = () => {
+      if (document.getElementById("plush-version-notice")) return;
+      const notice = document.createElement("aside");
+      notice.id = "plush-version-notice";
+      notice.setAttribute("aria-label", "App update");
+      const status = document.createElement("span");
+      status.setAttribute("role", "status");
+      status.textContent = "PlushLife has an update. Finish and save any open edits before reloading.";
+      const reload = document.createElement("button");
+      reload.type = "button";
+      reload.textContent = "Reload when ready";
+      reload.addEventListener("click", () => {
+        if (didReload) return;
+        didReload = true;
+        reload.disabled = true;
+        window.location.reload();
+      });
+      const dismiss = document.createElement("button");
+      dismiss.type = "button";
+      dismiss.textContent = "Not now";
+      dismiss.addEventListener("click", () => { notice.hidden = true; });
+      notice.append(status, reload, dismiss);
+      document.body.append(notice);
+    };
 
     navigator.serviceWorker.register("./service-worker.js").then((registration) => {
       const activateWaitingWorker = () => {
@@ -84,22 +109,22 @@ if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
 
       // Keep long-lived installs current without making users hunt for refresh.
       const UPDATE_CHECK_MS = 15 * 60 * 1000;
-      const currentBuild = document.querySelector('meta[name="plushlife-build"]')?.content || "";
       let lastUpdateCheck = 0;
       const checkForUpdate = () => {
         const now = Date.now();
         if (now - lastUpdateCheck < UPDATE_CHECK_MS) return;
         lastUpdateCheck = now;
         registration.update().then(activateWaitingWorker).catch(() => {});
-        if (currentBuild && currentBuild !== "__PLUSHLIFE_BUILD_SHA__" && currentBuild !== "local") {
+        if (verifiedBuild && navigator.onLine !== false) {
           fetch("./build-info.json?update=" + now, { cache: "no-store" })
             .then((response) => response.ok ? response.json() : null)
             .then((live) => {
-              if (live?.gitSha && live.gitSha !== currentBuild) window.location.reload();
+              if (/^[a-f0-9]{40}$/i.test(live?.gitSha || "") && live.gitSha !== readBuild) showUpdateNotice();
             })
             .catch(() => {});
         }
       };
+      navigator.serviceWorker.addEventListener("controllerchange", checkForUpdate);
       window.setInterval(checkForUpdate, UPDATE_CHECK_MS);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") checkForUpdate();

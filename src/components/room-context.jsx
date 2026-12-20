@@ -1,3 +1,4 @@
+import { plusBuyingOpen } from "../plush-gold.js";
 import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
 import { canUnlockPlusShopItem,loadRoomSceneAccess } from "../plus-room-scenes.mjs";
 import { availableInShop,shopDate } from "../stitch-shop-rules.mjs";
@@ -14,6 +15,18 @@ export function RoomPanel({collection}){
 }
 export function RoomProvider({userId,plusUser,roomSceneClient,today,history,checks,reflections,done,checked,quiet,quietStart,quietEnd,care,go,onJournal,onCheck,accountStart,accountCreatedAt,badges=0,children}){
   const key=companionAccountKey("room:v1",userId);
+  const recheckPlus=!!userId&&plusUser?.id===userId&&plusBuyingOpen(plusUser);
+  React.useEffect(()=>{
+    if(!recheckPlus||!roomSceneClient)return;
+    const check=()=>{
+      if(document.visibilityState==="hidden")return;
+      const billing=window.PlushLifeBilling?.getBillingProvider?.();
+      billing?.getSubscriptionStatus({supabase:roomSceneClient,userId,enabled:true})?.catch(()=>{});
+    };
+    check();
+    document.addEventListener("visibilitychange",check);
+    return ()=>document.removeEventListener("visibilitychange",check);
+  },[userId,roomSceneClient,recheckPlus]);
   const [initial]=React.useState(()=>{
     const loaded=roomLoad({getItem:k=>localStorage.getItem(k)},key);
     // No inference from an empty ledger: old accounts on a new device keep

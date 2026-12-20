@@ -1,10 +1,11 @@
+import { isProgressCheckIn } from "./progress-glance-model.mjs";
 import { habitCivilDate } from "./habit-studio-week.mjs";
 import { completedWeekRange, loadMemberRecords } from "./progress-member-model.mjs";
 
 export const STORY_WEEKS=[4,8,12];
 const moods=["happy","calm","okay","tired","stressed","anxious","sad","angry","lonely","overwhelmed","numb","sick"];
 const energy={empty:"Empty",low:"Low",steady:"Steady",high:"High"};
-const capacity={low:"Low",medium:"Medium",high:"High"};
+const capacity={very_low:"Very low",low:"Low",usual:"Usual",medium:"Medium",high:"High"};
 const minGroup=5;
 const asDay=(date,delta=0)=>new Date(Date.parse(date+"T00:00:00Z")+delta*86_400_000).toISOString().slice(0,10);
 const label=v=>v.charAt(0).toUpperCase()+v.slice(1);
@@ -81,7 +82,7 @@ export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],ch
   if(!range)return null;
   const trackMood=Array.isArray(checkIns);
   const dates=new Map(),restSet=new Set(rest.filter(row=>owns(row,owner,"rest_date",range)).map(row=>row.rest_date));
-  const checkMap=new Map((checkIns||[]).filter(row=>owns(row,owner,"check_date",range)).map(row=>[row.check_date,row]));
+  const checkMap=new Map((checkIns||[]).filter(row=>owns(row,owner,"check_date",range)&&isProgressCheckIn(row)).map(row=>[row.check_date,row]));
   const resetSet=new Set((sessions||[]).filter(row=>owns(row,owner,"check_date",range)&&row.session_kind==="care"&&
     !!row.completed_at&&row.outcome!=="skipped").map(row=>row.check_date));
   const marks=new Map();
@@ -100,7 +101,7 @@ export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],ch
       capacity:Object.prototype.hasOwnProperty.call(capacity,check?.capacity)?check.capacity:""});
   }
   const periods=[range.blocks.slice(0,weeks),range.blocks.slice(weeks)].map(block=>{
-    const start=block[0].start,end=block.at(-1).end;
+    const start=block[0].start,end=block[block.length-1].end;
     const rows=[...dates.values()].filter(row=>row.date>=start&&row.date<=end);
     return {start,end,rows,days:rows.length,active:rows.filter(row=>row.keys.size>0).length,
       rest:rows.filter(row=>row.rest).length,noProgress:rows.filter(row=>!row.record&&!row.rest).length,

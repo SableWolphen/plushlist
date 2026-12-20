@@ -120,7 +120,7 @@
   --tw-tint:var(--pl-theme-surface-2);--tw-line:var(--pl-theme-line);--tw-ink:var(--pl-theme-ink);
 }
 .pl-toy-week :is(h2,p,ul,ol){margin:0}
-.pl-toy-week h2{font:750 clamp(20px,5vw,30px)/1.1 Georgia,serif;letter-spacing:-.02em}
+.pl-toy-week h2{font:750 clamp(20px,5vw,30px)/1.1 Quicksand,Nunito,system-ui,sans-serif;letter-spacing:-.02em}
 .pl-toy-week header{display:flex;justify-content:space-between;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
 .pl-toy-week-range,.pl-toy-week-empty,.pl-toy-week-legend,.pl-toy-week details p{color:var(--pl-theme-muted);font-size:13px;font-weight:650}
 .pl-toy-week-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -190,7 +190,7 @@
 
 /* Felt notebook: geometry stays the same in every world; material uses the selected palette. */
 #main-content#main-content .pl-progress-notebook{--felt-sheet:var(--pl-theme-surface);--felt-tint:var(--pl-theme-surface-2);--felt-ink:var(--pl-theme-ink);--felt-edge:var(--pl-theme-line);--felt-thread:var(--pl-theme-muted)}
-#main-content#main-content .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Georgia,serif;color:var(--felt-ink)}
+#main-content#main-content .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Quicksand,Nunito,system-ui,sans-serif;color:var(--felt-ink)}
 #main-content#main-content .pl-progress-notebook .pl-felt-progress-summary{padding:0;margin:0}
 #main-content#main-content .pl-progress-notebook .pl-felt-progress-summary>section{margin:6px 0}
 #main-content#main-content .pl-progress-notebook .pl-glance-month-primary{padding:14px 12px 9px;color:var(--felt-ink)}
@@ -234,7 +234,7 @@
   #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-days{gap:2px}
   #main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-day:not(.is-blank){gap:1px}
 }
-#main-content#main-content#main-content.pl-calm-shell .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Georgia,serif!important}
+#main-content#main-content#main-content.pl-calm-shell .pl-progress-notebook :is(.pl-felt-progress-heading h1,.pl-felt-dive-heading h1,.pl-felt-dive-card h3,.pl-felt-dive-section h2,.pl-felt-calendar-note){font-family:Quicksand,Nunito,system-ui,sans-serif!important}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-card{background:#f8d6ba}
 #main-content#main-content .pl-progress-notebook .pl-felt-dive-heading{padding:0 2px}
 #main-content#main-content .pl-progress-notebook .pl-felt-dive-section{min-width:0}
@@ -243,3 +243,13 @@
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-section{background:#fff6e5}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook :is(.pl-felt-month-bars i,.pl-felt-habit-bars i,.pl-felt-preview-patch i){background:#627541}
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world=none][data-pl-dark=false] .pl-progress-notebook .pl-felt-dive-action{background:#52623a;color:white}
+
+/* Distinguish dates ahead from dates outside this account's history. */
+#main-content#main-content .pl-glance-day.is-before,
+#main-content#main-content .pl-progress-notebook .pl-glance-month-primary .pl-glance-day.is-before:not(.is-blank),
+#main-content#main-content .pl-glance-squares-grid i.is-before{
+  background:repeating-linear-gradient(135deg,var(--pl-theme-surface) 0 3px,var(--pl-theme-line) 3px 4px);
+  color:var(--pl-theme-muted);
+}
+#main-content#main-content .pl-glance-day.is-check{outline:1px solid var(--pl-theme-accent);outline-offset:-3px}
+#main-content#main-content .pl-glance-scale{flex-wrap:wrap}

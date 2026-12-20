@@ -81,6 +81,7 @@ try{
     assert.equal(writes.length,0);
     await ctx.setOffline(false);await edit();await dialog.waitFor();
   }
+  await settle(p,()=>dialog.getByRole("heading",{name:"Edit task"}).evaluate(el=>document.activeElement===el));
   assert.equal(await btn(dialog,"Task").getAttribute("aria-pressed"),"true");
   assert.match(await sched(dialog).innerText(),/Repeats on.+ · Reminder 7:15 AM/);
   assert.equal(await sched(dialog).getAttribute("aria-expanded"),"false");

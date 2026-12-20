@@ -1,7 +1,7 @@
 /* Shared by the in-app welcome and the standalone sign-in / OAuth entry. */
-@font-face { font-family:Nunito; src:url('./fonts/nunito-regular.ttf'); font-weight:400; font-display:swap }
-@font-face { font-family:Nunito; src:url('./fonts/nunito-extrabold.ttf'); font-weight:700 950; font-display:swap }
-@font-face { font-family:Quicksand; src:url('./fonts/quicksand-bold.ttf'); font-weight:700; font-display:swap }
+@font-face { font-family:Nunito; src:url('./fonts/nunito-regular.woff2'); font-weight:400; font-display:swap }
+@font-face { font-family:Nunito; src:url('./fonts/nunito-extrabold.woff2'); font-weight:700 950; font-display:swap }
+@font-face { font-family:Quicksand; src:url('./fonts/quicksand-bold.woff2'); font-weight:700; font-display:swap }
 
 .pl-login-page,.plushlife-landing-root {
   --auth-ink:var(--pl-theme-ink,#493556);
@@ -175,6 +175,8 @@
    decision its own screen instead of presenting a returning-user form. */
 .pl-toybox-auth.pl-landing-start { padding-block:clamp(24px,5vh,52px); }
 .pl-landing-start-actions .auth-action { margin-top:0; }
+.pl-landing-start-actions .pl-landing-play { display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; min-height:48px; box-sizing:border-box; }
+.pl-landing-start-actions .pl-landing-play + button { margin-top:8px; min-height:44px; }
 .pl-landing-start-actions p { margin:5px 0 14px; color:var(--auth-muted); text-align:center; font-size:14px; }
 .pl-landing-start-actions .pl-landing-get-started {
   width:100%; border:1px solid var(--auth-seam); color:var(--auth-accent); background:var(--auth-paper);

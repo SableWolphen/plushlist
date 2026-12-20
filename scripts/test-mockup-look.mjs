@@ -33,9 +33,12 @@ const load = (file, replacements, scope) => {
 const textOf = (node) => (node.children || []).map((child) => typeof child === "string" ? child : textOf(child)).join("");
 
 // ---------- Today ----------
-const { StorybookHome, TODAY_MOODS } = await bundle("src/components/storybook-home.jsx");
-assert.deepEqual(TODAY_MOODS.map(([, label]) => label), ["Happy", "Cozy", "Sad", "Sleepy", "Stressed"]);
-assert.deepEqual(TODAY_MOODS.map(([value]) => value), ["happy", "calm", "sad", "tired", "stressed"], "Today's feelings save as existing check-in moods");
+const { StorybookHome } = await bundle("src/components/storybook-home.jsx");
+const { CHECKIN_MOODS, moodLabel, visibleMoodChoices } = await import("../src/mood-catalog.mjs");
+assert.equal(CHECKIN_MOODS.length, 12, "Preserve labels for older saved moods");
+assert.deepEqual(["calm","okay","tired"].map(moodLabel), ["Calm","Okay","Tired"]);
+assert.deepEqual(visibleMoodChoices(false, "overwhelmed").map(([id])=>id), ["happy","calm","okay","tired","stressed","anxious","overwhelmed"]);
+assert.equal(visibleMoodChoices(true).length,12);
 const steps = [
   { key: "water", label: "Drink water" },
   { key: "teeth", label: "Brush teeth", sourceTask: { reminder_time: "09:00" } },
@@ -43,15 +46,14 @@ const steps = [
 ];
 const moods = [];
 let rewardsOpened = 0;
-const todayProps = { userId: "mockup", rows: steps, viewDone: { water: true }, period: { date: "2026-12-12" }, toggle: () => {}, mood: "calm", onMood: async (value) => { moods.push(value); }, onOpenRewards: () => { rewardsOpened += 1; }, goToDashboard: () => {} };
+const todayProps = { userId: "mockup", rows: steps, viewDone: { water: true }, period: { date: "2026-12-12" }, toggle: () => {}, mood: "calm", onOpenMood: () => { moods.push("open"); }, onOpenRewards: () => { rewardsOpened += 1; }, goToDashboard: () => {} };
 // The old fuller preference continues to open the new disclosure below Next up.
 const store = new Map([["plushlife:today-simple:mockup", "false"]]);
 window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
 const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
 assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
-assert.ok(today.includes("How are you feeling today?"), "Today asks how you feel");
-for (const [, label] of TODAY_MOODS) assert.ok(today.includes(`<b>${label}</b>`), `mood ${label} is offered`);
-assert.match(today, /aria-pressed="true"[^>]*><span aria-hidden="true">😌<\/span><b>Cozy<\/b>/, "the saved mood is shown as chosen");
+assert.ok(today.includes("Check in · Calm") && today.includes("Change mood"), "Today shows the saved mood and opens its one editor");
+assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
 assert.ok(today.includes("Today’s steps") && today.includes('class="pl-today-steps" open=""') && today.includes("<h2>Next up</h2>"), "default-open Today’s steps keeps the hero");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
@@ -66,16 +68,16 @@ assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes(
 store.set("plushlife:today-simple:mockup", "false");
 let todayTree;
 await act(async () => { todayTree = create(React.createElement(StorybookHome, todayProps)); });
-const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node) === "😴Sleepy")[0];
+const moodButton = todayTree.root.findAll((node) => node.type === "button" && textOf(node) === "Change mood")[0];
 await act(async () => { await moodButton.props.onClick(); });
-assert.deepEqual(moods, ["tired"], "tapping a feeling saves it through the existing check-in");
+assert.deepEqual(moods, ["open"], "Today opens the canonical editor without writing");
 const rewardsButton = todayTree.root.findAll((node) => node.type === "button" && node.props["aria-label"] === "Open My Plush")[0];
 act(() => rewardsButton.props.onClick());
 assert.equal(rewardsOpened, 1, "My Plush keeps the open callback");
 act(() => todayTree.unmount());
-const withoutMood = renderToStaticMarkup(React.createElement(StorybookHome, { ...todayProps, onMood: undefined }));
-assert.ok(!withoutMood.includes("How are you feeling today?"), "without a way to save, the mood row stays hidden");
-assert.ok(read("src/app-source.jsx").includes("selectCheckInMood={selectCheckInMood}"), "Today saves feelings with the existing check-in handler");
+const withoutMood = renderToStaticMarkup(React.createElement(StorybookHome, { ...todayProps, onOpenMood: undefined }));
+assert.ok(!withoutMood.includes("Change mood"), "without an editor the shortcut stays hidden");
+assert.ok(read("src/app-source.jsx").includes("<MoodCheckIn"), "The canonical editor saves via the existing check-in handler");
 assert.ok(read("src/components/storybook-home.jsx").includes("<ThemeScene decorative focus"), "Today keeps the original mascot");
 
 // ---------- Plan ----------
@@ -85,7 +87,10 @@ assert.ok(plan.includes("<h1>My plan</h1>"), "Plan title");
 assert.ok(plan.includes("December 2026"), "Plan shows the month");
 assert.equal((plan.match(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+/g) || []).length, 7, "Plan shows a Monday to Sunday strip");
 assert.ok(plan.includes('<span aria-hidden="true"><span class="garden-short">M</span><span class="garden-long">Mon</span></span><strong>7</strong>'), "day chips offer compact and wide labels with the date");
-assert.ok(/aria-current="date"[^>]*><span aria-hidden="true"><span class="garden-short">S<\/span><span class="garden-long">Sat<\/span><\/span><strong>12<\/strong>/.test(plan), "the chosen day is marked");
+assert.match(plan, /aria-current="date" aria-pressed="true" aria-label="Sat 12, today"[^>]*><span aria-hidden="true"><span class="pl-week-today-word">Today<\/span><\/span><strong>12<\/strong>/, "today is selected and explicitly labeled");
+const planPrevious = renderToStaticMarkup(React.createElement(PlanNavigation, { view: "today", onSelect: () => {}, selectedDate: "2026-12-11", today: "2026-12-12", onPickDate: () => {} }));
+assert.match(planPrevious, /aria-pressed="true" aria-label="Fri 11, past"/, "a previous date can be selected without marking it today");
+assert.match(planPrevious, /aria-current="date" aria-pressed="false" aria-label="Sat 12, today"/, "today remains distinct from the selection");
 const tasksSource = read("src/components/tasks-panel.jsx");
 assert.ok(tasksSource.includes('aria-expanded={addOpen}') && !tasksSource.includes('className="pl-plan-add"'), "One date-level action opens and closes the composer");
 assert.ok(tasksSource.includes("<QuickCapture") && tasksSource.includes("onQuickAdd={quickAddTrackerTask}"), "adding still uses the existing quick add");
@@ -140,7 +145,7 @@ assert.ok(progress.includes("My progress"), "Progress title");
 for (const label of ["Weekly reflection", "Activity history", "Preview Deep Dive, Plus", "Weekly recap &amp; mood patterns"]) assert.ok(progress.includes(label), label+" is findable on the Progress hub.");
 const { ProgressPlusExample } = await bundle("src/components/progress-plus-example.jsx");
 const silhouette = renderToStaticMarkup(React.createElement(ProgressPlusExample));
-assert.ok(silhouette.includes('aria-hidden="true"') && silhouette.includes("Sample data") && silhouette.includes("Preview Deep Dive"));
+assert.ok(silhouette.includes('aria-hidden="true"') && silhouette.includes("Sample data") && silhouette.includes("Try a sample week"));
 assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true})), "", "Paid access does not show nonmember sample.");
 assert.equal(renderToStaticMarkup(React.createElement(ProgressPlusExample, {accessGranted:true,previewIncluded:true})), "", "A verified member does not need a Plus teaser during the free preview.");
 assert.ok(!progress.includes("24 little wins") && !progress.includes("Across your saved history."), "Lifetime wins are saved for Memories, not the Progress overview");

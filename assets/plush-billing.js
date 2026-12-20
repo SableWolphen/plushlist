@@ -71,6 +71,30 @@
     };
   }
 
+  const expiryChecks = new WeakMap();
+  const PLAY_PLUS_PRODUCTS = new Set([PLUS_PRODUCT_ID, ...Object.values(PLUS_BASE_PLANS).map(plan => PLUS_PRODUCT_ID + ":" + plan)]);
+  const LAPSED_PLAY_STATES = new Set(["active", "in_grace_period", "on_hold", "cancelled"]);
+  function stalePlayExpiry(row, now) {
+    const end = Date.parse(row?.expires_at || "");
+    return row?.provider === "google_play" && PLAY_PLUS_PRODUCTS.has(row.product_id) && LAPSED_PLAY_STATES.has(row.status) &&
+      Number.isFinite(end) && end <= now;
+  }
+  async function refreshLapsedPlay(deps) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+    let accounts = expiryChecks.get(deps.supabase);
+    if (!accounts) { accounts = new Map(); expiryChecks.set(deps.supabase, accounts); }
+    const last = accounts.get(deps.userId), now = Date.now();
+    if (last?.pending) return last.pending;
+    if (last && last.retryAfter > now) return false;
+    // No token or user ID is sent; the Edge Function uses the signed-in owner
+    // and reads only their cached, already-lapsed subscriptions.
+    const attempt = { retryAfter: now + 60_000, pending: null };
+    attempt.pending = serverVerify(deps, { action: "refresh_expired" }).then(() => true, () => false)
+      .finally(() => { attempt.pending = null; });
+    accounts.set(deps.userId, attempt);
+    return attempt.pending;
+  }
+
   const GooglePlayBillingProvider = {
     provider: "google_play",
     productId: PLUS_PRODUCT_ID,
@@ -132,14 +156,22 @@
     // Returns null while buying is off or when there are none.
     async getSubscriptionStatus(deps) {
       if (!isEnabled(deps) || !deps || !deps.supabase || !deps.userId) return null;
-      const { data, error } = await deps.supabase
-        .from("entitlements")
-        .select("provider, product_id, status, expires_at, auto_renewing, last_verified_at")
-        .eq("user_id", deps.userId)
-        .order("updated_at", { ascending: false })
-        .limit(5);
-      if (error || !Array.isArray(data) || !data.length) return null;
-      return data;
+      const read = async () => {
+        const { data, error } = await deps.supabase
+          .from("entitlements")
+          .select("provider, product_id, status, expires_at, auto_renewing, last_verified_at")
+          .eq("user_id", deps.userId)
+          .order("updated_at", { ascending: false })
+          .limit(5);
+        return !error && Array.isArray(data) && data.length ? data : null;
+      };
+      const cached = await read();
+      if (cached?.some(row => stalePlayExpiry(row, Date.now())) && await refreshLapsedPlay(deps)) {
+        return await read() || cached;
+      }
+      // When Play cannot be reached this returns the last read, not a locally
+      // asserted verification. Entitlement checks already reject past expiry.
+      return cached;
     },
 
     async manageSubscription(deps) {

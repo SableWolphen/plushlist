@@ -31,6 +31,7 @@ try{
     const monthButton=period.getByRole("button",{name:"Month",exact:true});
     assert.equal(await monthButton.getAttribute("aria-pressed"),"true");
     const calendar=notebook.getByRole("region",{name:"Mood and care calendar"});
+    assert.equal(await period.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector(".pl-glance-month-primary"))&Node.DOCUMENT_POSITION_FOLLOWING)),true,"range chooser precedes the calendar");
     const picked=calendar.getByRole("button",{pressed:true}).first();
     await picked.waitFor();
     await picked.press("Enter");
@@ -52,7 +53,7 @@ try{
     assert.equal(await notebook.getByRole("region",{name:"Your routines",exact:true}).count(),0,"Goals and routines belong on Plan, not a duplicate Progress panel");
     assert.equal(await notebook.getByRole("region",{name:"Weekly progress"}).isVisible(),false);
     const destinations=notebook.getByRole("group",{name:"Progress tools"});
-    assert.deepEqual(await destinations.getByRole("button").allTextContents().then(labels=>labels.map(label=>label.replace("›",""))),["Activity history","Care history","Weekly reflection","My journal"]);
+    assert.deepEqual(await destinations.getByRole("button").allTextContents().then(labels=>labels.map(label=>label.replace("›",""))),["Activity history","Care history","My journal","Weekly reflection"]);
     assert.equal(await notebook.getByRole("region",{name:"Your private history"}).count(),0,"private history is not mounted on the overview");
     if(output){
       await destinations.scrollIntoViewIfNeeded();
@@ -67,7 +68,15 @@ try{
     await reflect.getByRole("heading",{name:"My weekly review"}).waitFor();
     await back();
     await open("My journal");
+    const journal=dest("My journal");
+    await journal.getByRole("tab",{name:/^Journals/}).and(journal.locator("[aria-selected=true]")).waitFor();
+    await journal.getByRole("button",{name:"Write in today’s journal",exact:true}).press("Enter");
     await page.getByText(/Private journal ·/).first().waitFor();
+    await page.getByRole("button",{name:/^(Write an entry|Edit entry)$/}).press("Enter");
+    const journalInput=page.getByRole("textbox",{name:"Private reflection"});
+    await journalInput.fill("   ");
+    assert.equal(await page.getByRole("button",{name:"Save",exact:true}).last().isEnabled(),false,"Blank journal cannot award Stitches or overwrite");
+
     await page.goto("http://127.0.0.1:"+server.address().port+"/?view=progress");
     await open("Activity history");
     const activity=dest("Activity history");
@@ -91,7 +100,9 @@ try{
     await entry.press("Enter");
     const sample=notebook.getByRole("region",{name:"Deep Dive example"});
     assert.ok(await sample.getByText(/sample data/i).isVisible());
-    await sample.getByRole("button",{name:"Preview Deep Dive",exact:true}).press("Enter");
+    await sample.getByRole("button",{name:"Try a sample week",exact:true}).press("Enter");
+    await sample.getByRole("button",{name:"Saturday, 0 sample check-offs"}).press("Enter");
+    await sample.getByRole("status").filter({hasText:"Saturday · Rest day"}).waitFor();
     await sample.getByRole("button",{name:"See my activity history",exact:true}).press("Enter");
     await activity.getByRole("region",{name:"Weekly progress",exact:true}).waitFor();
     await back();

@@ -104,6 +104,7 @@ function OpenCarePanel(props) {
   const [profileVersion, setProfileVersion] = React.useState(0);
 
   const options = Array.isArray(props.HELP_ME_NOW_OPTIONS) ? props.HELP_ME_NOW_OPTIONS : [];
+  // Keep the first four in fixed order; extra choices only append after them.
   const visibleOptions = options.slice(0, props.careSituationsExpanded ? options.length : 4);
   const selectedSituation = options.find((option) => option.id === selectedSituationId) || null;
   const recommendedTool = selectedSituation ? COMFORT_TOOLS.find((tool) => tool.id === selectedSituation.tool) || null : null;
@@ -273,7 +274,10 @@ function OpenCarePanel(props) {
           {visibleOptions.map((option) => <SituationButton key={option.id} option={option} selected={selectedSituationId === option.id} onClick={() => chooseSituation(option)} />)}
         </div>
 
-        <button type="button" className="pl-care-soft-btn" onClick={() => props.setCareSituationsExpanded((expanded) => !expanded)} aria-expanded={props.careSituationsExpanded} style={{ marginTop: 9 }}>
+        <button type="button" className="pl-care-soft-btn" onClick={() => {
+          if (props.careSituationsExpanded && selectedSituation && !options.slice(0,4).includes(selectedSituation)) { setSelectedSituationId(null); props.setCareMessage(""); }
+          props.setCareSituationsExpanded((expanded) => !expanded);
+        }} aria-expanded={props.careSituationsExpanded} style={{ marginTop: 9 }}>
           {props.careSituationsExpanded ? "Show fewer" : "More ways I might feel"}
         </button>
 

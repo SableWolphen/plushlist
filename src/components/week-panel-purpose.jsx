@@ -34,10 +34,10 @@ function PlanDates({month, dates, blanks = 0, props, onOpenDate}) {
       const count = props.trackerTasks.filter(task=>!task.archived_at && taskIsScheduledForDate(task,date) && !props.isTaskPausedOnDate(task,date)).length + props.scheduleForDate(date).length;
       const today = date === props.period.date;
       const selected = date === props.dayViewDate;
-      return <button key={date} className="pl-calendar-day" type="button" aria-label={`Open ${fullDate(date)}, ${count===0 ? "nothing planned" : `${count} planned ${count===1?"item":"items"}`}`} aria-current={today?"date":undefined} aria-pressed={selected} onClick={()=>onOpenDate(date)} style={{minWidth:0,minHeight:52,padding:"5px 2px",borderRadius:9,border:selected?"2px solid var(--pl-theme-accent)":"1px solid var(--pl-theme-line)",background:today?"var(--pl-theme-surface-2)":"var(--pl-theme-surface)",color:"var(--pl-theme-ink)",cursor:"pointer",fontWeight:800}}>
+      return <button key={date} className="pl-calendar-day" type="button" aria-label={`Open ${fullDate(date)}, ${count===0 ? "nothing planned" : `${count} planned ${count===1?"item":"items"}`}`} aria-current={today?"date":undefined} aria-pressed={selected} onClick={()=>onOpenDate(date)} style={{minWidth:0,minHeight:52,padding:"5px 2px",borderRadius:9,border:selected?"2px solid var(--pl-theme-accent)":"1px solid var(--pl-theme-line)",background:selected?"var(--pl-theme-ink)":today?"var(--pl-theme-surface-2)":"var(--pl-theme-surface)",color:selected?"var(--pl-theme-surface)":"var(--pl-theme-ink)",cursor:"pointer",fontWeight:800}}>
         {!month && <span aria-hidden="true" style={{display:"block",fontSize:11}}>{dateLabel(date,{weekday:"short"})}</span>}
         <span className="pl-calendar-day-number" aria-hidden="true">{Number(date.slice(8,10))}</span>
-        <span aria-hidden="true" className="pl-calendar-marker">{count>0?"•":""}</span>
+        <span aria-hidden="true" className="pl-calendar-marker">{count || "—"}</span>
       </button>;
     })}
   </div>;
@@ -54,10 +54,10 @@ function PlanRange({ props, month, shownMonth, setShownMonth, onOpenDate }) {
   const move = by => month ? setShownMonth(window.PlushLifeSchedule.monthKeyOffset(shownMonth+"-01",by)) : props.setCalendarWeekOffset(offset=>offset+by);
   return <section aria-label={month?"Monthly schedule":"Weekly schedule"} style={{...card,padding:"12px 13px"}}>
     <h2 style={{margin:0,fontSize:16}}>{month?"Monthly schedule":"Weekly schedule"}</h2>
-    <div style={{marginTop:3,fontSize:12}}>A dot marks a planned task or schedule entry. Pick a date to see what’s planned.</div>
+    <div style={{marginTop:3,fontSize:12}}>Small numbers show how many items are planned. Pick a date to see them.</div>
     <div className="pl-calendar-date-controls" style={{display:"flex",justifyContent:"space-between",gap:6,alignItems:"center",marginTop:8}}>
       <button type="button" className="pl-calendar-arrow" aria-label={`Previous ${periodName}`} onClick={()=>move(-1)}>‹</button>
-      <strong aria-live="polite" style={{textAlign:"center",fontSize:13}}>{month ? dateLabel(first,{month:"long",year:"numeric"}) : isCurrent ? "This week" : `${shortDate(first)} – ${shortDate(dates.at(-1))}`}</strong>
+      <strong aria-live="polite" style={{textAlign:"center",fontSize:13}}>{month ? dateLabel(first,{month:"long",year:"numeric"}) : isCurrent ? "This week" : `${shortDate(first)} – ${shortDate(dates[dates.length-1])}`}</strong>
       <button type="button" className="pl-calendar-arrow" aria-label={`Next ${periodName}`} onClick={()=>move(1)}>›</button>
     </div>
     <PlanDates month={month} dates={dates} blanks={month?(new Date(first+"T12:00:00Z").getUTCDay()+6)%7:0} props={props} onOpenDate={onOpenDate}/>
