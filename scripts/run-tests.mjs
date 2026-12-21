@@ -60,6 +60,7 @@ const TESTS = [
   "test-task-add-once.mjs",
   "test-first-minute.mjs",
   "test-edge-function-guards.mjs",
+  "test-comeback-delivery.mjs",
   "test-google-pkce.mjs",
   "test-email-code-send.mjs",
   "test-calendar-sync.mjs",
