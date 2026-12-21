@@ -55,7 +55,7 @@ assert.ok(today.includes("Let’s make today a good day."), "Today greets with a
 assert.ok(today.includes("Daily check-in"), "Today opens its one mood editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
 assert.ok(today.includes("pl-today-blocks") && !today.includes("pl-today-hero") && today.includes("pl3-row-next-label"), "Grouped Today highlights Next up without a separate hero");
-assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
+assert.ok(today.includes(">1 of 3 done</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
 assert.ok(!today.includes("Comfort me"), "Care stays in its own tab, not a duplicate card");
 assert.equal((today.match(/aria-label="Open My Plush"/g)||[]).length,1,"My Plush has one clear entry");
@@ -65,7 +65,7 @@ assert.ok(!today.includes("Keep Today simple"), "the old duplicate view switch i
 store.set("plushlife:today-simple:mockup", "true");
 store.set("plushlife:today-view:mockup:mode", "step");
 const simple = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
-assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes("<h2>Next up</h2>") && simple.includes(">1 of 3</span>"), "the simpler Today keeps the hero and count while the list is collapsed");
+assert.ok(!simple.includes('class="pl-today-steps" open=""') && simple.includes("<h2>Next up</h2>") && simple.includes(">1 of 3 done</span>"), "the simpler Today keeps the hero and count while the list is collapsed");
 store.set("plushlife:today-simple:mockup", "false");
 store.delete("plushlife:today-view:mockup:mode");
 let todayTree;

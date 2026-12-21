@@ -18,5 +18,7 @@ export function todayBlockList(rows, period, expanded, keepVisible = [], nextKey
   const priority=next ? [next,...candidates.filter(row=>row!==next)] : candidates;
   const preview=new Set(priority.slice(0,3).map(row=>row.key));
   const shown=expanded ? groups.anytime : groups.anytime.filter(row=>preview.has(row.key)||keep.has(row.key));
-  return order.map(id=>({id, rows:id==="anytime"?shown:groups[id], total:groups[id].length}));
+  // A time of day with nothing planned stays hidden until a task is added there.
+  return order.filter(id=>groups[id].length>0)
+    .map(id=>({id, rows:id==="anytime"?shown:groups[id], total:groups[id].length}));
 }

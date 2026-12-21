@@ -32,6 +32,7 @@ const TESTS = [
   "test-plus-room-scenes.mjs",
   "test-plushworld.mjs",
   "test-midnight-rollover.mjs",
+  "test-today-blocks.mjs",
   "test-missed-one-time-tasks.mjs",
   "test-calm-guardian.cjs",
   "test-guardian-agreements.mjs",

@@ -998,3 +998,35 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   opacity:.82;
 }
 #main-content [data-toybox-home] .pl-today-view-inline {margin:8px 4px 2px}
+
+/* Next up inside the Today list: Done sits beside the title on one line and
+   never covers it; time and Tiny version go under the title. */
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] {
+  grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto!important;
+  gap:4px 8px!important;align-items:center!important;padding:4px 6px!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-toybox-row-check {
+  grid-column:1;grid-row:1;justify-self:start;min-width:0;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-check {
+  width:auto!important;min-width:60px!important;max-width:none!important;padding:0 12px!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-check > span {
+  width:auto;height:auto;padding:0;white-space:nowrap;font-size:14px;line-height:1.2;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-task-copy {
+  grid-column:2;grid-row:1;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] :is(.pl-mockup-row-time,button.pl-tiny-version) {
+  grid-column:2;grid-row:auto;justify-self:start;
+}
+
+/* The two Today view choices look like one pair of matching buttons. */
+#main-content#main-content#main-content#main-content#main-content#main-content .pl-today-view-switch div button {
+  min-height:44px!important;border-radius:10px!important;border:1px solid var(--pl-theme-line)!important;
+  background:var(--pl-theme-surface)!important;color:var(--pl-theme-ink)!important;
+  font:800 13px/1.2 Nunito,system-ui,sans-serif!important;box-shadow:none!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content .pl-today-view-switch div button[aria-pressed=true] {
+  background:#375b45!important;color:#fff!important;border-color:#375b45!important;
+}

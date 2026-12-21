@@ -53,6 +53,11 @@ try {
  const highlighted=p.locator("[data-list-next=true]");
  const highlightedButton=highlighted.getByRole("button",{name:/^Done: /});
  const highlightedName=(await highlightedButton.getAttribute("aria-label")).slice(6);
+ const doneBox=await highlightedButton.boundingBox();
+ const titleBox=await highlighted.locator(".pl-storybook-task-title").boundingBox();
+ assert.ok(doneBox.x+doneBox.width<=titleBox.x+1,"Done sits beside the Next up title and never covers it");
+ const doneLines=await highlightedButton.evaluate(el=>{const label=el.querySelector("span");return Math.round(label.getBoundingClientRect().height/parseFloat(getComputedStyle(label).lineHeight));});
+ assert.equal(doneLines,1,"Done stays on one line at 320px with large text");
  const tiny=highlighted.getByRole("button",{name:"Tiny version"});
  if(highlightedName==="Morning wash"){
    await tiny.click();

@@ -84,7 +84,7 @@ try {
         await change();
         await tab.locator("[data-plushlife-day-type=soft]").click();
         await close("Soft");
-        await tab.getByText("1 of 2",{exact:true}).waitFor();
+        await tab.getByText("1 of 2 done",{exact:true}).waitFor();
         await change();
         await tab.locator("[data-plushlife-day-type=rest]").click();
         await close("Rest");
@@ -94,7 +94,7 @@ try {
         await change();
         await tab.locator("[data-plushlife-day-type=full]").click();
         await close("Full");
-        await tab.getByText("1 of 5",{exact:true}).waitFor();
+        await tab.getByText("1 of 5 done",{exact:true}).waitFor();
       }
       await todayOptions(tab);
       await click("2 min timer");

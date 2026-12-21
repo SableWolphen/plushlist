@@ -332,7 +332,9 @@ export async function narrowTodayFit(browser, base) {
       await inside(checkIn);
       assert.equal(await main.getByRole("button", {name:"Evening closeout", exact:true}).count(), 0,
         "The legacy Day tools must not return on Today");
-      assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "evening");
+      // Only Anytime has tasks here, so empty Morning, Afternoon and Evening stay hidden.
+      assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "anytime");
+      assert.equal(await main.locator(".pl-today-block:is([data-today-block=morning],[data-today-block=afternoon],[data-today-block=evening])").count(), 0);
       await inside(main.getByText(data.tracker_tasks[1].task, {exact:true}));
       await checkIn.click();
       const dialog = page.getByRole("dialog", {name:"How are you feeling today?"});
