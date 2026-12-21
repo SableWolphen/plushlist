@@ -375,7 +375,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <div className="pl3-list-head">
         <h2>{quietDay?(restingHere?"Quiet view":"Today is for rest"):showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
         <div className="pl3-list-tools">
-          {!quietDay&&total>0&&<span className="pl3-count" aria-label={`${completed} of ${total} done`}>{completed} of {total}</span>}
+          {!quietDay&&total>0&&<span className="pl3-count">{completed} of {total} done</span>}
           <button type="button" className="pl-today-options-button" ref={optionsFocusRef} aria-haspopup="dialog" onClick={()=>{setOptionTaskKey("");setOptions(true);}}>Options</button>
         </div>
       </div>

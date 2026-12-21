@@ -82,7 +82,12 @@ try {
         }
 
         assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/,label+' has rounded Toybox lettering');
-        assert.ok((await banner.boundingBox()).height>=78,label+' has Toybox framing');
+        // The banner's CSS minimum is 78px. Let fonts and lazy parts settle, allow
+        // half a pixel of layout rounding, and report the size if it is short.
+        await p.evaluate(()=>document.fonts?.ready);
+        const bannerHeight=await p.waitForFunction(()=>{const h=document.querySelector('.pl-storybook-banner')?.getBoundingClientRect().height||0;return h>=77.5&&h;},null,{timeout:3000})
+          .then(h=>h.jsonValue()).catch(async()=>(await banner.boundingBox()).height);
+        assert.ok(bannerHeight>=77.5,label+' has Toybox framing (banner '+bannerHeight+'px)');
         const sky=banner.locator('.pl-storybook-sky');
         if(theme==='none'&&!dark) {
           assert.equal(await sky.locator('svg:has(#pl-toybox-sunrise)').count(),1);
