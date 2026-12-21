@@ -100,8 +100,13 @@ for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
   assert.ok(full.includes(count+" of "+count+" done"));
   assert.ok(full.includes("Day complete") && full.includes("Options"));
-  assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,0,'Completed short days keep the optional list closed');
-  assert.ok(full.includes('Show today’s list'),'Completed tasks stay reviewable from the low-energy view');
+  if(dayType==="tiny"){
+    assert.match(full,/pl-today-blocks/,"A completed Tiny Day still shows its grouped checklist");
+    assert.ok(!full.includes('Show today’s list'),"Tiny no longer hides the list by default");
+  } else {
+    assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,0,'Other completed short days keep the optional list closed');
+    assert.ok(full.includes('Show today’s list'),'Completed tasks stay reviewable from the low-energy view');
+  }
   assert.ok(!full.includes("2 min timer"));
   assert.ok(home({}).includes("Next up"),"undo restores a start, with no phantom completion");
 }

@@ -93,3 +93,16 @@ await assert.rejects(loadStoryRecords(stub({...tableRows,daily_check_ins:[...che
 const partial=await loadStoryRecords(stub({...tableRows,care_session_logs:[{...sessions[0],user_id:other}]}).client,{owner,today,weeks,authorized:true,moodOptIn:true});
 assert.equal(partial.sessions,null);
 console.log("Plus My Story: equal ranges, source coverage, cohort threshold, opted-in private reads, no journal access, and owner/date validation.");
+
+// Weekly story uses only verified per-day records within the same completed week.
+const weekCheckIns=mostRecent.slice(0,6).map((date,i)=>({user_id:owner,check_date:date,mood:i<3?"calm":"tired"}));
+const weekLogs=mostRecent.slice(0,6).map((date,i)=>({user_id:owner,progress_date:date,completed_keys:i<3?["read"]:[]}));
+const weeklyInput={...input,history:weekLogs,checkIns:weekCheckIns,rest:[]};
+const weekly=summarizeStory(weeklyInput).recap;
+assert.equal(weekly.pattern.label,"Reading");
+assert.deepEqual([weekly.pattern.higher.mood,weekly.pattern.higher.marked,weekly.pattern.lower.mood,weekly.pattern.lower.marked],["Calm",3,"Tired",0]);
+assert.deepEqual(weekly.pattern.higher.dates.map(day=>day.date),mostRecent.slice(0,3));
+assert.equal(summarizeStory({...weeklyInput,checkIns:null}).recap.pattern,null);
+assert.equal(summarizeStory({...weeklyInput,history:weekLogs.slice(0,5)}).recap.pattern,null);
+assert.equal(summarizeStory({...weeklyInput,rest:[{user_id:owner,rest_date:mostRecent[0]}]}).recap.pattern,null);
+assert.equal(summarizeStory({...weeklyInput,checkIns:weekCheckIns.map(row=>({...row,user_id:other}))}).recap.pattern,null);

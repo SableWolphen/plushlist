@@ -1,4 +1,4 @@
-import { todayPeriod, todayBlockList } from "../today-blocks.mjs";
+import { todayPeriod, todayBlockList, prioritizeTinySteps } from "../today-blocks.mjs";
 import { FeltThemePatch } from "./felt-theme-patch.jsx";
 import { readTodayView, todayViewKey, todayRestKey } from "../today-view.mjs";
 import { syncPresentation } from "../sync-presentation.mjs";
@@ -174,7 +174,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     window.addEventListener("storage",refresh);
     return()=>window.removeEventListener("storage",refresh);
   },[userId]);
-  const [tinyKey,setTinyKey]=React.useState("");
+  const [tinyChoices,setTinyChoices]=React.useState(new Map());
   const [suggestionKey,setSuggestionKey]=React.useState("");
   // Ignore a second tap that lands within a moment of the first, so one
   // double-tap can't finish two tasks or finish and undo the same one.
@@ -242,8 +242,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     const clock = String(row?.sourceTask?.reminder_time || "").slice(0, 5);
     return /^([01]\d|2[0-3]):[0-5]\d$/.test(clock) ? (window.PlushLifeSchedule?.formatTime12?.(clock) || clock) : "";
   };
-  // Once today's energy is picked, the picker folds into one quiet line.
-  React.useEffect(() => { setSkipped([]); setRestartSwaps([]); setOptions(false); setOptionTaskKey(""); setTinyKey(""); setSuggestionKey(""); }, [userId, period?.date]);
+  React.useEffect(() => { setSkipped([]); setRestartSwaps([]); setOptions(false); setOptionTaskKey(""); setTinyChoices(new Map()); setSuggestionKey(""); }, [userId, period?.date]);
   const cardStyle=id=>({order:(companion.home.order.indexOf(id)+1)*10,display:companion.home.hidden.includes(id)?"none":undefined});
   const context=React.useContext(ThemeWorldContext);
   const nursery=world === "baby" || world === "baby-night";
@@ -254,8 +253,12 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const now=new Date();
   const shortDay = dayType === "tiny" || ["soft","recovery"].includes(dayType);
   const {completed,total,available,reached}=dayGoal(rows,viewDone,dayType);
+  const [blockPeriod, setBlockPeriod] = React.useState(()=>todayPeriod(new Date().getHours()));
   const nowMinutes=now.getHours()*60+now.getMinutes();
-  const ordered=storybookRows(rows,viewDone,rows.length,nowMinutes,true,lingerKeys);
+  // The shared row builder already substitutes Tiny labels. Here the full label
+  // remains available for the swap and for the unmodified checklist.
+  const todayRows = dayType === "tiny" ? rows.map(row=>row?.sourceTask?.task ? {...row,label:row.sourceTask.task} : row) : rows;
+  const ordered=storybookRows(todayRows,viewDone,rows.length,nowMinutes,true,lingerKeys);
   const pending=ordered.filter(r=>!r.done);
   const sourcePosition = new Map(rows.map((row,index)=>[row?.key,index]));
   const orderedForBlocks = [...ordered].sort((a,b)=>sourcePosition.get(a.key)-sourcePosition.get(b.key));
@@ -263,7 +266,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const suggested=smart?[smart,...pending.filter(row=>row!==smart)]:pending;
   const byKey=new Map(pending.map(row=>[row.key,row]));
   const skippedKeys=new Set(skipped);
-  const queue=[...suggested.filter(row=>!skippedKeys.has(row.key)),...skipped.map(key=>byKey.get(key)).filter(Boolean)];
+  const unskipped=suggested.filter(row=>!skippedKeys.has(row.key));
+  const queue=[...(dayType==="tiny" ? prioritizeTinySteps(unskipped,blockPeriod) : unskipped),...skipped.map(key=>byKey.get(key)).filter(Boolean)];
   const restartBase=returning && !quietDay && !routineIsNext && !reached && !weeklyKickoffShowing
     ? pending.filter(({sourceTask})=>!sourceTask?.paused_since || sourceTask.paused_since>period?.date || (sourceTask.paused_until && sourceTask.paused_until<period?.date))
     : [];
@@ -280,7 +284,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     ? new Date(period.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})
     : "Today";
   const tinyText=String(next?.sourceTask?.tiny_label || "").trim();
-  const tinyOn=!!tinyText&&(restartNext ? tinyKey!==next?.key : tinyKey===next?.key);
+  const tinyOn=!!tinyText&&(tinyChoices.get(next.key) ?? (dayType==="tiny" || !!restartNext));
+  const toggleTiny=()=>{if(next)setTinyChoices(previous=>new Map(previous).set(next.key,!tinyOn));};
   const smallerText=next && next.key===suggestionKey && nextStepHint?.key===next.key ? nextStepHint.text : "";
   const optionTask=ordered.find(row=>row.key===optionTaskKey)||next||ordered[0];
   const receiptAmount=!room?.failed&&Number.isSafeInteger(room?.receipt?.total)&&room.receipt.total>0?room.receipt.total:0;
@@ -290,7 +295,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const accountSync = syncPresentation(online,syncStatus,lastSyncedAt);
   const captureOpen=activeCaptureChoice??(!quietDay && available===0);
   const blocksRef = React.useRef(null);
-  const [blockPeriod, setBlockPeriod] = React.useState(()=>todayPeriod(new Date().getHours()));
   const [anytimeScope, setAnytimeScope] = React.useState("");
   const anytimeExpanded = anytimeScope===captureScope;
   React.useEffect(()=>{
@@ -313,7 +317,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   },[captureScope,options,captureOpen]);
   let explicitFocus = false;
   try { explicitFocus=window.localStorage.getItem(todayViewKey(userId))==="step"; } catch {}
-  const defaultViewMode = explicitFocus || (currentView.mode!=="list" && ["tiny","soft","recovery"].includes(dayType)) ? "step" : "list";
+  const defaultViewMode = explicitFocus || (currentView.mode!=="list" && ["soft","recovery"].includes(dayType)) ? "step" : "list";
   const focusOnly = !expanded && defaultViewMode==="step";
   React.useLayoutEffect(()=>{
     if(!focusCapture.current||!captureOpen)return;
@@ -371,7 +375,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             {next.habitType!=="regular"&&<HabitGoalCaption taskKey={next.key} fallbackGoal={next.goal}/>}
             {smallerText&&<span className="pl3-next-smaller"><strong>Suggested tiny step:</strong> {smallerText}</span>}
           </span>
-          {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(restartNext?(tinyOn?next.key:""):(tinyOn?"":next.key))}>Tiny version</button>}
+          {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={toggleTiny}>Tiny version</button>}
         </li>
       </ul>:null)}
       {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>}
@@ -405,7 +409,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
                     {highlighted&&smallerText&&<span className="pl3-next-smaller"><strong>Suggested tiny step:</strong> {smallerText}</span>}
                   </span>
                   {rowTime(row)&&<span className="pl-mockup-row-time">{rowTime(row)}</span>}
-                  {highlighted&&!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={()=>setTinyKey(restartNext?(tinyOn?next.key:""):(tinyOn?"":next.key))}>Tiny version</button>}
+                  {highlighted&&!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={toggleTiny}>Tiny version</button>}
                 </li>;
               })}
             </ul> : <p className="pl3-list-note">{group.total?"No unfinished steps.":"Nothing planned."}</p>}
