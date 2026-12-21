@@ -17,6 +17,9 @@ try {
   let auth=authFor(USER_ID,"tour@example.invalid");
   await ctx.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(auth)]);
   const data=fixtures({timezone:"UTC"});
+  // fixtures() dates its sample check-ins from the real clock, so on some days
+  // one lands on this tour's fixed date and looks like an earlier answer.
+  data.daily_check_ins=data.daily_check_ins.filter(row=>row.check_date!=="2026-12-20");
   const other="00000000-0000-4000-8000-000000000002";
   const otherAuth=authFor(other,"other@example.invalid");
   data.app_preferences.push({...data.app_preferences[0],user_id:other});
