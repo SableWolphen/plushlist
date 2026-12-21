@@ -13,7 +13,7 @@ import { themeAtmosphere } from "../theme-atmosphere.js";
 import { HabitTypeIcon, habitTypeForRow } from "./shared.jsx";
 import { HabitGoalCaption, HabitRoutineEntry, HabitAmountEntry, useHabitRoutineFocus } from "./habit-studio.jsx";
 import { startFocusTimer } from "./focus-timer.jsx";
-import { StopQuestion } from "./gentle-asks.jsx";
+import { VisitFeedback } from "./gentle-asks.jsx";
 import { DayGuideStartContext } from "./gentle-day-tools.jsx";
 import { SeeYouTomorrow } from "./see-you-tomorrow.jsx";
 
@@ -111,7 +111,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback, feedbackEligible}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -485,6 +485,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     {reward && <div style={{order:cardStyle("tasks").order+1}}>{reward}</div>}
     {returnHook && !quietDay && completed > 0 && <SeeYouTomorrow style={{order:cardStyle("tasks").order + 2}} completed={completed} total={total} offerReminder={!nursery && !!returnHook.offerReminder} suggestedTime={returnHook.suggestedTime} onEnableReminder={nursery ? undefined : returnHook.onEnableReminder} onDismissReminder={returnHook.onDismissReminder} />}
     {room?.failed && <small role="alert">Your room could not save. Previous items are safe. Check storage or reopen this account.</small>}
+    <VisitFeedback style={{order:actionsOrder+4}} key={userId} userId={userId} today={period?.date} eligible={feedbackEligible && !quietDay && !routineIsNext} onSend={onSendFeedback}/>
     <div className="pl-today-footer-links" style={{order:actionsOrder+5}}>
       {!reached && tomorrowPreviewRows.length > 0 && <button type="button" className="pl-home-extra-link" onClick={()=>openTaskManager?.(tomorrowDateString)}>View tomorrow's tasks ›</button>}
       <button type="button" className="pl-home-extra-link" onClick={()=>goToDashboard?.("progress")}>Journal and weekly reflection in Progress</button>
