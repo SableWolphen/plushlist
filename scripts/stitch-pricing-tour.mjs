@@ -17,6 +17,7 @@ try{
   await button(p.getByRole("region",{name:"In this space"}),"Stitch Shop").click();
   await p.getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
   await button(p.getByRole("group",{name:"Shop catalog"}),"For the room").click();
+  await button(p,"Browse all").click();
   await button(p.getByRole("group",{name:"Item filters"}),"Furniture").click();
   const product=name=>p.getByRole("region",{name,exact:true});
   for(let n=0;n<15&&!await product("Quilted Daybed").isVisible();n++){

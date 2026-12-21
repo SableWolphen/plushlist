@@ -21,11 +21,9 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
 
   const heading=React.useRef(null);
   React.useEffect(()=>{
-    if(initialTool!=="habits"||tool==="patterns"||tool==="areas"){
-      heading.current?.focus({preventScroll:true});
-      heading.current?.scrollIntoView({block:"start"});
-    }
-  },[tool,initialTool]);
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:"start"});
+  },[tool]);
   const active=member&&pane!=="start"&&pane!=="deep-dive";
   const scope=owner+"|"+today;
   // Nothing beyond the free app is read until this owner opens the analysis.
@@ -56,9 +54,9 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
     ": When I choose to do “"+repeated.label+"”, I can try pairing it with a cue that already happens. I can keep what feels helpful."):"";
   const reviewExistingIntention=()=>{if(canDraft&&note)onDraft?.();};
   return <section className="pl-notebook-plus pl-notebook-member pl-felt-dive-page" aria-label="PlushLife Plus insights">
-    <button type="button" className="pl-felt-back" onClick={onBack}>‹ Overview</button>
-    <header className="pl-felt-dive-heading"><h2 ref={heading} tabIndex={-1}>Insights</h2><span className="pl-felt-plus-patch">Plus</span></header>
-    <WorkspaceNavigation label="Deep Dive tools" items={[["story","My story"],["context","Mood & habits"],["habits","Trends"]]} value={tool}
+    <button type="button" className="pl-felt-back" onClick={onBack}>‹ Back to Progress</button>
+    <header className="pl-felt-dive-heading"><h2 ref={heading} tabIndex={-1}>Deep Dive</h2><span className="pl-felt-plus-patch">Plus</span></header>
+    <WorkspaceNavigation label="Deep Dive tools" items={[["story","Weekly recap"],["context","Mood & habits"],["habits","Compare months"]]} value={tool}
       onChange={section=>{if(section===tool)return;setTool(section);setPane("start");setCount(2);}}/>
     {tool==="habits"&&(pane==="start"||pane==="comparison")&&<div role="group" aria-label="Trend period" className="pl-felt-dive-range">
       <button type="button" aria-pressed={pane==="start"} onClick={()=>setPane("start")}>Months</button>
@@ -68,7 +66,6 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
       <React.Suspense fallback={<p role="status">Opening this part of Deep Dive…</p>}>{renderTool?.(tool)}</React.Suspense>
       <button type="button" onClick={onOpenHistory}>See my activity history</button>
     </>:pane==="start"?<>
-      <button type="button" onClick={()=>setTool("story")}>See your weekly recap</button>
       {!stored?<p role="status">Loading your saved checkmarks…</p>:
         stored.error||!monthly?<p role="status">Couldn’t verify your saved checkmarks. <button type="button" onClick={()=>{setMonthRecords(null);setMonthRetry(value=>value+1);}}>Try again</button></p>:null}
       {monthly&&!monthly.months.some(item=>item.days>0)?<article className="pl-felt-dive-section">
@@ -84,7 +81,10 @@ export function ProgressPlusMember({initialTool="habits",member,client,owner,tod
               <span>{displayMonth(month)}</span>
             </li>)}
           </ul>
-        <small>Days with a saved checkmark. The current month is still in progress.</small>
+        <details>
+            <summary>What am I seeing?</summary>
+            <p>Each bar counts days with at least one saved checkmark. A missing checkmark isn’t a failed day. The current month is still in progress.</p>
+          </details>
       </article>}
       <article className="pl-felt-dive-section">
         <h2>Habit trends</h2>

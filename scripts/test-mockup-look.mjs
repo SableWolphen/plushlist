@@ -54,7 +54,7 @@ const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps
 assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
 assert.ok(today.includes("Daily check-in"), "Today opens its one mood editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
-assert.ok(today.includes("pl-today-blocks") && !today.includes("pl-today-hero") && today.includes("pl3-row-next-label"), "Grouped Today highlights Next up without a separate hero");
+assert.ok(today.includes("pl-today-blocks") && today.includes('aria-label="Suggested next step"') && today.includes("pl3-row-next-label"), "Grouped Today has a primary Next up action and a highlighted list row");
 assert.ok(today.includes(">1 of 3</span>"), "the checklist counts real completions");
 assert.ok(today.includes('class="pl-mockup-row-time"'), "timed steps show their time on the right");
 assert.ok(!today.includes("Comfort me"), "Care stays in its own tab, not a duplicate card");
@@ -85,7 +85,7 @@ assert.ok(read("src/components/storybook-home.jsx").includes("<ThemeScene decora
 // ---------- Plan ----------
 const { PlanNavigation } = await bundle("src/components/plan-navigation.jsx");
 const plan = renderToStaticMarkup(React.createElement(PlanNavigation, { view: "today", onSelect: () => {}, onEditSchedule: () => {}, selectedDate: "2026-12-12", today: "2026-12-12", onPickDate: () => {} }));
-assert.ok(plan.includes("<h1>My plan</h1>"), "Plan title");
+assert.ok(plan.includes("<h1>Plan</h1>"), "Plan title");
 assert.ok(plan.includes("December 2026"), "Plan shows the month");
 assert.equal((plan.match(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+/g) || []).length, 7, "Plan shows a Monday to Sunday strip");
 assert.ok(plan.includes('<span aria-hidden="true"><span class="garden-short">M</span><span class="garden-long">Mon</span></span><strong>7</strong>'), "day chips offer compact and wide labels with the date");
@@ -104,7 +104,7 @@ assert.equal(planTime({ reminder_time: "20:00" }), "evening");
 assert.equal(planTime({}), "anytime");
 
 // ---------- Care ----------
-const content = { COMFORT_TOOLS: [{ id: "breathe", name: "Breathing", icon: "🌿" }], PLUSH_PATHS: [], SLEEP_TOOLS: [{ id: "sleep", title: "Wind down" }], SOUNDSCAPES: [{ id: "rain", label: "Rain" }], GENTLE_AFFIRMATIONS: ["Rest counts"], DAYS: [] };
+const content = { COMFORT_TOOLS: [{ id: "breathing", name: "Breathing", icon: "🌿" }], PLUSH_PATHS: [], SLEEP_TOOLS: [{ id: "sleep", title: "Wind down" }], SOUNDSCAPES: [{ id: "rain", label: "Rain" }], GENTLE_AFFIRMATIONS: ["Rest counts"], DAYS: [] };
 const careScope = { window: { PlushLifeContent: content, PlushLifeSchedule: { pathOfTheWeekId: () => "path", formatTime12: (x) => x }, requestAnimationFrame: () => 0, addEventListener:()=>{}, removeEventListener:()=>{} } };
 const { CarePanel } = load("src/components/care-panel.jsx", [
   [/import \{ CozySpace \}[^;]+;/, "const CozySpace=()=>null;"],
@@ -121,10 +121,10 @@ let care;
 const careProps = { open: true, user: { id: "mockup" }, careSection: "quick", setCareSection: (id) => sections.push(id), setCareMessage: () => {}, setCareSituationsExpanded: () => {}, HELP_ME_NOW_OPTIONS: [], careSessionHistory: [], pathProgress: [], period: { weekStart: "2026-12-07" }, openCareSession: (id) => started.push(id), setSleepToolOpen: () => {}, openTodayJournal: () => { journalOpened += 1; } };
 act(() => { care = create(React.createElement(CarePanel, careProps)); });
 const careText = JSON.stringify(care.toJSON());
-for (const words of ["A little care", "What would feel good right now?", "Breathe with me", "A gentle breathing break", "Reset", "Calming exercises", "My comforts", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
+for (const words of ["A little room to breathe.", "Take a 60-second Reset", "Start whenever you're ready.", "Reset", "Calming exercises", "My comforts", "Sleep", "Urgent help & crisis resources"]) assert.ok(careText.includes(words), `Care shows ${words}`);
 const careButton = (label) => care.root.findAll((node) => node.type === "button" && (node.props["aria-label"] === label || textOf(node).trim() === label))[0];
 act(() => careButton("Start breathing").props.onClick());
-assert.deepEqual(started, ["breathe"], "Start breathing opens the existing breathing tool");
+assert.deepEqual(started, ["breathing"], "Start breathing opens the existing breathing tool");
 assert(!careButton("My journal"), "Journal has one home under Progress");
 assert(careButton("My comforts"), "Comforts are visible without a Cozy Space chooser");
 act(() => careButton("My comforts").props.onClick());
@@ -171,7 +171,7 @@ const picked = [];
 let guardian;
 act(() => { guardian = create(React.createElement(GuardianSpaceHeader, { area: "home", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => {} })); });
 const guardianText = JSON.stringify(guardian.toJSON());
-for (const words of ["Your Guardians", "How sharing works", "Your Guardian only sees what you turn on.", "Ask for help", "People", "Shared", "Permissions"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
+for (const words of ["Your Guardians", "How sharing works", "Your Guardian only sees what you turn on.", "Ask for help", "Shared activities", "Sharing settings", "What stays yours"]) assert.ok(guardianText.includes(words), `Guardian shows ${words}`);
 assert(!guardianText.includes("Open conversation"), "No virtual Guardian chat");
 act(() => guardian.update(React.createElement(GuardianSpaceHeader, { area: "care", onSelect: (id) => picked.push(id), relationshipLabel: "", connected: true, onSupport: () => {}, onRewards: () => picked.push("rewards") })));
 const guardianCareText = JSON.stringify(guardian.toJSON());

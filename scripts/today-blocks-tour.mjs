@@ -87,6 +87,21 @@ try {
  await undo.click();
  await highlightedButton.waitFor();
  assert.equal(await p.locator(".pl-today-hero").count(),0);
+ const primary=p.getByRole("button",{name:"Finish next step: "+highlightedName,exact:true});
+ await primary.waitFor();
+ await primary.click();
+ const crossed=p.locator("[data-next-card-crossed]");
+ await crossed.waitFor();
+ assert.match(await crossed.evaluate(el=>getComputedStyle(el).textDecorationLine), /line-through/);
+ await p.clock.runFor(1200);
+ await crossed.waitFor({state:"hidden"});
+ assert.equal(await primary.count(),0,"completion rotates the separate primary card");
+ await undo.click();
+ await primary.waitFor();
+ assert.ok(await p.getByRole("heading",{name:"Today’s steps"}).isVisible());
+ const quickAdd=p.locator(".pl-storybook-capture > summary");
+ const blocks=p.locator(".pl-today-blocks");
+ assert.ok(await quickAdd.evaluate((el, block)=>Boolean(el.compareDocumentPosition(block)&Node.DOCUMENT_POSITION_FOLLOWING), await blocks.elementHandle()),"Quick Add is before the list");
  await task.focus();
  await p.clock.setSystemTime(new Date(date+"T14:00:00Z"));
  await p.evaluate(()=>window.dispatchEvent(new Event("focus")));
@@ -104,7 +119,18 @@ try {
  const checkIn=p.getByRole("dialog",{name:"How are you feeling today?"});
  await checkIn.getByRole("button",{name:/^Day size ·/}).waitFor();
  await checkIn.getByRole("button",{name:"Close daily check-in"}).click();
- console.log("Today blocks: morning, afternoon, evening, focus defer, timed completions, Anytime limit/expand, 320px large text, short viewport.");
+ await p.getByRole("button",{name:"Plan",exact:true}).click();
+ const plan=p.getByRole("region",{name:"Your task list"});
+ await plan.getByRole("button",{name:"Complete Anytime step 3",exact:true}).waitFor();
+ assert.equal(await plan.getByRole("button",{name:/^Complete /}).count(),6,"Plan’s checklist does not hide unfinished steps behind Show more.");
+ await plan.getByRole("button",{name:"Quick add a task",exact:true}).click();
+ await plan.getByRole("textbox",{name:"Quickly add a task",exact:true}).waitFor();
+ const type=plan.getByRole("group",{name:"Task or habit"});
+ await type.getByRole("button",{name:"Cut back",exact:true}).click();
+ await plan.getByRole("textbox",{name:"Quickly add a habit",exact:true}).waitFor();
+ await plan.getByRole("button",{name:"Schedule & reminder",exact:true}).click();
+ await plan.getByRole("region",{name:"Schedule & reminder",exact:true}).waitFor();
+ console.log("Today and Plan: timed blocks, direct Next up and Undo, focus defer, full Plan checklist, Quick Add types/schedule and 320px layout.");
  await ctx.close();
  }
 } finally { await browser.close();server.close(); }

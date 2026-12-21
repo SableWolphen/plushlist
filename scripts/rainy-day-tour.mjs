@@ -165,6 +165,7 @@ try{
       await hub(p).getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
     }
     if(width===390)assert.equal(await button(hub(p),chooser).count(),0);
+    await button(hub(p),"Browse all").click();
     await button(hub(p),"Costumes").click();
     const more=button(hub(p),"Show more items");
     while(await more.isVisible())await more.click();

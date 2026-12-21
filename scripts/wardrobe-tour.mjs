@@ -82,7 +82,7 @@ async function device(width,rich=true,allOwned=false,opt={}){
   const newPage=async()=>{const p=await context.newPage();p.setDefaultTimeout(13000);if(opt.time)await p.clock.install({time:new Date(opt.time)});p.on("pageerror",e=>errors.push(e.message));await p.goto(base+"?view=today");await button(p,"Open My Plush").waitFor();return p;};
   return {context,newPage,errors,writes,entitlementReads,access:value=>{access=value}};
 }
-async function shop(p){await button(p,"Open My Plush").click();await button(p,"Stitch Shop").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
+async function shop(p){await button(p,"Open My Plush").click();await button(p,"Stitch Shop").click();await button(p,"Browse all").click();await trigger(p).waitFor();await p.waitForLoadState("networkidle");}
 async function dress(p){await button(nav(p),"My Plush").click();await button(p,"Dress up").click();await closet(p).waitFor();}
 async function tap(e){const r=await e.boundingBox();assert.ok(r&&r.width>=44&&r.height>=44,`Target size: ${JSON.stringify(r)}`);}
 async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));}
@@ -136,6 +136,27 @@ try{
   if(output)await storyPage.screenshot({path:output+"/room-discovery-"+width+".png",animations:"disabled"});
   await button(region(storyPage,"In this space"),"Stitch Shop").click();
   await storyPage.getByRole("heading",{name:"Stitch Shop",exact:true}).waitFor();
+  const swipeStage=storyPage.locator(".ss-stage"),activeName=()=>swipeStage.locator(".ss-stage-note strong").textContent();
+  assert.equal(await storyPage.locator(".ss-products").count(),0,"large swipe preview opens before the optional item grid");
+  assert.ok((await swipeStage.boundingBox()).height>=240,"shop artwork has room to be seen");
+  const firstPreview=await activeName();
+  const shopBefore=await record(storyPage);
+  if(width===390){
+    await swipeStage.scrollIntoViewIfNeeded();
+    const r=await swipeStage.boundingBox(),x=Math.floor(r.x+r.width*.78),y=Math.floor(r.y+r.height*.55);
+    const cdp=await storyPage.context().newCDPSession(storyPage);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+    for(const d of [25,55,90,115])await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x-d,y}]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    assert.notEqual(await activeName(),firstPreview,"touch swipe advances one try-on");
+    await cdp.detach();
+  }else{
+    await swipeStage.press("ArrowRight");
+    assert.notEqual(await activeName(),firstPreview,"keyboard advances one try-on");
+  }
+  await button(storyPage,"Previous item").click();
+  assert.equal(await activeName(),firstPreview);
+  assert.deepEqual(await record(storyPage),shopBefore,"swiping does not save an outfit or spend");
   await button(storyPage,"‹ My Plush").click();
   await playroom.waitFor();
   await button(playroom,"Decorate").click();
@@ -169,7 +190,9 @@ try{
   await storyPage.getByRole("heading",{name:"Memories",exact:true}).waitFor();
   await button(nav(storyPage),"Rewards").click();
   assert.equal(await button(storyPage,"Outfit progress").count(),0);
-  assert.equal(await button(storyPage,"Stitch Shop").count(),0);
+  await button(storyPage,"Stitch Shop").click();
+  await button(storyPage,"‹ Rewards").click();
+  await storyPage.getByRole("heading",{name:"Rewards",exact:true}).waitFor();
   await dress(storyPage);
   await note.getByText("Part of your collection.",{exact:true}).waitFor();
   await button(closet(storyPage),"Mint pajamas").click();
@@ -183,6 +206,7 @@ try{
  for(const width of [320,390,1250]){
   const env=await device(width,true,width===1250),p=await env.newPage();
   await shop(p);
+  await p.locator(".ss-top").scrollIntoViewIfNeeded();
   const ownedFilter=button(p,"My items");
   assert.ok(await ownedFilter.evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),"My items is visible above the navigation without opening anything");
   for(const name of ["Seasonal","Plus collections"])assert.ok(await button(p,name).evaluate(el=>!el.closest("details")&&el.getBoundingClientRect().bottom<innerHeight-54),name+" is visible beside the main catalog");
@@ -242,6 +266,7 @@ try{
       await closet(p).getByText("Preview only · nothing saved or spent",{exact:true}).waitFor();
       assert.deepEqual(await record(p),after,"opening an owned item from shop previews without a write");
       await button(p,"‹ Stitch Shop").click();
+      await button(p,"Browse all").click();
       assert.equal(await trigger(p).getAttribute("aria-pressed"),"true","Back restores the original shop item preview");
       await button(p,"Try on in My Plush").click();
       await button(closet(p),"Cancel preview").click();
@@ -338,7 +363,7 @@ try{
   await button(p,"Open My Plush").click();await p.locator(".tr-shell").waitFor();
   assert.equal(await p.locator(".tr-scene [data-room-position]").count(),0);
   assert.equal((await record(p)).roomStyle,"bare");
-  await button(p,"Stitch Shop").click();await button(p,"For the room").click();
+  await button(p,"Stitch Shop").click();await button(p,"Browse all").click();await button(p,"For the room").click();
   const before=await record(p);
   await trigger(p,"Night light").click();
   const initial=await p.locator('.ss-stage [title="Night light"]').getAttribute("data-room-position");

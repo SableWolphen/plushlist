@@ -39,7 +39,14 @@ try{
   await b("Start breathing").waitFor();
   await b("My comforts").waitFor();
   assert.equal(await page.locator(".pl-reset-feelings").count(),0);
-  assert.equal(await b("My journal").count(),0,"journal has one home under Progress");
+  await page.getByRole("region",{name:"One-minute Reset"}).getByRole("heading",{name:"Take a 60-second Reset"}).waitFor();
+  await b("Write in your journal").press("Enter");
+  const journal=page.getByRole("region",{name:"PlushJournal",exact:true});
+  await journal.getByText(/Private journal ·/).waitFor();
+  await journal.getByRole("button",{name:"Write an entry",exact:true}).waitFor();
+  assert.ok(!writes.some(x=>/private_notes|caregiver_links/.test(x)), "Opening your journal does not write or share");
+  await journal.getByRole("button",{name:"Close PlushJournal",exact:true}).click();
+  await journal.waitFor({state:"hidden"});
   await b("My comforts").press("Enter");
   await page.getByRole("region",{name:"Comfort tools"}).waitFor();
   assert.equal(await page.getByRole("navigation",{name:"Cozy Space choices"}).count(),0);

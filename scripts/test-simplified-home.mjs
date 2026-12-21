@@ -39,7 +39,7 @@ assert(!today.includes("<DayAgenda"), "Home shows tasks and schedule once; no se
 for(const feature of ["<CompletedToday rows=","<Habits rows=","{optionalTools}","<CozyDayHome focusOnly userId="]) {
   assert(today.includes(feature), "Secondary feature was deleted rather than organized: "+feature);
 }
-assert(settings.includes('primaryCategoryIds = ["personalize", "experience", "notifications", "account", "privacy", "gold", "guardian", "support"]'), "Everyday Settings must lead with the usual categories, accessibility, and Guardian");
+assert(settings.includes('["Make it yours", ["themes", "experience", "personalize", "notifications"]]') && settings.includes('["Account & support", ["account", "privacy", "guardian", "support"]]') && settings.includes('id==="gold"'), "Settings groups accessibility and Guardian, with one featured Plus route");
 for(const id of ["experience","recommendations","devices","rest","support","gold"]) {
   assert(settings.includes('["'+id+'",'),"Advanced settings missing: "+id);
 }

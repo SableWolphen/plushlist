@@ -12,7 +12,7 @@ export function ProgressPlusExample({accessGranted=false,onHistory,onOpenPlans,s
   return <section className="pl-notebook-plus pl-felt-dive-card" aria-labelledby={showTitle?id+"-title":undefined} aria-label={showTitle?undefined:"Deep Dive example"}>
     <div className="pl-felt-dive-intro">
       {showTitle&&<h3 id={id+"-title"}>Deep Dive <span className="pl-felt-plus-patch">Plus</span></h3>}
-      <p>Get a weekly recap and spot habit patterns.</p>
+      <p>See a weekly recap, mood patterns, and month comparisons.</p>
     </div>
     <div className="pl-felt-preview-patch">
       <div className="pl-notebook-plus-decor" aria-hidden="true">

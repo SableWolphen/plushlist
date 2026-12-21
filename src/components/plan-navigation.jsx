@@ -36,7 +36,7 @@ export function PlanNavigation({ view, onSelect, onEditSchedule, selectedDate, t
   const anchor = isoDate(selectedDate) || isoDate(today);
   const month = view === "today" && anchor ? new Date(anchor + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
   return <section className="pl-plan-navigation pl3-plan pl-toybox-plan-tabs" aria-label="Plan">
-    <div className="pl-plan-heading pl-workspace-heading"><div>{month && <span className="pl3-plan-month">{month}</span>}<h1>My plan</h1></div>
+    <div className="pl-plan-heading pl-workspace-heading"><div>{month && <span className="pl3-plan-month">{month}</span>}<h1>Plan</h1></div>
       {view === "calendar" && <button type="button" onClick={onEditSchedule}>Edit weekly schedule</button>}
     </div>
     <nav className="pl-workspace-tabs" aria-label="Plan views">{PLAN_VIEWS.map(([id, label]) =>

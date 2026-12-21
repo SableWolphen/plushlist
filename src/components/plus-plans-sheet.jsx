@@ -32,17 +32,30 @@ export function PlusPlansSheet({user,supabaseClient,onClose}) {
   },[]);
   return <dialog ref={dialog} aria-labelledby={title} className="pl-task-edit-dialog pl-plus-plans-dialog"
     onCancel={e=>{e.preventDefault();onClose();}}>
+    <style>{`
+      .pl-plus-value,.pl-plus-membership-features li{padding:11px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface-2)}
+      .pl-plus-value>span{font-size:.75rem;font-weight:800;color:var(--pl-theme-muted)}
+      .pl-plus-value h3,.pl-plus-value p{margin:2px 0}
+      .pl-plus-included-title{font-size:1rem;margin:11px 0 5px}
+      .pl-plus-membership-features{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      .pl-plus-membership-features li{background:var(--pl-theme-surface);overflow-wrap:anywhere}
+      .pl-plus-membership-features :is(strong,span){display:block}
+    `}</style>
     <div className="pl-task-edit-paper">
       <header className="pl-task-edit-head">
         <h2 id={title}>{available?"PlushLife Plus plans":"About PlushLife Plus"}</h2>
         <button ref={close} type="button" className="pl-task-edit-close" aria-label="Close Plus plans" onClick={onClose}>×</button>
       </header>
       <div className="pl-task-edit-scroll">
-        <p className="pl-plus-plan-intro">{PLUS_SUMMARY}</p>
-        <ul className="pl-plus-plan-benefits">
-          <li><strong>Habit Deep Dive</strong> · Compare your saved Progress patterns.</li>
-          <li><strong>More outfits and room décor</strong> · Preview Plus collections in the Stitch Shop.</li>
-          <li><strong>Extra themes</strong> · {PLUS_THEME_COPY}</li>
+        <section className="pl-plus-value" aria-label="Featured Plus benefit" aria-description={PLUS_SUMMARY}>
+          <span>Featured</span>
+          <h3>Understand your week</h3>
+          <p>Weekly recaps, mood and habit patterns, and month comparisons in Deep Dive.</p>
+        </section>
+        <h3 className="pl-plus-included-title">Also included with Plus</h3>
+        <ul className="pl-plus-membership-features">
+          <li><strong>Outfits &amp; room décor</strong><span>Preview Plus collections in the Stitch Shop.</span></li>
+          <li><strong>Extra themes</strong><span>{PLUS_THEME_COPY}</span></li>
         </ul>
         <p className="pl-plus-plan-free">{PLUS_WITHOUT}</p>
         {available?<React.Suspense fallback={<p role="status">Loading plans…</p>}>

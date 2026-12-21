@@ -53,7 +53,7 @@ export function Goal({goal,room}) {
   </div>;
 }
 
-export function RewardHub({collection,goal,openMemories}) {
+export function RewardHub({collection,goal,openMemories,openShop}) {
   const room=React.useContext(RoomContext);
   const {receipt,failed,balance}=room;
   const ready=!failed && Number.isSafeInteger(balance) && balance>=0;
@@ -62,7 +62,7 @@ export function RewardHub({collection,goal,openMemories}) {
   const allSteps=receipt.credits.steps>=50;
   return <div className="rh-home">
     <header className="tb-heading"><small>STITCHES · MILESTONES</small><h1>Rewards</h1>
-      <p>See what you’ve earned. Spend Stitches in My Plush.</p>
+      <p>See what you’ve earned and what you’re saving for.</p>
     </header>
     <div className="tb-stage">
       <div className="tb-stage-main">
@@ -71,6 +71,7 @@ export function RewardHub({collection,goal,openMemories}) {
             <div><small>YOUR BALANCE</small><strong role="status">{ready?balance+" Stitches":"Balance unavailable"}</strong></div>
           </div>
           {ready && goal && <Goal room={room} goal={goal}/>}
+          {openShop&&<RewardLink title="Stitch Shop" action={openShop}/>}
         </section>
         <CharmShelf/>
       </div>

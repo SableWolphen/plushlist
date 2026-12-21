@@ -48,6 +48,15 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
   const Who = name || "They";
   const back = CARE_PAGES.includes(area) ? "care" : ["support", "invite", "reviewInvite"].includes(area) ? "home" : "";
   const tab = back || area;
+  const focusPage = React.useRef(null);
+  const focusHome = React.useRef(null);
+  const previousArea = React.useRef(area);
+  React.useLayoutEffect(()=>{
+    if (area === previousArea.current) return;
+    previousArea.current=area;
+    // The invitation review intentionally focuses the reviewed address.
+    if (area !== "reviewInvite") (area==="home"?focusHome:focusPage).current?.focus({preventScroll:true});
+  },[area]);
   const [title, line] = area === "overview" ? [caretaker ? "What I can see" : "What they can see"]
     : area === "support" && inviteCount > 0 ? ["Guardian invitations"] : PAGES[area] || [];
   const steps = caretaker
@@ -56,25 +65,39 @@ export function GuardianSpaceHeader({ area, onSelect, loading, caretaker, onSupp
   return <>
     <header className="pl-calm-relationship-heading pl-workspace-heading" aria-label="Optional human Guardian">
       <div><div className="pl-toyg-kicker">{caretaker ? "Guardian · Their shared space" : "Guardian · Your people"}</div>
-        <h1>{caretaker ? name ? `Supporting ${name}` : "People I support" : "Your Guardians"}</h1>
+        <h1 tabIndex={-1} ref={focusHome}>{caretaker ? name ? `Supporting ${name}` : "People I support" : "Your Guardians"}</h1>
         <p>{loading ? "Checking your connections…" : caretaker ? "You only see what they choose to share. This is not their private tracker." : "People you trust, at your pace. You don't need a Guardian to use PlushLife."}</p>
       </div>
     </header>
-    <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
+    {area !== "home" && <nav className="pl-calm-guardian-tabs pl-workspace-tabs" aria-label="Guardian sections">
       {GUARDIAN_TABS.map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>onSelect(id)}>{label}</button>)}
-    </nav>
+    </nav>}
     {back && <button type="button" className="pl-calm-text-button pl-calm-return" onClick={()=>onSelect(back)}>‹ {back === "care" ? "Shared" : "People"}</button>}
-    {title && <div className="pl-guardian-page-title"><h2>{title}</h2>{line && <p>{line}</p>}</div>}
+    {title && <div className="pl-guardian-page-title"><h2 tabIndex={-1} ref={focusPage}>{title}</h2>{line && <p>{line}</p>}</div>}
     {area === "home" && <>
+      <style>{`
+        .pl-walk-guardian-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .pl-walk-guardian-routes button{display:grid;justify-items:start;min-width:0;min-height:62px;padding:10px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface-2);color:var(--pl-theme-ink);text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+        .pl-walk-guardian-routes small{color:var(--pl-theme-muted);font-size:13px}
+        .pl-walk-guardian-routes .pl-design-icon{width:22px;height:22px}
+        .pl-guardian-start .pl-walk-circle-head{display:flex;justify-content:space-between;align-items:center;gap:9px}
+        .pl-guardian-start .pl-walk-circle-head img{width:44px;height:44px;object-fit:contain}
+        .pl-walk-guardian-private{margin-block:10px;padding:10px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface);color:var(--pl-theme-ink)}
+        .pl-walk-guardian-private p{margin:4px 0 0;color:var(--pl-theme-muted)}
+      `}</style>
       {inviteCount > 0 && <button type="button" className="pl-calm-primary" onClick={onSupport}>Review invitations ({inviteCount})</button>}
-      {!caretaker && <GuardianLetter/>}
       {!loading && !caretaker && !hasPeople && !connected && <section className="pl-design-card pl-guardian-start" aria-label="Invite someone">
-        <h2>Invite a Guardian</h2>
+        <div className="pl-walk-circle-head"><h2>Your circle</h2><img src="./assets/plushlife-mascot.svg" alt="" width="44" height="44"/></div>
         <p>Invite someone you trust. Nothing is shared unless you choose to share it.</p>
         <button type="button" className="pl-toyg-primary" onClick={()=>onSelect("invite")}>Invite someone</button>
         <GuardianInvitePrivacy/>
       </section>}
       {children}
+      <div role="group" aria-label="Support, on your terms" className="pl-walk-guardian-routes">
+        <button type="button" onClick={()=>onSelect("care")}><DesignIcon name="guardian"/><strong>Shared activities</strong><small>See what you can do together</small></button>
+        <button type="button" onClick={()=>onSelect("overview")}><DesignIcon name="shield"/><strong>Sharing settings</strong><small>{caretaker ? "See what they chose to share" : "Review, pause or revoke access"}</small></button>
+      </div>
+      {!caretaker && <section aria-label="What stays yours" className="pl-walk-guardian-private"><strong>What stays yours</strong><p>Your journal is private. A mood summary is only shared if you turn it on.</p></section>}
       {!caretaker && connected && quote && <section className="pl-guardian-welcome"><h2>Latest encouragement</h2><blockquote>{quote}</blockquote></section>}
       {!caretaker && guardianDisplayName && <p className="pl-toyg-connected">Connected: {guardianDisplayName}</p>}
       {!caretaker && connected && <button type="button" className="pl-toyg-route" onClick={onSupport}><DesignIcon name="care"/>Ask for help</button>}

@@ -56,6 +56,9 @@ jobs:
       - name: Check grouped Today at phone size
         run: node scripts/today-blocks-tour.mjs www
 
+      - name: Verify PlushLife Plus top access and navigation
+        run: node scripts/walkthrough-shell-tour.mjs www
+
       - name: Check Felt Playset in every light and dark theme
         run: node scripts/warm-toybox-themes-tour.mjs www
 

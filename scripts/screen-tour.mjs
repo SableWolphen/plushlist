@@ -479,10 +479,12 @@ async function main() {
           await room.waitFor({timeout:10000});
           assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
-          assert.equal(await room.getByRole("button",{name:"Stitch Shop",exact:true}).count(),0);
+          await room.getByRole("button",{name:"Stitch Shop",exact:true}).click({timeout:5000});
+          await room.getByRole("button",{name:"‹ Rewards",exact:true}).click({timeout:5000});
           await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Stitch Shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"For the room", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Browse all", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Preview Fern", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy for 25 Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});
