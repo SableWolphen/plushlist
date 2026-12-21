@@ -5,15 +5,14 @@ import {availableInShop,itemPlacement,itemPositions,seasonalLabel,shopDate,wardr
 import { PlusPlansSheet, plusPlansAvailable } from "./plus-plans-sheet.jsx";
 import {canUnlockPlusShopItem,loadRoomSceneAccess} from "../plus-room-scenes.mjs";
 import {PLUS_SHOP_COLLECTIONS,SHOP_DETAILS} from "../stitch-shop-catalog.mjs";
-import {ShopItemArt} from "./stitch-shop-art.jsx";
+import {ShopItemArt,hasShopItemArt} from "./stitch-shop-art.jsx";
 import {Goal} from "./reward-hub.jsx";
 
 const roomFilters=[["","All"],["furniture","Furniture"],["decor","Decor"],["friends","Friends"],["wall","Wallpaper"],["floor","Floors"],["window","Windows"]];
 const baseCategories={chair:"furniture",bed:"furniture",bear:"friends",pup:"friends",cat:"friends",rabbit:"friends"};
 const seasonalTones={winter:"Winter",spring:"Spring",summer:"Summer",fall:"Fall"};
-const artLegacy=new Set(["plant","lamp","chair","bear","bed","pup","cat","rabbit"]);
 function ProductArt({id,icon}) {
-  if(id.startsWith("wardrobe-stitch-")||!roomWearable(id)&&(SHOP_DETAILS[id]||artLegacy.has(id)))return <ShopItemArt id={id}/>;
+  if(id.startsWith("wardrobe-stitch-")||!roomWearable(id)&&hasShopItemArt(id))return <ShopItemArt id={id}/>;
   if(roomWearable(id)) {
     if(id.startsWith("wardrobe-"))return <svg aria-hidden="true" viewBox={({hats:"0 -12 100 68",clips:"5 0 95 55",cozy:"0 46 100 70"})[roomWearable(id)[4]]||"0 0 100 100"}><use href={"./assets/plush-wardrobe-v1.svg#"+id+"-front"} width="100" height="100"/></svg>;
     return <span aria-hidden="true">{icon}</span>;

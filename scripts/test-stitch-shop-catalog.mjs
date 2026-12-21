@@ -1,3 +1,4 @@
+import {availableInShop} from "../src/stitch-shop-rules.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {SHOP_DETAILS,MORE_ROOM_ITEMS,MORE_WEARABLE_ITEMS,currentShopGoalInfo} from "../src/stitch-shop-catalog.mjs";
@@ -66,4 +67,19 @@ for(const [id,cost,group] of [
  assert.equal(metadata.season,undefined,"These collections are evergreen, unlike seasonal stock");
  assert.equal(all.find(row=>row[0]===id)[3],cost);
  assert.ok(cost<=twoDayCredits,id+" can be earned with two first steps");
+}
+
+const newSeasonalIds=["wall-bloom-stitch", "window-blossom-frame", "floor-shore-tile", "window-seashell-arch", "wall-maple-stitch", "window-cider-frame", "floor-frost-parquet", "window-snowbell-round", "decor-seasonal-petal-lamp", "decor-seasonal-fern-pot", "decor-seasonal-beach-basket", "decor-seasonal-coral-pad", "decor-seasonal-cider-bookshelf", "decor-seasonal-cider-stool", "decor-seasonal-snowglobe-lamp", "decor-seasonal-mitten-rug", "wardrobe-stitch-seasonal-sunshower", "wardrobe-stitch-seasonal-sunshower-clip", "wardrobe-stitch-seasonal-shoreline", "wardrobe-stitch-seasonal-shoreline-clip", "wardrobe-stitch-seasonal-acorn-knit", "wardrobe-stitch-seasonal-acorn-knit-clip", "wardrobe-stitch-seasonal-snow-cape", "wardrobe-stitch-seasonal-snow-cape-clip"];
+
+const starts={spring:"2026-03-01",summer:"2026-06-01",fall:"2026-09-01",winter:"2026-12-01"};
+for(const [season,start] of Object.entries(starts)){
+  const rows=all.filter(([id])=>newSeasonalIds.includes(id)&&SHOP_DETAILS[id].season===season);
+  assert.equal(rows.length,6);
+  assert.equal(rows.filter(([id])=>id.startsWith("wardrobe-stitch-")).length,2);
+  assert.equal(rows.filter(([id])=>SHOP_DETAILS[id].surface==="window").length,1);
+  assert.ok(rows.some(([id,,,cost])=>!id.startsWith("wardrobe-")&&cost<=40));
+  for(const [id] of rows){
+    assert.equal(availableInShop(id,SHOP_DETAILS[id],start),true);
+    for(const [other,date] of Object.entries(starts))if(other!==season)assert.equal(availableInShop(id,SHOP_DETAILS[id],date),false,id);
+  }
 }

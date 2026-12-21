@@ -3,7 +3,7 @@ const PlusRoomScenes=React.lazy(()=>import("./plus-room-scenes.jsx"));
 import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
 const RainyDayCollection=React.lazy(()=>import("./rainy-day-collection.jsx"));
 import { MORE_ROOM_ITEMS, MORE_WEARABLE_ITEMS, SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
-import { ShopItemArt, ShopRoomSurfaces } from "./stitch-shop-art.jsx";
+import { ShopItemArt, ShopRoomSurfaces, hasShopItemArt } from "./stitch-shop-art.jsx";
 import { seasonalLabel, itemPlacement, itemPositions, placeRoomItem, previewRoomItem, roomPositions as positions, wardrobePair, wardrobePart } from "../stitch-shop-rules.mjs";
 import { RewardHub, RewardLink } from "./reward-hub.jsx";
 import {PlushPlayroom} from "./plush-playroom.jsx";
@@ -287,14 +287,14 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         const item=displayItems.find(([id])=>id===picked[pos]);
         if(!item)return null;
         const [id,name,icon]=item;
-        return <span key={pos} className="tr-piece" data-room-position={pos}
+        return <span key={pos} className="tr-piece" data-room-position={pos} data-room-item-scale={i>=4?"wall":i<2?"shelf":"floor"}
           onPointerDown={e=>{
             if(isPreview||!decorating||drag.current||failed)return;
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current={id,x:e.clientX,y:e.clientY,pointer:e.pointerId};
           }} onPointerMove={isPreview?undefined:movePiece} onPointerUp={isPreview?undefined:dropPiece} onPointerCancel={isPreview?undefined:dropPiece}
-          style={{touchAction:decorating&&!isPreview?"none":"auto",userSelect:"none",cursor:decorating&&!isPreview?"grab":"default",zIndex:2,[i%2?"right":"left"]:i>=4?"7%":"3%",bottom:i<2?"55%":i<4?"7%":"71%"}} title={name}>
-          {SHOP_DETAILS[id]||["plant","lamp","chair","bear","bed","pup","cat","rabbit"].includes(id)?<ShopItemArt id={id}/>:icon}
+          style={{touchAction:decorating&&!isPreview?"none":"auto",userSelect:"none",cursor:decorating&&!isPreview?"grab":"default",zIndex:2,[i%2?"right":"left"]:i>=4?"7%":"3%",bottom:i<2?"54%":i<4?"9%":"68%"}} title={name}>
+          {hasShopItemArt(id)?<ShopItemArt id={id}/>:icon}
         </span>;
       })}
       {selection?.onPosition&&itemPositions(itemPlacement(selection.id,SHOP_DETAILS[selection.id])).filter(pos=>pos!==selection.position).map(pos=>{
@@ -352,6 +352,8 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     .tr-art-scene::before,.tr-art-scene::after{display:none}
     .threadroom .tr-art-scene .tr-pat{bottom:9%}
     .threadroom .tr-piece svg{display:block;width:100%;height:auto;max-height:74px}
+    .threadroom .tr-piece[data-room-item-scale="shelf"]{width:17%}
+    .threadroom .tr-piece[data-room-item-scale="wall"]{width:15%;filter:drop-shadow(0 2px 1px #63352726)}
     .threadroom .tr-shop-scene{height:175px;border-radius:0}
     .threadroom .tr-shop-scene .tr-pat{pointer-events:none}
     .tb-wardrobe-top{display:grid;grid-template-columns:clamp(88px,25vw,104px) minmax(0,1fr);gap:10px;align-items:center;overflow-wrap:anywhere}

@@ -17,6 +17,12 @@ try {
   let auth=authFor(USER_ID,"tour@example.invalid");
   await ctx.addInitScript(([key,value])=>localStorage.setItem(key,value),[STORAGE_KEY,JSON.stringify(auth)]);
   const data=fixtures({timezone:"UTC"});
+  // The browser clock is fixed; keep check-in history relative to that clock,
+  // not the runner's wall date (which can otherwise seed a row for today).
+  data.daily_check_ins=data.daily_check_ins.map((row,index)=>{
+    const checkDate=new Date(at.getTime()-(index+1)*86400000).toISOString().slice(0,10);
+    return {...row,check_date:checkDate,created_at:checkDate+"T09:00:00Z"};
+  });
   const other="00000000-0000-4000-8000-000000000002";
   const otherAuth=authFor(other,"other@example.invalid");
   data.app_preferences.push({...data.app_preferences[0],user_id:other});
