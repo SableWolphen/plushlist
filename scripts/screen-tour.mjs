@@ -296,6 +296,8 @@ export async function narrowTodayFit(browser, base) {
     try {
       const data = fixtures({ dark_mode: dark });
       data.tracker_tasks[1].task = "Pack Supercalifragilisticexpialidocious materials for tomorrow";
+      // Give Today an actual evening item. Empty timed sections stay off the screen.
+      data.tracker_tasks[4].reminder_time = "20:00";
       await returningSession(context);
       await keepRealtimeLocal(context);
       await context.route("**/*", (route) => {
@@ -333,6 +335,7 @@ export async function narrowTodayFit(browser, base) {
       assert.equal(await main.getByRole("button", {name:"Evening closeout", exact:true}).count(), 0,
         "The legacy Day tools must not return on Today");
       assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "evening");
+      assert.deepEqual(await main.locator(".pl-today-block").evaluateAll(blocks=>blocks.map(block=>block.dataset.todayBlock)), ["evening","anytime"]);
       const longTask = data.tracker_tasks[1].task;
       const checklist = main.getByRole("region", {name:"Today's checklist", exact:true});
       await inside(checklist.locator(".pl-today-block").getByText(longTask, {exact:true}));
@@ -340,10 +343,10 @@ export async function narrowTodayFit(browser, base) {
       if (await suggested.count()) await inside(suggested);
       await checkIn.click();
       const dialog = page.getByRole("dialog", {name:"How are you feeling today?"});
-      const daySize = dialog.getByRole("button", {name:/^Day size/});
+      const daySize = dialog.getByRole("group", {name:"Day size",exact:true});
       await inside(daySize);
-      await daySize.click();
-      await inside(dialog.getByRole("group", {name:"Choose your day size"}));
+      for (const size of ["Tiny","Soft","Full","Rest","Recovery"])
+        await inside(daySize.getByRole("button",{name:size,exact:true}));
       await dialog.getByRole("button", {name:"Not now", exact:true}).click();
       await capture.click();
       const input = page.getByRole("textbox", { name: "Quickly add a task" });

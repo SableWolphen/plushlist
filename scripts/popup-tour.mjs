@@ -200,7 +200,8 @@ async function main() {
     await context.clock.install({ time: new Date(warmUp ? warmAt : at) });
     // The Monday scenario intentionally exercises weekly before a genuine
     // unsuppressed daily prompt; other scenarios focus independent moments.
-    const quietDates = name==="monday-morning" ? [warmAt.slice(0,10)] : [warmAt.slice(0,10),at.slice(0,10)];
+    const quietDates = ["monday-morning","no-check-in-yet"].includes(name)
+      ? [warmAt.slice(0,10)].filter(date=>date!==at.slice(0,10)) : [warmAt.slice(0,10),at.slice(0,10)];
     await context.addInitScript(([key, value, dates])=>{
       try {
         localStorage.setItem(key,value);
@@ -360,7 +361,7 @@ async function main() {
     // The warm visit must not consume the real once-weekly Monday receipt.
     warmAt: `${dateKey(monday,-1)}T08:30:00-06:00`,
     at: `${monday}T08:30:00-06:00`, data: {
-      ...fixtures(monday, { doneToday: 0 }),
+      ...fixtures(monday, { doneToday: 0, checkInToday: false }),
       weekly_intentions: [{ user_id: USER_ID, week_start: dateKey(monday,-7), body: "A private Monday note" }],
     },
     play: async ({ tab, watch, closeTop }) => {
@@ -403,7 +404,13 @@ async function main() {
 
   await scenario("no-check-in-yet", {
     at: `${friday}T10:00:00-06:00`, data: fixtures(friday, { doneToday: 1, checkInToday: false }),
-    play: async ({ watch }) => { await watch("open the app", 10000); },
+    play: async ({ tab, watch }) => {
+      await watch("open the app", 10000);
+      const checkIn = tab.getByRole("dialog", {name:"How are you feeling today?",exact:true});
+      await checkIn.waitFor({timeout:5000});
+      await checkIn.getByRole("button",{name:"Not now",exact:true}).click();
+      await checkIn.waitFor({state:"hidden"});
+    },
   });
 
   await scenario("evening", {
