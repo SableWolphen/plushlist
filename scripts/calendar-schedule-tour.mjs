@@ -104,7 +104,7 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   // must still be reachable above the fixed navigation bar.
   const grouped=check.locator(".pl-today-blocks");
   if(width===390 && await grouped.isVisible()){
-    assert.deepEqual((await grouped.getByRole("heading",{level:3}).allTextContents()).map(t=>t.trim().split(" ").at(-1)),["Afternoon","Morning","Evening","Anytime"]);
+    assert.deepEqual((await grouped.getByRole("heading",{level:3}).allTextContents()).map(t=>t.trim().split(" ").at(-1)),["Anytime"],"times of day with nothing planned stay hidden");
     const rows=grouped.locator(".pl-today-step-list > li[data-habit-kind]");
     for(const row of await rows.all()){
       await row.scrollIntoViewIfNeeded();
