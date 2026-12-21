@@ -998,3 +998,9 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   opacity:.82;
 }
 #main-content [data-toybox-home] .pl-today-view-inline {margin:8px 4px 2px}
+
+.pl-visit-feedback .pl3-ask-choices button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  font-weight: 900;
+}

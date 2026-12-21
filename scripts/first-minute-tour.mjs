@@ -97,7 +97,14 @@ async function device(browser,base,first,{desktop=false,width=390,reducedMotion=
       }
       return answerSupabase(route,data);
     }
+    if(table==="rest_days" && method==="DELETE")return send([]);
     const record=req.postDataJSON();
+    if(table==="daily_check_ins" && method==="POST"){
+      assert.equal(record.user_id,owner);
+      state.writes.push({table,rows:[record]});
+      data.daily_check_ins=[record];
+      return send([record],201);
+    }
     const rows=[record].flat();
     if (["tracker_tasks","tracker_profiles","app_preferences","tracker_progress","onboarding_events","caregiver_links"].includes(table)) {
       for(const row of rows)assert.equal(row.user_id||row.owner_user_id,owner);
@@ -151,7 +158,10 @@ const plush=p=>p.locator(".pl-storybook-mascot .lp-character");
 const wins=p=>p.evaluate(()=>window.testFirstWins);
 const dayKeys=({data,day})=>data.daily_progress.find(row=>row.progress_date===day)?.completed_keys||[];
 const safeWrites=({writes})=>writes.filter(w=>["onboarding_events","caregiver_links"].includes(w.table));
+const visit=p=>p.getByRole("dialog",{name:"How would you like to start?"});
 async function checklist(p){
+  await visit(p).or(p.getByRole("region",{name:"Today's checklist"})).first().waitFor();
+  if(await visit(p).isVisible())await visit(p).getByRole("button",{name:"Skip to Today",exact:true}).click();
   await p.getByRole("region",{name:"Today's checklist"}).waitFor();
   await plush(p).waitFor();
   // The warm-cache render is not evidence that a remote baseline has loaded.
@@ -160,6 +170,7 @@ async function checklist(p){
 export async function firstMinuteTour(browser,base,output){
   if(output)fs.mkdirSync(output,{recursive:true});
   const shot=(p,name)=>output?p.screenshot({path:path.join(output,name+".png")}):null;
+  if(process.env.PLUSH_FIRST_VISIT_ONLY!=="1"){
   {
     const a=account(USER_ID,{prefs:{quiet_start:"00:00",quiet_end:"00:00"}}), b=account(USER_B,{fresh:false}),d=await device(browser,base,a,{second:b});
     try {
@@ -461,7 +472,43 @@ export async function firstMinuteTour(browser,base,output){
       assert.equal(invited.writes.some(w=>w.table==="caregiver_links"),false,"reviewing does not send or accept an invite");
     } finally {await d.close();}
   }
-  console.log("First minute passed: real setup, skip, retries, lost acknowledgements, no duplicate starter, durable first check, Undo/reconnect/reload, Guardian privacy, and synthetic phone/desktop motion and account isolation.");
+  }
+  for(const choice of ["soft","reset","skip"]){
+    const a=account(USER_ID),d=await device(browser,base,a,{width:320,reducedMotion:"reduce"});
+    try{
+      const {p}=d,w=welcome(p);
+      await w.getByRole("button",{name:"Skip for now",exact:true}).click();
+      const first=visit(p);
+      await first.waitFor();
+      await p.setViewportSize({width:320,height:290});
+      assert.ok(await first.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=innerHeight));
+      assert.equal(await p.evaluate(()=>document.querySelectorAll("dialog[open]").length),1);
+      if(choice==="soft"){
+        await first.getByRole("button",{name:"Try a Soft Day",exact:true}).click();
+        await first.waitFor({state:"hidden"});
+        assert.equal(a.data.daily_check_ins[0].day_type,"soft");
+      }else if(choice==="reset"){
+        await p.clock.install();
+        await first.getByRole("button",{name:"Try a 60-second Reset",exact:true}).click();
+        const reset=p.getByRole("dialog",{name:"60-second Reset"});
+        await reset.waitFor();
+        await p.clock.fastForward(61000);
+        await reset.getByRole("status").filter({hasText:"Reset complete"}).waitFor();
+        await reset.getByRole("button",{name:"Go to Today",exact:true}).click();
+        assert.equal(a.writes.some(w=>w.table==="daily_check_ins"),false);
+      }else {
+        await p.keyboard.press("Escape");
+        await first.waitFor({state:"hidden"});
+      }
+      assert.equal(a.writes.some(w=>w.table==="tracker_tasks"),false);
+      await p.reload();
+      await checklist(p);
+      assert.equal(await first.count(),0);
+      assert.deepEqual(await wins(p),[]);
+    }finally{await d.close();}
+  }
+  console.log("First-visit Soft Day, Reset, Escape, and reload passed.");
+  if(process.env.PLUSH_FIRST_VISIT_ONLY!=="1")console.log("First minute passed: real setup, skip, retries, lost acknowledgements, no duplicate starter, durable first check, Undo/reconnect/reload, Guardian privacy, and synthetic phone/desktop motion and account isolation.");
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
