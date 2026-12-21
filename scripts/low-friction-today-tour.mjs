@@ -38,7 +38,9 @@ async function device(width,{invite=false,caretaker=false}={}){
 }
 async function stableTabs(p){
   if(p.viewportSize().width<1000)await verifyTabBar(p,5);
-  assert.deepEqual(await nav(p).locator(':scope > button').allTextContents(),['Today','Plan','Care','Progress','Guardian']);
+  // The desktop sidebar also has a Plus shortcut, but it isn't a destination tab.
+  assert.deepEqual(await nav(p).locator(':scope > button:not(.pl-shell-plus-entry)').allTextContents(),
+    ['Today','Plan','Care','Progress','Guardian']);
 }
 try{
   for(const width of [320,390,1240]){

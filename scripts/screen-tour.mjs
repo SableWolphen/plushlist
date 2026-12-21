@@ -333,7 +333,11 @@ export async function narrowTodayFit(browser, base) {
       assert.equal(await main.getByRole("button", {name:"Evening closeout", exact:true}).count(), 0,
         "The legacy Day tools must not return on Today");
       assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "evening");
-      await inside(main.getByText(data.tracker_tasks[1].task, {exact:true}));
+      const longTask = data.tracker_tasks[1].task;
+      const checklist = main.getByRole("region", {name:"Today's checklist", exact:true});
+      await inside(checklist.locator(".pl-today-block").getByText(longTask, {exact:true}));
+      const suggested = main.getByLabel("Suggested next step", {exact:true}).getByText(longTask, {exact:true});
+      if (await suggested.count()) await inside(suggested);
       await checkIn.click();
       const dialog = page.getByRole("dialog", {name:"How are you feeling today?"});
       const daySize = dialog.getByRole("button", {name:/^Day size/});
