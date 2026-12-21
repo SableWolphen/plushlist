@@ -42,7 +42,7 @@ const slots=period=>{
     const type=!row?"untracked":row.rest?"rest":row.keys.size>0?"checked":row.record?"zero":"missing";
     const state=type==="untracked"?"Before you joined":type==="rest"?(row.keys.size?row.keys.size+" checked · Rest":"Rest"):
       type==="checked"?row.keys.size+" checked":type==="zero"?"0 checked, saved entry":"No entry";
-    return {date,type,state};
+    return {date,type,state,mood:row?.mood||""};
   });
 };
 function WeekDots({periods}){
@@ -63,19 +63,37 @@ function WeekDots({periods}){
   </section>;
 }
 
-function LastWeekRecap({recap,onIntention}){
+const moodDots={happy:"☀",calm:"✦",okay:"●",tired:"☾",stressed:"≈",anxious:"∿",sad:"♢",angry:"!",lonely:"◇",overwhelmed:"✷",numb:"–",sick:"+"};
+function LastWeekRecap({recap,onIntention,moodOptIn}){
+  const [experiment,setExperiment]=React.useState(false);
+  const pattern=moodOptIn?recap.pattern:null;
+  const experimentHabit=recap.lighter?.label||pattern?.label||recap.steady?.label;
+  const days=slots(recap).map(day=>{
+    const mood=day.mood.charAt(0).toUpperCase()+day.mood.slice(1);
+    return {...day,state:moodOptIn&&mood?day.state+" · "+mood:day.state};
+  });
   return <section className="pl-felt-dive-section">
     <h2>Here’s your week</h2>
-    <p className="pl-story-helper">{periodLabel(recap)}</p>
-    {!recap.loggedDays?<p>No logs yet.</p>:<div className="pl-story-recap">
-      <div><strong>Little win</strong><p>{recap.steady?recap.steady.label+" · "+recap.steady.recent+(recap.steady.recent===1?" day":" days"):recap.checkDays?
-        recap.checkDays+(recap.checkDays===1?" day with a checkmark":" days with checkmarks"):
-        recap.restDays?"You made room for rest.":"You logged your week."}</p></div>
-      {recap.lighter&&<div><strong>Quieter this week</strong><p>{recap.lighter.label}</p></div>}
-      <div><strong>Try next</strong><p>{recap.lighter?"Try a Tiny version of “"+recap.lighter.label+".”":
-        recap.steady?"Keep “"+recap.steady.label+"” small.":"Pick one small step to repeat."}</p></div>
-    </div>}
-    {onIntention&&recap.loggedDays>0&&<button type="button" onClick={onIntention}>Set an intention</button>}
+    <p className="pl-story-helper">{periodLabel(recap)} · Last completed week</p>
+    <div className="pl-story-dots pl-week-recap-dots" aria-hidden="true">{days.map((day,index)=><span key={day.date}>
+      <small>{"MTWTFSS"[index]}</small><i data-day={day.type}/>{moodOptIn&&<small className="pl-week-recap-mood">{moodDots[day.mood]||"·"}</small>}
+    </span>)}</div>
+    <div className="pl-story-legend" aria-label="Weekly dot key">
+      <span><i data-day="checked" aria-hidden="true"/>Checked</span><span><i data-day="rest" aria-hidden="true"/>Rest</span>
+      <span><i data-day="zero" aria-hidden="true"/>Logged zero</span><span><i data-day="missing" aria-hidden="true"/>No entry</span>
+    </div>
+    <DateEvidence rows={days} label="Last completed week"/>
+    {pattern?<div className="pl-story-recap"><div>
+      <strong>{pattern.label} was checked more often on days marked {pattern.higher.mood}.</strong>
+      <p>{pattern.higher.marked} of {pattern.higher.dates.length} {pattern.higher.mood} days vs. {pattern.lower.marked} of {pattern.lower.dates.length} {pattern.lower.mood} days with saved checklists. This doesn’t tell us why.</p>
+      <DateEvidence rows={[...pattern.higher.dates,...pattern.lower.dates].sort((a,b)=>a.date.localeCompare(b.date))} label="Mood comparison"/>
+    </div></div>:recap.steady?<p>{recap.steady.label} showed up on {recap.steady.recent} days.</p>:
+      <p>{recap.restDays?"You made room for rest.":recap.loggedDays?"No clear pattern this week.":"No checklist or Rest entries this week."}</p>}
+    {experimentHabit&&<div className="pl-story-recap"><div><strong>Try next</strong><p>Keep “{experimentHabit}” small.</p>
+      <button type="button" aria-expanded={experiment} onClick={()=>setExperiment(value=>!value)}>Try a Tiny version</button>
+      {experiment&&<><p>Choose a smaller version of “{experimentHabit}” to try once. Nothing in your plan changes here.</p>
+        {onIntention&&<button type="button" onClick={onIntention}>Set an intention</button>}</>}
+    </div></div>}
   </section>;
 }
 function CountPair({groups,labels,habitLabel}){
@@ -143,6 +161,7 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
       .pl-plus-story [data-day="untracked"]{visibility:hidden}
       .pl-plus-story .pl-story-legend{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:6px;font-size:.72rem}
       .pl-plus-story .pl-story-legend span{display:inline-flex;align-items:center;gap:4px}
+      .pl-plus-story .pl-week-recap-dots span{display:grid;gap:4px;justify-items:center}
       .pl-plus-story .pl-story-recap{display:grid;gap:5px}
       .pl-plus-story .pl-story-recap div{border-block-start:1px solid var(--pl-theme-line);padding-top:5px}
       .pl-plus-story .pl-story-recap strong{font-size:.83rem}
@@ -172,7 +191,7 @@ export function ProgressPlusStory({member,client,owner,today,joinedAt,tasks=[],o
     {!stored?<><p role="status">Loading your story…</p>{moodOptIn&&<button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button>}</>:stored.error||!model?
       <section className="pl-felt-dive-section"><p role="status">Couldn’t load this range.</p><button type="button" onClick={()=>{setPayload(null);setRetry(old=>old+1);}}>Try loading again</button>
       {moodOptIn&&<button type="button" onClick={()=>changeMoodAccess(false)}>Turn off check-in analysis</button>}</section>:<>
-    <LastWeekRecap recap={model.recap} onIntention={onIntention}/>
+    <LastWeekRecap key={scope} recap={model.recap} onIntention={onIntention} moodOptIn={moodOptIn}/>
     <section className="pl-felt-dive-section">
       <h2>Compare weeks</h2>
       <div role="group" aria-label="My Story date range" className="pl-story-compare">

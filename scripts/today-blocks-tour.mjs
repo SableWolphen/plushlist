@@ -5,13 +5,19 @@ import { seedDailyReflectionSeen } from "./daily-reflection-fixture.mjs";
 const server=await serveWww(), base="http://127.0.0.1:"+server.address().port+"/";
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try {
+ for(const adaptive of [false,true]){
  const ctx=await browser.newContext({viewport:{width:320,height:570},timezoneId:"UTC",serviceWorkers:"block",isMobile:true,hasTouch:true});
  const data=fixtures({timezone:"UTC"});
  const date="2026-12-20";
  const item=data.tracker_tasks.find(x=>x.task_key==="tour-teeth");
  data.tracker_tasks=[["early","08:00","Morning wash"],["lunch","13:00","Afternoon stretch"],["late","20:00","Evening read"], ...Array.from({length:5},(_,i)=>["any"+i,null,"Anytime step "+i])].map(([task_key,reminder_time,label],sort_order)=>({...item,user_id:USER_ID,task_key,reminder_time,task:label,sort_order,schedule_type:"daily",tiny_label:task_key==="early"?"Rinse with water":null}));
  data.daily_progress=[{user_id:USER_ID,progress_date:date,completed_keys:["lunch","any4"],updated_at:date+"T07:00:00Z"}];
- data.daily_check_ins=[{user_id:USER_ID,check_date:date,day_type:"full"}];
+ if(adaptive){
+   data.daily_progress[0].completed_keys=[];
+   data.tracker_tasks.unshift({...data.tracker_tasks[0],task_key:"same-block-full",task:"Morning tidy",tiny_label:null,reminder_time:"09:00",essential_on_low_capacity:true,sort_order:-1});
+   data.tracker_tasks.find(row=>row.task_key==="late").tiny_label="Read one line";
+ }
+ data.daily_check_ins=[{user_id:USER_ID,check_date:date,day_type:adaptive?"tiny":"full"}];
  await returningSession(ctx);
  await seedDailyReflectionSeen(ctx,{owners:[USER_ID],timezone:"UTC",clock:date+"T09:00:00Z"});
  await keepRealtimeLocal(ctx);
@@ -38,6 +44,22 @@ try {
  const first=()=>p.locator("[data-today-block]").first().getAttribute("data-today-block");
  await group("morning").waitFor();
  assert.equal(await first(),"morning");
+ if(adaptive){
+   const next=p.locator("[data-list-next=true]");
+   await next.getByText("Rinse with water",{exact:true}).waitFor();
+   for(const id of ["morning","afternoon","evening","anytime"])assert.equal(await group(id).count(),1);
+   const toggle=next.getByRole("button",{name:"Tiny version"});
+   assert.equal(await toggle.getAttribute("aria-pressed"),"true");
+   await toggle.press("Enter");
+   assert.equal(await next.locator(".pl-storybook-task-title").textContent({timeout:2500}),"Morning wash",await next.innerText());
+   assert.equal(await toggle.getAttribute("aria-pressed"),"false");
+   await toggle.press("Enter");
+   await next.getByText("Rinse with water",{exact:true}).waitFor();
+   assert.equal(data.daily_progress[0].completed_keys.length,0);
+   console.log("Adaptive Today: stored Tiny label shown by default, manual swap, full grouped list and no completion on swap.");
+   await ctx.close();
+   continue;
+ }
  assert.equal(await p.locator(".pl-today-hero").count(),0);
  assert.equal(await p.locator("[data-list-next=true]").count(),1);
  assert.equal(await group("anytime").locator("li").count(),3);
@@ -83,4 +105,6 @@ try {
  await checkIn.getByRole("button",{name:/^Day size ·/}).waitFor();
  await checkIn.getByRole("button",{name:"Close daily check-in"}).click();
  console.log("Today blocks: morning, afternoon, evening, focus defer, timed completions, Anytime limit/expand, 320px large text, short viewport.");
+ await ctx.close();
+ }
 } finally { await browser.close();server.close(); }
