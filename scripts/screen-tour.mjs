@@ -86,7 +86,7 @@ export async function returningSession(context, fixtureDate = null) {
     localStorage.setItem(key,value);
     const now=fixtureDate ? new Date(fixtureDate+"T12:00:00") : new Date();
     const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
-    localStorage.setItem("plushlife:daily-reflection-prompt:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"shown");
+    localStorage.setItem("plushlife:daily-reflection-journal-saved:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"saved");
     localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
   },[STORAGE_KEY,JSON.stringify(session()),fixtureDate]);
 }

@@ -16,12 +16,10 @@ export function PromptChoices({ kind, date, prompt, choose }) {
   </>;
 }
 
-const DAY_SIZES = [["full","Full"],["soft","Soft"],["tiny","Tiny"],["recovery","Recovery"],["rest","Rest"]];
+const DAY_SIZES = [["tiny","Tiny"],["soft","Soft"],["full","Full"],["rest","Rest"],["recovery","Recovery"]];
 
 export function DailyReflectionFlow({date, daySize, pendingDaySize, onDaySize, mood, onMood, moodReady, moodError, retryMood, loadJournal, draft, setDraft, savedPrompt, existingNote, saveJournal, close}) {
   const room=React.useContext(RoomContext);
-  const [sizesOpen,setSizesOpen]=React.useState(false);
-  const sizeButton=React.useRef(null);
   const dialog=React.useRef(null);
   const [step,setStep]=React.useState("mood");
   const [selected,setSelected]=React.useState(null);
@@ -71,8 +69,7 @@ export function DailyReflectionFlow({date, daySize, pendingDaySize, onDaySize, m
       if(!mounted.current)return;
       if(saved){
         if(value==="rest")room?.rest();
-        setSizesOpen(false);
-        requestAnimationFrame(()=>sizeButton.current?.focus({preventScroll:true}));
+        if(document.activeElement===document.body) requestAnimationFrame(()=>dialog.current?.querySelector('[data-plushlife-day-type="'+value+'"]')?.focus({preventScroll:true}));
       } else setError("Couldn’t finish saving your day size.");
     } catch {if(mounted.current)setError("Couldn’t finish saving your day size.");}
     finally {pending.current=false;if(mounted.current)setBusy(false);}
@@ -90,23 +87,21 @@ export function DailyReflectionFlow({date, daySize, pendingDaySize, onDaySize, m
     <h2 ref={title} tabIndex={-1} id="pl-daily-title">{step==="mood"?"How are you feeling today?":"Daily journal"}</h2>
     {error&&<p role="alert">{error}</p>}
     {step==="mood"&&<>
-      <p>Pick what feels right.</p>
       <div className="pl-daily-moods" role="group" aria-label="Feelings">
         {CHECKIN_MOODS.slice(0,more?undefined:6).map(([id,face,label])=><button key={id} type="button" disabled={!moodReady||busy} aria-pressed={(selected||mood)===id} onClick={()=>{setSelected(id);setError("");}}><span aria-hidden="true">{face}</span>{label}</button>)}
       </div>
       {moodError&&<button type="button" onClick={retryMood} disabled={busy}>Retry loading your mood</button>}
       <button type="button" className="pl-daily-link" aria-expanded={more} onClick={()=>setMore(!more)}>{more?"Fewer feelings":"More feelings"}</button>
       {onDaySize&&<>
-        <button type="button" ref={sizeButton} className="pl-daily-link" aria-expanded={sizesOpen} aria-controls={sizesOpen?"pl-daily-day-sizes":undefined} disabled={busy||!moodReady} onClick={()=>setSizesOpen(open=>!open)}>Day size · {pendingDaySize?"Save incomplete":DAY_SIZES.find(([id])=>id===daySize)?.[1]||"Full"}</button>
+        <p className="pl-daily-size-title" id="pl-daily-day-size-label">Day size{pendingDaySize?" · Save incomplete":""}</p>
         {pendingDaySize&&<div role="status"><p>Today’s plan and Rest history may not match.</p><button type="button" className="pl-daily-link" disabled={busy||!moodReady} onClick={()=>chooseSize(pendingDaySize)}>Retry saving day size</button></div>}
-        {sizesOpen&&<div id="pl-daily-day-sizes" className="pl-day-size-choices" role="group" aria-label="Choose your day size">
-          {DAY_SIZES.map(([id,label])=><button key={id} type="button" data-plushlife-day-type={id} aria-pressed={!pendingDaySize&&daySize===id} disabled={busy} onClick={()=>chooseSize(id)}>{label}</button>)}
-          <p>Rest counts without a penalty.</p>
-        </div>}
+        <div className="pl-day-size-choices" role="group" aria-labelledby="pl-daily-day-size-label">
+          {DAY_SIZES.map(([id,label])=><button key={id} type="button" data-plushlife-day-type={id} aria-pressed={!pendingDaySize&&daySize===id} disabled={busy||!moodReady} onClick={()=>chooseSize(id)}>{label}</button>)}
+        </div>
       </>}
       <button type="button" className="pl-daily-main" disabled={busy||!moodReady||!(selected||mood)} onClick={()=>next(true)}>Continue</button>
-      <button type="button" className="pl-daily-link" disabled={busy} onClick={()=>next(false)}>Skip mood</button>
-      <button type="button" className="pl-daily-link" disabled={busy} onClick={close}>Not now</button>
+      <div className="pl-daily-secondary"><button type="button" className="pl-daily-link" disabled={busy} onClick={()=>next(false)}>Skip mood</button>
+      <button type="button" className="pl-daily-link" disabled={busy} onClick={close}>Not now</button></div>
     </>}
     {step==="loading"&&<p role="status">Opening your private journal…</p>}
     {step==="journalError"&&<><p role="alert">Couldn’t open the journal. Try again or skip.</p><button type="button" className="pl-daily-main" disabled={busy} onClick={()=>next(false)}>Try again</button></>}

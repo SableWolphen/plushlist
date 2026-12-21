@@ -1170,7 +1170,23 @@ function GlowUpTracker() {
   const [checkInPopupOpen, setCheckInPopupOpen] = useState(false);
   const [firstVisitScope,setFirstVisitScope] = useState("");
   const [dailyFlowScope,setDailyFlowScope] = useState("");
-  const dailyFlowSeen=React.useRef(new Set());
+  const dailyFlowSeen=React.useRef("");
+  const dailyJournalCompletedScope=React.useRef("");
+  const [dailyReflectionVisit,setDailyReflectionVisit]=useState(0);
+  useEffect(()=>{
+    let wasHidden=document.visibilityState==="hidden";
+    const refreshVisit=()=>{
+      if(document.visibilityState==="hidden"){wasHidden=true;return;}
+      if(wasHidden){wasHidden=false;setDailyReflectionVisit(value=>value+1);}
+    };
+    const onPageShow=event=>{if(event.persisted)setDailyReflectionVisit(value=>value+1);};
+    document.addEventListener("visibilitychange",refreshVisit);
+    window.addEventListener("pageshow",onPageShow);
+    return ()=>{
+      document.removeEventListener("visibilitychange",refreshVisit);
+      window.removeEventListener("pageshow",onPageShow);
+    };
+  },[]);
   useInlinePageFocus(checkInPopupOpen ? "checkin" : whatsChangedOpen ? "updates" : settingsOpen ? "settings" : journalQuickOpen ? "journal" : null, () => {
     if (checkInPopupOpen) { setCheckInPopupOpen(false); setCheckInPopupDismissedToday(true); }
     else if (whatsChangedOpen) setWhatsChangedOpen(false);
@@ -6932,25 +6948,28 @@ function GlowUpTracker() {
     return null;
   })();
 
+  const dailyReflectionOtherSurface=helpOpen || safetyOpen || profileOpen || importOpen || focusHelperOpen || calmQuickOpen || sleepToolOpen || adminOpen;
+  const dailyVisitScope=checkInScope+":"+dailyReflectionVisit;
+  const dailyJournalSavedKey="plushlife:daily-reflection-journal-saved:"+checkInScope;
   const openDailyReflection = () => {
     if (!user?.id || dashboard !== "today" || isHistoricalView) return;
-    dailyFlowSeen.current.add(checkInScope);
-    try { window.localStorage.setItem("plushlife:daily-reflection-prompt:" + checkInScope,"shown"); } catch {}
+    dailyFlowSeen.current=dailyVisitScope;
     setDailyFlowScope(checkInScope);
   };
   // Respect the existing queue rather than stacking the daily and weekly sheets.
   useEffect(()=>{
-    if (!user?.id || reminderPrefsOwner!==user.id || !preferences.onboarding_complete || dashboard !== "today" || isHistoricalView || inlineUtilityOpen || popupBlockingModalOpen || manageTasks || autoPopupToShow) return;
+    if (!user?.id || reminderPrefsOwner!==user.id || !preferences.onboarding_complete || dashboard !== "today" || isHistoricalView || inlineUtilityOpen || popupBlockingModalOpen || dailyReflectionOtherSurface || manageTasks || autoPopupToShow) return;
     // Monday’s weekly welcome keeps its place even when preferences load
     // before the profile/weekly data. A failed weekly read must not lock
     // someone out of their daily check-in.
     if (new Date(period.date+"T12:00:00").getDay()===1 && !isWeeklyKickoffDone(period.weekStart,user.id) &&
         (welcomeTracker?.owner!==user.id || (canOpenWeekLookBack && !weeklyIntentionMessage))) return;
-    const seenKey="plushlife:daily-reflection-prompt:" + checkInScope;
-    if (dailyFlowSeen.current.has(checkInScope)) return;
-    try { if(window.localStorage.getItem(seenKey)==="shown")return; } catch {}
+    if (dailyFlowSeen.current===dailyVisitScope || dailyJournalCompletedScope.current===checkInScope) return;
+    if (!dailyCheckInLoaded && checkInLoadErrorScope!==checkInScope) return;
+    if (dailyCheckInLoaded && moodLabel(dailyCheckIn.mood)) return;
+    try { if(window.localStorage.getItem(dailyJournalSavedKey)==="saved")return; } catch {}
     openDailyReflection();
-  },[checkInScope,reminderPrefsOwner,preferences.onboarding_complete,dashboard,isHistoricalView,inlineUtilityOpen,popupBlockingModalOpen,manageTasks,autoPopupToShow,weeklyIntentionsLoaded,weeklyKickoffPending,weeklyIntentionMessage,welcomeTracker?.owner,canOpenWeekLookBack,period.weekStart]);
+  },[checkInScope,dailyVisitScope,dailyCheckInLoaded,checkInLoadErrorScope,dailyCheckIn.mood,dailyReflectionOtherSurface,reminderPrefsOwner,preferences.onboarding_complete,dashboard,isHistoricalView,inlineUtilityOpen,popupBlockingModalOpen,manageTasks,autoPopupToShow,weeklyIntentionsLoaded,weeklyKickoffPending,weeklyIntentionMessage,welcomeTracker?.owner,canOpenWeekLookBack,period.weekStart]);
   useEffect(()=>{ setDailyFlowScope(scope=>dashboard === "today" && !collectionOpen && scope === checkInScope ? scope : ""); },[checkInScope,dashboard,collectionOpen]);
 
   // In-page moments (finished day and check-in) render at the top
@@ -7872,7 +7891,14 @@ function GlowUpTracker() {
         moodError={checkInLoadErrorScope === checkInScope} retryMood={()=>setCheckInLoadRetry(count=>count+1)}
         onMood={value=>dailyCheckInLoaded && moodLabel(value) ? saveDailyCheckIn({mood:value}) : false}
         loadJournal={()=>openJournalOnDate(period.date,true)} draft={privateNoteDraft} setDraft={setPrivateNoteDraft}
-        savedPrompt={privateNotePrompt} existingNote={privateNote} saveJournal={prompt=>savePrivateNote(prompt,checkInScope)} close={()=>setDailyFlowScope("")}/>}
+        savedPrompt={privateNotePrompt} existingNote={privateNote} saveJournal={async prompt=>{
+          const saved=await savePrivateNote(prompt,checkInScope);
+          if(saved && checkInScopeRef.current===checkInScope) {
+            dailyJournalCompletedScope.current=checkInScope;
+            try {window.localStorage.setItem(dailyJournalSavedKey,"saved");} catch {}
+          }
+          return saved;
+        }} close={()=>{dailyFlowSeen.current=dailyVisitScope;setDailyFlowScope("");}}/>}
       {autoPopupToShow === "check_in" && (
         <div role="region" className="pl-calm-inline-page" aria-labelledby="checkin-popup-title" tabIndex={-1}>
           <div onClick={(event) => event.stopPropagation()} style={{ width: "min(100%, 520px)", maxHeight: "min(88vh,760px)", overflowY: "auto", padding: "22px 20px", borderRadius: 26, background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
@@ -8119,7 +8145,7 @@ function GlowUpTracker() {
 
         <JournalReflectionViewer reflectionViewerDate={reflectionViewerDate} onClose={() => setReflectionViewerDate(null)} reflectionViewerPrompt={reflectionViewerPrompt} reflectionViewerLoading={reflectionViewerLoading} reflectionViewerNote={reflectionViewerNote} />
 
-        {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => { if (view === "calendar") { if (dashboard !== "week") openCalendarDay(selectedProgressDate || period.date, { showDay: false }); } else openTaskManager(dashboard === "tasks" || view === "today" ? (selectedProgressDate || period.date) : period.date, view); }} onEditSchedule={() => openWeeklySchedule(dashboard === "week" && weekCardIndex === 2 ? dayViewDate : null)} selectedDate={dashboard === "tasks" ? selectedProgressDate : period.date} today={period.date} onPickDate={date => openTaskManager(date, "today")} />}
+        {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && <PlanNavigation view={dashboard === "week" ? "calendar" : taskManagerView} onSelect={view => { if (view === "calendar") { if (dashboard !== "week") openCalendarDay(selectedProgressDate || period.date); } else openTaskManager(dashboard === "tasks" || view === "today" ? (selectedProgressDate || period.date) : period.date, view); }} onEditSchedule={() => openWeeklySchedule(dashboard === "week" && weekCardIndex === 2 ? dayViewDate : null)} selectedDate={dashboard === "tasks" ? selectedProgressDate : dayViewDate} today={period.date} showCalendarWeek={dashboard === "week" && weekCardIndex === 2} onPickDate={date => dashboard === "week" ? openCalendarDay(date) : openTaskManager(date, "today")} />}
         {!collectionOpen && (dashboard === "tasks" || dashboard === "week") && (<div className="pl-plan-search">
         <EverydayActions showQuickAdd={false} userId={user.id} client={supabase}
           tasks={trackerTasks} schedules={personalSchedules}

@@ -1,6 +1,7 @@
 const CACHE_NAME = "plushlife-v87";
 const APP_SHELL = [
   "./assets/calm-guardian.css",
+  "./assets/figma/toybox-next-star.svg",
   "./assets/figma/baby-happy.svg",
   "./assets/figma/baby-night-happy.svg",
   "./assets/figma/dino-happy.svg",

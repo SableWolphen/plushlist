@@ -34,7 +34,8 @@ try{
       await plus.click();await dialog.waitFor();
       assert.equal(await dialog.getByRole("button",{name:"Close Plus plans",exact:true}).count(),1);
       await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
-      await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="PlushLife Plus");
+      // A locator waits for focus without string evaluation (blocked by the app CSP).
+      await plus.and(page.locator(":focus")).waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     }
     assert.deepEqual(billing,[]);

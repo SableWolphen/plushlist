@@ -67,10 +67,10 @@ try {
       if(!dark){
         const change=async()=>{
           await btn("Daily check-in").click();
-          await btn(/^Day size ·/).click();
+          await tab.getByRole("group",{name:"Day size",exact:true}).waitFor();
         };
         const close=async size=>{
-          await btn("Day size · "+size).waitFor();
+          await tab.getByRole("button",{name:size,exact:true,pressed:true}).waitFor();
           await btn("Close daily check-in").click();
         };
         await change();

@@ -114,10 +114,10 @@ try {
  await p.waitForFunction(()=>document.querySelector("[data-today-block]")?.dataset.todayBlock==="evening");
  for(const id of ["morning","afternoon","evening","anytime"])assert.equal(await group(id).count(),1);
  assert.equal(await p.getByRole("button",{name:"Daily check-in",exact:true}).count(),1);
- assert.equal(await p.getByRole("button",{name:/^Day size ·/}).count(),0);
+ assert.equal(await p.getByRole("group",{name:"Day size",exact:true}).count(),0);
  await p.getByRole("button",{name:"Daily check-in",exact:true}).click();
  const checkIn=p.getByRole("dialog",{name:"How are you feeling today?"});
- await checkIn.getByRole("button",{name:/^Day size ·/}).waitFor();
+ await checkIn.getByRole("group",{name:"Day size",exact:true}).getByRole("button",{name:"Rest",exact:true}).waitFor();
  await checkIn.getByRole("button",{name:"Close daily check-in"}).click();
  await p.getByRole("button",{name:"Plan",exact:true}).click();
  const plan=p.getByRole("region",{name:"Your task list"});

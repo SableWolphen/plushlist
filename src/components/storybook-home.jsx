@@ -364,7 +364,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
       <FeltThemePatch world={world}/>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
-      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}>{mascotArt}</button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
+      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}><span className="pl-dress-art">{mascotArt}</span><span className="pl-dress-label" aria-hidden="true">Dress up</span></button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
       {appPlusAction}
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear" className="pl-storybook-settings-icon"/></button>
       {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
@@ -412,7 +412,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       </ul>:null)}
       {!focusOnly&&!quietDay&&(showingHandoff||next)&&<div className="pl-approved-next-card" aria-label={showingHandoff?"Completed next step":"Suggested next step"}>
         {showingHandoff?<><strong data-next-card-crossed>{recent.displayLabel||undoRow.label}</strong><small>Done</small></>:<>
-          <strong>{tinyOn?tinyText:next.label}</strong>
+          <img className="pl-next-star" src="./assets/figma/toybox-next-star.svg" width="39" height="39" alt="" aria-hidden="true"/><strong>{tinyOn?tinyText:next.label}</strong>
           {tinyOn&&<small>Tiny version of {next.label}</small>}
           <div className="pl-approved-next-actions">
             <button type="button" className="pl-daily-launch pl-approved-next-done" aria-label={"Finish next step: "+next.label} onClick={event=>tapToggle(next,event)}>Done</button>
@@ -431,6 +431,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {!quietDay&&!focusOnly&&<div className="pl-today-blocks" ref={blocksRef}>
         {activeListChoice===true&&defaultViewMode==="step"&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(false)}>Back to single step</button>}
         {todayBlockList(orderedForBlocks,blockPeriod,anytimeExpanded,[receiptKey],next?.key).map(group=>{
+          if(!group.total)return null;
           const labels={morning:"Morning",afternoon:"Afternoon",evening:"Evening",anytime:"Anytime"};
           const icons={morning:"☀️",afternoon:"⛅",evening:"🌙",anytime:"✨"};
           return <section key={group.id} className="pl-today-block" aria-label={labels[group.id]} data-today-block={group.id} data-today-current={group.id===blockPeriod||undefined}>
@@ -460,10 +461,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             {group.id==="anytime"&&(group.total>group.rows.length||anytimeExpanded)&&<button type="button" className="pl-daily-launch" aria-expanded={anytimeExpanded} onClick={()=>setAnytimeScope(anytimeExpanded?"":captureScope)}>{anytimeExpanded?"Show fewer":"Show all"}</button>}
           </section>;
         })}
-        {userId&&<fieldset className="pl-today-view-switch pl-today-view-inline">
-          <legend>Each day, start Today with</legend>
-          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={defaultViewMode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
-        </fieldset>}
+
       </div>}
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
@@ -485,6 +483,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           <button type="button" onClick={()=>selectOption(()=>optionTask.sourceTask&&onEditTask ? onEditTask(optionTask.sourceTask):openTaskManager?.(period?.date))}>Edit {optionTask.label}</button>
           {optionTask.habitType!=="regular"&&<HabitAmountEntry taskKey={optionTask.key}/>}
         </details>}
+        {userId&&<fieldset className="pl-today-view-switch pl-today-view-options">
+          <legend>Today layout</legend>
+          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={defaultViewMode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
+        </fieldset>}
         {viewMessage&&<small role="status">{viewMessage}</small>}
       </TodayOptions>}
       {!quietDay && !showingHandoff && reached && completed > 0 && tomorrowDateString && openTaskManager &&
@@ -504,7 +506,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       </button>}
     {(room || typeof onOpenRewards === "function") && <div style={{order:cardStyle("tasks").order+2}} className="pl-mapfree-destinations pl-home-header-destinations">
       <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
-        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
+        <DesignIcon name="plush" className="pl-today-room-icon"/>
         <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
       </button>
       <RoomLink open={onOpenRewards}/>

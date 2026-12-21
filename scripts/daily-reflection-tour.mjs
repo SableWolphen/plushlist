@@ -5,6 +5,9 @@ const S=await serveWww();
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
 try {
   const ctx=await browser.newContext({viewport:{width:320,height:540}, timezoneId:"UTC",serviceWorkers:"block",isMobile:true,hasTouch:true});
+  if(process.env.DAILY_REFLECTION_ANDROID==="1") await ctx.addInitScript(()=>{
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:()=>false,Plugins:{}};
+  });
   const at=new Date("2026-12-20T14:00:00Z");
   await ctx.clock.install({time:at});
   const authFor=(id,email)=>{
@@ -73,6 +76,26 @@ try {
   await button("Retry loading your mood").waitFor();
   assert.equal(await button("Calm").isDisabled(),true,"failed reads cannot overwrite mood");
   await button("Retry loading your mood").click();
+  await button("Calm").waitFor();
+  await tab.addStyleTag({content:"html{font-size:140%}"});
+  assert.ok((await flow.boundingBox()).width<=320,"fits a narrow screen at large text");
+  await button("Not now").click();
+  await flow.waitFor({state:"hidden"});
+  const nav=tab.getByRole("navigation").filter({has:tab.getByRole("button",{name:"Today",exact:true})});
+  await nav.getByRole("button",{name:"Care",exact:true}).click();
+  await nav.getByRole("button",{name:"Today",exact:true}).click();
+  assert.equal(await flow.count(),0,"switching app tabs does not count as a new visit");
+  await tab.evaluate(()=>{
+    Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.visibilityState;
+  });
+  await flow.waitFor();
+  await button("Not now").click();
+  await tab.reload();
+  await flow.waitFor();
   await button("Calm").click();
   assert.equal(writes.length,0,"choosing does not write until Continue");
   await button("Continue").click();
@@ -101,25 +124,24 @@ try {
   assert.equal(await tab.getByRole("button",{name:/Day size|Energy and support/}).count(),0,"no standalone controls on Today");
   const launch=()=>tab.getByRole("button",{name:"Daily check-in",exact:true}).click();
   await launch();
-  const dayButton=flow.getByRole("button",{name:/^Day size ·/});
-  const chooseSize=async id=>{await dayButton.click(); await tab.locator('[data-plushlife-day-type='+id+']').click();};
+  const chooseSize=id=>flow.locator('[data-plushlife-day-type='+id+']').click();
   const retryDay=tab.getByRole("button",{name:"Retry saving day size",exact:true});
   await chooseSize("rest");
   await retryDay.waitFor();
   assert.deepEqual(restRows,[{rest_date:"2026-12-23"}]);
   await tab.reload();
   await launch();
-  await tab.getByRole("button",{name:"Day size · Save incomplete",exact:true}).waitFor();
+  await flow.getByText("Day size · Save incomplete",{exact:true}).waitFor();
   await retryDay.click();
-  await tab.getByRole("button",{name:"Day size · Rest",exact:true}).waitFor();
+  await flow.getByRole("button",{name:"Rest",exact:true,pressed:true}).waitFor();
   assert.deepEqual(restRows,[{rest_date:"2026-12-23"},{rest_date:"2026-12-20"}]);
   await chooseSize("full");
   await retryDay.waitFor();
   await tab.reload();
   await launch();
-  await tab.getByRole("button",{name:"Day size · Save incomplete",exact:true}).waitFor();
+  await flow.getByText("Day size · Save incomplete",{exact:true}).waitFor();
   await retryDay.click();
-  await tab.getByRole("button",{name:"Day size · Full",exact:true}).waitFor();
+  await flow.getByRole("button",{name:"Full",exact:true,pressed:true}).waitFor();
   assert.deepEqual(restRows,[{rest_date:"2026-12-23"}]);
   await button("Skip mood").click();
   await note.fill("Save me on the old day only.");
@@ -152,5 +174,5 @@ try {
   assert.equal(await note.inputValue(),"","an old account's save cannot fill the next account's private journal");
   assert.equal(writes.at(-1)[1].user_id,USER_ID);
   await tab.keyboard.press("Escape"); await flow.waitFor({state:"hidden"});
-  console.log("Daily reflection: narrow and short fit, failed/empty reads, private retry, browse, daily dismissal, rollover, account switch.");
+  console.log("Daily reflection: narrow and short fit, failed/empty reads, private retry, browse, return/reload until saved, rollover, account switch.");
 } finally { await browser.close(); S.close(); }

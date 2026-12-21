@@ -204,7 +204,7 @@ async function main() {
     await context.addInitScript(([key, value, dates])=>{
       try {
         localStorage.setItem(key,value);
-        for(const date of dates)localStorage.setItem("plushlife:daily-reflection-prompt:"+JSON.parse(value).user.id+":"+date,"shown");
+        for(const date of dates)localStorage.setItem("plushlife:daily-reflection-journal-saved:"+JSON.parse(value).user.id+":"+date,"saved");
       } catch {}
     },[STORAGE_KEY,JSON.stringify(session()),quietDates]);
     await context.route(`https://${SUPABASE_HOST}/**`, (route) => answerSupabase(route, data));
