@@ -14,7 +14,7 @@ export async function expandToday(page,open=true) {
   if(await blocks.isVisible()) {
     const returnToStep=blocks.getByRole("button",{name:"Back to single step",exact:true});
     if(!open&&await returnToStep.isVisible()){await returnToStep.click();return true;}
-    const toggle=blocks.getByRole("button",{name:open?"Show all":"Show fewer",exact:true});
+    const toggle=blocks.getByRole("button",{name:open?/^Show \d+ more$/:"Show fewer",exact:true});
     if(await toggle.isVisible())await toggle.click();
     return true;
   }

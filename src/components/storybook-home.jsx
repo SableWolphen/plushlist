@@ -443,7 +443,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
                 const title=crossed?(recent.displayLabel||row.label):highlighted&&tinyOn?tinyText:row.label;
                 return <li key={row.key} data-habit-kind={row.habitType} data-list-next={highlighted||undefined} data-focused-step={highlighted||undefined} data-crossed-step={crossed||undefined} className={highlighted?"pl3-row-next":undefined} ref={highlighted?heroRef:undefined}>
                   <span className="pl-toybox-row-check">
-                    <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}><span aria-hidden="true">{row.done?"✓":highlighted?"Done":""}</span></button>
+                    <button className="pl-storybook-check" type="button" aria-label={(row.done?"Undo: ":"Done: ")+row.label} aria-pressed={row.done} disabled={showingHandoff&&!row.done} onClick={event=>tapToggle(row,event)}><span aria-hidden="true">{row.done?"✓":""}</span></button>
                   </span>
                   <span className="pl-storybook-task-copy">
                     <span className={row.done?"pl-storybook-complete":"pl-storybook-task-title"}>{title}</span>
@@ -458,7 +458,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
                 </li>;
               })}
             </ul> : <p className="pl3-list-note">{group.total?"No unfinished steps.":"Nothing planned."}</p>}
-            {group.id==="anytime"&&(group.total>group.rows.length||anytimeExpanded)&&<button type="button" className="pl-daily-launch" aria-expanded={anytimeExpanded} onClick={()=>setAnytimeScope(anytimeExpanded?"":captureScope)}>{anytimeExpanded?"Show fewer":"Show all"}</button>}
+            {group.id==="anytime"&&(group.total>group.rows.length||anytimeExpanded)&&<button type="button" className="pl-daily-launch" aria-expanded={anytimeExpanded} onClick={()=>setAnytimeScope(anytimeExpanded?"":captureScope)}>{anytimeExpanded?"Show fewer":`Show ${group.total-group.rows.length} more`}</button>}
           </section>;
         })}
 
