@@ -48,22 +48,23 @@ try{
     await stableTabs(p);
     const shell=p.locator('#main-content');
     const banner=p.locator('.pl-storybook-banner');
-    if(width===320){
-      assert.equal(await shell.getAttribute('data-pl-dark'),'true');
-      assert.equal(await banner.locator('svg:has(#pl-toybox-sunrise)').count(),0);
-    } else {
-      assert.equal(await shell.getAttribute('data-pl-world'),'none');
-      assert.equal(await shell.getAttribute('data-pl-dark'),'false');
-      assert.equal(await banner.locator('svg:has(#pl-toybox-sunrise)').count(),1);
-      assert.equal(await banner.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(247, 207, 172)');
-      assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/i);
+    assert.equal(await shell.getAttribute('data-pl-dark'),width===320?'true':'false');
+    if(width!==320)assert.equal(await shell.getAttribute('data-pl-world'),'none');
+    assert.equal(await banner.locator('.pl-storybook-sky,.pl-felt-theme-patch').count(),0);
+    assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/i);
+    const tools=banner.getByRole('button',{name:/^(Dress up Plush|PlushLife Plus|Open settings)$/});
+    for(const control of await tools.all()){
+      const box=await control.boundingBox();
+      assert.ok(box&&box.width>=44&&box.height>=44);
     }
+    assert.equal(await tools.count(),3);
     const next=list(p).locator('[data-focused-step=true]');
     const tiny=button(next,'Tiny version');
     await tiny.waitFor();
     assert.equal(await next.count(),1);
     const done=button(next,'Done: Brush my teeth');
-    assert.equal((await done.innerText()).trim(),'Done');
+    assert.equal((await done.innerText()).trim(),'');
+    assert.equal((await button(list(p),'Finish next step: Brush my teeth').innerText()).trim(),'Done');
     for(const control of [button(list(p),'Options'),tiny,done]){
       const box=await control.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44);
     }

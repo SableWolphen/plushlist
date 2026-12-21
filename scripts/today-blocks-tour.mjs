@@ -90,7 +90,19 @@ try {
  await highlightedButton.click();
  const undo=p.getByRole("button",{name:"Undo completion: "+highlightedName,exact:true});
  await undo.waitFor();
- assert.equal(await p.locator("[data-crossed-step=true]").count(),1);
+ const receipt=p.locator('.pl-today-receipt');
+ assert.ok(await receipt.getByText('Nicely done',{exact:false}).isVisible());
+ await p.getByRole('status').filter({hasText:/done\. Nicely done\./}).waitFor();
+ assert.ok(await receipt.evaluate(e=>getComputedStyle(e).position!=='fixed'),'the stamp never overlays other controls');
+ assert.equal(await p.locator('.pl-badge-toast,#plushlife-growth-toast,#plushlife-mascot-reaction').count(),0);
+ const crossedRow=p.locator(".pl-today-step-list [data-crossed-step=true]");
+ assert.equal(await crossedRow.count(),1);
+ const [checkedTarget,checkedLabel]=await Promise.all([
+   crossedRow.getByRole("button",{name:/^Undo:/}).boundingBox(),
+   crossedRow.locator(".pl-storybook-complete").boundingBox()
+ ]);
+ assert.ok(checkedTarget&&checkedLabel&&checkedTarget.x+checkedTarget.width<=checkedLabel.x+1,
+   "The struck-through list title stays beside its check throughout the handoff");
  await undo.click();
  await highlightedButton.waitFor();
  assert.equal(await p.locator(".pl-today-hero").count(),0);

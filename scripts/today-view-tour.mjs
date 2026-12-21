@@ -179,7 +179,7 @@ try{
     await b(next(p),"Done: "+label).press("Enter");
     const undo=b(check(p),"Undo completion: "+label);
     await undo.waitFor();
-    await check(p).getByRole("status").filter({hasText:"✓ Brush my teeth done"}).waitFor();
+    await check(p).getByRole("status").filter({hasText:"Brush my teeth done. Nicely done."}).waitFor();
     assert.equal(await undo.evaluate(e=>e===document.activeElement),true,"focus moves to inline undo after keyboard completion");
     await check(p).getByRole("heading",{name:"Nice work",exact:true}).waitFor();
     assert.equal(await next(p).count(),0,"the next task does not jump under the same tap");
@@ -199,7 +199,7 @@ try{
       await check(p).getByRole("heading",{name:/day complete/i}).waitFor();
       assert.equal(await next(p).count(),0,"the soft quota does not start a new task");
     }
-    await check(p).getByRole("status").filter({hasText:"Step done"}).waitFor();
+    await check(p).getByRole("status").filter({hasText:"Brush my teeth done. Nicely done."}).waitFor();
     assert.equal(await crossed.count(),0,"the crossed-out hero moves on after one beat");
     assert.equal(await undo.evaluate(e=>e===document.activeElement),true,"Undo keeps keyboard focus when the next task appears");
     assert.equal(await p.locator(".pl-badge-toast,#plushlife-growth-toast,#plushlife-mascot-reaction").count(),0);

@@ -373,11 +373,11 @@
 
 
 /* One focused step: the full list and assistive tools remain in Options. */
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li:is([data-focused-step=true],[data-crossed-step=true]) {
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-hero > li:is([data-focused-step=true],[data-crossed-step=true]) {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto;gap:4px 6px!important;align-items:center!important;
 }
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] :is(.pl-storybook-task-copy,.pl-toybox-complete-action) {min-width:0}
-#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li:is([data-focused-step=true],[data-crossed-step=true]) .pl-storybook-task-copy {grid-column:1/-1;grid-row:1}
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-hero > li:is([data-focused-step=true],[data-crossed-step=true]) .pl-storybook-task-copy {grid-column:1/-1;grid-row:1}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-toybox-complete-action {grid-column:1;grid-row:2}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true]:not(:has(.pl-tiny-version)) .pl-toybox-complete-action {grid-column:1/-1}
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-list > li[data-focused-step=true] .pl-storybook-check {
@@ -1108,3 +1108,52 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 .pl-daily-flow .pl-day-size-choices button {font-size:.83em;min-width:0}
 .pl-daily-flow .pl-daily-secondary {display:flex;gap:6px}
 @media(max-width:360px){.pl-daily-flow .pl-day-size-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Warm Toybox Today strip: keep the chosen world's felt backdrop in view,
+   and reserve stitched emphasis for the next step (not its outer frame). */
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-toybox-today-header {
+  --toybox-mascot-size:44px;
+  --toybox-mascot-art:37px;
+  --toybox-title-size:clamp(1.15rem,5.4vw,1.5rem);
+  grid-template-columns:minmax(0,1fr) 44px 44px!important;
+  min-height:56px!important;gap:4px!important;padding:4px 0 4px 5px!important;
+  background:transparent!important;border:0!important;outline:none;box-shadow:none!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-toybox-today-header[data-pl-shell-plus=true] {
+  grid-template-columns:minmax(0,1fr) 44px auto 44px!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-toybox-today-header[data-pl-shell-plus=true] .pl-storybook-settings{grid-column:4!important}
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-toybox-today-header::before,
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-toybox-today-header::after{content:none!important}
+#main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-toybox-today-header .pl-today-dress{
+  grid-template-rows:1fr;min-height:44px!important;height:44px!important;
+  background:var(--pl-theme-surface)!important;border:1px solid var(--pl-theme-line)!important;box-shadow:none!important;
+}
+#main-content [data-toybox-home] .pl-toybox-today-header .pl-dress-art{--toybox-mascot-art:37px;transform:none!important}
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-today {
+  outline:none;box-shadow:none!important;border:1px solid var(--pl-theme-line)!important;
+}
+#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] :is(.garden-intention,.pl-today-block){
+  outline:none;border-style:solid!important;
+}
+#main-content [data-toybox-home] .pl-today-receipt-announcement{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#main-content [data-toybox-home] .pl-today-receipt{
+  padding:0;margin:2px 0;gap:6px;background:none;border:0;
+}
+#main-content [data-toybox-home] .pl-today-done-stamp{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;
+  background:var(--pl-theme-surface-2);border:1px solid var(--pl-theme-line);color:var(--pl-theme-ink);font-size:.84em;
+}
+#main-content[data-pl-world=none][data-pl-dark=false] [data-toybox-home] .pl-today-done-stamp{background:#f9e0a7;color:#56382d;border-color:#d5ab74}
+#main-content [data-toybox-home] .pl-today-receipt button{
+  margin:0;padding:6px 8px;border:0;background:transparent;box-shadow:none;color:var(--pl-theme-ink);text-decoration:underline;text-underline-offset:3px;
+}
+/* The crossed-out state is deliberately static, including in Reduce motion. */
+#main-content [data-toybox-home] :is([data-next-card-crossed],[data-crossed-step=true] .pl-storybook-complete){
+  text-decoration:line-through;text-decoration-thickness:2px;
+}
+@media (forced-colors:active) {
+  #main-content [data-toybox-home] .pl-today-receipt button{color:LinkText}
+}
