@@ -1,21 +1,14 @@
 import { companionAccountKey } from "../companion-account-storage.mjs";
 
-// Two small, skippable asks on Today (Dec 2026), each shown at most once per
-// account and never at the same time:
-// 1. On days 2–6 after signing up: "What almost made you stop?" The answer
-//    goes to Feedback (feedback_messages), so the owner learns why people leave.
-// 2. After 5 caring days with no Guardian: "Want someone to cheer you on?"
-//    Inviting stays optional and opens the usual Guardian invite.
-
-const STOP_CHOICES = ["Not sure how it works", "Too much on the screen", "I forgot about it", "It’s going well!"];
-
-export function stopQuestionDue({ accountStart = "", today = "", done = {} } = {}) {
-  if (done.answered || done.dismissed) return false;
-  const start = Date.parse(String(accountStart) + "T12:00:00Z");
-  const now = Date.parse(String(today) + "T12:00:00Z");
-  if (!Number.isFinite(start) || !Number.isFinite(now)) return false;
-  const days = Math.round((now - start) / 86400000);
-  return days >= 2 && days <= 6;
+// A distinct Today visit means opening Today on a new local date, not a
+// reload, screen toggle, or check-off. Do not ask again on a later date.
+const FEEDBACK_CHOICES = ["Easy", "Confusing", "Something broke"];
+export function feedbackVisit(previous = {}, today, eligible) {
+  if (!eligible || !/^\d{4}-\d{2}-\d{2}$/.test(today || "") ||
+      previous.answered || previous.dismissed || previous.offered) return previous;
+  const days = [...new Set([...(Array.isArray(previous.days) ? previous.days : []), today])].slice(-3);
+  if (days.length < 3 && days.length === previous.days?.length) return previous;
+  return days.length === 3 ? { days, offered: today } : { days };
 }
 
 export function guardianNudgeDue({ caringDays = 0, hasGuardian = false, done = {}, accountStart = "", today = "" } = {}) {
@@ -38,32 +31,52 @@ function useOnce(userId, name) {
   return [done, save];
 }
 
-export function StopQuestion({ userId, accountStart, today, onSend }) {
-  const [done, save] = useOnce(userId, "stop-question");
+export function VisitFeedback({ userId, today, eligible, onSend, style }) {
+  // Reuse the existing key so earlier respondents are not asked again.
+  const key = companionAccountKey("gentle-ask:stop-question:v1", userId);
+  const [done, setDone] = React.useState(() => {
+    try { return key ? JSON.parse(localStorage.getItem(key) || "{}") || {} : { disabled: true }; }
+    catch (_error) { return { disabled: true }; }
+  });
+  const save = (next) => {
+    try { localStorage.setItem(key, JSON.stringify(next)); setDone(next); }
+    catch (_error) { setDone({ disabled: true }); }
+  };
+  React.useEffect(() => {
+    if (!key || done.disabled) return;
+    const next = feedbackVisit(done, today, eligible && typeof onSend === "function");
+    if (next !== done) save(next);
+  }, [key, done, today, eligible, onSend]);
+  const [choice, setChoice] = React.useState("");
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const inFlight = React.useRef(false);
   const [message, setMessage] = React.useState("");
-  if (message) return <section className="pl3-ask" aria-label="Thank you"><p role="status">{message}</p></section>;
-  if (typeof onSend !== "function" || !stopQuestionDue({ accountStart, today, done })) return null;
-  const send = async (choice) => {
-    if (busy) return;
+  if (!eligible || !key || done.offered !== today || done.dismissed || done.disabled) return null;
+  if (done.answered) return message ? <section className="pl3-ask pl-visit-feedback" aria-label="Feedback" style={style}><p role="status">{message}</p></section> : null;
+  const send = async () => {
+    if (inFlight.current || !choice) return;
+    inFlight.current = true;
     setBusy(true);
+    setMessage("");
     try {
-      const text = [choice, note.trim().slice(0, 600)].filter(Boolean).join(" · ");
-      const ok = await onSend(`[Day ${Math.round((Date.parse(today + "T12:00:00Z") - Date.parse(accountStart + "T12:00:00Z")) / 86400000)} question] What almost made you stop? ${text}`);
-      if (ok === false) { setMessage("Couldn’t send that just now. Thanks for trying."); return; }
-      save({ answered: new Date().toISOString() });
-      setMessage("Thank you. That really helps make PlushLife better. 💜");
-    } finally { setBusy(false); }
+      const text = ["[First visits] " + choice, note.trim().slice(0, 600)].filter(Boolean).join(" · ");
+      if (await onSend(text) !== true) throw Error("Feedback not sent");
+      save({ ...done, answered: true });
+      setNote("");
+      setMessage("Thanks. Your feedback was sent.");
+    } catch (_error) { setMessage("Couldn’t send your feedback. Try again."); }
+    finally { inFlight.current = false; setBusy(false); }
   };
-  return <section className="pl3-ask" aria-label="One quick question">
-    <h2>One quick question</h2>
-    <p>What almost made you stop using PlushLife? <span>Optional. Only PlushLife’s owner sees your answer.</span></p>
-    <div className="pl3-ask-choices">{STOP_CHOICES.map((choice) => <button type="button" key={choice} disabled={busy} onClick={() => send(choice)}>{choice}</button>)}</div>
-    <label className="pl3-ask-note">Or tell us in your words<input value={note} maxLength={600} disabled={busy} onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && note.trim()) send(""); }} /></label>
+  return <section className="pl3-ask pl-visit-feedback" aria-label="Feedback" style={style}>
+    <h2>How did that feel?</h2>
+    <div className="pl3-ask-choices">{FEEDBACK_CHOICES.map(label =>
+      <button type="button" key={label} aria-pressed={choice === label} disabled={busy} onClick={() => setChoice(label)}>{label}</button>)}</div>
+    <label className="pl3-ask-note">Add a note (optional)<input value={note} maxLength={600} disabled={busy} onChange={event => setNote(event.target.value)} /></label>
+    {message && <p role="alert">{message}</p>}
     <div className="pl3-ask-actions">
-      {note.trim() && <button type="button" disabled={busy} onClick={() => send("")}>Send</button>}
-      <button type="button" className="pl3-ask-skip" disabled={busy} onClick={() => save({ dismissed: new Date().toISOString() })}>Not now</button>
+      <button type="button" className="pl3-ask-yes" disabled={!choice || busy} onClick={send}>{busy ? "Sending…" : "Send feedback"}</button>
+      <button type="button" className="pl3-ask-skip" disabled={busy} onClick={() => { setNote(""); save({ ...done, dismissed: true }); }}>Not now</button>
     </div>
   </section>;
 }
