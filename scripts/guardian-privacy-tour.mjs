@@ -76,7 +76,7 @@ try {
     const nav=p.getByRole("navigation",{name:"Main navigation"});
     const desktop=p.getByRole("complementary",{name:"Desktop navigation"});
     const primary=width>=1100?desktop:nav;
-    const settings=width>=1100?desktop.getByRole("button",{name:"Settings",exact:true}):p.locator(".pl-mobile-settings-link button");
+    const settings=width>=1100?desktop.getByRole("button",{name:"Settings",exact:true}):p.locator(".pl-mobile-settings-link").getByRole("button",{name:"Settings",exact:true});
     await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).waitFor();
     await settings.click();
     const guardianRow=p.getByRole("button",{name:/^Guardian Manage people/});
@@ -138,6 +138,12 @@ try {
     await nav.getByRole("button",{name:"Care",exact:true}).click();
     await p.getByRole("region",{name:"Guardian support",exact:true}).getByRole("button",{name:"Open Guardian",exact:true}).click();
     await button("Invite someone").waitFor();
+    const homeRoutes=p.getByRole("group",{name:"Support, on your terms"});
+    await homeRoutes.getByRole("button",{name:/Sharing settings/}).click();
+    await p.getByRole("heading",{name:"What they can see",exact:true}).waitFor();
+    assert.deepEqual(writes,[],"Opening sharing settings does not change access");
+    await p.getByRole("navigation",{name:"Guardian sections"}).getByRole("button",{name:"People",exact:true}).click();
+    await p.getByRole("region",{name:"What stays yours"}).getByText(/Your journal is private/).waitFor();
     const disclosure=p.locator(".pl-guardian-start summary");
     assert.equal(await disclosure.textContent(),"What can they see?");
     await disclosure.press("Enter");

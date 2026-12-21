@@ -103,7 +103,7 @@ export function ProgressPanel(props) {
   const navigate=next=>{
     setDestination(null);
     setPage({owner:ownerKey,section:next});
-    setDeepDive(member&&next==="habits"?{owner,tool:"habits"}:null);
+    setDeepDive(null);
   };
   const previewOpen=destinationKey==="preview";
   const scrollTop=()=>{document.getElementById("main-content")?.scrollTo({top:0});window.scrollTo(0,0);};
@@ -121,13 +121,12 @@ export function ProgressPanel(props) {
     const source=previous.source?.isConnected?previous.source:previous.key?progressToolButtons.current[previous.key]:null;
     (source||deepDiveButton.current||mainTitle.current)?.focus();
   },[destinationKey,ownerKey,props.open]);
-  const [plusTool,plusTitle]=section==="wellness"?["context","Mood & habits"]:
-    section==="habits"?["habits","Habit trends"]:["story","Weekly recap"];
+  const plusTool=section==="wellness"?"context":section==="habits"?"habits":"story";
   const openDive=event=>{
     if(!member){openDestination("preview",event.currentTarget);return;}
     setDeepDive({owner,tool:plusTool});
   };
-  const closeDive=()=>{navigate("overview");requestAnimationFrame(()=>mainTitle.current?.focus());};
+  const closeDive=()=>{setDeepDive(null);requestAnimationFrame(()=>deepDiveButton.current?.focus());};
   const openHistory=()=>openDestination("activity",document.activeElement);
   React.useEffect(()=>{
     if(props.open&&destinationKey){detailTitle.current?.focus({preventScroll:true});scrollTop();}
@@ -149,12 +148,21 @@ export function ProgressPanel(props) {
     ...(props.careHistory?[["care","Care history","heart"],["journal","My journal","journal"]]:[]),
     ["reflection","Weekly reflection","journal"],
   ];
-  const progressLinks=<div className="pl-progress-destinations" role="group" aria-label="Progress tools">
+  const destinationsList=<div className="pl-progress-destinations" role="group" aria-label="Progress tools">
     {destinations.map(([key,label,icon])=><button className="pl-progress-destination" key={key} type="button" ref={node=>{progressToolButtons.current[key]=node;}} onClick={event=>openDestination(key,event.currentTarget)}>
       <DesignIcon name={icon}/><span>{label}</span><span aria-hidden="true">›</span>
     </button>)}
 
   </div>;
+  const progressLinks=<section className="pl-progress-this-week" aria-labelledby="pl-progress-this-week-title">
+        <h2 id="pl-progress-this-week-title">This week</h2>
+        {props.weeklyIntentionText&&<p>{props.weeklyIntentionText}</p>}
+        {destinationsList}
+        {props.weeklyIntentionsLoaded&&props.goWriteWeeklyIntention&&
+          <button type="button" className="pl-progress-destination pl-progress-intention" onClick={props.goWriteWeeklyIntention}>
+            <DesignIcon name="journal"/><span>{props.weeklyIntentionText?"Edit weekly intention":"Set a weekly intention"}</span>
+          </button>}
+      </section>;
   const detail=destinationKey&&<section className="pl-progress-detail" aria-labelledby="pl-progress-detail-title">
     <button className="pl-progress-destination pl-progress-back" type="button" onClick={closeDestination}><span aria-hidden="true">‹</span><span>Back to Progress</span></button>
     <h1 id="pl-progress-detail-title" ref={detailTitle} tabIndex={-1}>{previewOpen?"Deep Dive":destinations.find(([key])=>key===destinationKey)?.[1]}</h1>
@@ -193,7 +201,12 @@ export function ProgressPanel(props) {
       .pl-progress-dive-entry>.pl-design-icon{width:22px;height:22px;color:var(--pl-theme-accent)}
       .pl-progress-dive-copy{min-width:0;display:grid;gap:3px;line-height:1.25}
       .pl-progress-dive-copy small{font-size:.78rem;font-weight:700;color:var(--pl-theme-muted)}
-      .pl-progress-dive-enter{margin-inline-start:auto;font-weight:900}
+      .pl-progress-dive-enter{margin-inline-start:auto;font-weight:900;padding:6px 10px;border-radius:10px;background:var(--pl-theme-accent);color:var(--pl-theme-on-accent)}
+      .pl-progress-this-week{padding:11px;display:grid;gap:8px;border:1px solid var(--pl-theme-line);border-radius:16px;background:var(--pl-theme-surface);min-width:0}
+      .pl-progress-this-week h2,.pl-progress-this-week p{margin:0}
+      .pl-progress-this-week h2{font-size:1.13rem}
+      .pl-progress-this-week p{overflow-wrap:anywhere}
+      .pl-progress-intention{justify-self:start}
       .pl-progress-dive-entry:disabled{cursor:wait}
       .pl-progress-detail p,.pl-notebook-plus p{margin:3px 0 7px}
       .pl-progress-destination:focus-visible,.pl-notebook-plus button:focus-visible{outline:2px solid var(--pl-theme-accent);outline-offset:2px}
@@ -229,6 +242,12 @@ export function ProgressPanel(props) {
     `}</style>
     <div className="pl-progress-overview" hidden={!!detail}>
     <header className="pl-workspace-heading pl-felt-progress-heading"><h1 ref={mainTitle} tabIndex={-1}>My progress</h1><PageScene /></header>
+    {!diveOpen&&<button ref={deepDiveButton} type="button" className="pl-progress-destination pl-progress-dive-entry"
+      aria-label={member?"Open Deep Dive, Plus":"Preview Deep Dive, Plus"} onClick={openDive}>
+      <DesignIcon name="sparkle"/><span className="pl-progress-dive-copy"><strong>Deep Dive <span className="pl-felt-plus-patch">Plus</span></strong>
+        <small>Weekly recap &amp; mood patterns</small></span><span className="pl-progress-dive-enter" aria-hidden="true">{member?"Open":"Preview"}</span>
+    </button>}
+    {!diveOpen&&<>
     <div className="pl-progress-switch" role="group" aria-label="Progress views">
       {["Overview","Habits","Wellness","History"].map(label=>{
         const id=label.toLowerCase();
@@ -236,10 +255,6 @@ export function ProgressPanel(props) {
       })}
     </div>
     {section==="overview"&&<>
-      {props.weeklyOverallPossible>0&&<div className="pl-progress-awards">
-        <strong>This week · {props.weeklyOverallDone} of {props.weeklyOverallPossible} steps</strong>
-        <span>{props.weeklyIntentionText||"Take one small step at a time."}</span>
-      </div>}
       <ProgressGlance key={owner} today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} tasks={props.trackerTasks} joinedAt={props.user?.created_at}
         part="top" showSummary={false} afterCalendar={progressLinks}/>
       {props.earnedBadges?.length>0&&<div className="pl-progress-awards"><strong>Milestones</strong>
@@ -254,11 +269,7 @@ export function ProgressPanel(props) {
       <WeekSummary tasks={props.trackerTasks} key={ownerKey} weekDays={props.weekDays} history={props.littleWinHistory} restDates={props.restDates} joinedAt={props.user?.created_at} today={props.period?.date}/>
       <ProgressGlance today={props.period?.date} history={props.littleWinHistory} checkIns={props.littleWinCheckIns} restDates={props.restDates} joinedAt={props.user?.created_at} part="history"/>
     </>}
-    {!diveOpen&&section!=="history"&&
-    <button ref={deepDiveButton} type="button" className="pl-progress-destination pl-progress-dive-entry"
-      aria-label={member?plusTitle+", Plus":"Preview Deep Dive, Plus"} onClick={openDive}>
-      <DesignIcon name="sparkle"/><span className="pl-progress-dive-copy"><strong>{member?plusTitle:"Deep Dive"} <span className="pl-felt-plus-patch">Plus</span></strong>{!member&&<small>Weekly recap &amp; mood patterns</small>}</span><span className="pl-progress-dive-enter" aria-hidden="true">{member?"Open":"Preview"}</span>
-    </button>}
+    </>}
     {diveOpen&&<React.Suspense fallback={<GrowthFallback/>}><LazyProgressPlusMember key={owner+"|"+props.period?.date+"|"+deepDive.tool}
       initialTool={deepDive.tool} member={member} owner={owner} client={props.supabaseClient} today={props.period?.date} tasks={props.trackerTasks}
       onOpenHistory={openHistory} onOpenToday={()=>props.goToDashboard?.("today")} onBack={closeDive} onSeasonalSet={seasonalAction} onDraft={props.goWriteWeeklyIntention}

@@ -64,9 +64,11 @@ export function FirstMinuteWelcome({onFinish, existing=[], busy, message, sensor
       </header>
       <div className="pl-first-minute-hero">
         <div className="pl-first-minute-plush"><LivingPlush preview=""/></div>
-        <small>Your first minute</small>
-        <h2 id="first-minute-title" tabIndex="-1">Start with one small step</h2>
-        <p>Pick a starter for today. Your plush will cheer for your first checkmark.</p>
+        <div className="pl-first-minute-intro">
+          <small>Your first minute</small>
+          <h2 id="first-minute-title" tabIndex="-1">Start with one small step</h2>
+          <p>Choose a starter or skip to Today. Your plush will cheer for your first checkmark.</p>
+        </div>
       </div>
       <fieldset className="pl-first-minute-card" disabled={busy}>
         {hasExisting ? <p>{isFirstMinuteRoutine(existing) ? "Your starter routine is saved." : <>Your first step is saved: <strong>{existing[0].task}</strong>.</>} You can edit it in Plan.</p>

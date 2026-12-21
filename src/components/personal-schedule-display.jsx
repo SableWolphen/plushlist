@@ -34,7 +34,7 @@ export function NextPersonalSchedule({ entries, date, onOpen }) {
     style={{...control,width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",
       textAlign:"left",gap:8,padding:"4px 11px",margin:"0",lineHeight:1.2}}>
     <span style={{minWidth:0,display:"grid",gap:2}}>
-      <small style={{fontSize:11,fontWeight:800}}>Next on your schedule</small>
+      <small style={{fontSize:11,fontWeight:800}}>Today’s schedule</small>
       <span style={{fontSize:13,fontWeight:900,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{time} · {next.text}</span>
     </span><span aria-hidden="true" style={{fontSize:18}}>›</span>
   </button>;

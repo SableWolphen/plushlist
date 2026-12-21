@@ -25,7 +25,7 @@
   const fixtureSession = JSON.stringify(session);
   localStorage.setItem(key,fixtureSession);
   localStorage.setItem(kickoff,"1");
-  localStorage.setItem("plushlife:daily-reflection-prompt:"+account+":"+new Date().toISOString().slice(0,10),"shown");
+  localStorage.setItem("plushlife:daily-reflection-journal-saved:"+account+":"+new Date().toISOString().slice(0,10),"saved");
   localStorage.setItem(habitKey,JSON.stringify({version:1,goals:{walk:{minimum:3,stretch:5,unit:"miles"}},
     logs:{[one]:{walk:{amount:2.5,unit:"miles",minimum:false,stretch:false}},
       [two]:{walk:{amount:null,unit:"miles",lighter:true,minimum:false,stretch:false}}}}));

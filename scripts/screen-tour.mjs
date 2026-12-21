@@ -86,7 +86,7 @@ export async function returningSession(context, fixtureDate = null) {
     localStorage.setItem(key,value);
     const now=fixtureDate ? new Date(fixtureDate+"T12:00:00") : new Date();
     const monday=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7),12));
-    localStorage.setItem("plushlife:daily-reflection-prompt:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"shown");
+    localStorage.setItem("plushlife:daily-reflection-journal-saved:00000000-0000-4000-8000-000000000001:"+new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)).toISOString().slice(0,10),"saved");
     localStorage.setItem("plushlife:weekly-kickoff-done:"+monday.toISOString().slice(0,10),"1");
   },[STORAGE_KEY,JSON.stringify(session()),fixtureDate]);
 }
@@ -296,6 +296,8 @@ export async function narrowTodayFit(browser, base) {
     try {
       const data = fixtures({ dark_mode: dark });
       data.tracker_tasks[1].task = "Pack Supercalifragilisticexpialidocious materials for tomorrow";
+      // Give Today an actual evening item. Empty timed sections stay off the screen.
+      data.tracker_tasks[4].reminder_time = "20:00";
       await returningSession(context);
       await keepRealtimeLocal(context);
       await context.route("**/*", (route) => {
@@ -333,13 +335,18 @@ export async function narrowTodayFit(browser, base) {
       assert.equal(await main.getByRole("button", {name:"Evening closeout", exact:true}).count(), 0,
         "The legacy Day tools must not return on Today");
       assert.equal(await main.locator(".pl-today-block").first().getAttribute("data-today-block"), "evening");
-      await inside(main.getByText(data.tracker_tasks[1].task, {exact:true}));
+      assert.deepEqual(await main.locator(".pl-today-block").evaluateAll(blocks=>blocks.map(block=>block.dataset.todayBlock)), ["evening","anytime"]);
+      const longTask = data.tracker_tasks[1].task;
+      const checklist = main.getByRole("region", {name:"Today's checklist", exact:true});
+      await inside(checklist.locator(".pl-today-block").getByText(longTask, {exact:true}));
+      const suggested = main.getByLabel("Suggested next step", {exact:true}).getByText(longTask, {exact:true});
+      if (await suggested.count()) await inside(suggested);
       await checkIn.click();
       const dialog = page.getByRole("dialog", {name:"How are you feeling today?"});
-      const daySize = dialog.getByRole("button", {name:/^Day size/});
+      const daySize = dialog.getByRole("group", {name:"Day size",exact:true});
       await inside(daySize);
-      await daySize.click();
-      await inside(dialog.getByRole("group", {name:"Choose your day size"}));
+      for (const size of ["Tiny","Soft","Full","Rest","Recovery"])
+        await inside(daySize.getByRole("button",{name:size,exact:true}));
       await dialog.getByRole("button", {name:"Not now", exact:true}).click();
       await capture.click();
       const input = page.getByRole("textbox", { name: "Quickly add a task" });
@@ -479,10 +486,12 @@ async function main() {
           await room.waitFor({timeout:10000});
           assert.equal(await room.getByText("Bedtime story",{exact:true}).count(),0);
           await doors.getByRole("button",{name:"Rewards",exact:true}).click({timeout:5000});
-          assert.equal(await room.getByRole("button",{name:"Stitch Shop",exact:true}).count(),0);
+          await room.getByRole("button",{name:"Stitch Shop",exact:true}).click({timeout:5000});
+          await room.getByRole("button",{name:"‹ Rewards",exact:true}).click({timeout:5000});
           await doors.getByRole("button",{name:"My Plush",exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Stitch Shop", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"For the room", exact:true}).click({timeout:5000});
+          await room.getByRole("button", {name:"Browse all", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Preview Fern", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Buy for 25 Stitches", exact:true}).click({timeout:5000});
           await room.getByRole("button", {name:"Spend 25 stitches", exact:true}).click({timeout:5000});

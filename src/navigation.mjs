@@ -6,7 +6,7 @@ export const MAIN_DESTINATIONS = [
   { id: "guardian", label: "Guardian", icon: "guardian" },
 ];
 
-export const PLAN_VIEWS = [["today", "Checklist"], ["habits", "Habits"], ["later", "Later"], ["calendar", "Calendar"]];
+export const PLAN_VIEWS = [["today", "Tasks"], ["calendar", "Schedule"], ["habits", "Habits"], ["later", "Later"]];
 
 // Calendar belongs to Plan. Guardian is an independent destination.
 export function mainDestination(dashboard) {

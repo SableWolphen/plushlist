@@ -63,6 +63,10 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
   const [affordable,setAffordable]=React.useState(false);
   const [limit,setLimit]=React.useState(4);
   const [review,setReview]=React.useState(null);
+  const [browseAll,setBrowseAll]=React.useState(false);
+  const gesture=React.useRef(null);
+  const swipeClick=React.useRef(false);
+  const browseHeading=React.useRef(null);
   const [expanded,setExpanded]=React.useState(false);
   const [date,setDate]=React.useState(shopDate);
   const descriptionId=React.useId();
@@ -97,6 +101,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
   });
   const item=items.find(([id])=>id===chosen)||items[0];
   const [id,name,,cost]=item||[];
+  const itemIndex=item?items.indexOf(item):-1;
   const owned=id&&have(id);
   const plusItem=!!SHOP_DETAILS[id]?.plusCollection;
   const plusAllowed=canUnlockPlusShopItem(access,{online:navigator.onLine!==false});
@@ -117,6 +122,33 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
     setChosen(selected);setPosition("");setReview(null);setNotice("");
     const here=stage.current?.getBoundingClientRect();
     if(here&&here.bottom<160)stage.current.scrollIntoView({block:"nearest"});
+  }
+  function browseBy(delta) {
+    const next=items[itemIndex+delta]?.[0];
+    if(!next||itemIndex<0||verifying||reviewOpen)return;
+    selectItem(next);
+  }
+  function toggleBrowse() {
+    setBrowseAll(!browseAll);
+    if(!browseAll)requestAnimationFrame(()=>{
+      browseHeading.current?.focus({preventScroll:true});
+      browseHeading.current?.scrollIntoView({block:"nearest"});
+    });
+  }
+  function startSwipe(event) {
+    if(!event.isPrimary||event.button!==0||verifying||reviewOpen||event.target.closest("button,input,select,a"))return;
+    gesture.current={pointer:event.pointerId,x:event.clientX,y:event.clientY};
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function endSwipe(event) {
+    const start=gesture.current;
+    gesture.current=null;
+    if(!start||event.pointerId!==start.pointer)return;
+    const dx=event.clientX-start.x,dy=event.clientY-start.y;
+    if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.4)return;
+    swipeClick.current=true;
+    window.setTimeout(()=>{swipeClick.current=false},0);
+    browseBy(dx<0?1:-1);
   }
   function toggleGoal() {
     if(!item||!ready||plusItem&&!plusAllowed||!seasonOpen(id,shopDate()))return;
@@ -171,7 +203,21 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
   }
   return <div className="ss-shop" aria-busy={verifying||undefined}>
     <style>{`
-      .ss-shop{display:grid;gap:8px}.ss-shop .ss-top{display:flex;align-items:end;justify-content:space-between;gap:6px}
+      .ss-shop{display:grid;gap:8px}.ss-shop .ss-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px 8px}
+      .ss-shop .ss-top .ss-browse{grid-column:2;grid-row:1;justify-self:end;margin-bottom:1px;min-height:44px}
+      .ss-shop .ss-top .ss-wallet{grid-column:2;grid-row:2;justify-self:end;padding:4px 7px}
+      .ss-shop .ss-top>div:first-child{grid-row:1/3}
+      .ss-shop .ss-move{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;text-align:center}
+      .ss-shop .ss-move button{width:44px;min-height:44px;font-size:1.35rem;line-height:1;padding:0}
+      .ss-shop .ss-move button[aria-disabled=true]{opacity:.55;cursor:default}
+      .ss-shop .ss-move p{margin:0;font-size:.83rem}
+      .ss-shop .ss-browser{display:grid;gap:8px;padding-top:5px}
+      .ss-shop .ss-browser h2{margin:0;font-size:1.15rem}
+      .ss-shop .ss-browser .ss-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .ss-shop .ss-stage{touch-action:pan-y}
+      .ss-shop .ss-stage:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      #main-content .threadroom .ss-shop .ss-stage .tr-shop-scene{height:248px}
+      @media(min-width:800px){.ss-shop .ss-browser .ss-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
       .ss-shop .ss-top h1{margin:0}.ss-shop .ss-back{display:block;width:max-content;max-width:100%;padding-inline:3px;border:0;background:transparent;min-height:44px;font-size:.83rem}
       .ss-wallet,.ss-action{background:var(--pl-theme-soft,#f5ead6);border:1px solid var(--pl-theme-line,#decfac);border-radius:14px;padding:8px;font-weight:800}
       .ss-wallet{white-space:nowrap;background:var(--pl-theme-surface,#fff9ed);color:var(--pl-theme-ink,#473827)}#main-content .threadroom .ss-shop :is(.ss-switch,.ss-chips) button[aria-pressed=true],#main-content .threadroom .ss-shop .ss-primary{background:#506447!important;color:#fff!important;border-color:#3c4f37!important}
@@ -180,19 +226,19 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
       .ss-stage{position:relative;border:1px solid var(--pl-theme-line,#d9c5a0);border-radius:17px;overflow:hidden;background:var(--pl-theme-surface,#fff9ed);scroll-margin-top:10px}
       .ss-preview-tag,.ss-stage .ss-expand{position:absolute;top:5px;z-index:4;background:var(--pl-theme-surface,#fff9ed);border-radius:11px;font-size:.78rem;padding:5px 8px;min-width:44px}
       .ss-preview-tag{left:6px}.ss-stage .ss-expand{right:6px;min-height:44px}
-      .ss-plush{height:158px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#ffeeb2 0,#efd3a0 65%,#e5bc82)}
-      .ss-plush .pw-friend,.ss-plush .lp-character{display:block;width:132px;height:132px;position:relative}
+      .ss-plush{height:248px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 48%,var(--pl-theme-soft,#eed9ed) 0,var(--pl-theme-surface,#fff7e5) 73%)}
+      .ss-plush .pw-friend,.ss-plush .lp-character{display:block;width:193px;height:193px;position:relative}
       .ss-stage-note,.ss-spots,.ss-chips,.ss-utilities,.ss-action{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
       .threadroom .ss-position-marker{position:absolute;z-index:3;width:44px;height:44px;min-height:44px;border:2px dashed #89654b;border-radius:50%;background:#fff4d4;color:#523d2a;padding:0;font-size:1.3rem}
-      .ss-stage-note{padding:7px 9px;justify-content:space-between}.ss-stage-note small{font-size:.76rem}
+      .ss-stage-note{padding:7px 9px;justify-content:space-between}.ss-stage-note small{font-size:.76rem;flex-basis:100%}.ss-stage-name{flex:1}.ss-stage-price{font-size:.83rem;font-weight:800}
       .ss-spots{padding:0 7px 7px}.ss-spots button,.ss-chips button,.ss-utilities button{font-size:.78rem;padding:5px 8px;min-width:44px}
       .ss-chips,.ss-utilities{gap:5px}.ss-chip-label{text-transform:capitalize}
       .ss-products .ss-product{width:100%;display:grid;gap:4px;text-align:left;line-height:1.2;overflow-wrap:anywhere;padding:5px 5px 8px}
-      .ss-product-art{display:grid;place-items:center;min-height:59px;max-height:72px;overflow:hidden;border-radius:10px;background:var(--pl-theme-soft,#f4e3bc);color:#553e37;font-size:36px}
+      .ss-product-art{display:grid;place-items:center;height:104px;overflow:hidden;border-radius:10px;background:var(--pl-theme-soft,#f4e3bc);color:#553e37;font-size:36px}
       .ss-products section:nth-child(4n+2) .ss-product-art{background:#e4e2f3}
       .ss-products section:nth-child(4n+3) .ss-product-art{background:#e4ecd2}
       .ss-products section:nth-child(4n+4) .ss-product-art{background:#f3ded9}
-      .ss-product-art svg{width:72px;height:66px;display:block}
+      .ss-product-art svg{width:100px;height:91px;display:block}
       .ss-product-label,.ss-product-price{padding-inline:3px}.ss-product-price{font-size:.76rem}
       #main-content .threadroom .ss-shop .ss-product[aria-pressed=true]{outline:2px solid #56704e;outline-offset:-3px;background:#fff6dc!important;color:#473827!important}
       #main-content .threadroom .ss-shop .ss-product[aria-pressed=true] small{color:#473827!important}
@@ -201,10 +247,11 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
       .ss-action small,.ss-shop .ss-help{font-size:.76rem}.ss-shop .ss-help{margin:0}.ss-stage strong{font-size:.91rem}
       .ss-expand-dialog{width:min(92vw,520px);max-height:90vh;overflow:auto;border:1px solid var(--pl-theme-line,#d9c5a0);border-radius:20px;background:var(--pl-theme-surface,#fff9ed);color:inherit;padding:12px}
       .ss-expand-dialog::backdrop{background:#39283780}.ss-expand-dialog .ss-plush,.ss-expand-dialog .tr-shop-scene{height:255px}.ss-expand-dialog .ss-plush .pw-friend,.ss-expand-dialog .ss-plush .lp-character{height:201px;width:201px}
-      @media(max-width:390px){.ss-shop .ss-top h1{font-size:1.62rem}.ss-wallet{font-size:.8rem}.ss-product-label{font-size:.82rem}.ss-shop .ss-action p{flex-basis:102px}}
+      @media(max-width:390px){.ss-shop .ss-top h1{font-size:1.42rem}.ss-wallet{font-size:.8rem}.ss-shop .ss-top .ss-browse{font-size:.8rem;padding-inline:7px}.ss-product-label{font-size:.82rem}.ss-shop .ss-action p{flex-basis:102px}}
     `}</style>
-    <header className="ss-top tb-heading"><div><button type="button" className="ss-back" onClick={onBack||(()=>setTab("Rewards"))}>‹ {backLabel}</button><h1>Stitch Shop</h1><p className="ss-origin">From {backLabel}</p></div>
+    <header className="ss-top tb-heading"><div><button type="button" className="ss-back" onClick={onBack||(()=>setTab("Rewards"))}>‹ {backLabel}</button><h1>Stitch Shop</h1></div>
       <div className="ss-wallet" role="status">{ready?balance+" Stitches":"Balance unavailable"}</div>
+      <button type="button" className="ss-browse" aria-expanded={browseAll} aria-controls={browseAll?descriptionId+"-grid":undefined} onClick={toggleBrowse}>{browseAll?"Hide item grid":"Browse all"}</button>
     </header>
     <div className="ss-switch" role="group" aria-label="Shop catalog">
       <button type="button" aria-pressed={!collection&&mode==="wear"} disabled={verifying} onClick={()=>changeMode("wear")}>For Plush</button>
@@ -221,13 +268,37 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
     {rainyDayInSeason(date)&&<button type="button" className="ss-season-preview" onClick={()=>{
       const now=shopDate();setDate(now);if(rainyDayInSeason(now))setTab(RAINY_DAY_PREVIEW.tab);
     }}>Preview the Rainy Day collection</button>}
-    <div className="ss-stage" ref={stage}>
-      <span className="ss-preview-tag">Preview only</span><button ref={enlarge} type="button" className="ss-expand" onClick={()=>setExpanded(true)}>Expand preview</button>
+    <div className="ss-stage" ref={stage} data-no-page-swipe="" role="group" aria-label={name?"Preview: "+name:"Shop preview"} tabIndex={0}
+      onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={()=>{gesture.current=null}} onPointerLeave={()=>{gesture.current=null}}
+      onClickCapture={e=>{if(swipeClick.current){e.preventDefault();e.stopPropagation()}}}
+      onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();browseBy(e.key==="ArrowLeft"?-1:1)}}}>
+      <span className="ss-preview-tag">{!item?"Preview only":viewMode==="wear"?"On your Plush":"In your room"}</span><button ref={enlarge} type="button" className="ss-expand" onClick={()=>setExpanded(true)}>Expand preview</button>
       {previewArtwork()}
-      <div className="ss-stage-note" aria-live="polite"><strong>{name??(viewMode==="wear"?"On your Plush":"In your room")}</strong>
+      <div className="ss-stage-note" aria-live="polite"><strong className="ss-stage-name">{name??(viewMode==="wear"?"On your Plush":"In your room")}</strong>
+        {item&&<span className="ss-stage-price">{owned?"Owned":cost+" Stitches"}{plusItem?" · Plus":""}{seasonalLabel(id,SHOP_DETAILS[id])?" · "+seasonalLabel(id,SHOP_DETAILS[id]):""}</span>}
         <small>{retained?"Keeps your "+roomWearable(retained)?.[1]:replaced?"Would replace your "+replaced:spot?spot+" · "+positionCopy:"No Stitches spent"}</small>
       </div>
     </div>
+    {items.length>0&&<div className="ss-move" role="group" aria-label="Browse item previews">
+      <button type="button" aria-label="Previous item" aria-disabled={itemIndex<=0||verifying||reviewOpen} onClick={()=>browseBy(-1)}>‹</button>
+      <p><strong>{itemIndex+1} of {items.length}</strong>{items.length>1?" · Swipe or tap":""}</p>
+      <button type="button" aria-label="Next item" aria-disabled={itemIndex>=items.length-1||verifying||reviewOpen} onClick={()=>browseBy(1)}>›</button>
+    </div>}
+    {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":seasonalOnly?"No seasonal items to show here. Try the other shop category or turn off Seasonal.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
+    {item&&<section className="ss-action" aria-label={"Selected item: "+name}>
+      <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":cost+" Stitches"+(plusItem?" · Plus":"")+(ready&&balance<cost?" · "+(cost-balance)+" more Stitches needed":"")}</small></p>
+      {owned?<button type="button" onClick={()=>showOwned(id)}>{viewMode==="wear"?"Try on in My Plush":"Preview placement in My Plush"}</button>:verifying?
+        <span role="status">Checking Plus…</span>:plusItem&&!plusAllowed?
+        <button ref={plusLaunch} type="button" className="ss-primary" onClick={()=>{setReview(null);setPlansOpen(true)}}>{plusPlansAvailable(plusUser)?"See Plus plans":"About Plus"}</button>:ready&&balance>=cost?
+        reviewOpen?<div className="ss-confirm"><button type="button" onClick={()=>{setReview(null);requestAnimationFrame(()=>buyButton.current?.focus())}}>Cancel</button>
+          <button type="button" className="ss-primary" ref={confirmButton} onClick={purchase}>Spend {cost} stitches</button></div>:
+        <button type="button" className="ss-primary" ref={buyButton} onClick={()=>setReview({id,balance})}>Buy for {cost} Stitches</button>:
+        <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={toggleGoal}>{!ready?"Unavailable":saved.goal===id?"Remove goal":"Save as goal"}</button>}
+    </section>}
+    {notice&&<p role="status" className="ss-help">{notice}</p>}
+    {item&&<p className="ss-help"><strong>Preview only</strong> · Nothing saved or spent.</p>}
+    {browseAll&&<section className="ss-browser" id={descriptionId+"-grid"} aria-label="Browse all items">
+      <h2 ref={browseHeading} tabIndex={-1}>Browse items</h2>
     {!collection&&<div className="ss-chips" role="group" aria-label="Item filters">
       {(mode==="wear"?WARDROBE_GROUPS:roomFilters).map(([key,label])=><button key={key} type="button" aria-pressed={group===key} onClick={()=>{setGroup(key);setChosen(null);setLimit(4);setPosition("");setReview(null)}}>{label}</button>)}
     </div>}
@@ -239,19 +310,8 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
         </button>
       </section>)}
     </div>
-    {!items.length&&<p>{showOwnedOnly?"Nothing you own in this group yet.":seasonalOnly?"No seasonal items to show here. Try the other shop category or turn off Seasonal.":"Nothing to browse in this group. Try All or turn off the balance filter."}</p>}
-    {item&&<section className="ss-action" aria-label={"Selected item: "+name}>
-      <p><strong>{name}</strong><br/><small>{owned?"Yours · No cost to use":plusItem&&!plusAllowed?cost+" Stitches · Plus":!ready?cost+" Stitches":balance>=cost?(balance-cost)+" Stitches left if bought":(cost-balance)+" more Stitches needed"}</small></p>
-      {owned?<button type="button" onClick={()=>showOwned(id)}>{viewMode==="wear"?"Try on in My Plush":"Preview placement in My Plush"}</button>:verifying?
-        <span role="status">Checking Plus…</span>:plusItem&&!plusAllowed?
-        <button ref={plusLaunch} type="button" className="ss-primary" onClick={()=>{setReview(null);setPlansOpen(true)}}>{plusPlansAvailable(plusUser)?"See Plus plans":"About Plus"}</button>:ready&&balance>=cost?
-        reviewOpen?<div className="ss-confirm"><button type="button" onClick={()=>{setReview(null);requestAnimationFrame(()=>buyButton.current?.focus())}}>Cancel</button>
-          <button type="button" className="ss-primary" ref={confirmButton} onClick={purchase}>Spend {cost} stitches</button></div>:
-        <button type="button" className="ss-primary" ref={buyButton} onClick={()=>setReview({id,balance})}>Buy for {cost} Stitches</button>:
-        <button type="button" disabled={!ready} aria-pressed={saved.goal===id} onClick={toggleGoal}>{!ready?"Unavailable":saved.goal===id?"Remove goal":"Save as goal"}</button>}
+      {items.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+8)}>Show more items</button>}
     </section>}
-    {notice&&<p role="status" className="ss-help">{notice}</p>}
-    {items.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+8)}>Show more items</button>}
     <details className="rh-breakdown ss-more"><summary>More shop options</summary>
     <div className="ss-utilities">
       <label className="tr-choice"><input type="checkbox" checked={affordable} onChange={e=>{setAffordable(e.target.checked);setLimit(4);setReview(null)}}/>Within my balance</label>

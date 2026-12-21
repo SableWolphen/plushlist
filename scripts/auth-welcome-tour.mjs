@@ -152,6 +152,17 @@ export async function authWelcomeTour(browser, base, output) {
         await support.getByText("What does PlushLife Plus add?",{exact:true}).click();
         await support.getByText(pricingCopy+" You can preview them before subscribing.",{exact:true}).waitFor();
         await support.close();
+        await tab.getByRole("button",{name:"I have a Guardian invitation",exact:true}).click();
+        await tab.getByRole("heading",{name:"Open your Guardian invitation",exact:true}).waitFor();
+        await tab.locator("h1:focus").waitFor();
+        assert.equal(await tab.getByLabel("Email address").getAttribute("aria-describedby"),"guardian-auth-guide");
+        await tab.getByText("Shared tasks stay private until you accept.",{exact:false}).waitFor();
+        assert.deepEqual(requests,[],"opening Guardian guidance does not sign in, create an account or send an email");
+        await tab.setViewportSize({width:320,height:610});
+        assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth),320);
+        await tab.screenshot({path:path.join(output,name+"-guardian-entry.png")});
+        await tab.setViewportSize(size);
+        await tab.getByRole("button",{name:"Back to PlushLife",exact:true}).click();
         await tab.getByRole("button",{name:"Sign in",exact:true}).click();
         await tab.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
         assert.equal(await tab.getByRole("link",{name:"Continue with Google",exact:true}).getAttribute("href"),"./login.html?provider=google");
@@ -278,6 +289,11 @@ export async function authWelcomeTour(browser, base, output) {
       });
       const tab=await context.newPage();
       if(native){
+        await tab.goto(base);
+        await tab.getByRole("button",{name:"I have a Guardian invitation",exact:true}).click();
+        await tab.getByRole("heading",{name:"Open your Guardian invitation",exact:true}).waitFor();
+        await tab.getByText("Shared tasks stay private until you accept.",{exact:false}).waitFor();
+        assert.deepEqual(recoveryRequests,[],"native Guardian guidance sends no email");
         await tab.goto(base);
         await tab.getByRole("button",{name:"Use a password instead",exact:true}).click();
         await tab.getByLabel("Email address").fill(EMAIL);

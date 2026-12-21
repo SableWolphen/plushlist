@@ -62,7 +62,7 @@ const pageScene = read("src/components/page-scene.jsx");
 assert.match(pageScene, /aria-hidden="true"/);
 assert.match(pageScene, /<LazyThemeScene decorative focus \/>/);
 assert.match(pageScene, /import\("\.\/theme-world\.jsx"\)/);
-assert.match(read("src/components/care-panel.jsx"), /<h1>A little care<\/h1>\s*<p className="pl-mockup-care-subtitle">What would feel good right now\?<\/p>\s*<PageScene \/>\s*<\/header>/);
+assert.match(read("src/components/care-panel.jsx"), /<h1>Care<\/h1>\s*<p className="pl-mockup-care-subtitle">A little room to breathe\.<\/p>\s*<\/header>/);
 assert.match(read("src/components/progress-panel.jsx"), /<PageScene \/><\/header>/);
 
 // New colour pairs stay readable in every world, light and dark (color-mix in srgb, as the CSS does).

@@ -4,7 +4,6 @@ import { CozySpace } from "./cozy-space.jsx";
 import { DesignIcon } from "./design-icon.jsx";
 import { startFocusTimer } from "../focus-event.js";
 import { CareHistory } from "./care-history.jsx";
-import { PageScene } from "./page-scene.jsx";
 import { PlusDepth } from "./plus-depth.jsx";
 /*
  * Product-quality compatibility contract:
@@ -139,7 +138,7 @@ function OpenCarePanel(props) {
     props.setSleepToolOpen(toolId);
   };
   const chooseSituation = (option) => { setSelectedSituationId(option.id); props.setCareMessage(option.next); };
-  const breathTool = COMFORT_TOOLS.find((tool) => /breath/i.test(String(tool?.id || "") + " " + String(tool?.name || "") + " " + String(tool?.title || ""))) || COMFORT_TOOLS[0] || null;
+  const breathTool = COMFORT_TOOLS.find((tool) => tool.id === "breathing") || null;
 
   const pathFeedbackKey = activePath ? `${activePath.id}:${Number(activeProgress?.current_day) || 1}` : "";
   const pathFeedbackChoice = pathFeedbackKey ? pathFeedbackGiven[pathFeedbackKey] || "" : "";
@@ -168,12 +167,20 @@ function OpenCarePanel(props) {
   return (
     <div data-plushcare-redesign="true" className="pl-care-shell">
       <header className="pl3-care-head pl-workspace-heading">
-        <p>Care</p>
-        <h1>A little care</h1>
-        <p className="pl-mockup-care-subtitle">What would feel good right now?</p>
-        <PageScene />
+        <p>Here for you</p>
+        <h1>Care</h1>
+        <p className="pl-mockup-care-subtitle">A little room to breathe.</p>
       </header>
       <style>{`
+        #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell .pl-walk-care-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-items:start;text-align:left;gap:3px 10px;margin:0}
+        #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell .pl-walk-care-entry .pl-mockup-breathe-art{grid-column:2;grid-row:1/5;align-self:center;width:48px!important;height:48px!important}
+        .pl-walk-care-entry>:not(.pl-mockup-breathe-art){grid-column:1}
+        #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell .pl-walk-care-entry h2{margin-block:0!important;font-size:clamp(18px,5.5vw,24px)!important}
+        #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell .pl-walk-care-entry button{width:auto;min-width:max-content;padding:10px 16px;white-space:nowrap;font-size:15px}
+        @media(max-width:350px){#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-care-shell .pl-walk-care-entry .pl-mockup-breathe-art{width:37px!important;height:37px!important}}
+        .pl-care-shell .pl-walk-care-journal{min-height:44px;display:flex;align-items:center;gap:8px;text-align:left}
+        .pl-care-shell .pl-walk-care-journal .pl-design-icon{width:22px;height:22px}
+        .pl-care-shell .pl-walk-care-label{color:var(--pl-theme-ink);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
         .pl-reset-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
         #main-content .pl-reset-switch>button{width:100%;min-width:0;display:grid;align-content:center;text-align:start;gap:3px;padding:8px 10px;min-height:59px;border:1px solid var(--pl-theme-line);border-radius:14px;background:var(--pl-theme-surface-2);color:var(--pl-theme-ink);font:inherit;cursor:pointer}
         #main-content .pl-reset-switch>button:nth-child(2){background:var(--pl-theme-surface);background:color-mix(in srgb,var(--pl-theme-surface) 88%,#aa84bf)}
@@ -241,6 +248,13 @@ function OpenCarePanel(props) {
         }
       `}</style>
 
+      {section === "quick" && breathTool && <section className="pl-mockup-breathe pl-walk-care-entry" aria-label="One-minute Reset">
+        <span className="pl-mockup-breathe-art" aria-hidden="true"><img src="./assets/plushlife-mascot.svg" width="35" height="35" alt=""/></span>
+        <span className="pl-walk-care-label">Start here</span>
+        <h2>Take a 60-second Reset</h2>
+        <p>Start whenever you're ready.</p>
+        <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
+      </section>}
       <div ref={sectionNav} role="group" aria-label="Care sections" className="pl-reset-switch">
         {[["quick","Reset","Feel steadier right now."], ["sleep","Sleep","A gentle wind-down at your pace."]].map(([id,label,description]) =>
           <button key={id} type="button" aria-pressed={section === id} aria-label={label} aria-describedby={"pl-care-choice-"+id} onClick={()=>selectSection(id)}>
@@ -250,13 +264,10 @@ function OpenCarePanel(props) {
       {section === "quick" && typeof props.setCheckInPopupOpen === "function" && <button type="button" className="pl-care-daily-check" onClick={()=>props.setCheckInPopupOpen(true)}>
         <span><strong>Log my mood</strong><small>Save a private check-in</small></span><span aria-hidden="true">›</span>
       </button>}
+      {section === "quick" && typeof props.openTodayJournal === "function" && <button type="button" className="pl-care-soft-btn pl-walk-care-journal" onClick={props.openTodayJournal}>
+        <DesignIcon name="journal"/><span>Write in your journal</span>
+      </button>}
       <UrgentHelp/>
-      {section === "quick" && breathTool && <section className="pl-mockup-breathe" aria-label="Breathe with me">
-        <span className="pl-mockup-breathe-art" aria-hidden="true"><DesignIcon name="heart"/></span>
-        <h2>Breathe with me</h2>
-        <p>A gentle breathing break</p>
-        <button type="button" onClick={() => startCare(breathTool.id)}>Start breathing</button>
-      </section>}
       {section === "history" && <section aria-label="Care history"><CareHistory {...props} /></section>}
       {section === "quick" && <div className="pl-reset-links" aria-label="Quick care tools">
         <button ref={exercisesTrigger} type="button" className="pl-care-soft-btn" aria-controls={feelingOpen?"pl-care-exercises":undefined} aria-expanded={feelingOpen} onClick={openExercises}>Calming exercises</button>

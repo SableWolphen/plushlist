@@ -32,6 +32,12 @@ try {
     const button=name=>page.getByRole("button",{name,exact:typeof name==="string"});
     await page.goto(origin+"?view=today");
     await button("Open settings").first().click();
+    const settings=page.getByRole("region",{name:"Settings",exact:true});
+    const plus=settings.getByRole("button",{name:/PlushLife Plus Preview/});
+    const appearanceGroup=settings.getByRole("region",{name:"Make it yours"});
+    await plus.waitFor();
+    assert.ok(await plus.evaluate((node)=>node.getBoundingClientRect().top<document.querySelector(".pl-walk-settings-heading").getBoundingClientRect().top));
+    await appearanceGroup.getByRole("button",{name:/^Themes /}).waitFor();
     await button(/Help & Feedback/).click();
     const urgent=button("Urgent help & crisis resources");
     await urgent.waitFor();
@@ -45,6 +51,10 @@ try {
     await crisis.waitFor({state:"hidden"});
     await button("Back to settings").click();
     await button(/Text & accessibility/).click();
+    await page.getByText("Larger text",{exact:true}).waitFor();
+    await page.getByRole("group",{name:"Quiet hours shortcut"}).getByRole("button",{name:/Quiet hours/}).click();
+    await page.getByLabel("Starts",{exact:true}).waitFor();
+    await button("Back to Accessibility").click();
     await page.getByText("Larger text",{exact:true}).waitFor();
     await button("Back to settings").click();
     await button(/Appearance & comfort/).click();
