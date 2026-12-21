@@ -20,3 +20,12 @@ export function todayBlockList(rows, period, expanded, keepVisible = [], nextKey
   const shown=expanded ? groups.anytime : groups.anytime.filter(row=>preview.has(row.key)||keep.has(row.key));
   return order.map(id=>({id, rows:id==="anytime"?shown:groups[id], total:groups[id].length}));
 }
+
+// Prefer a saved Tiny option that fits now. Don't pull later timed tasks
+// forward, change checklist order, or promote a task already skipped.
+export function prioritizeTinySteps(rows, period) {
+  const hasTiny = row => String(row.sourceTask?.tiny_label || "").trim();
+  const preferred = rows.find(row => todayRowBlock(row) === period && hasTiny(row))
+    || rows.find(row => todayRowBlock(row) === "anytime" && hasTiny(row));
+  return preferred ? [preferred, ...rows.filter(row => row !== preferred)] : rows;
+}

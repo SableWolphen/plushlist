@@ -60,6 +60,21 @@ function compareMood(rows,condition){
   }));
 }
 
+// Compare only days with both a recorded checklist and a mood, never Rest.
+function weeklyMoodPattern(rows,habits){
+  const groups=moods.map(mood=>({mood,rows:rows.filter(row=>row.mood===mood&&row.record&&!row.rest)})).filter(group=>group.rows.length>=3);
+  if(groups.length!==2)return null;
+  const comparisons=habits.map(habit=>{
+    const cohorts=groups.map(group=>{
+      const dates=group.rows.map(row=>({date:row.date,marked:row.keys.has(habit.key),state:label(group.mood)+(row.keys.has(habit.key)?" · Checked":" · Not checked")}));
+      return {mood:label(group.mood),dates,marked:dates.filter(date=>date.marked).length};
+    }).sort((a,b)=>b.marked/b.dates.length-a.marked/a.dates.length);
+    const [higher,lower]=cohorts;
+    return {label:habit.label,higher,lower,gap:higher.marked/higher.dates.length-lower.marked/lower.dates.length};
+  }).filter(item=>item.higher.marked>=2&&item.gap>=1/3);
+  return comparisons.sort((a,b)=>b.gap-a.gap||a.label.localeCompare(b.label))[0]||null;
+}
+
 function weeklyRecap(dates,range,habits){
   const [previous,current]=range.blocks.slice(-2);
   const rowsFor=period=>[...dates.values()].filter(row=>row.date>=period.start&&row.date<=period.end);
@@ -73,7 +88,7 @@ function weeklyRecap(dates,range,habits){
   const steady=comparisons.filter(habit=>habit.recent>=2).sort((a,b)=>b.recent-a.recent||a.label.localeCompare(b.label))[0]||null;
   const lighter=logged(now)>=4&&logged(before)>=4?comparisons.filter(habit=>habit.previous-habit.recent>=2)
     .sort((a,b)=>(b.previous-b.recent)-(a.previous-a.recent)||a.label.localeCompare(b.label))[0]||null:null;
-  return {...current,checkDays,restDays,loggedDays:logged(now),steady,lighter};
+  return {...current,rows:now,pattern:weeklyMoodPattern(now,habits),checkDays,restDays,loggedDays:logged(now),steady,lighter};
 }
 
 export function summarizeStory({owner,today,weeks,joinedOn,history=[],rest=[],checkIns=null,sessions=null,habits=[],habit="",alongside="",careType="reset"}={}){
