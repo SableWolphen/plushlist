@@ -104,7 +104,7 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   // must still be reachable above the fixed navigation bar.
   const grouped=check.locator(".pl-today-blocks");
   if(width===390 && await grouped.isVisible()){
-    assert.deepEqual((await grouped.getByRole("heading",{level:3}).allTextContents()).map(t=>t.trim().split(" ").at(-1)),["Anytime"],"times of day with nothing planned stay hidden");
+    assert.deepEqual((await grouped.getByRole("heading",{level:3}).allTextContents()).map(t=>t.trim().split(" ").at(-1)),["Anytime"],"only populated groups appear");
     const rows=grouped.locator(".pl-today-step-list > li[data-habit-kind]");
     for(const row of await rows.all()){
       await row.scrollIntoViewIfNeeded();
@@ -123,9 +123,9 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   const cal=p.getByRole("region",{name:"Schedule",exact:true});
   await cal.waitFor();
   const destinations=p.getByRole("navigation",{name:"Plan views"});
-  assert.deepEqual(await destinations.getByRole("button").allTextContents(),["Checklist","Habits","Later","Calendar"]);
-  assert.equal(await destinations.getByRole("button",{name:"Calendar",exact:true}).getAttribute("aria-pressed"),"true");
-  await destinations.getByRole("button",{name:"Checklist",exact:true}).press("Enter");
+  assert.deepEqual(await destinations.getByRole("button").allTextContents(),["Tasks","Schedule","Habits","Later"]);
+  assert.equal(await destinations.getByRole("button",{name:"Schedule",exact:true}).getAttribute("aria-pressed"),"true");
+  await destinations.getByRole("button",{name:"Tasks",exact:true}).press("Enter");
   const dayRail=p.getByRole("group",{name:"Pick a day"});
   await dayRail.waitFor();
   const actualToday=dayRail.locator('button[aria-current="date"]');
@@ -142,7 +142,7 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   assert.equal(await weeklyEdit.count(),0,"Checklist does not show the weekly editor");
   await p.getByRole("button",{name:"Quick add a task",exact:true}).waitFor();
   assert.ok(await dayRail.evaluate(rail=>Boolean(document.querySelector('nav[aria-label="Plan views"]').compareDocumentPosition(rail)&Node.DOCUMENT_POSITION_FOLLOWING)));
-  await destinations.getByRole("button",{name:"Calendar",exact:true}).press("Enter");
+  await destinations.getByRole("button",{name:"Schedule",exact:true}).press("Enter");
   await cal.waitFor();
   await weeklyEdit.waitFor();
   if(out && width===390 && !android){
@@ -183,17 +183,17 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   await upcoming.press("Enter");
   assert.equal(await view("Day").getAttribute("aria-selected"),"true");
   assert.equal(await panel.evaluate(el=>el===document.activeElement),true);
-  assert.equal(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  assert.equal(await p.getByLabel("Schedule date").inputValue(),nextMonthDay);
   await cal.locator("li").filter({hasText:"Pick up the concert tickets"}).waitFor();
   assert.equal(await panel.getByRole("checkbox").count(),0,"Future tasks are read-only");
-  await assertArrow("Previous day");
-  await assertArrow("Next day");
-  await panel.getByRole("button",{name:"Next day",exact:true}).click();
-  assert.notEqual(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
-  await panel.getByRole("button",{name:"Previous day",exact:true}).click();
-  assert.equal(await panel.getByLabel("Schedule date").inputValue(),nextMonthDay);
-  await panel.getByRole("button",{name:"Today",exact:true}).click();
-  assert.equal(await panel.getByLabel("Schedule date").inputValue(),date);
+  assert.equal(await dayRail.count(),1,"Schedule shares Tasks’ only date strip");
+  const changeWeek=p.getByRole("group",{name:"Change week"});
+  await changeWeek.getByRole("button",{name:"Next week",exact:true}).click();
+  assert.notEqual(await p.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  await changeWeek.getByRole("button",{name:"Previous week",exact:true}).click();
+  assert.equal(await p.getByLabel("Schedule date").inputValue(),nextMonthDay);
+  await changeWeek.getByRole("button",{name:"Back to today",exact:true}).click();
+  assert.equal(await p.getByLabel("Schedule date").inputValue(),date);
   await view("Day").press("ArrowLeft");
   assert.equal(await view("Week").getAttribute("aria-selected"),"true");
   await panel.getByRole("heading",{name:"Weekly schedule"}).waitFor();
@@ -207,7 +207,7 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
   const todayLabel = new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
   await panel.getByRole("button",{name:new RegExp(`^Open ${todayLabel}, `)}).press("Enter");
   await cal.getByText("Walk the dogs",{exact:true}).waitFor();
-  assert.equal(await panel.getByLabel("Schedule date").inputValue(),date);
+  assert.equal(await p.getByLabel("Schedule date").inputValue(),date);
   if(width===390 && !dark) {
     const value=await geometry(p,"[data-pl-calendar-day-schedule]");
     if(android) assert.deepEqual(value,parity.calendar);
@@ -283,7 +283,7 @@ for (const [width, android, dark=false] of [[390,false],[320,false],[1240,false]
     await p.getByRole("region",{name:"Gentle recurring calendar"}).waitFor();
   }
   if (width===390&&!android&&!dark) {
-    const dayInput=panel.getByLabel("Schedule date");
+    const dayInput=p.getByLabel("Schedule date");
     await dayInput.fill(yesterday);
     await p.getByRole("button",{name:"Open this day’s journal",exact:true}).click();
     const journal=p.getByLabel("PlushJournal",{exact:true});

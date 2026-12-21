@@ -21,12 +21,13 @@ act(()=>tree=create(React.createElement(SettingsPanel,props)));
 const text=()=>JSON.stringify(tree.toJSON());
 // Choose a home row by its title span without depending on decorative copy.
 const homeRow=title=>tree.root.findAllByType('button').find(n=>n.findAllByType('span').some(s=>s.children.join('')===title));
-assert.equal(tree.root.findAllByType('button').length,7,'Settings has seven choices including direct accessibility without Guardian');
+assert.equal(tree.root.findAllByType('button').length,8,'Settings adds direct Themes without duplicating Guardian');
+assert(homeRow('Themes')&&homeRow('Text & accessibility'),'Themes and accessibility are one tap from Settings');
 act(()=>homeRow('Appearance & comfort').props.onClick());
 assert(homeRow('Text & accessibility'),'Accessibility is a visible destination');
 assert(homeRow('Phone widget'),'Widget is a visible destination');
-assert(homeRow('Theme'),'Themes are a visible destination');
-act(()=>homeRow('Theme').props.onClick());
+assert(homeRow('Themes'),'Themes are a visible destination');
+act(()=>homeRow('Themes').props.onClick());
 assert(text().includes('Themes'));
 act(()=>tree.root.findByProps({'aria-label':'Back to Appearance'}).props.onClick());
 const openCategory=title=>{
@@ -82,7 +83,7 @@ act(()=>tree.root.findAllByType('button').find(n=>n.children.join('')==='Delete 
 assert(tree.root.findAllByProps({id:'delete-account-confirmation'}).length);
 act(()=>tree.update(React.createElement(SettingsPanel,{...props,user:{id:'other',email:'other@example.invalid'}})));
 assert(!tree.root.findAllByProps({id:'delete-account-confirmation'}).length,'Account switching clears destructive confirmation');
-assert.equal(tree.root.findAllByType('button').length,7);
+assert.equal(tree.root.findAllByType('button').length,8);
 act(()=>tree.unmount());
 const {ProgressPanel}=load('src/components/progress-panel.jsx',[
  [/import \{ HabitStudio \}[^;]+;/,'const HabitStudio=()=>null;'],

@@ -65,10 +65,10 @@ function Card({ children, style }) {
   return <div className="pl-design-card pl-settings-card" style={{ ...cardStyle, padding: 15, marginBottom: 12, ...style }}>{children}</div>;
 }
 
-function SettingsHomeRow({ icon, title, description, onClick, badge }) {
+function SettingsHomeRow({ icon, title, description, onClick, badge, featured = false, tile = false }) {
   return (
-    <button type="button" onClick={onClick} style={{
-      width: "100%", border: 0, borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)", background: "transparent",
+    <button type="button" onClick={onClick} className={tile ? "pl-walk-settings-tile" : undefined} style={{
+      width: "100%", border: 0, borderBottom: "1px solid var(--pl-theme-line,#E9DDF6)", background: featured ? "var(--pl-theme-surface-2)" : "transparent",
       padding: "14px", minHeight: 64, display: "grid", gridTemplateColumns: "38px minmax(0,1fr) auto", gap: 10,
       alignItems: "center", textAlign: "left", cursor: "pointer", color: "inherit",
     }}>
@@ -110,6 +110,7 @@ const ProgressWaiting=React.lazy(()=>import("./progress-waiting.jsx").then(modul
 
 export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEnabled=false, onToggleScheduleAlerts, scheduleAlertMode="each", onChangeScheduleAlertMode, open, onClose, onOpenGuardian, guardianInviteCount=0, openWhatsChanged, openProgressTools, openDailyCheckIn, dailyCheckIn, pct, rows, viewDone, weeklyOverallPct, widgetSyncMsg, setWidgetSyncMsg, displayNameDraft, setDisplayNameDraft, saveDisplayName, comfortItemDraft, setComfortItemDraft, saveComfortItem, preferences, appearanceTheme, selectAppearanceTheme, dinoTheme, updatePreference, enableNotifications, smartReminderSuggestion, restDatesSet, period, restRangeDraft, setRestRangeDraft, saveRestRange, restDates, feedbackText, setFeedbackText, submitFeedback, feedbackMessage, progressReview,onDownloadPendingProgress,onDiscardHeldProgress,restoreFileInputRef, restoreFromBackup, deleteAllCheckIns, deleteAllReflections, user, online, syncStatus, lastSyncedAt, syncNow, emailChangeDraft, setEmailChangeDraft, requestEmailChange, signingOut, handleSignOut, signOutOtherDevices, deleteMyAccount, deviceBackupStatus, refreshDeviceBackup, deviceBackupBusy, verifyDeviceBackupNow, deviceBackupVerifyBusy, settingsMessage, supabaseClient = null }) {
   const [section, setSection] = React.useState("home");
+  const [quietBack, setQuietBack] = React.useState("notifications");
   const [search, setSearch] = React.useState("");
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const settingsTop = React.useRef(null);
@@ -197,7 +198,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
   const categories = [
     ...(onOpenGuardian?[["guardian", "♡", "Guardian", guardianInviteCount ? "Review incoming Guardian invitations" : "Manage people you trust and what you share", "guardian sharing support invite"]]:[]),
     ["personalize", "🎨", "Appearance & comfort", "Names, themes and Today layout", "name profile theme dark baby mommy daddy nursery dino appearance comfort"],
-    ["themes", "🎨", "Theme", "Preview a look before applying it", "color background dark light"],
+    ["themes", "🎨", "Themes", "Preview a look before applying it", "color background dark light"],
     ["names", "🧸", "Names & comfort item", "What Plush calls you, your tracker name, and your Plush", "preferred name profile comfort"],
     ["today-layout", "☀️", "Customize Today", "Choose how your daily list appears", "layout list checks"],
     ["quiet", "🌙", "Quiet hours & wording", "Choose quiet times and lock-screen text", "reminders privacy discreet quiet"],
@@ -214,12 +215,17 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
 
   const query = search.trim().toLowerCase();
   const visibleCategories = query ? categories.filter((item) => `${item[2]} ${item[3]} ${item[4]}`.toLowerCase().includes(query)) : categories;
-  const primaryCategoryIds = ["personalize", "experience", "notifications", "account", "privacy", "gold", "guardian", "support"];
-  const primaryCategories = primaryCategoryIds.map(id=>visibleCategories.find(item=>item[0]===id)).filter(Boolean);
+  const homeGroups = [
+    ["Make it yours", ["themes", "experience", "personalize", "notifications"]],
+    ["Account & support", ["account", "privacy", "guardian", "support"]],
+  ];
+  const rowFor = ([id, icon, title, description], layout) => <SettingsHomeRow key={id} icon={icon} title={title} description={description}
+    featured={layout === "featured"} tile={layout === "tile"} onClick={id === "guardian" ? onOpenGuardian : () => setSection(id)}
+    badge={id === "guardian" && guardianInviteCount ? String(guardianInviteCount) : id === "account" && (!online || syncStatus === "offline") ? "Offline" : null} />;
 
   const settingsRoutes = (label, ids) => <div role="group" aria-label={label} className="pl-design-card pl-settings-card" style={{...cardStyle,marginBottom:12}}>
     {ids.map(id=>categories.find(option=>option[0]===id)).filter(Boolean).map(([id,icon,title,description])=>
-      <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={()=>setSection(id)} />)}
+      <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={()=>{if(id==="quiet")setQuietBack(section);setSection(id);}} />)}
   </div>;
 
   const home = (
@@ -231,13 +237,23 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search settings" aria-label="Search settings" style={{ ...inputStyle, paddingLeft: 35, background: "var(--pl-theme-surface,#FFFCFE)" }} />
         </div>
       </div>
-      <div className="pl-design-card pl-settings-card" style={cardStyle}>
-        {(query ? visibleCategories : primaryCategories).map(([id, icon, title, description]) => (
-          <SettingsHomeRow key={id} icon={icon} title={title} description={description} onClick={id === "guardian" ? onOpenGuardian : () => setSection(id)} badge={id === "guardian" && guardianInviteCount ? String(guardianInviteCount) : id === "account" && (!online || syncStatus === "offline") ? "Offline" : null} />
-        ))}
-
-        {visibleCategories.length === 0 && <div style={{ padding: 22, textAlign: "center", color: "var(--pl-theme-muted,#8A7895)", fontSize: 12.5 }}>No settings match “{search}”.</div>}
-      </div>
+      <style>{`
+        .pl-settings-workspace .pl-walk-settings-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+        .pl-settings-workspace .pl-walk-settings-tile{display:flex!important;flex-direction:column;align-items:flex-start!important;border:1px solid var(--pl-theme-line)!important;border-radius:15px;background:var(--pl-theme-surface)!important;overflow-wrap:anywhere;padding:11px!important}
+        .pl-settings-workspace .pl-walk-settings-tile>span:last-child{margin-top:auto}
+        .pl-settings-workspace .pl-walk-settings-tile>span:last-child>span[aria-hidden]{display:none}
+        .pl-settings-workspace .pl-walk-settings-heading{margin:12px 0 7px;font-size:17px;color:var(--pl-theme-ink)}
+        .pl-settings-workspace .pl-walk-settings-plus{margin:0 0 11px;overflow:hidden}
+      `}</style>
+      {query ? <div className="pl-design-card pl-settings-card" style={cardStyle}>
+        {visibleCategories.map(item=>rowFor(item))}
+        {visibleCategories.length === 0 && <p role="status" style={{padding:18}}>No settings match “{search}”.</p>}
+      </div> : <>
+        <div className="pl-design-card pl-settings-card pl-walk-settings-plus" style={cardStyle}>{rowFor(categories.find(([id])=>id==="gold"),"featured")}</div>
+        {homeGroups.map(([heading,ids])=><section key={heading} aria-label={heading}><h2 className="pl-walk-settings-heading">{heading}</h2><div className="pl-walk-settings-group">
+          {ids.map(id=>categories.find(item=>item[0]===id)).filter(Boolean).map(item=>rowFor(item,"tile"))}
+        </div></section>)}
+      </>}
       {settingsMessage && <div role="status" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 11, background: "var(--pl-theme-surface-2,#F0FAF6)", color: "var(--pl-theme-ink,#347865)", fontSize: 12, fontWeight: 800 }}>{settingsMessage}</div>}
     </>
   );
@@ -380,7 +396,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
   );
   const quiet = (
     <>
-      <DetailHeader title="Quiet hours & wording" parent="Reminders" onBack={()=>setSection("notifications")}/>
+      <DetailHeader title="Quiet hours & wording" parent={quietBack==="experience"?"Accessibility":"Reminders"} onBack={()=>setSection(quietBack)}/>
       <Card>
         <div style={{ fontSize: 11.5, fontWeight: 900, color: "var(--pl-theme-ink,#665474)" }}>QUIET HOURS</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
@@ -415,6 +431,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           ["reduced_motion", "Reduce animation", "Use less movement and celebration animation."],
         ].map(([key, title, description]) => <ToggleRow key={key} checked={preferences[key]} onChange={(event) => updatePreference({ [key]: event.target.checked })} title={title} description={description} />)}
       </Card>
+      {settingsRoutes("Quiet hours shortcut", ["quiet"])}
       <details className="pl-settings-related"><summary>Focus, insights & quieter layout</summary>
       <Card>
         <ToggleRow checked={preferences.focus_mode} onChange={(event) => updatePreference({ focus_mode: event.target.checked })} title="🎯 PlushFocus — one task at a time" description="Show only your next task on Today when a full list feels like too much." />

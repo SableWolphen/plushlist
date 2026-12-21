@@ -15,15 +15,13 @@ import { QuickCapture } from "./quick-capture.jsx";
 import { RoutineStarter } from "./cozy-day-experience.jsx";
 import { ThemeScene, DesignIcon } from "./theme-world.jsx";
 import { useCompletedTaskFlow } from "./completed-task-flow.jsx";
+import { todayRowBlock } from "../today-blocks.mjs";
 
 // Plan groups a day's list by when it happens, using each task's reminder time.
 const TIME_GROUPS = [["morning", "Morning"], ["afternoon", "Afternoon"], ["evening", "Evening"], ["anytime", "Anytime"]];
 const TIME_GROUP_ICONS = { morning: "☀️", afternoon: "⛅", evening: "🌙", anytime: "✨" };
 export function timeOfDay(task) {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(task?.reminder_time || ""));
-  if (!match) return "anytime";
-  const hour = Number(match[1]);
-  return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  return todayRowBlock({sourceTask:task});
 }
 // Plan cards get a small picture from their time: sun, lunch, afternoon cloud, moon, or a sparkle for anytime.
 const PLAN_TIME_ICONS = { morning: "sun", lunch: "fork", afternoon: "cloud", evening: "moon", anytime: "sparkle" };
@@ -131,7 +129,7 @@ export function TasksPanel({ open, onClose, inline = false, initialView = "today
                 const todayDefault = taskView === "today" && !query;
                 const finishedToday = todayDefault ? matching.filter(row => viewDone[row.key]) : [];
                 const todayPool = todayDefault && !showDoneToday ? matching.filter(row => !viewDone[row.key]) : matching;
-                const displayRows = todayDefault && !showAllToday ? todayPool.slice(0, 5) : todayPool;
+                const displayRows = todayDefault && !showAllToday && !planDay ? todayPool.slice(0, 5) : todayPool;
                 const hiddenCount = todayDefault ? Math.max(0, todayPool.length - displayRows.length) : 0;
                 const doneToggle = finishedToday.length > 0 && (
                   <button type="button" className="pl-task-list-link" aria-pressed={showDoneToday} onClick={() => setShowDoneToday(value => !value)}>

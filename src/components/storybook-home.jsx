@@ -111,7 +111,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback, feedbackEligible}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback, feedbackEligible, appPlusAction}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -317,7 +317,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   },[captureScope,options,captureOpen]);
   let explicitFocus = false;
   try { explicitFocus=window.localStorage.getItem(todayViewKey(userId))==="step"; } catch {}
-  const defaultViewMode = explicitFocus || (currentView.mode!=="list" && ["soft","recovery"].includes(dayType)) ? "step" : "list";
+  // Day size changes step scope, not whether the list is visible.
+  const defaultViewMode = explicitFocus ? "step" : "list";
   const focusOnly = !expanded && defaultViewMode==="step";
   React.useLayoutEffect(()=>{
     if(!focusCapture.current||!captureOpen)return;
@@ -326,19 +327,50 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   },[captureOpen,captureScope]);
   const dayNames={tiny:"Tiny",soft:"Soft",recovery:"Recovery",full:"Full"};
   const mascotArt = <React.Suspense fallback={<ThemeScene decorative focus outfit={selectedOutfit} mood={total > 0 && completed === total ? "happy" : "neutral"} />}><TodayFriend complete={total > 0 && completed===total} outfit={selectedOutfit} rest={quietDay}/></React.Suspense>;
+  const checkInEntry = typeof onOpenMood === "function" && <div className="pl-approved-check-in"><div><strong>Check in with yourself</strong><small>Mood &amp; a private note</small></div><button type="button" className="pl-daily-launch" onClick={onOpenMood}>Daily check-in</button></div>;
+  const capture = <div className="pl-today-toolbar">
+        <details ref={captureRef} className="pl-storybook-capture" open={captureOpen} key={captureScope}>
+          <summary onClick={event=>{
+            // Only one owner of the disclosure state: background list refreshes
+            // must not close an editor the user just opened (or reopen one they closed).
+            event.preventDefault();
+            focusCapture.current=!captureOpen;
+            chooseCapture(!captureOpen);
+          }}>＋ Quick add</summary>
+          <QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
+            focusCapture.current=false;
+            chooseCapture(false);
+            captureRef.current?.querySelector("summary")?.focus({preventScroll:true});
+          }}/>
+        </details>
+      </div>;
   return <DayGuideStartContext.Provider value={startHost}><div className={darkMode ? "pl-storybook pl-storybook-dark pl2-storybook pl3-home" : "pl-storybook pl2-storybook pl3-home"} data-storybook-world={world} data-toybox-home="true" data-toybox-garden={toyboxGarden || undefined}>
 
-    <header className="pl-storybook-banner">
+    <style>{`
+      #main-content [data-toybox-home] .pl-approved-check-in {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 9px;margin-block:6px;border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface);min-width:0}
+      #main-content [data-toybox-home] .pl-approved-check-in :is(strong,small){display:block;overflow-wrap:anywhere}
+      #main-content [data-toybox-home] .pl-approved-check-in small{color:var(--pl-theme-muted)}
+      #main-content [data-toybox-home] .pl-approved-next-card{padding:7px 9px;margin:4px 0 8px;min-width:0;border:1px dashed var(--pl-theme-line);border-radius:13px;background:var(--pl-theme-surface-2);overflow-wrap:anywhere}
+      #main-content [data-toybox-home] .pl-approved-next-card strong{display:block;font-size:1.15em}
+      #main-content [data-toybox-home] .pl-approved-next-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+      #main-content [data-toybox-home] .pl-approved-next-actions .pl-approved-next-done{background:var(--pl-theme-ink);color:var(--pl-theme-surface);padding-inline:14px}
+      #main-content [data-toybox-home] .pl-approved-steps-bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;min-width:0}
+      #main-content [data-toybox-home] .pl-approved-steps-bar .pl-today-toolbar{border-top:0!important}
+      #main-content [data-toybox-home] .pl-approved-steps-bar[data-capture-open=true] .pl-today-toolbar{width:100%}
+      #main-content [data-toybox-home] .pl-approved-steps-title{font-size:1.05rem;margin:2px 0;color:var(--pl-theme-ink);overflow-wrap:anywhere}
+      #main-content [data-toybox-home] .pl-approved-next-card [data-next-card-crossed]{text-decoration:line-through}
+    `}</style>
+    <header className="pl-storybook-banner" data-pl-shell-plus={appPlusAction ? "true" : undefined}>
       <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
       <FeltThemePatch world={world}/>
       <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
-      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}>{mascotArt}</button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
+      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}><span className="pl-dress-art">{mascotArt}</span><span className="pl-dress-label" aria-hidden="true">Dress up</span></button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
+      {appPlusAction}
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear" className="pl-storybook-settings-icon"/></button>
       {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
-    {typeof onOpenMood === "function" && <button type="button" className="pl-daily-launch" style={{order:cardStyle("tasks").order}} onClick={onOpenMood}>Daily check-in</button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
         <h2>{quietDay?(restingHere?"Quiet view":"Today is for rest"):showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
@@ -378,15 +410,28 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           {!!tinyText&&<button type="button" className="pl-tiny-version" aria-pressed={tinyOn} onClick={toggleTiny}>Tiny version</button>}
         </li>
       </ul>:null)}
+      {!focusOnly&&!quietDay&&(showingHandoff||next)&&<div className="pl-approved-next-card" aria-label={showingHandoff?"Completed next step":"Suggested next step"}>
+        {showingHandoff?<><strong data-next-card-crossed>{recent.displayLabel||undoRow.label}</strong><small>Done</small></>:<>
+          <img className="pl-next-star" src="./assets/figma/toybox-next-star.svg" width="39" height="39" alt="" aria-hidden="true"/><strong>{tinyOn?tinyText:next.label}</strong>
+          {tinyOn&&<small>Tiny version of {next.label}</small>}
+          <div className="pl-approved-next-actions">
+            <button type="button" className="pl-daily-launch pl-approved-next-done" aria-label={"Finish next step: "+next.label} onClick={event=>tapToggle(next,event)}>Done</button>
+            {!!tinyText&&<button type="button" className="pl-daily-launch" aria-pressed={tinyOn} onClick={toggleTiny}>Tiny version</button>}
+          </div>
+        </>}
+      </div>}
+      {checkInEntry}
       {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>}
       {undoRow&&<div className="pl-finish-line pl-today-receipt" ref={completionFocusRef}>
         <div role="status"><strong>✓ {recent.advance&&!showingHandoff?"Step done":undoRow.label+" done"}</strong>{receiptAmount>0&&<small>{receiptAmount} Stitches earned today</small>}</div>
         {!quietDay&&<button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>(heroRef.current?.querySelector("button")??optionsFocusRef.current)?.focus({preventScroll:true}));}}>Undo</button>}
       </div>}
       {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
+      {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined}><h2 className="pl-approved-steps-title">Today’s steps</h2>{capture}</div>:capture}
       {!quietDay&&!focusOnly&&<div className="pl-today-blocks" ref={blocksRef}>
         {activeListChoice===true&&defaultViewMode==="step"&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(false)}>Back to single step</button>}
         {todayBlockList(orderedForBlocks,blockPeriod,anytimeExpanded,[receiptKey],next?.key).map(group=>{
+          if(!group.total)return null;
           const labels={morning:"Morning",afternoon:"Afternoon",evening:"Evening",anytime:"Anytime"};
           const icons={morning:"☀️",afternoon:"⛅",evening:"🌙",anytime:"✨"};
           return <section key={group.id} className="pl-today-block" aria-label={labels[group.id]} data-today-block={group.id} data-today-current={group.id===blockPeriod||undefined}>
@@ -416,29 +461,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             {group.id==="anytime"&&(group.total>group.rows.length||anytimeExpanded)&&<button type="button" className="pl-daily-launch" aria-expanded={anytimeExpanded} onClick={()=>setAnytimeScope(anytimeExpanded?"":captureScope)}>{anytimeExpanded?"Show fewer":"Show all"}</button>}
           </section>;
         })}
-        {userId&&<fieldset className="pl-today-view-switch pl-today-view-inline">
-          <legend>Each day, start Today with</legend>
-          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={defaultViewMode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
-        </fieldset>}
+
       </div>}
       {total>0&&completed===total&&!quietDay&&!showingHandoff&&<div className="pl-storybook-world-win" role="status"><span aria-hidden="true">{atmosphere.check}</span> {atmosphere.celebrate||"Your little wins are worth celebrating."}</div>}
       {viewMessage&&!options&&<p className="pl3-list-note" role="status">{viewMessage}</p>}
-      <div className="pl-today-toolbar">
-        <details ref={captureRef} className="pl-storybook-capture" open={captureOpen} key={captureScope}>
-          <summary onClick={event=>{
-            // Only one owner of the disclosure state: background list refreshes
-            // must not close an editor the user just opened (or reopen one they closed).
-            event.preventDefault();
-            focusCapture.current=!captureOpen;
-            chooseCapture(!captureOpen);
-          }}>＋ Quick add</summary>
-          <QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
-            focusCapture.current=false;
-            chooseCapture(false);
-            captureRef.current?.querySelector("summary")?.focus({preventScroll:true});
-          }}/>
-        </details>
-      </div>
       {options&&<TodayOptions close={()=>setOptions(false)}>
         {next&&<>
           <button type="button" onClick={()=>selectOption(()=>startFocusTimer({minutes:2,taskLabel:next.label,step:tinyOn?tinyText:smallerText,taskKey:next.key,date:period?.date}))}>2 min timer</button>
@@ -457,6 +483,10 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
           <button type="button" onClick={()=>selectOption(()=>optionTask.sourceTask&&onEditTask ? onEditTask(optionTask.sourceTask):openTaskManager?.(period?.date))}>Edit {optionTask.label}</button>
           {optionTask.habitType!=="regular"&&<HabitAmountEntry taskKey={optionTask.key}/>}
         </details>}
+        {userId&&<fieldset className="pl-today-view-switch pl-today-view-options">
+          <legend>Today layout</legend>
+          <div>{[["step","Single step"],["list","List + Next up"]].map(([mode,label])=><button type="button" key={mode} aria-pressed={defaultViewMode===mode} onClick={()=>saveView(mode)}>{label}</button>)}</div>
+        </fieldset>}
         {viewMessage&&<small role="status">{viewMessage}</small>}
       </TodayOptions>}
       {!quietDay && !showingHandoff && reached && completed > 0 && tomorrowDateString && openTaskManager &&
@@ -476,7 +506,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       </button>}
     {(room || typeof onOpenRewards === "function") && <div style={{order:cardStyle("tasks").order+2}} className="pl-mapfree-destinations pl-home-header-destinations">
       <button type="button" className="pl-mapfree-room-link" aria-label="Open My Plush" aria-describedby="pl-mapfree-room-hint" onClick={()=>room ? room.open("Room") : onOpenRewards()}>
-        <img src="./assets/plushlife-mascot.svg" width="40" height="40" alt="" />
+        <DesignIcon name="plush" className="pl-today-room-icon"/>
         <span><strong>My Plush</strong><small id="pl-mapfree-room-hint">Open your cozy room</small></span><span aria-hidden="true">›</span>
       </button>
       <RoomLink open={onOpenRewards}/>

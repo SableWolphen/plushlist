@@ -94,19 +94,14 @@ const compactHome=homeMarkup(tasks,"full");
 assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true">Done<\/span>/);
 assert.match(compactHome, /<h2>Next up<\/h2>/);
 assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span>/);
-assert.match(compactHome, /pl-today-options-button[^>]*>Options.*pl-today-blocks.*pl-today-toolbar[^>]*>.*Quick add/s);
+assert.match(compactHome, /pl-today-options-button[^>]*>Options.*pl-approved-next-card.*pl-today-toolbar[^>]*>.*Quick add.*pl-today-blocks/s);
 for (const [dayType,count] of [["tiny",1],["soft",2],["recovery",2]]) {
   const home=done=>renderToStaticMarkup(React.createElement(StorybookHome,{userId:'home-test',rows:tasks,period:{date:'2026-10-20'},dayType,viewDone:done}));
   const full=home(Object.fromEntries(tasks.slice(0,count).map(row=>[row.key,true])));
   assert.ok(full.includes(count+" of "+count+" done"));
   assert.ok(full.includes("Day complete") && full.includes("Options"));
-  if(dayType==="tiny"){
-    assert.match(full,/pl-today-blocks/,"A completed Tiny Day still shows its grouped checklist");
-    assert.ok(!full.includes('Show today’s list'),"Tiny no longer hides the list by default");
-  } else {
-    assert.equal((full.match(/class="pl-storybook-check"/g)||[]).length,0,'Other completed short days keep the optional list closed');
-    assert.ok(full.includes('Show today’s list'),'Completed tasks stay reviewable from the low-energy view');
-  }
+  assert.ok(full.includes("pl-today-blocks") && !full.includes("Show today’s list"),'Day size does not hide the list or misstate what is finished');
+  assert.ok(full.includes('That’s enough for today. You can still see your full list below.'),'A completed low-energy goal remains encouraging');
   assert.ok(!full.includes("2 min timer"));
   assert.ok(home({}).includes("Next up"),"undo restores a start, with no phantom completion");
 }
@@ -127,7 +122,7 @@ const pickMarkup=renderToStaticMarkup(React.createElement(StorybookHome,pickProp
 assert(!pickMarkup.includes('Day size · '),'Day size is not on the Today page');
 assert(!pickMarkup.includes('data-plushlife-day-type'),'Picker opens only on demand');
 assert(pickMarkup.includes('pl3-row-next') && pickMarkup.includes('Next up') && pickMarkup.includes('Options'),'Home offers a different next step');
-assert.equal((pickMarkup.match(/class="pl-storybook-check"/g)||[]).length,1,'One suggestion at a time on a soft day');
+assert.equal((pickMarkup.match(/aria-label="Finish next step:/g)||[]).length,1,'A soft day has one primary suggestion without hiding the checklist');
 assert(!renderToStaticMarkup(React.createElement(StorybookHome,{...pickProps,rows:tasks.slice(0,1)})).includes(">Tiny version</button>"), "No pretend saved Tiny version is offered for an unconfigured task");
 assert(pickMarkup.indexOf('class="pl-storybook-today"') >= 0 && pickMarkup.indexOf('pl3-row-next') > pickMarkup.indexOf('class="pl-storybook-today"'),'Next up sits inside the checklist (redesign option A)');
 assert.equal((pickMarkup.match(/pl3-row-next"/g)||[]).length,1,'Only one step is marked Next up');

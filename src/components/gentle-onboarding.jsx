@@ -128,7 +128,7 @@ export function GentleOnboarding({ plushName, onSavePlushName, name, onName, rea
           <summary>How PlushLife works</summary>
           <p><strong>Today</strong> shows your next task. <strong>Plan</strong> is where you add or change tasks and habits.</p>
           <p><strong>Care</strong> has tools to help you take a break. <strong>Progress</strong> shows your wins and rewards.</p>
-          <p>Your plush cheers you on. A <strong>Guardian</strong> is a real person you can invite from Care.</p>
+          <p>Your plush cheers you on. Use <strong>Guardian</strong> to invite a real person and choose what they can see.</p>
           <p>You can change your tasks and explore other tools whenever you’re ready.</p>
         </details>}
       </fieldset>

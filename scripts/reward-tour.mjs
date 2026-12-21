@@ -87,7 +87,9 @@ export async function rewardTour(browser,base,out) {
         assert.equal(await btn("Unwrap charm").count(),0);
         await click("‹ Rewards");
         await rewardOnly();
-        assert.equal(await btn("Stitch Shop").count(),0);
+        await click("Stitch Shop");
+        await click("‹ Rewards");
+        await rewardOnly();
         assert.equal(await btn("Outfit progress").count(),0);
         await myPlush();
         const shopEntry=btn("Stitch Shop");
@@ -96,6 +98,7 @@ export async function rewardTour(browser,base,out) {
         await tab.getByText("25 more Stitches to go. You can still try it on.",{exact:true}).waitFor();
         const beforePreview=await saved();
         await shopEntry.click();
+        await click("Browse all");
         await btn("Preview Daisy Snap").waitFor();
         assert.equal(await btn("Preview Daisy Snap").getAttribute("aria-pressed"),"true");
         assert.equal(await tab.locator(".ss-products button").first().getAttribute("aria-label"),"Preview Daisy Snap");
@@ -129,6 +132,7 @@ export async function rewardTour(browser,base,out) {
         await myPlush();
         await tab.getByText("You have enough to get it. Try it on first.",{exact:true}).waitFor();
         await click("Stitch Shop");
+        await click("Browse all");
         await btn("Preview Daisy Snap").waitFor();
         assert.equal(await btn("Preview Daisy Snap").getAttribute("aria-pressed"),"true");
         await click("Buy for 25 Stitches");
@@ -210,6 +214,7 @@ export async function rewardTour(browser,base,out) {
         await tab.getByText("Balance unavailable",{exact:true}).waitFor();
         await myPlush();
         await click("Stitch Shop");
+        await click("Browse all");
         await click("For the room");
         assert.equal(await btn(/Buy for|Spend \d+ stitches/).count(),0);
         assert.equal(await tab.evaluate(key=>localStorage.getItem(key),key),"{");
@@ -257,6 +262,7 @@ export async function rewardTour(browser,base,out) {
         await rewardOnly();
         await myPlush();
         await click("Stitch Shop");
+        await click("Browse all");
         await click("For the room");
         if(!await btn("Preview Fern").isVisible())await click("All");
         await click("Preview Fern");

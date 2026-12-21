@@ -1036,3 +1036,73 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   outline-offset: -3px;
   font-weight: 900;
 }
+
+/* Membership is an optional top-level destination, not an interruption. */
+#main-content#main-content.pl-calm-shell .pl-shell-plus-entry{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;
+  min-height:44px;min-width:44px;flex:none;white-space:nowrap;
+  border:1px solid var(--pl-theme-line);border-radius:12px;background:var(--pl-theme-surface-2);
+  color:var(--pl-theme-ink);font:800 13px/1.2 Nunito,system-ui,sans-serif;cursor:pointer;
+}
+#main-content#main-content.pl-calm-shell .pl-shell-plus-entry .pl-design-icon{
+  width:15px;height:15px;flex:none;background:currentColor;
+}
+#main-content#main-content.pl-calm-shell .pl-shell-plus-entry:focus-visible{
+  outline:2px solid var(--pl-theme-ink);outline-offset:2px;
+}
+#main-content#main-content.pl-calm-shell .pl-mobile-settings-link{gap:5px;flex-wrap:wrap}
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-banner[data-pl-shell-plus=true]{
+  grid-template-columns:minmax(0,1fr) var(--toybox-mascot-size,48px) auto 44px!important;
+}
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-banner[data-pl-shell-plus=true] .pl-storybook-settings{
+  grid-column:4!important;
+}
+#main-content [data-toybox-home] .pl-storybook-banner>.pl-shell-plus-entry{
+  grid-column:3;grid-row:1;position:relative;z-index:2;
+}
+#main-content .pl-shell-plus-loading{display:block;margin:6px 8px;color:var(--pl-theme-ink)}
+
+/* Phone walkthrough: toy details frame controls instead of adding more cards. */
+#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-banner .pl-today-dress {
+  grid-template-rows:minmax(0,1fr) auto;gap:0;
+  height:auto!important; min-height:var(--toybox-mascot-size,48px)!important;
+  border:1px solid var(--pl-theme-line)!important;background:var(--pl-theme-surface-2)!important;
+  color:var(--pl-theme-ink);box-shadow:0 2px 0 color-mix(in srgb,var(--pl-theme-ink) 15%,transparent)!important;
+}
+#main-content [data-toybox-home] .pl-today-dress .pl-dress-art {display:grid;place-items:center;--toybox-mascot-art:34px;min-height:34px;pointer-events:none}
+#main-content [data-toybox-home] .pl-today-dress .pl-dress-label {font:800 10px/1.15 Nunito,system-ui,sans-serif;padding:0 2px 3px;white-space:nowrap}
+#main-content [data-toybox-home] .pl-today-room-icon {width:28px;height:28px;flex:none}
+#main-content [data-toybox-home] .pl-approved-next-card {position:relative;isolation:isolate}
+#main-content [data-toybox-home] .pl-approved-next-card:has(.pl-next-star) {padding-inline-end:46px}
+#main-content [data-toybox-home] .pl-next-star {position:absolute;inset-inline-end:5px;top:4px;transform:rotate(8deg);pointer-events:none}
+#main-content [data-toybox-home] .pl-today-view-options {min-inline-size:0;margin:5px 0 0;padding:5px 7px 8px;border:1px solid var(--pl-theme-line);border-radius:12px}
+#main-content [data-toybox-home] .pl-today-view-options div {display:flex;flex-wrap:wrap;gap:6px}
+@media (forced-colors:none) {
+  #main-content[data-pl-world="none"][data-pl-dark="false"] [data-toybox-home] .pl-approved-next-card {
+    background:linear-gradient(130deg,#ffe0ae,#ffece0);border-color:#ae6d51;box-shadow:0 2px 0 #dbad894f;
+  }
+  #main-content#main-content [data-toybox-home][data-toybox-garden] .pl-approved-next-actions .pl-approved-next-done {
+    background:#703a6e;color:#fff9ed;border-color:#703a6e;box-shadow:0 2px 0 #452244;
+  }
+}
+@media (forced-colors:none) {
+  #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-flow {
+    background:linear-gradient(#fff6ebec,#fff6ebf7),url(felt-backgrounds/warm.webp) center/cover;
+    color:#402a38;border-color:#d3a587;border-block-start-width:4px;
+  }
+  #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-flow::backdrop {background:#36212e65}
+  #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-moods button {
+    color:#402a38;background:#fffbf5;border-color:#e1c5b6;box-shadow:0 2px 0 #ead6c5;
+  }
+  #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-moods button[aria-pressed=true] {
+    background:#f5dce9;outline-color:#914b80;
+  }
+  #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-flow .pl-daily-main {
+    background:#703a6e;color:#fff9ed;border-color:#703a6e;box-shadow:0 2px 0 #452244;
+  }
+}
+.pl-daily-flow .pl-daily-size-title {font-weight:800;margin:5px 0}
+.pl-daily-flow .pl-day-size-choices {grid-template-columns:repeat(5,minmax(0,1fr))}
+.pl-daily-flow .pl-day-size-choices button {font-size:.83em;min-width:0}
+.pl-daily-flow .pl-daily-secondary {display:flex;gap:6px}
+@media(max-width:360px){.pl-daily-flow .pl-day-size-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}

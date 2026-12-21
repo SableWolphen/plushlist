@@ -65,7 +65,7 @@ function PlanRange({ props, month, shownMonth, setShownMonth, onOpenDate }) {
   </section>;
 }
 function DayPurpose(props) {
-  const { offsetDate, taskIsScheduledForDate, taskIsOptional } = window.PlushLifeSchedule;
+  const { taskIsScheduledForDate, taskIsOptional } = window.PlushLifeSchedule;
   const date=props.dayViewDate; const future=date>props.period.date; const pct=future?null:props.dayCompletionPct(date); const {checkIn,label:moodLabel,emoji}=moodFor(date,props.dailyCheckInHistory,props.CHECKIN_MOODS);
   const tasks=props.trackerTasks.filter((task)=>!task.archived_at&&taskIsScheduledForDate(task,date));
   const completed=props.longHistoryByDate.get(date)||new Set(); const isToday=date===props.period.date;
@@ -75,8 +75,6 @@ function DayPurpose(props) {
   const supports=[moodLabel?`${emoji||""} ${moodLabel}`:null,checkIn?.energy?`⚡ ${checkIn.energy} energy`:null,checkIn?.day_type?`🫶 ${checkIn.day_type} day`:null].filter(Boolean);
   return <>
     <section style={{...card,padding:"12px 13px"}}>
-      <div style={{fontSize:12,letterSpacing:".13em",fontWeight:900,color:"var(--pl-theme-ink)"}}>Schedule for this day</div><div style={{marginTop:3,fontSize:12,color:"var(--pl-theme-ink)"}}>See the timed schedule and the tasks planned for this date.</div>
-      <div style={{display:"flex",alignItems:"center",gap:6,marginTop:9,flexWrap:"wrap"}} className="pl-calendar-date-controls"><button type="button" className="pl-calendar-arrow" aria-label="Previous day" onClick={()=>{const d=offsetDate(date,-1);props.onChangeDate(d);}}>‹</button><input type="date" aria-label="Schedule date" value={date} onChange={(e)=>{const d=e.target.value||props.period.date;props.onChangeDate(d);}}/><button type="button" className="pl-calendar-arrow" aria-label="Next day" onClick={()=>{const d=offsetDate(date,1);props.onChangeDate(d);}}>›</button>{date!==props.period.date&&<button type="button" onClick={()=>{props.onChangeDate(props.period.date);}}>Today</button>}</div>
       <div style={{marginTop:8,fontSize:13,fontWeight:900,color:"var(--pl-theme-ink)"}}>{new Date(`${date}T12:00:00`).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</div>
       <PersonalScheduleDay entries={props.personalSchedule} weekday={props.scheduleWeekday} onEdit={props.onEditPersonalSchedule}/>
     </section>
@@ -147,7 +145,7 @@ export function PurposeCalendarViews(props) {
       const dx=touch.clientX-x, dy=touch.clientY-y;
       if(Math.abs(dx)>=45&&Math.abs(dx)>=Math.abs(dy)*1.5) props.setWeekCardIndex(index=>(index+(dx<0?1:2))%3);
     }}>
-      {props.weekCardIndex===2 ? <DayPurpose {...props} onChangeDate={changeDate}/> :
+      {props.weekCardIndex===2 ? <DayPurpose {...props}/> :
         <PlanRange props={props} month={props.weekCardIndex===0} shownMonth={shownMonth} setShownMonth={setShownMonth} onOpenDate={openDate}/>}
     </div>
   </>;

@@ -97,6 +97,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
   const welcomeHeading = React.useRef(null);
   const demoHeading = React.useRef(null);
   const [create, setCreate] = useState(false);
+  const [guardianEntry, setGuardianEntry] = useState(false);
   const [codeStep, setCodeStep] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -120,13 +121,15 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
     setOtpCode("");
     setSignInMessage("");
   };
-  const openAccount = (creating) => {
+  const openAccount = (creating, guardian = false) => {
     resetStep(creating);
+    setGuardianEntry(guardian);
     setShowWelcome(false);
-    requestAnimationFrame(() => authHeading.current?.focus());
+    requestAnimationFrame(() => (authHeading.current?.getClientRects().length ? authHeading.current : emailField.current)?.focus());
   };
   const returnToWelcome = () => {
     resetStep(false);
+    setGuardianEntry(false);
     setShowWelcome(true);
     requestAnimationFrame(() => welcomeHeading.current?.focus());
   };
@@ -214,7 +217,7 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
             <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
           </div>
           <h1 ref={welcomeHeading} tabIndex={-1}>A cozy habit and routine tracker</h1>
-          <p>Plan your day, check off small steps, and dress up your Plush along the way.</p>
+          <p>Plan your day, take a quiet break, and dress up your Plush.</p>
         </div>
         <section className="landing-auth-card pl-welcome-auth pl-landing-start-actions" aria-label="Start using PlushLife">
           <a className="auth-action pl-landing-play" href={playStore}>Get it on Google Play</a>
@@ -222,16 +225,17 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
           <p>No account needed. Nothing is saved.</p>
           <button type="button" className="pl-landing-get-started" onClick={() => openAccount(true)}>{publicSignupLabel}</button>
           <div className="pl-landing-returning">Already have an account? <button type="button" className="auth-back" onClick={() => openAccount(false)}>Sign in</button></div>
+          <button type="button" className="auth-back pl-guardian-start" onClick={() => openAccount(false, true)}>I have a Guardian invitation</button>
         </section>
-      </main> : <main id={landingMainId} tabIndex={-1} className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth" data-step={codeStep ? "code" : showPasswordField ? "password" : "email"}>
+      </main> : <main id={landingMainId} tabIndex={-1} className="plushlife-landing-hero pl-welcome-layout pl-toybox-auth" data-step={codeStep ? "code" : showPasswordField ? "password" : "email"} data-guardian-entry={guardianEntry || undefined}>
         <div className="pl-welcome-copy">
           <div className="pl-auth-stamp" aria-hidden="true">
             <img className="pl-brand-mascot" src="./assets/plushlife-mascot.svg" width="160" height="160" alt="" />
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="8" width="22" height="16" rx="3"/><path d="m6 10 10 7 10-7"/></svg>
           </div>
-          <div className="pl-auth-kicker">PlushLife account</div>
-          <h1 id="landing-auth-title" ref={authHeading} tabIndex={-1}>{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : "Welcome back"}</h1>
-          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Create an account with Google or an email code." : passwordRecovery ? "Use an email code to sign in to your existing account." : "Sign in to your own cozy corner."}</p>
+          <div className="pl-auth-kicker">{guardianEntry ? "Guardian invitation" : "PlushLife account"}</div>
+          <h1 id="landing-auth-title" ref={authHeading} tabIndex={-1}>{codeStep ? "Check your email" : showPasswordField ? "Sign in with a password" : create ? "Create your account" : guardianEntry ? "Open your Guardian invitation" : "Welcome back"}</h1>
+          <p>{codeStep ? "Enter the 6–8 digit code from your newest PlushLife email." : showPasswordField ? "Use the password for your existing PlushLife account." : create ? "Create an account with Google or an email code." : passwordRecovery ? "Use an email code to sign in to your existing account." : guardianEntry ? "Sign in with your invited email." : "Sign in to your own cozy corner."}</p>
         </div>
         <section id="welcome-sign-in" className="landing-auth-card pl-welcome-auth" aria-labelledby="landing-auth-title">
           {!codeStep && !showPasswordField && <>
@@ -241,12 +245,16 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
             </div>
             {native && !create && <p className="pl-auth-hint">New here? Choose Create account to get started.</p>}
             <a className="pl-google-action" href={create ? "./login.html?provider=google&create=1" : "./login.html?provider=google"}>Continue with Google</a>
-            {!create && !native && <p className="pl-auth-hint">New to PlushLife? Continuing with Google may create an account.</p>}
+            {!create && !native && !guardianEntry && <p className="pl-auth-hint">New to PlushLife? Continuing with Google may create an account.</p>}
             <div className="pl-auth-divider">or use email</div>
           </>}
+          {guardianEntry && !codeStep && <div id="guardian-auth-guide" className="pl-auth-guardian">
+            <strong>Use the email you were invited with.</strong>
+            <p>After you sign in, open Guardian to review the invitation. Shared tasks stay private until you accept.</p>
+          </div>}
           <form onSubmit={submitAuth} aria-busy={busy}>
             <label htmlFor="landing-email">Email address</label>
-            <input ref={emailField} id="landing-email" type="email" inputMode="email" required autoCapitalize="none" spellCheck={false} autoComplete="email" readOnly={busy || codeStep} value={email} onChange={event=>{setEmail(event.target.value);setSignInMessage("");}} placeholder="you@example.com"/>
+            <input ref={emailField} id="landing-email" type="email" inputMode="email" aria-describedby={guardianEntry && !codeStep ? "guardian-auth-guide" : undefined} required autoCapitalize="none" spellCheck={false} autoComplete="email" readOnly={busy || codeStep} value={email} onChange={event=>{setEmail(event.target.value);setSignInMessage("");}} placeholder="you@example.com"/>
             {showPasswordField ? <>
               <label htmlFor="landing-password">Password</label>
               <div className="pl-auth-secret">
@@ -271,7 +279,9 @@ export function LandingPage({ email, setEmail, otpCode, setOtpCode, sendSignInLi
             if(showPasswordField)setPasswordRecovery(true);
             requestAnimationFrame(()=> (!showPasswordField && email ? passwordField : emailField).current?.focus());
           }}>{showPasswordField ? "Forgot password? Get a code instead" : "Use a password instead"}</button>}
-          <div className="pl-auth-privacy">Guardian invite? Use the email your friend entered.</div>
+          {!guardianEntry && (native && !codeStep && !showPasswordField
+            ? <button type="button" className="auth-back pl-guardian-start" disabled={busy} onClick={() => openAccount(false, true)}>I have a Guardian invitation</button>
+            : <div className="pl-auth-privacy"><strong>Here as a Guardian?</strong> Use the email you were invited with, then review the invitation in Guardian.</div>)}
           {!native && <button className="auth-back" type="button" disabled={busy} onClick={returnToWelcome}>Back to PlushLife</button>}
         </section>
       </main>}

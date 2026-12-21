@@ -15,7 +15,7 @@ function load(file, replacements, scope) {
   return context.module.exports;
 }
 const content = {
-  COMFORT_TOOLS:[{id:'breathe',name:'Breathing',icon:'🌿'}],
+  COMFORT_TOOLS:[{id:'breathing',name:'Breathing',icon:'🌿'}],
   PLUSH_PATHS:[{id:'path',title:'Small steps',days:[{}]}],
   SLEEP_TOOLS:[{id:'sleep',title:'Wind down'}], SOUNDSCAPES:[], GENTLE_AFFIRMATIONS:['Rest'], DAYS:[],
 };
@@ -36,9 +36,9 @@ const button = (tree,label) => tree.root.findAllByType('button').find(n=>n.props
 act(()=>{care=create(React.createElement(Harness));});
 assert.equal(care.root.findAllByProps({'aria-label':'Care sections'}).length,1);
 assert.equal(care.root.findAllByProps({'aria-label':'Care library'}).length,0,'No nested section switcher');
-assert.equal(care.root.findAllByProps({'aria-label':'Breathe with me'}).length,1,'One big breathing card');
+assert.equal(care.root.findAllByProps({'aria-label':'One-minute Reset'}).length,1,'One big breathing card');
 act(()=>button(care,'Start breathing').props.onClick());
-assert.deepEqual(started,['breathe']);
+assert.deepEqual(started,['breathing']);
 act(()=>button(care,'Sleep').props.onClick());
 assert(text(care).includes('Wind down'),'Sleep tools appear directly');
 assert(!text(care).includes('Log my mood'));
