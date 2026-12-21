@@ -91,7 +91,9 @@ assert.match(homeMarkup([], "full"), openCapture, "An empty Today opens the firs
 assert.doesNotMatch(homeMarkup([], "rest"), openCapture, "Rest days stay quiet");
 assert.doesNotMatch(homeMarkup(tasks,"full"), openCapture);
 const compactHome=homeMarkup(tasks,"full");
-assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true">Done<\/span>/);
+assert.match(compactHome, /aria-label="Done: Task 0"[^>]*aria-pressed="false"[^>]*><span aria-hidden="true"><\/span>/);
+assert.match(compactHome, /aria-label="Finish next step: Task 0"[^>]*>Done<\/button>/);
+assert.match(compactHome, />Show 13 more<\/button>/);
 assert.match(compactHome, /<h2>Next up<\/h2>/);
 assert.match(compactHome, /pl-storybook-task-title">Task 0<\/span>/);
 assert.match(compactHome, /pl-today-options-button[^>]*>Options.*pl-approved-next-card.*pl-today-toolbar[^>]*>.*Quick add.*pl-today-blocks/s);

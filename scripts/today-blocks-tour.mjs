@@ -64,7 +64,7 @@ try {
  assert.equal(await p.locator("[data-list-next=true]").count(),1);
  assert.equal(await group("anytime").locator("li").count(),3);
  await group("afternoon").getByRole("button",{name:"Undo: Afternoon stretch"}).waitFor();
- await group("anytime").getByRole("button",{name:/Show all/}).click();
+ await group("anytime").getByRole("button",{name:"Show 2 more",exact:true}).click();
  assert.equal(await group("anytime").locator("li").count(),5);
  assert.equal(await group("anytime").getByRole("button",{name:"Undo: Anytime step 4"}).count(),1);
  await p.addStyleTag({content:"html{font-size:140%}"});
@@ -78,8 +78,10 @@ try {
  const doneBox=await highlightedButton.boundingBox();
  const titleBox=await highlighted.locator(".pl-storybook-task-title").boundingBox();
  assert.ok(doneBox.x+doneBox.width<=titleBox.x+1,"Done sits beside the Next up title and never covers it");
- const doneLines=await highlightedButton.evaluate(el=>{const label=el.querySelector("span");return Math.round(label.getBoundingClientRect().height/parseFloat(getComputedStyle(label).lineHeight));});
- assert.equal(doneLines,1,"Done stays on one line at 320px with large text");
+ assert.equal(await highlightedButton.textContent(),"","The checklist shows an empty check, not a second Done label");
+ assert.ok(doneBox.width>=44&&doneBox.height>=44,"The compact check still has a full touch target");
+ const dot=await highlightedButton.locator("span").boundingBox();
+ assert.ok(dot.width>=18&&dot.width<=20&&dot.height>=18&&dot.height<=20,"The visible check is the size of other rows");
  const tiny=highlighted.getByRole("button",{name:"Tiny version"});
  if(highlightedName==="Morning wash"){
    await tiny.click();

@@ -190,6 +190,7 @@
 .pl-task-page .pl-plan-box{margin-bottom:14px;padding:16px;border-radius:16px;background:var(--pl-theme-surface);border:1px solid var(--pl-theme-line,#E9DDF6)}
 .pl-task-page .pl-plan-box-time{border-radius:18px;box-shadow:0 8px 22px rgba(103,65,122,.06),inset 0 1px 0 rgba(255,255,255,.9)}
 .pl-task-page .pl-plan-box-saved{margin-bottom:18px;background:rgba(255,255,255,.82)}
+#main-content[data-pl-dark="true"] .pl-task-page .pl-plan-box-saved{background:var(--pl-theme-surface-2);color:var(--pl-theme-ink)}
 
 /* Compact Today: the released scene, one checklist card, and a visible row of tools. */
 #main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-storybook-banner {
@@ -999,20 +1000,21 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 }
 #main-content [data-toybox-home] .pl-today-view-inline {margin:8px 4px 2px}
 
-/* Next up inside the Today list: Done sits beside the title on one line and
-   never covers it; time and Tiny version go under the title. */
+/* The highlighted Today list row uses the same small check as its neighbors.
+   The separate Next up card keeps the prominent Done button. */
 #main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] {
   grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto!important;
-  gap:4px 8px!important;align-items:center!important;padding:4px 6px!important;
+  gap:4px 3px!important;align-items:center!important;padding:4px 1px!important;
 }
 #main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-toybox-row-check {
   grid-column:1;grid-row:1;justify-self:start;min-width:0;
 }
 #main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-check {
-  width:auto!important;min-width:60px!important;max-width:none!important;padding:0 12px!important;
+  width:44px!important;min-width:44px!important;max-width:44px!important;padding:0!important;
+  background:transparent!important;color:var(--pl-theme-ink)!important;border:0!important;box-shadow:none!important;
 }
 #main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-check > span {
-  width:auto;height:auto;padding:0;white-space:nowrap;font-size:14px;line-height:1.2;
+  width:19px;height:19px;padding:0;border:1.4px solid var(--pl-theme-muted);font-size:10px;line-height:1;
 }
 #main-content#main-content#main-content#main-content#main-content#main-content [data-toybox-home] .pl-today-step-list > li[data-list-next=true] .pl-storybook-task-copy {
   grid-column:2;grid-row:1;
