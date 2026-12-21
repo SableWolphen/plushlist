@@ -3,11 +3,21 @@ import { RAINY_DAY_PREVIEW } from "../rainy-day-preview.mjs";
 import { SHOP_DETAILS } from "../stitch-shop-catalog.mjs";
 
 const legacy={
+  pillow:["cushion","#efb6a0","#a96b59"],camp:["lantern","#e6ab58","#815137"],
+  fox:["fox","#d98852","#86513b"],tree:["tree","#9ca56e","#655138"],
+  panda:["panda","#e8e1d7","#514758"],special:["star-lamp","#f2ca73","#a46c43"],
+  season0:["globe","#9fc2d3","#61778b"],season1:["heart","#df9ca8","#9f566e"],
+  season2:["plant","#9eb884","#668455"],season3:["umbrella","#9ebdca","#617784"],
+  season4:["berry-lamp","#d98798","#995569"],season5:["shell","#e9b7a4","#a4726b"],
+  season6:["tent","#afba85","#687751"],season7:["satchel","#ce9a75","#81654f"],
+  season8:["shelf","#ce9f71","#875e46"],season9:["ghost","#d7c9e1","#8f759a"],
+  season10:["pumpkin","#dc9a57","#a86741"],season11:["tree","#8ea98e","#57745f"],
  plant:["plant","#85ac75","#557654"], bear:["bear","#c7986d","#8b6346"],
  lamp:["lamp","#f4cc78","#ab733e"], chair:["chair","#e1a4a6","#a8666e"],
  bed:["bed","#a8b9d5","#657d9e"], pup:["pup","#e9bd91","#886648"],
  cat:["cat","#e4b69a","#966b54"], rabbit:["rabbit","#dbc4d4","#90778a"],
 };
+export const hasShopItemArt=id=>Object.hasOwnProperty.call(legacy,id)||Object.hasOwnProperty.call(SHOP_DETAILS,id);
 const shapes={
    arch:"M108 132V75a72 61 0 0 1 144 0v57Z",
    round:"M180 12a66 66 0 1 0 0 132 66 66 0 1 0 0-132Z",
@@ -92,6 +102,17 @@ function Art({design,fill:c,trim:t,id}) {
   const pale="#fff5db";
   const p=(d,fill=c,more={})=><path d={d} fill={fill} {...more}/>;
   switch(design){
+    case "lantern":return <>{p("M39 29v-8a11 11 0 0 1 22 0v8","none",{strokeWidth:4})}{p("M31 29h38l5 10H26Z",t)}<rect x="31" y="38" width="38" height="43" rx="8" fill={c}/><rect x="39" y="45" width="22" height="27" rx="5" fill={pale}/>{p("M27 80h46l4 8H23Z",t)}{p("M50 48q-8 12 0 16 8-4 0-16Z","#ed9f4e",{stroke:"none"})}</>;
+    case "tree":return <>{p("M45 88V62h10v26",t)}{p("M50 15 27 44h10L20 67q30 13 60 0L64 44h10Z")}{p("M33 60q15 4 34 0M43 42h14","none",{stroke:pale,opacity:.74})}</>;
+    case "heart":return <>{p("M49 82 21 57C-1 32 31 15 50 37 69 15 101 32 79 57Z")}{p("M49 72 27 51C11 35 31 24 47 43m5 0c15-19 36-8 21 8","none",{stroke:pale,strokeDasharray:"2 3"})}</>;
+    case "umbrella":return <>{p("M50 20v58q0 16 13 8","none",{strokeWidth:4})}{p("M10 57a40 33 0 0 1 80 0q-12-11-25 0-15-12-30 0-13-11-25 0Z")}{p("M35 54q1-20 15-30 14 10 15 30","none",{stroke:pale})}</>;
+    case "shell":return <>{p("M38 80Q0 62 17 45q0-15 17-17 9-14 16-10 8-4 17 10 17 2 17 17 17 17-21 35Z")}{p("M47 74 27 44m22 29-9-38m11 38 8-38m-6 39 20-30","none",{stroke:pale,strokeWidth:3})}</>;
+    case "tent":return <>{p("M10 82 45 26h18l27 56Z")}{p("M37 82 62 28l28 54",pale)}{p("M53 81l9-28 14 28",t)}{p("M20 76l24-39","none",{stroke:pale,strokeDasharray:"3 3"})}</>;
+    case "satchel":return <>{p("M38 33q0-17 12-17t12 17","none",{strokeWidth:5})}<rect x="24" y="31" width="52" height="52" rx="12" fill={c}/><rect x="31" y="58" width="38" height="16" rx="5" fill={pale}/>{p("M28 44h44m-32 0v17m20-17v17","none",{stroke:t})}</>;
+    case "ghost":return <>{p("M24 69V48q0-26 26-26t26 26v28l-12-5-14 8-14-8-12 5Z")}<circle cx="42" cy="47" r="3" fill={t}/><circle cx="58" cy="47" r="3" fill={t}/>{p("M45 57q5 5 10 0","none",{stroke:t})}</>;
+    case "fox":case "panda":return <>{design==="fox"?p("M17 48l8-24 19 13h12l19-13 8 24",c):<><circle cx="27" cy="36" r="11" fill={t}/><circle cx="73" cy="36" r="11" fill={t}/></>}<ellipse cx="50" cy="73" rx="26" ry="17" fill={c}/><ellipse cx="50" cy="52" rx="31" ry="21" fill={c}/>{design==="panda"&&<><ellipse cx="38" cy="51" rx="7" ry="9" fill={t}/><ellipse cx="62" cy="51" rx="7" ry="9" fill={t}/></>}<ellipse cx="50" cy="62" rx="15" ry="7" fill={pale} stroke="none"/><circle cx="38" cy="51" r="2" fill={design==="panda"?pale:t}/><circle cx="62" cy="51" r="2" fill={design==="panda"?pale:t}/>{p("M47 60h6l-3 4Z",t)}</>;
+    case "season-petal-lamp":return <>{p("M30 87q20-9 40 0v4H30z",t)}{p("M47 86V48h6v38z",t)}{p("M21 51q1-18 12-22 6-16 17-10 13-5 18 11 12 5 12 20-7 10-15 6-9 9-16 3-9 7-17-1-8 3-11-7z")}{p("M38 49q12 8 24 0","none",{stroke:pale})}</>;
+    case "season-snowglobe-lamp":return <><circle cx="50" cy="47" r="29" fill={c}/>{p("M23 73h54l-4 15H27z",t)}{p("M33 63l18-15 16 15v8H33z",pale)}{p("M48 56h7v7h-7z","#eac582")}{p("M33 38l4 1m21-6 2 1m7 11 3 2","none",{stroke:pale})}</>;
     case "honey-rug":return <>{p("M14 60 32 38h39l15 22-15 20H32z")}{p("m29 57 7-4 7 4v8l-7 4-7-4zm15-8 7-4 7 4v8l-7 4-7-4zm15 8 7-4 7 4v8l-7 4-7-4z","none",{stroke:pale,strokeWidth:2})}</>;
     case "leaf-rug":return <>{p("M13 67Q38 25 86 48Q74 86 13 67z")}{p("M24 66q26 1 54-15m-35 11-4-7m16 4 4-9m2 8 7 7","none",{stroke:pale,strokeWidth:2})}</>;
     case "cloud-rug":return <>{p("M13 67q0-13 13-12 2-10 18-8 7-12 20-3 14-4 16 11 12 1 9 12-6 12-38 12t-38-12z")}{p("M22 66q20 13 61-2","none",{stroke:pale,strokeDasharray:"2 3"})}</>;
