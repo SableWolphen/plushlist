@@ -20,6 +20,14 @@ const shells=[
  ["window-petal","Petal Porthole",340,"window","petal","#c08499","#f5cdd9"],
  ["window-sunset","Sunset Fanlight",100,"window","fan","#ca8b62","#fadb9c","summer"],
  ["window-frost","Frosted Porthole",100,"window","round","#7896a8","#e6f1f5","winter"],
+ ["wall-bloom-stitch","Bloom Stitch Wallpaper",55,"wall","petal","#f3e5ea","#ba7c95","spring"],
+ ["window-blossom-frame","Blossom Window",95,"window","petal","#dbabbb","#fce1e0","spring"],
+ ["floor-shore-tile","Shoreline Tiles",65,"floor","tile","#c6dccc","#619396","summer"],
+ ["window-seashell-arch","Seashell Window",95,"window","fan","#dbc18c","#f3e2ca","summer"],
+ ["wall-maple-stitch","Maple Stitch Wallpaper",55,"wall","leaf","#ead1ad","#ad7455","fall"],
+ ["window-cider-frame","Cider Frame",90,"window","square","#a66e48","#e0a963","fall"],
+ ["floor-frost-parquet","Frosted Parquet",65,"floor","parquet","#c8d7e1","#7e93ab","winter"],
+ ["window-snowbell-round","Snowbell Window",95,"window","round","#8aa6c4","#e1ecf2","winter"],
 ];
 const furniture=[
  // id, name, cost, design, color, trim, placement, optional season
@@ -43,6 +51,14 @@ const furniture=[
  ["decor-snow-globe","Little Snow Globe",55,"globe","#b0cddd","#789bad","shelf","winter"],
  ["decor-frost-print","Frost Fern Print",35,"frame","#c2d8e3","#718aab","wall","winter"],
  ["decor-knitted-rug","Snowflake Rug",65,"rug","#bdc9da","#778aa9","ground","winter"],
+ ["decor-seasonal-petal-lamp","Petal Lamp",75,"season-petal-lamp","#ecacbc","#67835e","shelf","spring"],
+ ["decor-seasonal-fern-pot","Fern Pot",35,"plant","#95b474","#506641","shelf","spring"],
+ ["decor-seasonal-beach-basket","Beach Basket",65,"basket","#eac583","#91714d","ground","summer"],
+ ["decor-seasonal-coral-pad","Coral Throw Pillow",35,"cushion","#f2aca4","#af6a68","ground","summer"],
+ ["decor-seasonal-cider-bookshelf","Cider Bookshelf",90,"shelf","#c58d54","#76503a","ground","fall"],
+ ["decor-seasonal-cider-stool","Butterscotch Stool",40,"stool","#d8aa62","#8a6c40","ground","fall"],
+ ["decor-seasonal-snowglobe-lamp","Snowglobe Lamp",75,"season-snowglobe-lamp","#c3d8e7","#695777","shelf","winter"],
+ ["decor-seasonal-mitten-rug","Mitten Rug",35,"rug","#a8b7d7","#6b749f","ground","winter"],
 ];
 const looks=[
  // key, name, cost, wardrobe group, silhouette, base, embroidery, optional season
@@ -68,6 +84,14 @@ const looks=[
  ["maple-clip","Maple Leaf Clip",30,"clips","leaf","#dc9d64","#996038","fall"],
  ["snow-pin","Flurry Pin",30,"clips","snow","#b4d5e5","#608c9e","winter"],
  ["mitten-hood","Snow Day Hood",80,"hats","hood","#bdcae1","#7387a0","winter"],
+ ["seasonal-sunshower","Sunshower Raincoat",115,"costumes","coat","#ecc557","#92622f","spring"],
+ ["seasonal-sunshower-clip","Petal Barrette",30,"clips","flower","#f2acc0","#92622f","spring"],
+ ["seasonal-shoreline","Sailor Set",100,"costumes","coat","#8db4ce","#385c85","summer"],
+ ["seasonal-shoreline-clip","Seaglass Pin",30,"clips","flower","#94c9af","#385c85","summer"],
+ ["seasonal-acorn-knit","Acorn Knit",100,"costumes","coat","#bf7753","#80482f","fall"],
+ ["seasonal-acorn-knit-clip","Acorn Button Clip",30,"clips","flower","#d4a25e","#80482f","fall"],
+ ["seasonal-snow-cape","Snowbell Hood",115,"costumes","coat","#a1b7dd","#4f6497","winter"],
+ ["seasonal-snow-cape-clip","Ice Crystal Clip",30,"clips","flower","#a3c4de","#4f6497","winter"],
 ];
 // Evergreen Plus sets. Existing monthly and seasonal stock remains separate.
 export const PLUS_SHOP_COLLECTIONS=Object.freeze([
@@ -112,8 +136,7 @@ export const MORE_ROOM_ITEMS=Object.freeze([
  ...furniture.map(([id,name,cost,, , ,placement])=>[id,name,null,cost,placement==="ground"?"furniture":"decor",false]),
  ...plusRoom.map(([id,name,cost])=>[id,name,null,cost,"furniture",false]),
 ].map(Object.freeze));
-export const MORE_WEARABLE_ITEMS=Object.freeze([...looks,...plusLooks].map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,false])));
-
+export const MORE_WEARABLE_ITEMS=Object.freeze([...looks,...plusLooks].map(([key,name,cost,group])=>Object.freeze(["wardrobe-stitch-"+key,name,null,cost,group,key==="seasonal-sunshower"||key==="seasonal-snow-cape"])));
 
 // Existing goal records keep their ID; the balance hint follows the same price
 // as the current catalog, even when the goal was saved in an earlier version.
