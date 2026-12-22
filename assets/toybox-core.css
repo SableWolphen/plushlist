@@ -550,7 +550,7 @@
     background:linear-gradient(115deg,var(--wt-tint),var(--wt-paper))!important;
     padding:1rem 1rem 1.55rem!important;border-radius:24px!important;color:var(--wt-ink)!important;
   }
-  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-today,.pl-care-card,.pl-toy-week,.pl-guardian-person-row,.rh-link,.pl-theme-pending,.pl-plan-navigation) {
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(.pl-storybook-today,.pl-care-card,.pl-toy-week,.pl-guardian-person-row,.rh-link,.pl-theme-pending) {
     border:1px solid var(--wt-edge)!important;border-radius:22px!important;
     background-color:var(--wt-paper)!important;box-shadow:0 3px 0 var(--wt-edge)!important;
   }
@@ -602,7 +602,7 @@
     background:var(--garden-hills)!important;padding:1rem 1rem 1.55rem!important;
     border-radius:24px!important;color:var(--garden-ink)!important
   }
-  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] :is(.pl-storybook-today,.pl-care-card,.pl-toy-week,.pl-guardian-person-row,.rh-link,.pl-theme-pending,.pl-plan-navigation) {
+  #main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world="none"][data-pl-dark="false"] :is(.pl-storybook-today,.pl-care-card,.pl-toy-week,.pl-guardian-person-row,.rh-link,.pl-theme-pending) {
     border:1px solid var(--garden-thread)!important;border-radius:22px!important;
     background-color:var(--garden-paper)!important;box-shadow:0 3px 0 #ad73511c!important
   }
@@ -699,7 +699,7 @@
     color:var(--wt-ink)!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;
   }
   #main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] :is(
-    .pl-plan-navigation,.pl-toy-week,.pl-care-card,.pl-care-memory,
+    .pl-toy-week,.pl-care-card,.pl-care-memory,
     .pl-guardian-start,.pl-guardian-how,.pl-guardian-access,.pl-guardian-support-card,.pl-guardian-people,
     .pl-settings-card,.rh-wallet,.rh-link,.ss-stage,.ss-action,.threadroom .tr-link,
     .pl-notebook-door,.pl-storybook-capture>.pl-toybox-capture
@@ -1089,7 +1089,7 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 }
 @media (forced-colors:none) {
   #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-flow {
-    background:linear-gradient(#fff6ebec,#fff6ebf7),url(felt-backgrounds/warm.webp) center/cover;
+    background:linear-gradient(#fff6ebec,#fff6ebf7),url(felt-backgrounds/warm.webp) center/cover #fff6eb;
     color:#402a38;border-color:#d3a587;border-block-start-width:4px;
   }
   #main-content[data-pl-world="none"][data-pl-dark="false"] .pl-daily-flow::backdrop {background:#36212e65}
@@ -1104,10 +1104,17 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   }
 }
 .pl-daily-flow .pl-daily-size-title {font-weight:800;margin:5px 0}
-.pl-daily-flow .pl-day-size-choices {grid-template-columns:repeat(5,minmax(0,1fr))}
-.pl-daily-flow .pl-day-size-choices button {font-size:.83em;min-width:0}
+.pl-daily-flow .pl-day-size-choices {display:flex;flex-wrap:wrap}
+.pl-daily-flow .pl-day-size-choices button {flex:1 1 auto;font-size:.88em;padding-inline:8px;white-space:nowrap}
 .pl-daily-flow .pl-daily-secondary {display:flex;gap:6px}
-@media(max-width:360px){.pl-daily-flow .pl-day-size-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Centered, clear of the status bar, and scrolls inside itself when short. */
+.pl-daily-flow.pl-daily-flow {
+  inset:0;margin:auto;block-size:fit-content;padding:16px;border-radius:24px;overscroll-behavior:contain;
+  max-block-size:calc(100% - 24px - 2 * max(var(--pl-safe-top,0px),var(--pl-safe-bottom,0px)));
+  box-shadow:0 16px 44px rgb(32 18 42 / .3);
+}
+/* The title takes focus so screen readers announce each step; it isn't a control. */
+.pl-daily-flow h2:focus {outline:none}
 
 /* Warm Toybox Today strip: keep the chosen world's felt backdrop in view,
    and reserve stitched emphasis for the next step (not its outer frame). */
@@ -1157,3 +1164,11 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 @media (forced-colors:active) {
   #main-content [data-toybox-home] .pl-today-receipt button{color:LinkText}
 }
+
+/* Plan's title and tabs are already cards; their wrapper stays plain so the
+   two don't sit inside a third, overlapping stitched frame. */
+#main-content .pl-plan-navigation.pl-toybox-plan-tabs {padding:0 0 6px!important}
+#main-content .pl-plan-navigation.pl-toybox-plan-tabs .pl-workspace-tabs {margin-bottom:0}
+
+#main-content [data-toybox-home] .pl-mapfree-room-link .pl-today-room-icon + span {padding-inline-start:8px}
+#main-content [data-toybox-home] .pl-today-footer-links {display:flex;flex-wrap:wrap;gap:8px}

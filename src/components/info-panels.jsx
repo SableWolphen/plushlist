@@ -58,7 +58,9 @@ function SafetyCall({number}) {
   const confirmationId=React.useId();
   React.useEffect(()=>{
     if(!confirm){
-      if(returning.current)start.current?.focus({preventScroll:true});
+      // Only when focus was left behind by the closed question; never pull it
+      // back from a button the person has already moved to.
+      if(returning.current&&(!document.activeElement||document.activeElement===document.body))start.current?.focus({preventScroll:true});
       return;
     }
     cancel.current?.focus({preventScroll:true});

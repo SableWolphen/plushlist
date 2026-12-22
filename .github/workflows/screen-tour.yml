@@ -25,7 +25,7 @@ jobs:
   tour:
     name: Signed-in screens on a phone
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,6 +52,9 @@ jobs:
 
       - name: Test daily check-in and private journal on a narrow phone
         run: node scripts/daily-reflection-tour.mjs www
+
+      - name: Check the daily check-in is solid and readable in every world
+        run: node scripts/daily-check-in-themes-tour.mjs www
 
       - name: Check grouped Today at phone size
         run: node scripts/today-blocks-tour.mjs www

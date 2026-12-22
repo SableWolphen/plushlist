@@ -115,6 +115,7 @@
     dialogs.forEach((dialog) => {
       if (!(dialog instanceof HTMLElement)) return;
       dialog.dataset.plushlifeCenteredDialog = "true";
+      if (dialog.classList.contains("pl-daily-flow")) return;
       const panel = dialog.firstElementChild;
       if (panel instanceof HTMLElement) panel.dataset.plushlifeDialogPanel = "true";
     });
@@ -169,7 +170,10 @@
     }
     html[data-plushlife-color-mode="dark"] .plushlife-day-memory__label { color:#e9a4ee; }
 
-    [role="dialog"][aria-modal="true"] {
+    /* These rules dim the whole screen behind a separate panel. The daily
+       check-in is itself the panel (it brings its own ::backdrop), so it keeps
+       its own paper, padding and scrolling. */
+    [role="dialog"][aria-modal="true"]:where(:not(.pl-daily-flow)) {
       place-items:center !important;
       box-sizing:border-box !important;
       padding:max(18px,var(--pl-safe-top,0px)) max(14px,var(--pl-safe-right,0px)) max(18px,var(--pl-safe-bottom,0px)) max(14px,var(--pl-safe-left,0px)) !important;
@@ -241,7 +245,7 @@
       [data-plushlife-polished-card="true"] { box-shadow:0 4px 14px rgba(90,58,108,.06) !important; }
       details > summary { min-height:44px; }
       footer { margin-top:24px !important; }
-      [role="dialog"][aria-modal="true"] {
+      [role="dialog"][aria-modal="true"]:where(:not(.pl-daily-flow)) {
         padding:max(16px,var(--pl-safe-top,0px)) max(var(--plush-mobile-gutter),var(--pl-safe-right,0px)) max(16px,var(--pl-safe-bottom,0px)) max(var(--plush-mobile-gutter),var(--pl-safe-left,0px)) !important;
       }
       [role="dialog"][aria-modal="true"] > div:first-child,
