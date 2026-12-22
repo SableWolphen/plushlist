@@ -148,15 +148,22 @@ export function ToolPanel({ title, displayTitle, onClose, children, inline = fal
     document.addEventListener("keydown", closeOnEscape);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.setTimeout(() => {
+    // Both focus moves below wait a tick, so each first checks that the person
+    // hasn't already moved on; otherwise a quick key press lands on the wrong button.
+    const openFocus = window.setTimeout(() => {
+      if (panelRef.current?.contains(document.activeElement)) return;
       const firstFocusable = panelRef.current?.querySelector?.("button, input, select, textarea, [tabindex]:not([tabindex='-1'])");
       firstFocusable?.focus?.({ preventScroll: true });
     }, 0);
     return () => {
+      window.clearTimeout(openFocus);
       document.removeEventListener("keydown", closeOnEscape);
       document.body.style.overflow = previousOverflow;
       if (previousActive && typeof previousActive.focus === "function") {
-        window.setTimeout(() => previousActive.focus({ preventScroll: true }), 0);
+        window.setTimeout(() => {
+          const now = document.activeElement;
+          if (!now || now === document.body) previousActive.focus({ preventScroll: true });
+        }, 0);
       }
     };
   }, [inline]);

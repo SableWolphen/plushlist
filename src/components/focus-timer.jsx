@@ -170,7 +170,11 @@ export function FocusTimer({ userId } = {}) {
       }
     };
     document.addEventListener('keydown',handleKey);
-    return () => {document.removeEventListener('keydown',handleKey);previous?.focus?.();};
+    return () => {document.removeEventListener('keydown',handleKey);
+      // Return to the opener only if the person hasn't already moved on.
+      const now=document.activeElement;
+      if(!now||now===document.body||panel?.contains(now))previous?.focus?.();
+    };
   }, [open]);
 
   const progress = durationMin > 0 ? 1 - remaining / (durationMin * 60) : 0;
