@@ -276,11 +276,13 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
     const picked=chosen.layout[slot]||{};
     const isNew=chosen.roomStyle==="bare";
     const isPreview=!!selection&&!selection.applied;
+    const heroPosition=selection?.shopHero&&positions.findIndex(pos=>picked[pos]===selection.id&&pos===selection.position);
+    const heroSide=heroPosition===2?"left":heroPosition===3?"right":undefined;
     const displayItems=isPreview&&selection.id&&!owned.some(([id])=>id===selection.id)
       ?[...owned,...pieces.filter(([id])=>id===selection.id)]:owned;
     const previewWear=isPreview&&!rainy&&roomWearable(selection.id)?selection.id:undefined;
     const combination=previewWear?wardrobePair(saved.wear,extra?.[0],previewWear,roomWearable):null;
-    return <div className={"tr-scene"+(isNew?" tr-art-scene":"")+(isPreview?" tr-shop-scene":"")}>
+    return <div className={"tr-scene"+(isNew?" tr-art-scene":"")+(isPreview?" tr-shop-scene":"")} data-shop-side={heroSide}>
       {isNew?<div className="tr-shell"><ShopRoomSurfaces {...shell} weather={atmosphere} scene={scene} night={night} placedShelves={positions.slice(0,2).map(pos=>!!picked[pos])}/></div>:
         <Bedroom {...decorateRoom(chosen,slot,scene)} weather={atmosphere} shell={shell} emptyShelves={positions.slice(0,2).map(pos=>!picked[pos])} night={night} lit={saved.lights??night} month={month}/>}
       {[3,4,2].map(n=>saved.owned.includes(saved["decor"+n])?<Textile key={n} id={saved["decor"+n]}/>:null)}
@@ -289,7 +291,7 @@ export default function PlushRoom({saved,stats,balance,update,collection,failed,
         const item=displayItems.find(([id])=>id===picked[pos]);
         if(!item)return null;
         const [id,name,icon]=item;
-        return <span key={pos} className="tr-piece" data-room-position={pos} data-room-item-scale={i>=4?"wall":i<2?"shelf":"floor"}
+        return <span key={pos} className="tr-piece" data-room-position={pos} data-shop-featured={heroSide&&i===heroPosition?true:undefined} data-room-item-scale={i>=4?"wall":i<2?"shelf":"floor"}
           onPointerDown={e=>{
             if(isPreview||!decorating||drag.current||failed)return;
             e.currentTarget.setPointerCapture(e.pointerId);

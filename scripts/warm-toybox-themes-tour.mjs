@@ -12,7 +12,6 @@ const { APPEARANCE_THEMES }=require('../assets/plush-content.js');
 const modes=['none',...APPEARANCE_THEMES.map(theme=>theme.id),'dino','baby'];
 const artNames=['warm','lavender','pink','mint','peach','night','strawberry','cloud','garden','ocean','autumn','snow','galaxy','lemonade','dino','baby'];
 const requested=process.env.PLUSH_THEME_PREVIEW;
-const patchNames=['sun','lavender','heart','clover','peach','moon','berry','cloud','leaf','shell','maple','snowflake','star','lemon','footprint','bow'];
 const selection=requested?modes.filter(theme=>requested.split(',').includes(theme)):modes;
 const server=await serveWww();
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -82,29 +81,17 @@ try {
         }
 
         assert.match(await banner.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily),/Quicksand/,label+' has rounded Toybox lettering');
-        // The banner's CSS minimum is 78px. Let fonts and lazy parts settle, allow
-        // half a pixel of layout rounding, and report the size if it is short.
         await p.evaluate(()=>document.fonts?.ready);
-        const bannerHeight=await p.waitForFunction(()=>{const h=document.querySelector('.pl-storybook-banner')?.getBoundingClientRect().height||0;return h>=77.5&&h;},null,{timeout:3000})
-          .then(h=>h.jsonValue()).catch(async()=>(await banner.boundingBox()).height);
-        assert.ok(bannerHeight>=77.5,label+' has Toybox framing (banner '+bannerHeight+'px)');
-        const sky=banner.locator('.pl-storybook-sky');
-        if(theme==='none'&&!dark) {
-          assert.equal(await sky.locator('svg:has(#pl-toybox-sunrise)').count(),1);
-          assert.equal(await banner.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(247, 207, 172)');
-        } else {
-          assert.match(await sky.locator('img').getAttribute('src'),/\/worlds\/.+\.svg$/,label+' keeps its scene');
-          assert.equal(await sky.evaluate(e=>getComputedStyle(e).borderTopWidth),'0px',label+' has no frame around its scene');
+        const bannerHeight=(await banner.boundingBox()).height;
+        assert.ok(bannerHeight>=55.5 && bannerHeight<77.5,label+' has a compact header ('+bannerHeight+'px)');
+        assert.equal(await banner.locator('.pl-storybook-sky,.pl-felt-theme-patch').count(),0,label+' has no overlapping header decorations');
+        for(const name of ['Dress up Plush','Open settings']){
+          const target=await banner.getByRole('button',{name,exact:true}).boundingBox();
+          assert.ok(target&&target.height>=44&&target.width>=44,label+' keeps a full '+name+' tap target');
         }
         assert.equal(await hero.evaluate(e=>getComputedStyle(e).borderTopStyle),'dashed',label+' stitches Next up');
-        const patch=banner.locator('.pl-felt-theme-patch');
-        assert.equal(await patch.getAttribute('data-patch'),patchNames[modes.indexOf(theme)],label+' has its own applique');
-        assert.equal(await patch.getAttribute('aria-hidden'),'true');
-        assert.equal(await patch.evaluate(e=>getComputedStyle(e).pointerEvents),'none');
-        const pb=await patch.boundingBox(),settings=await banner.getByRole('button',{name:'Open settings'}).boundingBox();
-        assert.ok(pb&&pb.width>20&&pb.x+pb.width<=settings.x+6,label+' patch stays behind the mascot, without covering the Settings hit target');
-        const pocket=await p.getByRole('region',{name:"Today's checklist"}).evaluate(e=>{const x=getComputedStyle(e);return [x.outlineStyle,x.outlineWidth,x.backgroundImage]});
-        assert.deepEqual(pocket.slice(0,2),['dashed','2px'],label+' uses a stitched pocket');
+        const pocket=await p.getByRole('region',{name:"Today's checklist"}).evaluate(e=>{const x=getComputedStyle(e);return [x.outlineStyle,x.borderTopStyle,x.backgroundImage]});
+        assert.deepEqual(pocket.slice(0,2),['none','solid'],label+' skips the stitched outer frame');
         assert.doesNotMatch(pocket[2],/radial-gradient/,label+' omits the all-over dots');
         const raised=await done.evaluate(e=>getComputedStyle(e).boxShadow);
         assert.match(raised,/inset.*inset/,label+' has a tactile primary button');

@@ -1,5 +1,4 @@
 import { todayPeriod, todayBlockList, prioritizeTinySteps } from "../today-blocks.mjs";
-import { FeltThemePatch } from "./felt-theme-patch.jsx";
 import { readTodayView, todayViewKey, todayRestKey } from "../today-view.mjs";
 import { syncPresentation } from "../sync-presentation.mjs";
 import { NextPersonalSchedule } from "./personal-schedule-display.jsx";
@@ -69,23 +68,7 @@ export function storybookGreeting(hour = new Date().getHours(), name = "") {
   const greeting = hour < 12 ? "Good morning, Cozy!" : hour < 18 ? "Good afternoon, Cozy!" : "Good evening, Cozy!";
   return greeting.replace("Cozy!", () => `${who}!`);
 }
-// This tiny vector stays with the app bundle, including offline. It is only
-// the default light scene; a chosen world and night mode keep their own art.
-function ToyboxGarden() {
-  return <svg viewBox="0 0 640 210" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-    {/* Deliberately no mascot here: the equipped companion renders above this scene. */}
-    <defs><linearGradient id="pl-toybox-sunrise"><stop stopColor="#f4bea7"/><stop offset="1" stopColor="#ffe6aa"/></linearGradient></defs>
-    <rect width="640" height="210" rx="16" fill="url(#pl-toybox-sunrise)" />
-    <circle cx="508" cy="86" r="41" fill="#f9cd70" opacity=".95"/>
-    <path d="M320 210q54-32 132-48t188-39v87Z" fill="#e5b47f" opacity=".54"/>
-    <path d="M388 210q67-52 122-32t130-32v64Z" fill="#c4cc92"/>
-    <path d="M480 210q64-36 104-19t56-9v28Z" fill="#adb77e" opacity=".7"/>
-    <path d="M603 59q3 10 12 12-9 2-12 12-2-10-12-12 10-2 12-12Z" fill="#fff5d9"/>
-    <rect x="10" y="9" width="620" height="192" rx="12" fill="none" stroke="#ab6f55" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="5 5"/>
-  </svg>;
-}
 const TodayFriend=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.TodayFriend})));
-const GreetingLine=React.lazy(()=>import("./companion-today.jsx").then(m=>({default:m.GreetingLine})));
 function TodayOptions({close,children}) {
   const ref=React.useRef(null);
   React.useEffect(()=>{
@@ -288,7 +271,6 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const toggleTiny=()=>{if(next)setTinyChoices(previous=>new Map(previous).set(next.key,!tinyOn));};
   const smallerText=next && next.key===suggestionKey && nextStepHint?.key===next.key ? nextStepHint.text : "";
   const optionTask=ordered.find(row=>row.key===optionTaskKey)||next||ordered[0];
-  const receiptAmount=!room?.failed&&Number.isSafeInteger(room?.receipt?.total)&&room.receipt.total>0?room.receipt.total:0;
   const selectOption=action=>{setOptions(false);action();};
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
@@ -360,11 +342,9 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       #main-content [data-toybox-home] .pl-approved-steps-title{font-size:1.05rem;margin:2px 0;color:var(--pl-theme-ink);overflow-wrap:anywhere}
       #main-content [data-toybox-home] .pl-approved-next-card [data-next-card-crossed]{text-decoration:line-through}
     `}</style>
-    <header className="pl-storybook-banner" data-pl-shell-plus={appPlusAction ? "true" : undefined}>
-      <div className="pl-storybook-sky" aria-hidden="true">{toyboxGarden ? <ToyboxGarden/> : <img src={`./assets/worlds/${atmosphere.scene || (darkMode?"night":"cloud")}.svg`} alt="" width="640" height="240" />}</div>
-      <FeltThemePatch world={world}/>
-      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{nursery ? storybookGreeting().replace("Cozy!",caregiver === "Mommy" ? "sweetheart!" : "kiddo!") : displayName ? <>Today, {displayName} <span aria-hidden="true">♡</span></> : "Today"}</h1>{!nursery && <p className="pl-mockup-subtitle">{room?<React.Suspense fallback="Let’s make today a good day."><GreetingLine rest={quietDay}/></React.Suspense>:"Let’s make today a good day."}</p>}</div>
-      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}><span className="pl-dress-art">{mascotArt}</span><span className="pl-dress-label" aria-hidden="true">Dress up</span></button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
+    <header className="pl-storybook-banner pl-toybox-today-header" data-pl-shell-plus={appPlusAction ? "true" : undefined}>
+      <div className="pl-storybook-greeting"><p className={nursery ? "pl-storybook-small pl-nursery-mode-label" : "pl-storybook-small"}>{nursery ? `${copy.symbol} ${copy.tag}` : <button type="button" className="pl-storybook-date-link" onClick={()=>goToDashboard?.("week")} aria-label={`Open calendar, ${dayLabel}`}>{longDate}</button>}</p><h1>{displayName ? `Today, ${displayName}` : "Today"}</h1></div>
+      {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" title="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}><span className="pl-dress-art">{mascotArt}</span></button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
       {appPlusAction}
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear" className="pl-storybook-settings-icon"/></button>
       {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
@@ -422,12 +402,13 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       </div>}
       {checkInEntry}
       {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>}
-      {undoRow&&<div className="pl-finish-line pl-today-receipt" ref={completionFocusRef}>
-        <div role="status"><strong>✓ {recent.advance&&!showingHandoff?"Step done":undoRow.label+" done"}</strong>{receiptAmount>0&&<small>{receiptAmount} Stitches earned today</small>}</div>
-        {!quietDay&&<button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>(heroRef.current?.querySelector("button")??optionsFocusRef.current)?.focus({preventScroll:true}));}}>Undo</button>}
-      </div>}
       {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
       {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined}><h2 className="pl-approved-steps-title">Today’s steps</h2>{capture}</div>:capture}
+      <span className="pl-today-receipt-announcement" role="status">{undoRow ? `${recent.displayLabel || undoRow.label} done. Nicely done.` : ""}</span>
+      {undoRow&&!quietDay&&<div className="pl-today-receipt" ref={completionFocusRef}>
+        <strong className="pl-today-done-stamp" aria-hidden="true"><span>✓</span> Nicely done</strong>
+        <button type="button" aria-label={"Undo completion: "+undoRow.label} onClick={()=>{setRecent(null);toggle?.(undoRow.key,period?.date,false,true);requestAnimationFrame(()=>(heroRef.current?.querySelector("button")??optionsFocusRef.current)?.focus({preventScroll:true}));}}>Undo</button>
+      </div>}
       {!quietDay&&!focusOnly&&<div className="pl-today-blocks" ref={blocksRef}>
         {activeListChoice===true&&defaultViewMode==="step"&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(false)}>Back to single step</button>}
         {todayBlockList(orderedForBlocks,blockPeriod,anytimeExpanded,[receiptKey],next?.key).map(group=>{

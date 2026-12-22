@@ -214,7 +214,7 @@ async function firstDay(browser, base) {
     await done.waitFor();
     assert.equal(await welcome.count(), 0);
     await done.click();
-    await tab.locator(".pl-finish-line").getByText("Undo").waitFor();
+    await tab.getByRole("button", {name:"Undo completion: Walk the dog", exact:true}).waitFor();
     await tab.screenshot({path: path.join(OUT, "first-win.png")});
 
     // Planning tomorrow must open the right day. Adding a one-off on a

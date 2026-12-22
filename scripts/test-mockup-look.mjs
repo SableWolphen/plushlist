@@ -51,7 +51,7 @@ const todayProps = { userId: "mockup", rows: steps, viewDone: { water: true }, p
 const store = new Map([["plushlife:today-simple:mockup", "false"]]);
 window.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
 const today = renderToStaticMarkup(React.createElement(StorybookHome, todayProps));
-assert.ok(today.includes("Let’s make today a good day."), "Today greets with a gentle subtitle");
+assert.ok(today.includes("pl-toybox-today-header") && !today.includes("pl-mockup-subtitle"), "Today uses one compact header without the extra slogan");
 assert.ok(today.includes("Daily check-in"), "Today opens its one mood editor");
 assert.ok(!today.includes("pl-mockup-mood-row"), "Today doesn't render a duplicate editor");
 assert.ok(today.includes("pl-today-blocks") && today.includes('aria-label="Suggested next step"') && today.includes("pl3-row-next-label"), "Grouped Today has a primary Next up action and a highlighted list row");

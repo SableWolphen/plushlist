@@ -136,7 +136,7 @@ try {
       const check=p.locator(".pl-storybook-check").first();
       const label=await check.getAttribute("aria-label");
       await check.click();
-      await p.locator(".pl-finish-line button").click();
+      await p.locator(".pl-today-receipt").getByRole("button", {name:/^Undo completion:/}).click();
       await button(label).waitFor();
       await p.locator(".pl-storybook-capture summary").first().click();
       const fieldTask=p.getByLabel("Quickly add a task",{exact:true}).first();
