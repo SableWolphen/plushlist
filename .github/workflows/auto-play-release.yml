@@ -65,7 +65,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Verify main revision passed CodeQL
+      - name: Verify main revision passed CodeQL and the phone screen tour
         env:
           GH_TOKEN: ${{ github.token }}
           PLAY_PRODUCTION_RELEASE_SHA: ${{ vars.PLAY_PRODUCTION_RELEASE_SHA }}

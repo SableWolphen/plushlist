@@ -24,6 +24,9 @@ function check(ok, label) { if (!ok) failures.push(label); }
 
 check(auto.includes("workflow_call:") && !auto.includes("workflow_run:"), "automatic Play release must be reusable and must not run from workflow_run");
 check(codeql.includes("release-android:") && codeql.includes("analyze-source") && codeql.includes("analyze-android"), "CodeQL must call Android publishing only after all analysis jobs succeed");
+// Owner decision (Dec 22, 2026): a failed phone screen tour blocks publishing.
+check(/release-android:[\s\S]*?needs:[\s\S]*?- phone-screens\n/.test(codeql) && codeql.includes("verify-play-authorization.mjs --wait-for-screens"), "Android publishing must wait for a passing phone screen tour");
+check(tour.includes("name: Signed-in screens on a phone"), "the phone screen tour job must keep the name the release gate looks for");
 check(codeql.includes("github.event_name == 'push'") && codeql.includes("refs/heads/main") && codeql.includes("secrets: inherit"), "Android publishing must only receive secrets from trusted main pushes");
 check(!auto.includes("github.event.workflow_run.head_sha"), "automatic Play release must never use a workflow_run supplied SHA");
 check(auto.includes('PLAY_TRACK: production') && !auto.includes('PLAY_TRACK: internal') && !auto.includes('vars.PLAY_AUTO_TRACK'), "automatic Play publishing must go straight to production (owner decision Dec 12, 2026)");

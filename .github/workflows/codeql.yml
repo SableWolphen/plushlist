@@ -143,11 +143,28 @@ jobs:
         with:
           category: "/language:java-kotlin"
 
+  phone-screens:
+    name: Wait for the phone screen tour
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # A failed tour stops the release. After a one-off glitch, re-run the
+      # failed Screen tour job first, then this run's failed jobs.
+      - name: Require a passing tour of this exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-play-authorization.mjs --wait-for-screens
+
   release-android:
     name: Publish Android after green CodeQL
     needs:
       - analyze-source
       - analyze-android
+      - phone-screens
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/auto-play-release.yml
     secrets: inherit
