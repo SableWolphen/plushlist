@@ -1104,17 +1104,47 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   }
 }
 .pl-daily-flow .pl-daily-size-title {font-weight:800;margin:5px 0}
-.pl-daily-flow .pl-day-size-choices {display:flex;flex-wrap:wrap}
-.pl-daily-flow .pl-day-size-choices button {flex:1 1 auto;font-size:.88em;padding-inline:8px;white-space:nowrap}
-.pl-daily-flow .pl-daily-secondary {display:flex;gap:6px}
-/* Centered, clear of the status bar, and scrolls inside itself when short. */
-.pl-daily-flow.pl-daily-flow {
-  inset:0;margin:auto;block-size:fit-content;padding:16px;border-radius:24px;overscroll-behavior:contain;
-  max-block-size:calc(100% - 24px - 2 * max(var(--pl-safe-top,0px),var(--pl-safe-bottom,0px)));
-  box-shadow:0 16px 44px rgb(32 18 42 / .3);
+/* Paint the content panel, leaving full-screen dialog wrappers transparent.
+   A solid base keeps translucent theme colors from exposing the page. */
+#main-content[data-pl-dark] :is(dialog.pl-daily-flow,.pl-week-paper,.pl-task-edit-paper,.pl-tool-panel) {
+  background-color:#fffaf6!important;
+  background-image:linear-gradient(var(--pl-theme-surface),var(--pl-theme-surface));
+  color:var(--pl-theme-ink,#402a38);
 }
-/* The title takes focus so screen readers announce each step; it isn't a control. */
-.pl-daily-flow h2:focus {outline:none}
+#main-content[data-pl-dark=true] :is(dialog.pl-daily-flow,.pl-week-paper,.pl-task-edit-paper,.pl-tool-panel) {
+  background-color:#262137!important;
+  color:var(--pl-theme-ink,#fffaf6);
+}
+#main-content dialog.pl-daily-flow {
+  --check-top:max(32px,var(--pl-safe-top,0px),env(safe-area-inset-top,0px));
+  --check-bottom:max(16px,var(--pl-safe-bottom,0px),env(safe-area-inset-bottom,0px));
+  inset:var(--check-top) 0 var(--check-bottom);
+  margin:auto;block-size:fit-content;border-radius:24px;overscroll-behavior:contain;
+  box-shadow:0 16px 44px rgb(32 18 42 / .3);
+  max-height:calc(100vh - var(--check-top) - var(--check-bottom) - 16px);
+  max-height:calc(100dvh - var(--check-top) - var(--check-bottom) - 16px);
+  max-width:calc(100% - 24px);
+  padding:12px 14px!important;
+  text-align:center;
+  backdrop-filter:none!important;
+  overflow:auto!important;
+}
+#main-content .pl-daily-flow img {width:64px;height:auto;aspect-ratio:1;margin-bottom:8px}
+#main-content .pl-daily-flow h2 {text-align:start;text-wrap:balance;margin-block-end:10px}
+#main-content .pl-daily-flow .pl-day-size-choices {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#main-content .pl-daily-flow .pl-day-size-choices button {grid-column:span 2}
+#main-content .pl-daily-flow .pl-day-size-choices button:nth-last-child(-n+2) {grid-column:span 3}
+#main-content .pl-daily-flow .pl-day-size-choices button {min-width:0;padding-inline:3px;white-space:normal;font-size:.95em}
+#main-content .pl-daily-flow .pl-daily-secondary {display:grid;gap:6px;grid-template-columns:1fr 1fr}
+#main-content .pl-daily-flow .pl-daily-secondary button {min-width:0;margin:0}
+#main-content .pl-daily-flow .pl-daily-secondary button:first-child {text-decoration:underline;text-underline-offset:3px}
+#main-content .pl-daily-flow .pl-daily-main {margin-top:10px;min-height:48px}
+#main-content .pl-daily-flow .pl-daily-main:disabled {background:var(--pl-theme-surface-2);color:var(--pl-theme-ink);opacity:1;box-shadow:none;border-style:dashed}
+@media (max-width:340px) {
+  #main-content .pl-daily-flow .pl-daily-moods {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Announce step changes without drawing the global control ring on a heading. */
+.pl-daily-flow #pl-daily-title:focus {outline:none!important}
 
 /* Warm Toybox Today strip: keep the chosen world's felt backdrop in view,
    and reserve stitched emphasis for the next step (not its outer frame). */
