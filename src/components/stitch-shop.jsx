@@ -212,7 +212,7 @@ export default function RewardShop({pieces,wearables,ownedLooks,goal,showOwned,s
       .ss-shop .ss-browser{display:grid;gap:8px;padding-top:5px}
       .ss-shop .ss-browser h2{margin:0;font-size:1.15rem}
       .ss-shop .ss-browser .ss-products{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .ss-shop .ss-stage{display:grid;gap:4px;padding:7px;outline:none!important;box-shadow:0 2px 0 var(--wt-edge,var(--pl-theme-line,#decfac))!important}
+      .ss-shop .ss-stage{display:grid;gap:4px;padding:7px;box-shadow:0 2px 0 var(--wt-edge,var(--pl-theme-line,#decfac))!important}
       .ss-shop .ss-stage-art{--ss-art-height:clamp(238px,69vw,344px);position:relative;isolation:isolate;touch-action:pan-y;overflow:hidden;border-radius:13px;border:1px solid var(--pl-theme-line,#decfac)}
       .ss-shop .ss-stage-art .tr-shop-scene,.ss-shop .ss-stage-art .ss-plush{height:var(--ss-art-height)}
       .ss-shop .ss-stage-art .tr-shop-scene[data-shop-side] .tr-pat{transform:scale(.92)}

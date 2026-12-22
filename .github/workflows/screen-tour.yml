@@ -53,6 +53,9 @@ jobs:
       - name: Test daily check-in and private journal on a narrow phone
         run: node scripts/daily-reflection-tour.mjs www
 
+      - name: Check the daily check-in is solid and readable in every world
+        run: node scripts/daily-check-in-themes-tour.mjs www
+
       - name: Check grouped Today at phone size
         run: node scripts/today-blocks-tour.mjs www
 
