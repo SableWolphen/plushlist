@@ -1111,7 +1111,8 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   background-image:linear-gradient(var(--pl-theme-surface),var(--pl-theme-surface));
   color:var(--pl-theme-ink,#402a38);
 }
-#main-content[data-pl-dark=true] :is(dialog.pl-daily-flow,.pl-week-paper,.pl-task-edit-paper,.pl-tool-panel) {
+/* Night and Galaxy use light ink even when device dark mode is off. */
+#main-content:is([data-pl-dark=true],[data-pl-world="twilight"],[data-pl-world="galaxy"]) :is(dialog.pl-daily-flow,.pl-week-paper,.pl-task-edit-paper,.pl-tool-panel) {
   background-color:#262137!important;
   color:var(--pl-theme-ink,#fffaf6);
 }
