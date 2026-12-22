@@ -143,7 +143,20 @@ try {
   await retryDay.click();
   await flow.getByRole("button",{name:"Full",exact:true,pressed:true}).waitFor();
   assert.deepEqual(restRows,[{rest_date:"2026-12-23"}]);
-  await button("Skip mood").click();
+  // Size first, then mood, must advance without Continue.
+  await button("Calm").click();
+  await note.waitFor();
+  await flow.getByText("OPTIONAL",{exact:true}).waitFor();
+  await button("Skip journal").click();
+  await flow.waitFor({state:"hidden"});
+  await launch();
+  const beforeBoth=writes.length;
+  await button("Happy").click();
+  await chooseSize("soft");
+  await note.waitFor();
+  assert.equal(writes.length,beforeBoth+1,"combined choices use one check-in write");
+  assert.equal(writes.at(-1)[1].day_type,"soft");
+  assert.ok(writes.at(-1)[1].mood);
   await note.fill("Save me on the old day only.");
   delayOneSave=true;
   await button("Save journal").click();
@@ -152,6 +165,7 @@ try {
   await ctx.clock.setSystemTime(new Date("2026-12-22T14:00:00Z"));
   await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
   await flow.getByRole("heading",{name:"How are you feeling today?"}).waitFor();
+  await button("Continue with Soft").waitFor();
   releaseOldSave();
   await button("Skip mood").click();
   await note.waitFor();
@@ -168,6 +182,8 @@ try {
     const channel=new BroadcastChannel(key);channel.postMessage({event:"SIGNED_IN",session:value});channel.close();
   },[STORAGE_KEY,auth]);
   await flow.getByRole("heading",{name:"How are you feeling today?"}).waitFor();
+  await button("Continue").waitFor();
+  assert.equal(await button("Continue with Soft").count(),0);
   releaseOldSave();
   await button("Skip mood").click();
   await note.waitFor();

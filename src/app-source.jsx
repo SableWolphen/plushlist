@@ -2484,6 +2484,7 @@ function GlowUpTracker() {
       if (!alive || checkInScopeRef.current !== checkInScope) return;
       if (error) { setCheckInLoadErrorScope(checkInScope); return; }
       setDailyCheckIn({
+        hasSavedDay: !!data,
         capacity: data?.capacity || null,
         mood: data?.mood || null,
         energy: data?.energy || null,
@@ -2541,7 +2542,7 @@ function GlowUpTracker() {
     const ticket = {scope:checkInScope};
     checkInSavingRef.current = ticket;
     setCheckInSaving(true);
-    const next = { ...dailyCheckIn, ...patch };
+    const next = { ...dailyCheckIn, ...patch, hasSavedDay:true };
     try {
       const { error } = await supabase.from("daily_check_ins").upsert({
         user_id: user.id,
@@ -2710,12 +2711,12 @@ function GlowUpTracker() {
     setDaySizeRepair(previous=>DAY_TYPES.some(([id])=>id===choice) ? {scope:checkInScope,choice} : previous?.scope===checkInScope ? previous : null);
   },[checkInScope,user?.id]);
   const daySizeSavingRef = React.useRef(null);
-  const selectDayType = async (value) => {
+  const selectDayType = async (value, checkInMood = null) => {
     const owner = user?.id, date = period.date, scope = checkInScope;
     if (!owner || !dailyCheckInLoaded || checkInScopeRef.current !== scope || daySizeSavingRef.current === scope || !DAY_TYPES.some(([id]) => id === value)) return false;
     daySizeSavingRef.current = scope;
     try {
-      const okay = await saveDailyCheckIn({ day_type: value, soft_day: ["soft","tiny","recovery"].includes(value), ...(value === "full" ? {custom_essentials:null} : {}) });
+      const okay = await saveDailyCheckIn({ ...(checkInMood && moodLabel(checkInMood) ? {mood:checkInMood} : {}), day_type: value, soft_day: ["soft","tiny","recovery"].includes(value), ...(value === "full" ? {custom_essentials:null} : {}) });
       if (!okay || checkInScopeRef.current !== scope) return false;
       setDaySizeRepair({scope,choice:value});
       writeDaySizeRepair(scope,value);
@@ -7884,7 +7885,8 @@ function GlowUpTracker() {
             </button>
           </div>
         )}
-      {autoPopupToShow === "daily_reflection" && <DailyReflectionFlow key={checkInScope} date={period.date}
+      {autoPopupToShow === "daily_reflection" && <DailyReflectionFlow key={checkInScope} date={period.date} userId={user.id}
+        newDay={dailyCheckInLoaded&&!dailyCheckIn.hasSavedDay&&!restDatesSet.has(period.date)}
         daySize={restDatesSet.has(period.date) ? "rest" : dailyCheckIn?.day_type || "full"}
         pendingDaySize={daySizeRepair?.scope===checkInScope ? daySizeRepair.choice : ""} onDaySize={selectDayType}
         mood={dailyCheckInLoaded ? dailyCheckIn.mood : ""} moodReady={dailyCheckInLoaded}

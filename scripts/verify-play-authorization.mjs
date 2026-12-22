@@ -1,5 +1,5 @@
 // Read-only release authorization check. Never sets repository variables or uploads.
-export async function verifyPlayAuthorization(env, api = fetch) {
+export async function verifyPlayAuthorization(env, api = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   const sha = env.GITHUB_SHA || "";
   if (!/^[a-f0-9]{40}$/.test(sha) || env.GITHUB_REF !== "refs/heads/main") {
     throw new Error("Play publishing only runs for a main commit.");
@@ -15,7 +15,7 @@ export async function verifyPlayAuthorization(env, api = fetch) {
       headers: { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error("Cannot verify CodeQL status");
+    if (!response.ok) throw new Error("Cannot verify release checks");
     return response.json();
   };
   const { workflow_runs: runs } = await get(`actions/workflows/codeql.yml/runs?head_sha=${sha}&event=push&per_page=10`);
@@ -27,8 +27,26 @@ export async function verifyPlayAuthorization(env, api = fetch) {
       throw new Error(`Required analysis has not passed: ${name}`);
     }
   }
+  // Screen tour runs independently of CodeQL. Require the same main push, even
+  // when the Android build is faster or a manual publish is requested.
+  for (let attempt = 0; attempt <= 60; attempt++) {
+    const { workflow_runs } = await get(`actions/workflows/screen-tour.yml/runs?head_sha=${sha}&event=push&per_page=10`);
+    const tour = workflow_runs?.find(item => item.head_sha === sha && item.head_branch === "main" && item.event === "push");
+    if (!tour) throw new Error("No main Screen tour for this revision");
+    if (tour.status === "completed") {
+      if (tour.conclusion !== "success") throw new Error("Screen tour did not pass: " + tour.conclusion);
+      const result = await get(`actions/runs/${tour.id}/jobs?filter=latest&per_page=100`);
+      const phone = result.jobs?.find(job => job.name === "Signed-in screens on a phone");
+      if (phone?.conclusion !== "success" || !phone.steps?.some(step =>
+        step.name === "Check the daily check-in is solid and readable in every world" && step.conclusion === "success"
+      )) throw new Error("Phone accessibility checks did not pass");
+      return;
+    }
+    if (attempt < 60) await wait(30000);
+  }
+  throw new Error("Timed out waiting for Screen tour");
 }
 if (process.argv[1]?.endsWith("verify-play-authorization.mjs")) {
   await verifyPlayAuthorization(process.env);
-  console.log("Exact main revision authorized; all three CodeQL jobs passed.");
+  console.log("Exact main revision authorized; CodeQL and the phone Screen tour passed.");
 }
