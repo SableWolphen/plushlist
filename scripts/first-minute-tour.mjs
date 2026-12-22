@@ -481,7 +481,10 @@ export async function firstMinuteTour(browser,base,output){
       const first=visit(p);
       await first.waitFor();
       await p.setViewportSize({width:320,height:290});
-      assert.ok(await first.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().bottom<=innerHeight));
+      // Let the mobile visual viewport and native dialog settle after rotation.
+      await first.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      const box=await first.evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth,bottom:el.getBoundingClientRect().bottom,height:innerHeight}));
+      assert.ok(box.scroll<=box.width&&box.bottom<=box.height,JSON.stringify(box));
       assert.equal(await p.evaluate(()=>document.querySelectorAll("dialog[open]").length),1);
       if(choice==="soft"){
         await first.getByRole("button",{name:"Try a Soft Day",exact:true}).click();

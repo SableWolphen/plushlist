@@ -1122,8 +1122,8 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   inset:var(--check-top) 0 var(--check-bottom);
   margin:auto;block-size:fit-content;border-radius:24px;overscroll-behavior:contain;
   box-shadow:0 16px 44px rgb(32 18 42 / .3);
-  max-height:calc(100vh - var(--check-top) - var(--check-bottom) - 16px);
-  max-height:calc(100dvh - var(--check-top) - var(--check-bottom) - 16px);
+  max-height:calc(100% - var(--check-top) - var(--check-bottom) - 16px);
+  max-height:calc(min(100%,100dvh) - var(--check-top) - var(--check-bottom) - 16px);
   max-width:calc(100% - 24px);
   padding:12px 14px!important;
   text-align:center;
@@ -1144,8 +1144,10 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
 @media (max-width:340px) {
   #main-content .pl-daily-flow .pl-daily-moods {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#main-content .pl-daily-flow .pl-size-guide {font-size:.9em;line-height:1.35;margin:5px 0}
+#main-content .pl-daily-flow .pl-size-guide:last-of-type {font-weight:700}
 /* Announce step changes without drawing the global control ring on a heading. */
-.pl-daily-flow #pl-daily-title:focus {outline:none!important}
+.pl-daily-flow :is(#pl-first-visit-heading,#pl-daily-title):focus {outline:none!important}
 
 /* Warm Toybox Today strip: keep the chosen world's felt backdrop in view,
    and reserve stitched emphasis for the next step (not its outer frame). */
