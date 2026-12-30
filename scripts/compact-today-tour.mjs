@@ -156,8 +156,13 @@ try {
     assert.deepEqual(errors,[]);await ctx.close();
   }
   const {p,ctx,writes,errors}=await open(candidate,{empty:true,shortLoading:true});
-  await checklist(p).getByText("Nothing planned yet. Add one task or leave today open.",{exact:true}).waitFor();
+  await checklist(p).getByText("Nothing planned yet. Add a little step whenever you’re ready.",{exact:true}).waitFor();
+  const emptyCapture=checklist(p).locator(".pl-storybook-capture");
+  assert.equal(await emptyCapture.evaluate(el=>el.open),false,"Empty Today starts with the editor closed");
+  await emptyCapture.locator(":scope > summary").click();
   await checklist(p).getByLabel("Quickly add a task").waitFor();
+  await emptyCapture.locator(":scope > summary").click();
+  assert.equal(await emptyCapture.evaluate(el=>el.open),false,"Quick Add can be closed without changing the plan");
   assert.equal(await p.locator(rows).count(),0);
   assert.equal(writes.filter(x=>["tracker_tasks","daily_progress"].includes(x.name)).length,0);
   assert.deepEqual(errors,[]);await ctx.close();
