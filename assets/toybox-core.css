@@ -1247,7 +1247,6 @@ html.pl-daily-fallback-open::after{content:"";position:fixed;inset:0;background:
   background:var(--pl-theme-surface)!important;border:0!important;box-shadow:none!important;
   outline:0;padding:8px 0!important;margin:8px 0 0!important;min-width:0;max-width:100%;
 }
-#main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-storybook-capture[open] .pl-task-add-scroll {max-height:none;overflow:visible;padding:2px;}
 #main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] [data-toybox-home] .pl-approved-next-card {border:1px dashed var(--pl-theme-line);border-radius:16px;padding:12px;}
 @media(max-width:759px) {
   #main-content#main-content#main-content#main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] .pl-calm-mobile-top {margin:0 0 6px!important;padding:0 2px;min-height:44px;gap:6px;}
