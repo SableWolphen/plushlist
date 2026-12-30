@@ -402,7 +402,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </>}
       </div>}
       {checkInEntry}
-      {!quietDay&&!total&&<p className="pl3-list-note">{syncStatus==="error"?"Your steps couldn’t be loaded completely. Retry sync before adding anything new.":syncStatus==="syncing"?"Checking today’s steps…":online===false?"You’re offline. Today’s saved steps may be unavailable.":"Nothing planned yet. Add a little step whenever you’re ready."}</p>}
+      {!quietDay&&!total&&<p className="pl3-list-note">{online===false?"You’re offline. Today’s saved steps may be unavailable.":syncStatus==="error"?"Your steps couldn’t be loaded completely. Retry sync before adding anything new.":syncStatus==="syncing"?"Checking today’s steps…":"Nothing planned yet. Add a little step whenever you’re ready."}</p>}
       {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
       {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined} data-empty={!total||undefined}>{total>0&&<h2 className="pl-approved-steps-title">Today’s steps</h2>}{capture}</div>:capture}
       <span className="pl-today-receipt-announcement" role="status">{undoRow ? `${recent.displayLabel || undoRow.label} done. Nicely done.` : ""}</span>
