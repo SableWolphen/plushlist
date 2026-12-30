@@ -275,7 +275,8 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
   const actionsOrder=Math.max(cardStyle("tasks").order, cardStyle("shortcuts").order);
   const kindnessHidden=companion.home.hidden.includes("kindness");
   const accountSync = syncPresentation(online,syncStatus,lastSyncedAt);
-  const captureOpen=activeCaptureChoice??(!quietDay && available===0);
+  // An empty Today is still a valid day. Only open the editor on request.
+  const captureOpen=activeCaptureChoice??false;
   const blocksRef = React.useRef(null);
   const [anytimeScope, setAnytimeScope] = React.useState("");
   const anytimeExpanded = anytimeScope===captureScope;
@@ -318,7 +319,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
             event.preventDefault();
             focusCapture.current=!captureOpen;
             chooseCapture(!captureOpen);
-          }}>＋ Quick add</summary>
+          }}>{captureOpen?"− Quick add":"＋ Quick add"}</summary>
           <QuickCapture compact today={period?.date} onQuickAdd={onQuickAdd} quickAddMessage={quickAddMessage} onCancel={()=>{
             focusCapture.current=false;
             chooseCapture(false);
@@ -353,7 +354,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
     <section style={cardStyle("tasks")} className="pl-storybook-today" aria-label="Today's checklist">
       <div className="pl3-list-head">
-        <h2>{quietDay?(restingHere?"Quiet view":"Today is for rest"):showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":"Next up"}</h2>
+        <h2>{quietDay?(restingHere?"Quiet view":"Today is for rest"):showingHandoff?"Nice work":reached?(shortDay?dayNames[dayType]+" Day complete":"Today · all done"):routineIsNext?"Your next routine step":restartNext?"Gentle restart":!total?"Today’s steps":"Next up"}</h2>
         <div className="pl3-list-tools">
           {!quietDay&&total>0&&<span className="pl3-count">{completed} of {total} done</span>}
           <button type="button" className="pl-today-options-button" ref={optionsFocusRef} aria-haspopup="dialog" onClick={()=>{setOptionTaskKey("");setOptions(true);}}>Options</button>
@@ -401,9 +402,9 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </>}
       </div>}
       {checkInEntry}
-      {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add one task or leave today open.</p>}
+      {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add a little step whenever you’re ready.</p>}
       {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
-      {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined}><h2 className="pl-approved-steps-title">Today’s steps</h2>{capture}</div>:capture}
+      {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined} data-empty={!total||undefined}>{total>0&&<h2 className="pl-approved-steps-title">Today’s steps</h2>}{capture}</div>:capture}
       <span className="pl-today-receipt-announcement" role="status">{undoRow ? `${recent.displayLabel || undoRow.label} done. Nicely done.` : ""}</span>
       {undoRow&&!quietDay&&<div className="pl-today-receipt" ref={completionFocusRef}>
         <strong className="pl-today-done-stamp" aria-hidden="true"><span>✓</span> Nicely done</strong>
