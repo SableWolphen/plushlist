@@ -94,7 +94,7 @@ function TodayOptions({close,children}) {
   </dialog>;
 }
 
-export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback, feedbackEligible, appPlusAction}) {
+export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInviteCount=0,onReviewGuardianInvitations,moveTaskToTomorrow,reward,userId,world="soft",rows=[],viewDone={},period,pct=0,toggle,openTaskManager,goToDashboard,setSettingsOpen,selectedOutfit,darkMode=false,syncStatus,onRetrySync,lastSyncedAt,online,tomorrowPreviewRows=[],tomorrowDateString="",dayType="full",savedRestDay=false,onQuickAdd, quickAddMessage, onEditTask, displayName="", returning=false, onDismissRestart, nextStepTask=null, nextStepHint=null, pickEasierSuggestion, returnHook=null, lingerKeys=[], weeklyNote, editWeeklyNote, weeklyKickoffShowing=false, dayChosen=false, mood="", onOpenMood, onOpenOutfits, onOpenRewards, onSendFeedback, feedbackEligible, appPlusAction}) {
   const companion=useGuardianState(userId);
   const room=React.useContext(RoomContext);
   const [guiding,setGuiding]=React.useState(false);
@@ -348,7 +348,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
       {onOpenOutfits && room ? <button type="button" className="pl-storybook-mascot pl-mapfree-banner-plush pl-today-dress" aria-label="Dress up Plush" title="Dress up Plush" onClick={()=>{onOpenOutfits();room.open("Collection");}}><span className="pl-dress-art">{mascotArt}</span></button> : <div className="pl-storybook-mascot pl-mapfree-banner-plush" aria-hidden="true">{mascotArt}</div>}
       {appPlusAction}
       <button type="button" className="pl-storybook-settings" aria-label="Open settings" onClick={()=>setSettingsOpen?.(true)}><DesignIcon name="gear" className="pl-storybook-settings-icon"/></button>
-      {accountSync.attention && <span className="pl-companion-sync" role="status">{accountSync.label}</span>}
+      {accountSync.attention && <div className="pl-companion-sync"><span role="status">{accountSync.label}</span>{online!==false && syncStatus==="error" && typeof onRetrySync==="function" && <button type="button" className="pl-sync-retry" onClick={onRetrySync}>Retry sync</button>}</div>}
     </header>
     <NextPersonalSchedule entries={personalSchedule} date={period?.date} onOpen={onOpenCalendarDay}/>
     {guardianInviteCount>0&&typeof onReviewGuardianInvitations==="function"&&<button className="pl-today-guardian-invitation" type="button" onClick={onReviewGuardianInvitations}>Review Guardian {guardianInviteCount===1?"invitation":`invitations (${guardianInviteCount})`}</button>}
@@ -402,7 +402,7 @@ export function StorybookHome({personalSchedule,onOpenCalendarDay,guardianInvite
         </>}
       </div>}
       {checkInEntry}
-      {!quietDay&&!total&&<p className="pl3-list-note">Nothing planned yet. Add a little step whenever you’re ready.</p>}
+      {!quietDay&&!total&&<p className="pl3-list-note">{syncStatus==="error"?"Your steps couldn’t be loaded completely. Retry sync before adding anything new.":syncStatus==="syncing"?"Checking today’s steps…":online===false?"You’re offline. Today’s saved steps may be unavailable.":"Nothing planned yet. Add a little step whenever you’re ready."}</p>}
       {!quietDay&&available>0&&focusOnly&&<button type="button" className="pl-daily-launch" onClick={()=>setExpanded(true)}>Show today’s list</button>}
       {!quietDay&&!focusOnly?<div className="pl-approved-steps-bar" data-capture-open={captureOpen||undefined} data-empty={!total||undefined}>{total>0&&<h2 className="pl-approved-steps-title">Today’s steps</h2>}{capture}</div>:capture}
       <span className="pl-today-receipt-announcement" role="status">{undoRow ? `${recent.displayLabel || undoRow.label} done. Nicely done.` : ""}</span>
