@@ -714,9 +714,6 @@ function GlowUpTracker() {
   const [trackerReadRetry,setTrackerReadRetry]=useState(0);
   const [trackerReadState,setTrackerReadState]=useState({scope:"",status:"idle"});
   const hydratedTrackerScopeRef=React.useRef("");
-  const trackerReadScope=user?.id ? `${user.id}:${period.date}` : "";
-  // Queue acknowledgement and Realtime can confirm progress, but cannot confirm a failed tracker read.
-  const visibleSyncStatus=trackerReadState.scope===trackerReadScope && ["error","syncing"].includes(trackerReadState.status) ? trackerReadState.status : syncStatus;
   const pendingQueueRef = React.useRef([]);
   const [progressReview,setProgressReview] = useState(null);
   const applyProgressKeys = (date,keys) => {
@@ -765,6 +762,9 @@ function GlowUpTracker() {
   const [emailChangeDraft, setEmailChangeDraft] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [period, setPeriod] = useState(() => trackerPeriod());
+  const trackerReadScope=user?.id ? `${user.id}:${period.date}` : "";
+  // Queue acknowledgement and Realtime can confirm progress, but cannot confirm a failed tracker read.
+  const visibleSyncStatus=trackerReadState.scope===trackerReadScope && ["error","syncing"].includes(trackerReadState.status) ? trackerReadState.status : syncStatus;
   const progressTodayRef = React.useRef(period.date);
   progressTodayRef.current = period.date;
 
