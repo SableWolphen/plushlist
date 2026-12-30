@@ -87,7 +87,9 @@ const homeMarkup = (rows, dayType) => renderToStaticMarkup(React.createElement(S
   userId:'home-test', rows, dayType, period:{date:'2026-10-20'}, viewDone:{}
 }));
 const openCapture = /<details class="pl-storybook-capture" open/;
-assert.match(homeMarkup([], "full"), openCapture, "An empty Today opens the first-task input");
+assert.doesNotMatch(homeMarkup([], "full"), openCapture, "An empty Today keeps the editor closed until Quick Add is requested");
+assert.match(homeMarkup([], "full"), /Today’s steps/, "Empty Today still has a clear checklist heading");
+assert.match(homeMarkup([], "full"), /Quick add/, "Empty Today still offers direct task capture");
 assert.doesNotMatch(homeMarkup([], "rest"), openCapture, "Rest days stay quiet");
 assert.doesNotMatch(homeMarkup(tasks,"full"), openCapture);
 const compactHome=homeMarkup(tasks,"full");

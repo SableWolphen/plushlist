@@ -170,15 +170,15 @@ body:has(#main-content[data-pl-world]){
 /* The media queries below are opt-outs; legacy WebView can still read the
    existing quiet gradient if it cannot render background masks or WebP. */
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark] {
-  --felt-world-wash:rgba(255,246,231,.23);
-  --felt-world-center:rgba(255,246,231,.69);
+  --felt-world-wash:color-mix(in srgb,var(--pl-theme-bg,#fff6e7) 82%,transparent);
+  --felt-world-center:color-mix(in srgb,var(--pl-theme-bg,#fff6e7) 94%,transparent);
 }
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark=true],
 #main-content#main-content#main-content.pl-calm-shell:is([data-pl-world=galaxy],[data-pl-world=twilight],[data-pl-world=baby-night]){
   /* In dark themes, keep fabric and colors visible without a bright
      halo behind the page titles and cards. */
-  --felt-world-wash:rgba(22,18,31,.48);
-  --felt-world-center:rgba(22,18,31,.80);
+  --felt-world-wash:rgba(22,18,31,.79);
+  --felt-world-center:rgba(22,18,31,.92);
 }
 #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){
   background-image:
@@ -187,7 +187,7 @@ body:has(#main-content[data-pl-world]){
   background-attachment:scroll,scroll!important;
   background-repeat:no-repeat,no-repeat!important;
   background-position:center,center!important;
-  background-size:100% 100%,100% 100%!important;
+  background-size:100% 100%,cover!important;
 }
 @media (min-width:700px){
   #main-content#main-content#main-content.pl-calm-shell[data-pl-world][data-pl-dark]:not([data-pl-backdrop=plain]){

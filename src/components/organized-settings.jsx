@@ -573,7 +573,7 @@ export function SettingsPanel({ scheduleAlertsAvailable=false, scheduleAlertsEna
           <dt><strong>Syncs with your account</strong></dt><dd style={{ margin: "2px 0 7px" }}>Tasks, schedules, completion history, and private reflections sync when a connection is available.</dd>
           <dt><strong>Also saved to your account</strong></dt><dd style={{ margin: "2px 0 0" }}>Habit goals and amounts, Habit Studio routines, room items, outfits, Stitches and your other PlushLife choices.</dd>
         </dl>
-        <button type="button" onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
+        <button type="button" disabled={syncStatus === "syncing"} onClick={syncNow} style={{ ...secondaryButton, marginTop: 8 }}>{syncStatus === "syncing" ? "Syncing…" : syncStatus === "error" ? "Retry sync" : "Sync now"}</button>
         <button type="button" onClick={()=>setSection("privacy")} style={{...secondaryButton,marginTop:8}}>See backup and restore options</button>
         {progressReview && (progressReview.ops.length || progressReview.legacy || progressReview.unavailable) ? <React.Suspense fallback={<p role="status">Loading waiting changes…</p>}>
           <ProgressWaiting key={user?.id} review={progressReview} onDownload={onDownloadPendingProgress} onClear={onDiscardHeldProgress} buttonStyle={secondaryButton}/>
