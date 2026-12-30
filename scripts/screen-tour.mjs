@@ -363,6 +363,65 @@ export async function narrowTodayFit(browser, base) {
   }
 }
 
+// A failed tracker read must not be reported as a successful account sync.
+async function trackerRetryAndTabletFit(browser,base) {
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"reduce"});
+  try {
+    const data=fixtures({dark_mode:false});
+    let failTracker=true, taskReads=0, scheduleReads=0;
+    await returningSession(context);
+    await keepRealtimeLocal(context);
+    await context.route("**/*",route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(request.url().startsWith(base))return route.continue();
+      if(url.hostname!==SUPABASE_HOST)return route.abort();
+      if(request.method()==="GET" && url.pathname==="/rest/v1/tracker_tasks" && url.searchParams.get("select")?.includes("paused_since")){
+        taskReads++;
+        if(failTracker)return route.fulfill({status:400,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({code:"TEST_READ_FAILED",message:"Fixture temporarily unavailable"})});
+      }
+      if(request.method()==="GET" && url.pathname==="/rest/v1/tracker_schedules")scheduleReads++;
+      return answerSupabase(route,data);
+    });
+    const page=await context.newPage();
+    await page.goto(base+"?view=today");
+    const checklist=page.getByRole("region",{name:"Today's checklist",exact:true});
+    const retry=page.locator("[data-toybox-home]").getByRole("button",{name:"Retry sync",exact:true});
+    await retry.waitFor();
+    await checklist.getByText(/steps couldn’t be loaded completely/).waitFor();
+    const before=[taskReads,scheduleReads];
+    failTracker=false;
+    await retry.click();
+    await checklist.getByText("Brush my teeth",{exact:true}).first().waitFor();
+    await retry.waitFor({state:"hidden"});
+    assert.ok(taskReads>before[0] && scheduleReads>before[1],"Retry refreshes tasks and schedules, not just progress");
+    const cache=()=>page.evaluate(()=>Object.entries(localStorage).find(([key])=>key.startsWith("plushlife:warm-start:v1:"))?.[1]);
+    const saved=await cache();
+    assert.ok(saved && JSON.parse(saved).tasks.length>0,"Successful load saves a complete device cache");
+    failTracker=true;
+    await page.reload();
+    await retry.waitFor();
+    await checklist.getByText("Brush my teeth",{exact:true}).first().waitFor();
+    assert.equal(await cache(),saved,"Failed refresh does not overwrite the complete cache");
+    failTracker=false;
+    await retry.click();
+    await retry.waitFor({state:"hidden"});
+    await page.setViewportSize({width:960,height:800});
+    const sidebar=page.getByRole("complementary",{name:"Desktop navigation"});
+    await sidebar.waitFor();
+    assert.equal(await page.locator(".pl-app-bottom-nav").isVisible(),false,"Medium screens use a sidebar instead of duplicate bottom navigation");
+    for(const label of ["Plan","Care","Progress","Guardian","Today"]){
+      const item=sidebar.getByRole("button",{name:label,exact:true});
+      await item.click();
+      await sidebar.locator('button[aria-current="page"]').filter({hasText:label}).waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+" fits at tablet width");
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.locator(".pl-app-bottom-nav").waitFor();
+    assert.equal(await sidebar.isVisible(),false,"Phone width restores bottom navigation");
+    await verifyTabBar(page,5);
+  } finally {await context.close();}
+}
+
 async function main() {
   if (!fs.existsSync(path.join(WWW, "index.html"))) throw new Error(`No built app at ${WWW}; run npm run web:sync first.`);
   fs.mkdirSync(OUT, { recursive: true });
@@ -377,6 +436,13 @@ async function main() {
   } catch (error) {
     console.error(error);
     problems.push("Narrow phone layout: " + error.message);
+  }
+  try {
+    await trackerRetryAndTabletFit(browser, base);
+    console.log("Full tracker retry, intact warm cache and tablet navigation passed.");
+  } catch(error) {
+    console.error(error);
+    problems.push("Tracker retry and tablet layout: "+error.message);
   }
   try {
     await firstDay(browser, base);
