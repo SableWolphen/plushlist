@@ -106,6 +106,14 @@ async function testReadDeduper() {
   await Promise.all([host.fetch(progress,{signal}),host.fetch(progress,{signal})]);
   assert.equal(networkCalls,9,"Progress compare-and-set requests always go out to the server");
   assert.deepEqual(cacheModes.slice(-3),["default","no-store","no-store"]);
+  for (const table of ["tracker_progress","tracker_profiles","tracker_tasks","tracker_schedules","schedule_exceptions","task_snoozes"]) {
+    const url="https://example.supabase.co/rest/v1/"+table+"?select=*";
+    await host.fetch(url);
+    const before=networkCalls;
+    await host.fetch(url,{signal:new AbortController().signal});
+    assert.equal(networkCalls,before+1,table+" explicit retry bypasses recent cache");
+    assert.equal(cacheModes.at(-1),"no-store");
+  }
 }
 
 testReadDeduper()
