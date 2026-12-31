@@ -388,23 +388,33 @@ async function trackerRetryAndTabletFit(browser,base) {
     const retry=page.locator("[data-toybox-home]").getByRole("button",{name:"Retry sync",exact:true});
     await retry.waitFor();
     await checklist.getByText(/steps couldn’t be loaded completely/).waitFor();
-    const before=[taskReads,scheduleReads];
+    const refresh=async()=>{
+      const before=[taskReads,scheduleReads];
+      const fullRead=(column,table)=>page.waitForResponse(response=>{
+        const url=new URL(response.url());
+        return response.ok() && response.request().method()==="GET" &&
+          url.hostname===SUPABASE_HOST && url.pathname==="/rest/v1/"+table &&
+          url.searchParams.get("select")?.includes(column);
+      });
+      await Promise.all([fullRead("pause_reason","tracker_tasks"),fullRead("entries","tracker_schedules"),retry.click()]);
+      await page.locator("[data-toybox-home] .pl-companion-sync").waitFor({state:"hidden"});
+      assert.ok(taskReads>before[0] && scheduleReads>before[1],"Retry refreshes tasks and schedules, not just progress");
+    };
     failTracker=false;
-    await retry.click();
+    data.tracker_schedules=[{user_id:USER_ID,day_id:"thu",label:"Refreshed day",entries:[]}];
+    await refresh();
     await checklist.getByText("Brush my teeth",{exact:true}).first().waitFor();
-    await retry.waitFor({state:"hidden"});
-    assert.ok(taskReads>before[0] && scheduleReads>before[1],"Retry refreshes tasks and schedules, not just progress");
     const cache=()=>page.evaluate(()=>Object.entries(localStorage).find(([key])=>key.startsWith("plushlife:warm-start:v1:"))?.[1]);
     const saved=await cache();
     assert.ok(saved && JSON.parse(saved).tasks.length>0,"Successful load saves a complete device cache");
+    assert.equal(JSON.parse(saved).schedules[0]?.label,"Refreshed day","Retry caches updated schedules, not the startup snapshot");
     failTracker=true;
     await page.reload();
     await retry.waitFor();
     await checklist.getByText("Brush my teeth",{exact:true}).first().waitFor();
     assert.equal(await cache(),saved,"Failed refresh does not overwrite the complete cache");
     failTracker=false;
-    await retry.click();
-    await retry.waitFor({state:"hidden"});
+    await refresh();
     await page.setViewportSize({width:960,height:800});
     const sidebar=page.getByRole("complementary",{name:"Desktop navigation"});
     await sidebar.waitFor();

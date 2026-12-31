@@ -1639,22 +1639,25 @@ function GlowUpTracker() {
     }
     setSyncStatus("syncing");
     const startedRevision = progressRevisionRef.current[period.date] || 0;
+    // Explicit retries must bypass the short-lived GET deduper and the HTTP cache.
+    const refreshController=trackerReadRetry>0 ? new AbortController() : null;
+    const fresh=builder=>refreshController ? builder.abortSignal(refreshController.signal) : builder;
     Promise.all([
-      supabase
+      fresh(supabase
         .from("daily_progress")
         .select("completed_keys, updated_at")
         .eq("user_id", user.id)
         .eq("progress_date", period.date)
-        .maybeSingle(),
-      supabase
+        .maybeSingle()),
+      fresh(supabase
         .from("tracker_progress")
         .select("task_key, completed, updated_at")
-        .eq("user_id", user.id),
-      supabase.from("tracker_profiles").select("display_name, show_personal_schedule, account_type, comfort_item_name, guardian_read_only").eq("user_id", user.id).maybeSingle(),
-      supabase.from("tracker_tasks").select("user_id, task_key, day_id, section, task, detail, sort_order, is_bonus, schedule_type, start_date, end_date, one_time_date, why_note, soft_label, tiny_label, estimated_minutes, essential_on_low_capacity, archived_at, archive_reason, schedule_days, reminder_time, paused_since, paused_until, pause_reason").eq("user_id", user.id).order("sort_order"),
-      supabase.from("tracker_schedules").select("day_id, label, wake, morning, work, workout, home, entries").eq("user_id", user.id).order("day_id"),
-      supabase.from("schedule_exceptions").select("id, start_date, end_date, entries").eq("user_id", user.id).order("start_date"),
-      supabase.from("task_snoozes").select("task_key, snoozed_until").eq("user_id", user.id).gt("snoozed_until", new Date().toISOString()),
+        .eq("user_id", user.id)),
+      fresh(supabase.from("tracker_profiles").select("display_name, show_personal_schedule, account_type, comfort_item_name, guardian_read_only").eq("user_id", user.id).maybeSingle()),
+      fresh(supabase.from("tracker_tasks").select("user_id, task_key, day_id, section, task, detail, sort_order, is_bonus, schedule_type, start_date, end_date, one_time_date, why_note, soft_label, tiny_label, estimated_minutes, essential_on_low_capacity, archived_at, archive_reason, schedule_days, reminder_time, paused_since, paused_until, pause_reason").eq("user_id", user.id).order("sort_order")),
+      fresh(supabase.from("tracker_schedules").select("day_id, label, wake, morning, work, workout, home, entries").eq("user_id", user.id).order("day_id")),
+      fresh(supabase.from("schedule_exceptions").select("id, start_date, end_date, entries").eq("user_id", user.id).order("start_date")),
+      fresh(supabase.from("task_snoozes").select("task_key, snoozed_until").eq("user_id", user.id).gt("snoozed_until", new Date().toISOString())),
     ]).then(async ([dailyResult, legacyResult, profileResult, tasksResult, schedulesResult, exceptionsResult, snoozesResult]) => {
         if (!current()) return;
 
@@ -1782,7 +1785,7 @@ function GlowUpTracker() {
         setTrackerReadState({scope,status:"error"});
         setSyncStatus(navigator.onLine?"error":"offline");
       });
-    return () => { active = false; };
+    return () => { active = false; refreshController?.abort(); };
   }, [user?.id, period.date, trackerReadRetry]);
 
   // Keep the phone UI in step with changes made from a connected watch.

@@ -222,9 +222,9 @@
     };
     host.fetch = function plushLifeFetch(input, init) {
       const details = requestDetails(input, init);
-      // Progress CAS reads carry a signal and must see the exact current row
-      // on every attempt. Do not serve a startup snapshot or HTTP cache entry.
-      if (details.signal && details.method==="GET" && isSupabaseRest(details.url) && /\/rest\/v1\/daily_progress(?:\?|$)/.test(details.url)) {
+      // Progress CAS and explicit tracker-retry reads carry a signal.
+      // Neither should receive a startup snapshot or HTTP cache entry.
+      if (details.signal && details.method==="GET" && isSupabaseRest(details.url) && /\/rest\/v1\/(?:daily_progress|tracker_progress|tracker_profiles|tracker_tasks|tracker_schedules|schedule_exceptions|task_snoozes)(?:\?|$)/.test(details.url)) {
         return originalFetch(input,{...init,cache:"no-store"});
       }
       if (isSafeRead(details)) {
