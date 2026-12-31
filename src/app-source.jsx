@@ -1269,7 +1269,7 @@ function GlowUpTracker() {
     const timer=setInterval(retry,30000);
     return ()=>{window.removeEventListener('online',retry);clearInterval(timer);mascotWriter.dispose();};
   },[mascotWriter]);
-  const [celebrationOpen, setCelebrationOpen] = useState(false);
+  const [celebrationScope, setCelebrationScope] = useState("");
   const [celebrationTitleText, setCelebrationTitleText] = useState("");
   // Guardian rewards earned in automatic mode. Held here so they wait their
   // turn with the other pop-ups instead of landing on top of them.
@@ -6559,7 +6559,7 @@ function GlowUpTracker() {
     };
     saveMascotCollection(next);
     if (firstWinInline) return;
-    setCelebrationOpen(true);
+    setCelebrationScope(checkInScope);
     setCelebrationTitleText(voice.celebrationTitles[Math.floor(Math.random() * voice.celebrationTitles.length)]);
     playChimeOnce();
   }, [
@@ -6983,6 +6983,10 @@ function GlowUpTracker() {
   // the routine result instead of interrupting this queue or covering a list.
   const popupBlockingModalOpen = !!(shellPlusOpen || editingTaskKey || editTaskDraft || pendingTaskDelete || taskHelpDraft || essentialsPickerOpen || careOutcomeTool || comfortToolOpen || shareCardOpen || recentlyDeletedTask || collectionOpen || manageSchedule);
   const dailyFlowOpen = !!user?.id && dailyFlowScope === checkInScope && dashboard === "today" && !collectionOpen;
+  // A queued celebration belongs to its original person and date. Never surface
+  // it over another account’s daily check-in or after midnight.
+  const celebrationOpen=!!user?.id && celebrationScope===checkInScope;
+  useEffect(()=>{setCelebrationScope(scope=>scope===checkInScope ? scope : "");},[checkInScope]);
   const inlineUtilityOpen = settingsOpen || whatsChangedOpen || checkInPopupOpen || journalQuickOpen;
   // The automatic invitation belongs to Today. Progress can open the same
   // editor directly, even after this week's invitation has been dismissed.
@@ -7832,7 +7836,7 @@ function GlowUpTracker() {
             <span key={index} className="celebration-confetti" style={{ left: `${5 + index * 8}%`, animationDelay: `${(index % 5) * 0.12}s`, fontSize: `${18 + index % 3 * 6}px` }}>{piece}</span>
           ))}
           <div onClick={(event) => event.stopPropagation()} style={{ position: "relative", zIndex: 62, width: "min(100%, 390px)", padding: "22px 20px", borderRadius: 26, textAlign: "center", background: "linear-gradient(160deg,#FFFDFE,#FFF0FA 58%,#EBFBFF)", border: "2px solid #D994E7", boxShadow: "0 24px 80px rgba(61,35,78,.3)" }}>
-            <PopupCloseButton label="Close celebration" onClick={() => setCelebrationOpen(false)} />
+            <PopupCloseButton label="Close celebration" onClick={() => setCelebrationScope("")} />
             <PlushMascot theme={activeWorld} outfit={selectedOutfit} size={170} celebrating={!preferences.reduced_motion} mood="excited" activityDays={activityDaysTotal} darkMode={preferences.dark_mode} />
             <div id="day-complete-title" style={{ marginTop: -5, fontSize: 24, fontWeight: 900, color: "#75428C" }}>{celebrationTitleText || voice.celebrationTitles[0]}</div>
             <div style={{ marginTop: 7, fontSize: 13.5, lineHeight: 1.55, color: "#6B5A7D" }}>
@@ -7842,7 +7846,7 @@ function GlowUpTracker() {
               ♥ {careDaysTotal} essential-care {careDaysTotal === 1 ? "day" : "days"} altogether
             </div>
             {babyMode && <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 12, background: "#FFF0FA", border: "1px dashed #E1A7D9", color: "#9A4F98", fontSize: 12, fontWeight: 900 }}>🎀 Today’s little-win sticker: Super Cozy Helper</div>}
-            <button type="button" onClick={() => setCelebrationOpen(false)} style={{ marginTop: 14, padding: "10px 16px", borderRadius: 12, border: 0, background: "#A65DC1", color: "white", fontWeight: 900, cursor: "pointer" }}>Celebrate my win 💛</button>
+            <button type="button" onClick={() => setCelebrationScope("")} style={{ marginTop: 14, padding: "10px 16px", borderRadius: 12, border: 0, background: "#A65DC1", color: "white", fontWeight: 900, cursor: "pointer" }}>Celebrate my win 💛</button>
           </div>
         </div>
       )}

@@ -49,6 +49,7 @@ assert.match(app, /now - lastChimeAtRef\.current < 15000/);
 // --- The full-day celebration shows once per day ----------------------------
 assert.ok(!app.includes('saveMascotCollection({ ...mascotCollection, lastCelebratedDate: "" })'), "unticking a task no longer re-arms the celebration");
 assert.ok(app.includes("mascotCollection.lastCelebratedDate === period.date"), "the celebration still checks today's date");
+assert.ok(app.includes("setCelebrationScope(checkInScope)") && app.includes("celebrationScope===checkInScope"), "a celebration belongs to one account and date");
 
 // --- The older page scripts wait for the app's queue -------------------------
 const growth = fs.readFileSync("assets/growth-loop.js", "utf8");

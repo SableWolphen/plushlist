@@ -26,6 +26,10 @@ try {
     const checkDate=new Date(at.getTime()-(index+1)*86400000).toISOString().slice(0,10);
     return {...row,check_date:checkDate,created_at:checkDate+"T09:00:00Z"};
   });
+  // Keep the account-switch celebration scenario reproducible after the
+  // runner's real calendar moves on from the fixed test date.
+  data.daily_progress=data.daily_progress.filter(row=>row.progress_date!=="2026-12-22");
+  data.daily_progress.push({user_id:USER_ID,progress_date:"2026-12-22",completed_keys:data.tracker_tasks.map(task=>task.task_key),updated_at:"2026-12-22T13:59:00Z"});
   const other="00000000-0000-4000-8000-000000000002";
   const otherAuth=authFor(other,"other@example.invalid");
   data.app_preferences.push({...data.app_preferences[0],user_id:other});
@@ -183,6 +187,7 @@ try {
   },[STORAGE_KEY,auth]);
   await flow.getByRole("heading",{name:"How are you feeling today?"}).waitFor();
   await button("Continue").waitFor();
+  assert.equal(await tab.getByRole("button",{name:"Close celebration",exact:true}).count(),0,"the previous account’s queued celebration cannot open for the new account");
   assert.equal(await button("Continue with Soft").count(),0);
   releaseOldSave();
   await button("Skip mood").click();
